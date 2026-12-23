@@ -1,0 +1,36 @@
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@packages/ui/components/card";
+import type { PictureState } from "../../../../shared/pictures";
+import { PictureForm } from "./picture-form";
+import { PictureProgress } from "./picture-progress";
+import { usePictureState } from "./use-picture-state";
+
+interface PictureCardProps {
+  savedState: PictureState;
+}
+
+export const PictureCard = ({ savedState }: PictureCardProps) => {
+  const state = usePictureState(savedState);
+
+  return (
+    <Card className="max-w-xl">
+      <CardHeader>
+        <CardTitle>Pictures</CardTitle>
+        <CardDescription>
+          StoryPilot fills in everything in Google Flow, you press its button, and the picture is
+          saved here. Flow has its own limits, and Google may restrict an account that uses
+          automation. StoryPilot stops at the first warning.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <PictureForm isBusy={state.state === "working"} />
+        <PictureProgress state={state} />
+      </CardContent>
+    </Card>
+  );
+};

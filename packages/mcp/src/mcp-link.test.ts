@@ -1,0 +1,209 @@
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { once } from "node:events";
+import { createServer, request } from "node:http";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
+import { openMcpLink, type McpLink } from "./mcp-link";
+import type { TokenStore } from "./token";
+
+const MIGRATIONS = path.resolve(import.meta.dirname, "../../db/migrations");
+const GONE_ID = "0b9f4d5e-3c1a-4c57-9f0e-2d7b8a6c5e41";
+
+interface Setup {
+  mcpServers: { storypilot: { headers: { Authorization: string }; url: string } };
+}
+
+const createMemoryStore = (): TokenStore => {
+  let saved: string | undefined;
+  return {
+    read: () => Promise.resolve(saved),
+    remove: () => {
+      saved = undefined;
+      return Promise.resolve();
+    },
+    write: (token) => {
+      saved = token;
+      return Promise.resolve();
+    },
+  };
+};
+
+const onChange = vi.fn();
+let db: Database;
+let store: TokenStore;
+let link: McpLink;
+let clients: Client[];
+
+const open = (port = 0): Promise<McpLink> =>
+  openMcpLink({ context: { db }, onChange, port, store, version: "1.2.3" });
+
+const access = (): Setup["mcpServers"]["storypilot"] => {
+  const setup = JSON.parse(link.setup("json") ?? "") as Setup;
+  return setup.mcpServers.storypilot;
+};
+
+const connect = async ({ headers, url } = access()): Promise<Client> => {
+  const client = new Client({ name: "test", version: "1.0.0" });
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers: { ...headers } } }),
+  );
+  clients.push(client);
+  return client;
+};
+
+const call = async (client: Client, name: string, input: Record<string, unknown>) => {
+  const { content, isError } = await client.callTool({ arguments: input, name });
+  const [first] = content;
+  return { isError: isError ?? false, text: first?.type === "text" ? first.text : "" };
+};
+
+/** A bare request, because `fetch` does not let a caller choose the `Host`. */
+const statusFor = async (headers: Record<string, string>, pathname = "/mcp"): Promise<unknown> => {
+  const { headers: right, url } = access();
+  const sent = request(new URL(pathname, url), {
+    headers: { ...right, ...headers },
+    method: "POST",
+  });
+  sent.end("{}");
+  const [response] = (await once(sent, "response")) as [{ statusCode: number }];
+  return response.statusCode;
+};
+
+beforeEach(async () => {
+  onChange.mockClear();
+  clients = [];
+  db = openDatabase(":memory:", MIGRATIONS);
+  store = createMemoryStore();
+  link = await open();
+});
+
+afterEach(async () => {
+  await Promise.all(clients.map((client) => client.close()));
+  await link.close();
+  closeDatabase(db);
+});
+
+describe("the tools", () => {
+  it("say which ones change or delete something", async () => {
+    await link.turnOn();
+    const { tools } = await (await connect()).listTools();
+    const hints = tools.map(({ annotations, name }) => [
+      name,
+      annotations?.readOnlyHint,
+      annotations?.destructiveHint,
+    ]);
+    expect(hints).toEqual([
+      ["projects_create", false, false],
+      ["projects_delete", false, true],
+      ["projects_list", true, false],
+      ["projects_rename", false, false],
+    ]);
+  });
+
+  it("create, rename, list and delete a project, and report each change", async () => {
+    await link.turnOn();
+    const client = await connect();
+    const created = await call(client, "projects_create", { name: "  کتاب‌فروشی " });
+    const { id } = JSON.parse(created.text) as { id: string };
+    await call(client, "projects_rename", { id, name: "Bookshop" });
+    expect(onChange).toHaveBeenCalledTimes(2);
+
+    const listed = await call(client, "projects_list", {});
+    expect(JSON.parse(listed.text)).toMatchObject([{ id, name: "Bookshop" }]);
+    expect(onChange).toHaveBeenCalledTimes(2);
+
+    expect(await call(client, "projects_delete", { id })).toEqual({ isError: false, text: "Done" });
+    expect(await call(client, "projects_list", {})).toEqual({ isError: false, text: "[]" });
+    expect(onChange).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ["an empty name", "projects_create", { name: " " }, "Give the project a name"],
+    [
+      "a project that is gone",
+      "projects_rename",
+      { id: GONE_ID, name: "New" },
+      "This project no longer exists",
+    ],
+  ])("explain %s and change nothing", async (_case, name, input, problem) => {
+    await link.turnOn();
+    const result = await call(await connect(), name, input);
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain(problem);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("the door", () => {
+  it("is closed until the user turns it on, and again after turning it off", async () => {
+    expect(link.status()).toEqual({ state: "off" });
+    expect(link.setup("json")).toBeUndefined();
+    expect(await link.turnOn()).toEqual({ state: "on" });
+    const old = access();
+    await connect();
+    expect(await link.turnOff()).toEqual({ state: "off" });
+    await expect(connect(old)).rejects.toThrow();
+    expect(await store.read()).toBeUndefined();
+  });
+
+  it.each([
+    ["no token", { authorization: "" }, 401],
+    ["a wrong token", { authorization: `Bearer ${"0".repeat(64)}` }, 401],
+    ["a website", { origin: "https://example.com" }, 403],
+    ["a website on this computer", { origin: "http://localhost:3000" }, 403],
+    ["a page without an origin", { origin: "null" }, 403],
+    ["another host name", { host: "example.com" }, 403],
+  ])("refuses %s", async (_case, headers, status) => {
+    await link.turnOn();
+    expect(await statusFor(headers)).toBe(status);
+  });
+
+  it("serves nothing next to the MCP address", async () => {
+    await link.turnOn();
+    expect(await statusFor({}, "/other")).toBe(404);
+  });
+
+  it("locks out the old token after a new one is made", async () => {
+    await link.turnOn();
+    const old = access();
+    await connect();
+    await link.renewToken();
+    await expect(connect({ ...access(), headers: old.headers })).rejects.toThrow();
+    await expect(connect()).resolves.toBeDefined();
+  });
+
+  it("keeps the token after a restart", async () => {
+    await link.turnOn();
+    const before = access();
+    await link.close();
+    link = await open(Number(new URL(before.url).port));
+    expect(access()).toEqual(before);
+    await expect(connect()).resolves.toBeDefined();
+  });
+
+  it("explains a port that is in use, and works once it is free", async () => {
+    const other = createServer().listen(0, "127.0.0.1");
+    await once(other, "listening");
+    const address = other.address();
+    const port = typeof address === "object" && address ? address.port : 0;
+    link = await open(port);
+    const status = await link.turnOn();
+    expect(status).toMatchObject({ state: "unavailable" });
+    expect(status).toHaveProperty("problem", expect.stringContaining(`using port ${port}`));
+
+    other.close();
+    await once(other, "close");
+    expect(await link.turnOn()).toEqual({ state: "on" });
+  });
+});
+
+describe("the setup text", () => {
+  it("is one command for Claude Code, with the header last", async () => {
+    await link.turnOn();
+    const { headers, url } = access();
+    expect(link.setup("claudeCode")).toBe(
+      `claude mcp add --scope user --transport http storypilot ${url} --header "Authorization: ${headers.Authorization}"`,
+    );
+  });
+});

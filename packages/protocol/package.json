@@ -1,0 +1,28 @@
+{
+  "name": "@packages/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "exports": {
+    "./address": "./src/address.ts",
+    "./channel": "./src/channel.ts",
+    "./files": "./src/files.ts",
+    "./limits": "./src/limits.ts",
+    "./messages": "./src/messages.ts",
+    "./peer": "./src/peer.ts",
+    "./picture-options": "./src/picture-options.ts",
+    "./pictures": "./src/pictures.ts",
+    "./proof": "./src/proof.ts",
+    "./refusal": "./src/refusal.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

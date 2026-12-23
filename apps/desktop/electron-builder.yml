@@ -1,0 +1,21 @@
+appId: app.storypilot.desktop
+productName: StoryPilot
+# The install folder is named after this. The workspace name has characters it cannot keep.
+extraMetadata:
+  name: storypilot
+directories:
+  output: release
+# Everything is bundled into out, so the app needs no node_modules. The window reads its icon file.
+files:
+  - out/**
+  - resources/icon.png
+  - package.json
+win:
+  # Not the PNG: Windows cannot read the .ico that electron-builder makes from it.
+  icon: resources/icon.ico
+  target: nsis
+nsis:
+  # Installs for the current user, without administrator rights.
+  oneClick: true
+  perMachine: false
+  artifactName: ${productName}-Setup-${version}.${ext}

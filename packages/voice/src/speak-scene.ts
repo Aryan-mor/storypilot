@@ -1,0 +1,96 @@
+import type { GoogleSpeechModelOptions } from "@ai-sdk/google";
+import { generateSpeech, type SpeechModel } from "ai";
+import { groupBySpeakers, type Line } from "./scene";
+import type { VoiceSettings } from "./settings";
+import { createSpeechModel } from "./speech-model";
+
+/** Google models that speak a whole conversation in one request, which saves daily requests. */
+const CONVERSATION_MODELS: readonly string[] = [
+  "gemini-3.8-flash-tts",
+  "gemini-3.8-flash-lite-tts",
+];
+const MAX_CONVERSATION_SPEAKERS = 2;
+
+export interface Scene {
+  /** A language tag such as `fa-IR`. Without it, the service detects the language from the text. */
+  language?: string;
+  lines: readonly Line[];
+  /** The voice of each speaker. Others use the voice from the settings. */
+  voices?: Readonly<Record<string, string>>;
+}
+
+export interface Recording {
+  audio: Uint8Array;
+  lines: readonly Line[];
+  mediaType: string;
+}
+
+const speaksConversations = ({ modelId, service }: VoiceSettings): boolean =>
+  (service === "google" || service === "vertex") && CONVERSATION_MODELS.includes(modelId);
+
+/** OpenRouter returns Gemini speech only as WAV or raw samples, and most other models as MP3. */
+const outputFormat = ({ modelId, service }: VoiceSettings): string =>
+  service === "google" || service === "vertex" || modelId.includes("gemini") ? "wav" : "mp3";
+
+const conversationOptions = (
+  lines: readonly Line[],
+  voiceOf: (speaker: string) => string,
+): GoogleSpeechModelOptions => {
+  const speakers = [...new Set(lines.map(({ speaker }) => speaker))];
+  const label = (speaker: string): string => `Speaker${String(speakers.indexOf(speaker) + 1)}`;
+  return {
+    multiSpeakerVoiceConfig: {
+      speakerVoiceConfigs: speakers.map((speaker) => ({
+        speaker: label(speaker),
+        voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceOf(speaker) } },
+      })),
+    },
+    turns: lines.map(({ speaker, style, text }) => ({
+      speechMetadata: { speaker: label(speaker), style },
+      text,
+    })),
+  };
+};
+
+/** Speaks a scene in as few requests as the chosen service allows, in the order of its lines. */
+export const speakScene = async (
+  settings: VoiceSettings,
+  { language, lines, voices = {} }: Scene,
+): Promise<Recording[]> => {
+  const model: SpeechModel = createSpeechModel(settings);
+  const voiceOf = (speaker: string): string => voices[speaker] ?? settings.voice;
+  const common = { language, model, outputFormat: outputFormat(settings) };
+
+  const speakLine = async (line: Line): Promise<Recording> => {
+    const { audio } = await generateSpeech({
+      ...common,
+      instructions: line.style,
+      text: line.text,
+      voice: voiceOf(line.speaker),
+    });
+    return { audio: audio.uint8Array, lines: [line], mediaType: audio.mediaType };
+  };
+
+  const speakConversation = async (group: readonly Line[]): Promise<Recording> => {
+    const options = conversationOptions(group, voiceOf);
+    const { audio } = await generateSpeech({
+      ...common,
+      providerOptions: { google: options },
+      text: "",
+    });
+    return { audio: audio.uint8Array, lines: group, mediaType: audio.mediaType };
+  };
+
+  const groups = speaksConversations(settings)
+    ? groupBySpeakers(lines, MAX_CONVERSATION_SPEAKERS)
+    : lines.map((line) => [line]);
+
+  const recordings: Recording[] = [];
+  for (const group of groups) {
+    const [first, ...others] = group;
+    if (first) {
+      recordings.push(others.length > 0 ? await speakConversation(group) : await speakLine(first));
+    }
+  }
+  return recordings;
+};

@@ -1,0 +1,8 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  # Only for Squirrel installers, which we do not make.
+  electron-winstaller: false
+  esbuild: true
+minimumReleaseAgeStrict: true

@@ -1,0 +1,62 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { VoiceSettings } from "./settings";
+import { speakScene } from "./speak-scene";
+
+const LINES = [
+  { speaker: "Mina", style: "calm", text: "One" },
+  { speaker: "Kaveh", text: "Two" },
+  { speaker: "Mina", text: "Three" },
+];
+const WAV = Buffer.from("RIFF0000WAVE");
+const choice = { secret: "key", voice: "Kore" };
+
+const geminiAnswer = () => {
+  const inlineData = { data: WAV.toString("base64"), mimeType: "audio/wav" };
+  return Response.json({ candidates: [{ content: { parts: [{ inlineData }] } }] });
+};
+
+const fetchMock = vi.fn<typeof fetch>();
+const requests = () =>
+  fetchMock.mock.calls.map(([url, init]) => ({
+    body: typeof init?.body === "string" ? init.body : "",
+    url: url instanceof Request ? url.url : String(url),
+  }));
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetchMock);
+});
+afterEach(() => {
+  fetchMock.mockReset();
+  vi.unstubAllGlobals();
+});
+
+describe("speakScene", () => {
+  it("speaks a two-person scene in one Gemini request", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(geminiAnswer()));
+    const settings: VoiceSettings = {
+      ...choice,
+      modelId: "gemini-3.8-flash-tts",
+      service: "google",
+    };
+    const recordings = await speakScene(settings, { lines: LINES, voices: { Kaveh: "Charon" } });
+
+    expect(recordings.map(({ lines }) => lines.length)).toEqual([3]);
+    expect(requests()).toHaveLength(1);
+    expect(requests()[0]?.body).toContain("Charon");
+    expect(requests()[0]?.body).toContain("Kore");
+  });
+
+  it("speaks line by line through OpenRouter, as WAV for Gemini", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(new Response(WAV)));
+    const settings: VoiceSettings = {
+      ...choice,
+      modelId: "google/gemini-3.8-flash-tts",
+      service: "openrouter",
+    };
+    const recordings = await speakScene(settings, { lines: LINES });
+
+    expect(recordings.map(({ lines }) => lines[0]?.text)).toEqual(["One", "Two", "Three"]);
+    expect(requests()[0]?.url).toBe("https://openrouter.ai/api/v1/audio/speech");
+    expect(requests()[0]?.body).toContain('"response_format":"wav"');
+  });
+});

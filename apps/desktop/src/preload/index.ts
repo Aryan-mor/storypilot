@@ -1,0 +1,81 @@
+import { contextBridge, ipcRenderer } from "electron";
+import type { Broadcasts } from "../shared/broadcasts";
+import { DATA_CHANGED_CHANNEL, RUN_COMMAND_CHANNEL } from "../shared/commands";
+import {
+  EXTENSION_STATUS_CHANNEL,
+  READ_EXTENSION_CHANNEL,
+  START_PAIRING_CHANNEL,
+  UNPAIR_EXTENSION_CHANNEL,
+} from "../shared/extension-channels";
+import {
+  COPY_MCP_SETUP_CHANNEL,
+  READ_MCP_CHANNEL,
+  RENEW_MCP_TOKEN_CHANNEL,
+  TURN_MCP_OFF_CHANNEL,
+  TURN_MCP_ON_CHANNEL,
+} from "../shared/mcp-channels";
+import {
+  CLEAR_PICTURE_CHANNEL,
+  PICTURE_STATE_CHANNEL,
+  READ_PICTURE_CHANNEL,
+  START_PICTURE_CHANNEL,
+  STOP_PICTURE_CHANNEL,
+} from "../shared/picture-channels";
+import {
+  READ_VOICE_CHANNEL,
+  REMOVE_VOICE_CHANNEL,
+  SAVE_VOICE_CHANNEL,
+  SPEAK_SAMPLE_CHANNEL,
+} from "../shared/voice-channels";
+import { SET_THEME_CHANNEL, type WindowApi } from "../shared/window-api";
+
+/** Returns a function that stops listening. */
+const listen = <Channel extends keyof Broadcasts>(
+  channel: Channel,
+  onMessage: (value: Broadcasts[Channel]) => void,
+): (() => void) => {
+  const listener = (_event: unknown, value: Broadcasts[Channel]): void => {
+    onMessage(value);
+  };
+  ipcRenderer.on(channel, listener);
+  return () => {
+    ipcRenderer.off(channel, listener);
+  };
+};
+
+const api: WindowApi = {
+  extension: {
+    onStatus: (onChange) => listen(EXTENSION_STATUS_CHANNEL, onChange),
+    read: () => ipcRenderer.invoke(READ_EXTENSION_CHANNEL),
+    startPairing: () => ipcRenderer.invoke(START_PAIRING_CHANNEL),
+    unpair: () => ipcRenderer.invoke(UNPAIR_EXTENSION_CHANNEL),
+  },
+  mcp: {
+    copySetup: (kind) => ipcRenderer.invoke(COPY_MCP_SETUP_CHANNEL, kind),
+    read: () => ipcRenderer.invoke(READ_MCP_CHANNEL),
+    renewToken: () => ipcRenderer.invoke(RENEW_MCP_TOKEN_CHANNEL),
+    turnOff: () => ipcRenderer.invoke(TURN_MCP_OFF_CHANNEL),
+    turnOn: () => ipcRenderer.invoke(TURN_MCP_ON_CHANNEL),
+  },
+  onDataChanged: (onChange) => listen(DATA_CHANGED_CHANNEL, onChange),
+  pictures: {
+    clear: () => ipcRenderer.invoke(CLEAR_PICTURE_CHANNEL),
+    onState: (onChange) => listen(PICTURE_STATE_CHANNEL, onChange),
+    read: () => ipcRenderer.invoke(READ_PICTURE_CHANNEL),
+    start: (input) => ipcRenderer.invoke(START_PICTURE_CHANNEL, input),
+    stop: () => ipcRenderer.invoke(STOP_PICTURE_CHANNEL),
+  },
+  platform: process.platform,
+  run: (name, input) => ipcRenderer.invoke(RUN_COMMAND_CHANNEL, name, input),
+  setTheme: async (theme) => {
+    await ipcRenderer.invoke(SET_THEME_CHANNEL, theme);
+  },
+  voice: {
+    read: () => ipcRenderer.invoke(READ_VOICE_CHANNEL),
+    remove: () => ipcRenderer.invoke(REMOVE_VOICE_CHANNEL),
+    save: (input) => ipcRenderer.invoke(SAVE_VOICE_CHANNEL, input),
+    speakSample: (text) => ipcRenderer.invoke(SPEAK_SAMPLE_CHANNEL, text),
+  },
+};
+
+contextBridge.exposeInMainWorld("storypilot", api);

@@ -1,0 +1,100 @@
+import {
+  Cable,
+  CalendarClock,
+  Clapperboard,
+  FolderKanban,
+  LayoutDashboard,
+  MessageCircleReply,
+  MessagesSquare,
+  Settings,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
+
+export interface Section {
+  icon: LucideIcon;
+  /** What the section will do, for sections that are not built yet. */
+  plans: readonly string[];
+  slug: string;
+  summary: string;
+  title: string;
+}
+
+export const OVERVIEW = { icon: LayoutDashboard, path: "/", title: "Overview" } as const;
+export const SETTINGS = { icon: Settings, path: "/settings", title: "Settings" } as const;
+
+export const PROJECTS = {
+  icon: FolderKanban,
+  plans: ["Choose its accounts", "Decide which steps ask you and which run on their own"],
+  slug: "projects",
+  summary: "A project holds its stories and the accounts they are posted to.",
+  title: "Projects",
+} as const satisfies Section;
+
+export const STUDIO_SECTIONS: readonly Section[] = [
+  PROJECTS,
+  {
+    icon: Clapperboard,
+    plans: [
+      "Introduce the characters and write the premise",
+      "Approve the script, pictures and voice",
+      "Turn the pictures and voice into a video",
+    ],
+    slug: "stories",
+    summary: "Take a story from its first idea to a finished video.",
+    title: "Stories",
+  },
+  {
+    icon: MessagesSquare,
+    plans: [
+      "Continue each story's Gemini chat from here",
+      "Pick a prepared task, such as suggesting a new story",
+    ],
+    slug: "chat",
+    summary: "The Gemini chat of each story, next to the story itself.",
+    title: "Chat",
+  },
+];
+
+export const CHANNEL_SECTIONS: readonly Section[] = [
+  {
+    icon: UsersRound,
+    plans: ["Add Instagram and YouTube accounts", "Let your agent help with the setup"],
+    slug: "accounts",
+    summary: "The Instagram and YouTube accounts StoryPilot posts to.",
+    title: "Accounts",
+  },
+  {
+    icon: CalendarClock,
+    plans: ["Set the posting times of each account", "See what goes out next and what failed"],
+    slug: "schedule",
+    summary: "When each finished video goes out.",
+    title: "Schedule",
+  },
+  {
+    icon: MessageCircleReply,
+    plans: [
+      "Describe who gets an answer and in what voice",
+      "Send new comments to Gemini in groups",
+      "Approve the answers before they are posted",
+    ],
+    slug: "comments",
+    summary: "Read new comments and answer them in the voice of the channel.",
+    title: "Comments",
+  },
+];
+
+export const CONNECTIONS = {
+  icon: Cable,
+  plans: ["Add a Telegram bot for approvals"],
+  slug: "connections",
+  summary: "The services and tools that work with StoryPilot.",
+  title: "Connections",
+} as const satisfies Section;
+
+export const SYSTEM_SECTIONS: readonly Section[] = [CONNECTIONS];
+
+const ALL_SECTIONS = [...STUDIO_SECTIONS, ...CHANNEL_SECTIONS, ...SYSTEM_SECTIONS];
+
+export const findSection = (slug: string): Section | undefined =>
+  ALL_SECTIONS.find((section) => section.slug === slug);

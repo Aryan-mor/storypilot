@@ -1,0 +1,14 @@
+node_modules
+.turbo
+.next
+dist
+build
+out
+release
+coverage
+pnpm-lock.yaml
+next-env.d.ts
+
+.agents
+.claude/skills
+skills-lock.json

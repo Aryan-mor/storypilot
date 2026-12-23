@@ -1,0 +1,46 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Local env files
+.env
+.env.local
+.env.*.local
+
+# Testing
+coverage
+
+# Turbo
+.turbo
+
+# Vercel
+.vercel
+
+# Build outputs
+.next/
+out/
+release/
+build
+dist
+next-env.d.ts
+*.tsbuildinfo
+
+# Debug
+npm-debug.log*
+pnpm-debug.log*
+
+# Misc
+.DS_Store
+Thumbs.db
+*.pem
+
+# Third-party Claude skills: restored from skills-lock.json (see docs/external-skills.md)
+.agents/
+.claude/skills/apple-design/
+.claude/skills/ask-emil/
+.claude/skills/break-ui/
+.claude/skills/emil-design-eng/
+.claude/skills/mobile-native/
+.claude/skills/pick-ui-library/
+.claude/skills/review-animations/

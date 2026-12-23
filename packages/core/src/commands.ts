@@ -1,0 +1,42 @@
+import { z } from "zod";
+import type { CommandEffect, CoreContext } from "./define-command";
+import { toProblem, type Problem } from "./problem";
+import { PROJECT_COMMANDS } from "./projects/project-commands";
+
+const COMMANDS = { ...PROJECT_COMMANDS };
+
+type Commands = typeof COMMANDS;
+export type CommandName = keyof Commands;
+export type CommandInput<Name extends CommandName> = z.input<Commands[Name]["input"]>;
+export type CommandOutput<Name extends CommandName> = ReturnType<Commands[Name]["run"]>;
+export type CommandResult<Name extends CommandName> =
+  Problem | { ok: true; value: CommandOutput<Name> };
+
+interface CommandInfo {
+  description: string;
+  effect: CommandEffect;
+  input: z.ZodType;
+  name: string;
+}
+
+/** Every command, for callers that offer all of them, such as MCP. */
+export const COMMAND_LIST: readonly CommandInfo[] = Object.entries(COMMANDS).map(
+  ([name, { description, effect, input }]) => ({ description, effect, input, name }),
+);
+
+const commandNameSchema = z
+  .string()
+  .refine((name): name is CommandName => Object.hasOwn(COMMANDS, name), "Unknown command");
+
+/** Runs a command for a caller that cannot be trusted to send the right name or input. */
+export const runCommand = (
+  context: CoreContext,
+  name: unknown,
+  input: unknown,
+): CommandResult<CommandName> => {
+  try {
+    return { ok: true, value: COMMANDS[commandNameSchema.parse(name)].run(context, input) };
+  } catch (error) {
+    return toProblem(error);
+  }
+};

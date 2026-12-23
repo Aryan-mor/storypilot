@@ -1,0 +1,156 @@
+import type { PictureStep } from "@packages/protocol/picture-options";
+import { findAll, textOf, wait } from "./dom";
+import { FlowProblem } from "./flow-problem";
+import { SELECTORS, TEXTS } from "./selectors";
+import { findFailedTile, findNewPicture, visiblePictureIds } from "./tiles";
+import { findWarning } from "./warnings";
+
+const POLL_MS = 500;
+const MAX_FAILURES = 3;
+const TOTAL_TIMEOUT_MS = 20 * 60 * 1000;
+/** After this time the user is asked to look, but the picture is still accepted. */
+const MAKING_TIMEOUT_MS = 3 * 60 * 1000;
+
+const isStartButton = (target: EventTarget | null): boolean => {
+  const button = target instanceof Element ? target.closest("button") : null;
+  return (
+    button !== null &&
+    (button.matches(SELECTORS.generate) ||
+      TEXTS.retry.test(`${button.ariaLabel ?? ""} ${button.textContent}`))
+  );
+};
+
+const isPromptSent = ({ isTrusted, key, shiftKey, target }: KeyboardEvent): boolean =>
+  isTrusted &&
+  key === "Enter" &&
+  !shiftKey &&
+  target instanceof Element &&
+  target.closest(SELECTORS.promptBox) !== null;
+
+const isWarning = (element: Element): boolean => findWarning([textOf(element)]) !== undefined;
+
+const toWarning = (element: Element): FlowProblem =>
+  new FlowProblem(`Flow says: ${textOf(element).slice(0, 300)}`, true);
+
+/** Everything that was there before the user started the picture, so it is never taken for news. */
+const createPast = () => {
+  const pictures = new Set<string>();
+  let failedTile: HTMLElement | undefined;
+  return {
+    /** What came since the last look. A retry in the same tile clears it first, so it counts again. */
+    findNews: (): "failed" | HTMLImageElement | undefined => {
+      const tile = findFailedTile();
+      const isNews = tile !== undefined && tile !== failedTile;
+      failedTile = tile;
+      if (!isNews) {
+        return findNewPicture(pictures);
+      }
+      if (isWarning(tile)) {
+        throw toWarning(tile);
+      }
+      return "failed";
+    },
+    /** The project's older tiles load late, so this runs until the moment of the start. */
+    update: (): void => {
+      for (const id of visiblePictureIds()) {
+        pictures.add(id);
+      }
+      failedTile = findFailedTile();
+    },
+  };
+};
+
+/** Calls back each time the user starts a picture, with the mouse or with the keyboard. */
+const listenForStart = (onStart: () => void, signal: AbortSignal): void => {
+  const options = { capture: true, signal };
+  document.addEventListener(
+    "click",
+    ({ isTrusted, target }) => {
+      if (isTrusted && isStartButton(target)) {
+        onStart();
+      }
+    },
+    options,
+  );
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (isPromptSent(event)) {
+        onStart();
+      }
+    },
+    options,
+  );
+};
+
+/** Watches while the user presses Flow's button, until the new picture is there. */
+export const waitForPicture = async (
+  onStep: (step: PictureStep) => void,
+  signal: AbortSignal,
+): Promise<HTMLImageElement> => {
+  const deadline = Date.now() + TOTAL_TIMEOUT_MS;
+  const past = createPast();
+  const listening = new AbortController();
+  const progress: { failures: number; hasStarted: boolean; makingSince?: number } = {
+    failures: 0,
+    hasStarted: false,
+  };
+
+  const start = (): void => {
+    if (!progress.hasStarted) {
+      past.update();
+    }
+    progress.hasStarted = true;
+    progress.makingSince = Date.now();
+    onStep("making");
+  };
+
+  const askAgain = (): void => {
+    delete progress.makingSince;
+    onStep("waitingForRetry");
+  };
+
+  const countFailure = (): void => {
+    progress.failures += 1;
+    if (progress.failures === MAX_FAILURES) {
+      throw new FlowProblem(`Flow could not make this picture in ${MAX_FAILURES} tries.`);
+    }
+    askAgain();
+  };
+
+  const look = (): HTMLImageElement | undefined => {
+    const notice = findAll(SELECTORS.notice).find(isWarning);
+    if (notice) {
+      throw toWarning(notice);
+    }
+    if (!progress.hasStarted) {
+      past.update();
+      return undefined;
+    }
+    const news = past.findNews();
+    if (news === "failed") {
+      countFailure();
+      return undefined;
+    }
+    if (!news && Date.now() - (progress.makingSince ?? Date.now()) > MAKING_TIMEOUT_MS) {
+      askAgain();
+    }
+    return news;
+  };
+
+  listenForStart(start, AbortSignal.any([signal, listening.signal]));
+  onStep("waitingForPress");
+  try {
+    while (Date.now() < deadline) {
+      signal.throwIfAborted();
+      const picture = look();
+      if (picture) {
+        return picture;
+      }
+      await wait(POLL_MS);
+    }
+  } finally {
+    listening.abort();
+  }
+  throw new FlowProblem("No picture came for 20 minutes, so StoryPilot stopped waiting.");
+};

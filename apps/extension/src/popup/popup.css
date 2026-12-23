@@ -1,0 +1,11 @@
+@import "@packages/ui/globals.css";
+
+@source "./**/*.tsx";
+
+/* Outside a layer, to win over the font that Chrome gives to extension pages. */
+body {
+  /* Chrome sizes the popup to its content. */
+  min-height: 0;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+}

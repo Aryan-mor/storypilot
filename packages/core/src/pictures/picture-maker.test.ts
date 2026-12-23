@@ -1,0 +1,104 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { splitFile, toFileInfo, type PictureFile } from "@packages/protocol/files";
+import type { Peer } from "@packages/protocol/peer";
+import type { PictureOrder, PictureReport, PictureRequest } from "@packages/protocol/pictures";
+import { createPictureMaker, type PictureMaker } from "./picture-maker";
+
+const REQUEST: PictureRequest = { prompt: "A red boat", shape: "9:16", size: "2k" };
+const PICTURE: PictureFile = {
+  bytes: Uint8Array.from({ length: 70_000 }, (_value, index) => index % 256),
+  mediaType: "image/png",
+};
+
+let folder: string;
+let maker: PictureMaker;
+let orders: PictureOrder[];
+let flow: Peer<PictureReport>;
+
+const connect = (): Peer<PictureReport> =>
+  maker.onConnected((order) => {
+    orders.push(order);
+  });
+
+const start = (references: PictureFile[] = []): string => {
+  expect(maker.start(REQUEST, references)).toEqual({ ok: true });
+  return orders.findLast(({ type }) => type === "pictureStart")?.id ?? "";
+};
+
+const sendPicture = (id: string): void => {
+  flow.receive({ file: toFileInfo(PICTURE), id, type: "pictureFile" });
+  for (const data of splitFile(PICTURE)) {
+    flow.receive({ data, id, type: "filePart" });
+  }
+};
+
+beforeEach(async () => {
+  folder = await mkdtemp(path.join(tmpdir(), "storypilot-pictures-"));
+  maker = createPictureMaker({ folder, onChange: () => undefined });
+  orders = [];
+  flow = connect();
+});
+
+afterEach(() => rm(folder, { force: true, recursive: true }));
+
+describe("picture maker", () => {
+  it("sends the references and saves the picture that comes back", async () => {
+    const id = start([PICTURE]);
+    expect(orders.map(({ type }) => type)).toEqual([
+      "pictureStart",
+      "filePart",
+      "filePart",
+      "filePart",
+    ]);
+    flow.receive({ id, step: "waitingForPress", type: "pictureStep" });
+    expect(maker.state()).toEqual({ state: "working", step: "waitingForPress" });
+    sendPicture(id);
+    await vi.waitFor(() => {
+      expect(maker.state().state).toBe("done");
+    });
+    const state = maker.state();
+    expect(state.state === "done" && new Uint8Array(await readFile(state.path))).toEqual(
+      PICTURE.bytes,
+    );
+  });
+
+  it("makes one picture at a time", () => {
+    start();
+    expect(maker.start(REQUEST, [])).toMatchObject({ ok: false });
+  });
+
+  it("starts nothing after a warning until the user continues", () => {
+    const id = start();
+    flow.receive({ id, isWarning: true, problem: "Unusual activity", type: "pictureFailed" });
+    expect(maker.start(REQUEST, [])).toMatchObject({ ok: false });
+    maker.clear();
+    start();
+  });
+
+  it("gives up when the connection is lost, and starts nothing again by itself", () => {
+    start();
+    flow.closed();
+    connect();
+    expect(maker.state()).toMatchObject({ isWarning: false, state: "failed" });
+    expect(orders).toHaveLength(1);
+  });
+
+  it("ignores what still comes after the user stopped", () => {
+    const id = start();
+    maker.stop();
+    expect(orders.at(-1)).toEqual({ id, type: "pictureStop" });
+    sendPicture(id);
+    expect(maker.state()).toEqual({ state: "idle" });
+  });
+
+  it("needs the extension", () => {
+    flow.closed();
+    expect(maker.start(REQUEST, [])).toEqual({
+      ok: false,
+      problem: "Connect the Chrome extension first.",
+    });
+  });
+});

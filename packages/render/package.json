@@ -1,0 +1,22 @@
+{
+  "name": "@packages/render",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "sample": "tsx scripts/render-sample.ts",
+    "test": "vitest run"
+  },
+  "exports": {
+    "./card-words": "./src/card-words.ts",
+    "./clip": "./src/clip.ts",
+    "./reel": "./src/reel.ts",
+    "./render-reel": "./src/render-reel.ts"
+  },
+  "devDependencies": {
+    "@packages/voice": "workspace:*",
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
+  }
+}

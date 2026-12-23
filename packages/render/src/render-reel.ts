@@ -1,0 +1,170 @@
+import { cp, mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { cardFilter, shotFilter } from "./camera";
+import { cardDocument } from "./card";
+import type { Clip } from "./clip";
+import { lineCues, type Cue } from "./cues";
+import { runFfmpeg } from "./ffmpeg";
+import { FPS, SAMPLE_RATE } from "./format";
+import type { Reel } from "./reel";
+import { soundFilter, voiceTrack, type PlacedClip } from "./sound";
+import { subtitlesDocument } from "./subtitles";
+import { buildTimeline, toSeconds, windowEnd, type ShotWindow, type Timeline } from "./timeline";
+
+export interface ReelVoice {
+  /** The narration of the vote card. */
+  card: Clip;
+  /** A clip for each line of each shot. */
+  shots: readonly (readonly Clip[])[];
+}
+
+export interface RenderPaths {
+  fontsDir: string;
+  output: string;
+  /** Holds the pieces of the video while it is made. */
+  workDir: string;
+}
+
+interface Piece {
+  file: string;
+  filter: string;
+  frames: number;
+  image: string;
+}
+
+/** Each piece already uses several cores and a lot of memory. */
+const PIECES_AT_ONCE = 3;
+const VIDEO = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", String(FPS)];
+/** Nearly lossless, because the pieces are encoded once more at the end. */
+const PIECE_QUALITY = ["-crf", "12", "-preset", "veryfast"];
+const FINAL_QUALITY = ["-crf", "18", "-preset", "medium", "-movflags", "+faststart"];
+const FINAL_AUDIO = ["-c:a", "aac", "-b:a", "192k", "-ar", String(SAMPLE_RATE)];
+
+const clipSeconds = ({ samples }: Clip): number => samples.length / SAMPLE_RATE;
+
+const placeClips = (clips: readonly Clip[], { lineStarts }: ShotWindow): PlacedClip[] =>
+  clips.map((clip, index) => ({ clip, start: lineStarts[index] ?? 0 }));
+
+const shotCues = (clips: readonly Clip[], window: ShotWindow): Cue[] =>
+  clips.flatMap((clip, index) =>
+    lineCues(
+      clip,
+      window.lineStarts[index] ?? 0,
+      window.lineStarts[index + 1] ?? windowEnd(window),
+    ),
+  );
+
+const listPieces = ({ shots }: Reel, timeline: Timeline): Piece[] => {
+  const pieces = shots.map(({ image, motion }, index) => {
+    const frames = timeline.shots[index]?.frames ?? 0;
+    const file = `shot-${String(index + 1)}.mp4`;
+    return { file, filter: shotFilter(motion, frames), frames, image: path.resolve(image) };
+  });
+  const last = shots.at(-1);
+  if (!last) {
+    throw new Error("A video needs at least one picture");
+  }
+  const { frames } = timeline.card;
+  const filter = cardFilter(last.motion, frames);
+  return [...pieces, { file: "card.mp4", filter, frames, image: path.resolve(last.image) }];
+};
+
+const renderPiece = ({ file, filter, frames, image }: Piece, cwd: string): Promise<Buffer> =>
+  runFfmpeg(
+    ["-i", image, "-vf", filter, "-frames:v", String(frames), ...VIDEO, ...PIECE_QUALITY, file],
+    { cwd },
+  );
+
+const renderPieces = async (pieces: readonly Piece[], cwd: string): Promise<void> => {
+  const waiting = [...pieces];
+  const work = async (): Promise<void> => {
+    for (let piece = waiting.shift(); piece; piece = waiting.shift()) {
+      await renderPiece(piece, cwd);
+    }
+  };
+  await Promise.all(Array.from({ length: PIECES_AT_ONCE }, work));
+};
+
+const writeTexts = async (
+  { card, hook, language }: Reel,
+  { shots: clips }: ReelVoice,
+  timeline: Timeline,
+  workDir: string,
+): Promise<void> => {
+  const cues = timeline.shots.flatMap((window, index) => shotCues(clips[index] ?? [], window));
+  const [first] = timeline.shots;
+  const hookCue = hook && first ? { end: windowEnd(first), start: 0, text: hook } : undefined;
+  const cardWindow = { end: windowEnd(timeline.card), start: toSeconds(timeline.card.start) };
+  await Promise.all([
+    writeFile(path.join(workDir, "subtitles.ass"), subtitlesDocument(cues, hookCue)),
+    writeFile(path.join(workDir, "card.ass"), cardDocument(card, language, cardWindow)),
+  ]);
+};
+
+const writeVoice = async (
+  { card, shots }: ReelVoice,
+  timeline: Timeline,
+  workDir: string,
+): Promise<void> => {
+  const placed = [
+    ...timeline.shots.flatMap((window, index) => placeClips(shots[index] ?? [], window)),
+    ...placeClips([card], timeline.card),
+  ];
+  const track = voiceTrack(placed, toSeconds(timeline.totalFrames));
+  await writeFile(path.join(workDir, "voice.pcm"), new Uint8Array(track.buffer));
+};
+
+const finish = async (
+  pieces: readonly Piece[],
+  seconds: number,
+  music: string | undefined,
+  { output, workDir }: RenderPaths,
+): Promise<void> => {
+  const list = pieces.map(({ file }) => `file '${file}'`).join("\n");
+  await writeFile(path.join(workDir, "pieces.txt"), list);
+  const picture = ["-f", "concat", "-i", "pieces.txt"];
+  const voice = ["-f", "s16le", "-ar", String(SAMPLE_RATE), "-ac", "1", "-i", "voice.pcm"];
+  const theme = music ? ["-stream_loop", "-1", "-i", path.resolve(music)] : [];
+  const texts = ["subtitles.ass", "card.ass"].map((file) => `ass=filename=${file}:fontsdir=fonts`);
+  const filter = `[0:v]${texts.join(",")}[picture];${soundFilter(seconds, music !== undefined)}`;
+  const streams = ["-map", "[picture]", "-map", "[sound]", "-t", String(seconds)];
+  const encoding = [...VIDEO, ...FINAL_QUALITY, ...FINAL_AUDIO];
+  await runFfmpeg(
+    [
+      ...picture,
+      ...voice,
+      ...theme,
+      "-filter_complex",
+      filter,
+      ...streams,
+      ...encoding,
+      path.resolve(output),
+    ],
+    { cwd: workDir },
+  );
+};
+
+/** Makes the finished video: moving pictures, voice, subtitles and the vote card. */
+export const renderReel = async (
+  reel: Reel,
+  voice: ReelVoice,
+  paths: RenderPaths,
+): Promise<void> => {
+  const { fontsDir, output, workDir } = paths;
+  await mkdir(workDir, { recursive: true });
+  await mkdir(path.dirname(path.resolve(output)), { recursive: true });
+  // ffmpeg runs inside the work folder, so no filter holds a Windows path that needs escaping.
+  await cp(fontsDir, path.join(workDir, "fonts"), { recursive: true });
+
+  const timeline = buildTimeline(
+    voice.shots.map((clips) => clips.map(clipSeconds)),
+    clipSeconds(voice.card),
+  );
+  const pieces = listPieces(reel, timeline);
+  await Promise.all([
+    writeTexts(reel, voice, timeline, workDir),
+    writeVoice(voice, timeline, workDir),
+    renderPieces(pieces, workDir),
+  ]);
+  await finish(pieces, toSeconds(timeline.totalFrames), reel.music, paths);
+};

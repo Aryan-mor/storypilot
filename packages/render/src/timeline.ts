@@ -1,0 +1,63 @@
+import { FPS } from "./format";
+
+/** A stretch of the video, in whole frames so that the voice never drifts from the picture. */
+export interface Window {
+  frames: number;
+  start: number;
+}
+
+export interface ShotWindow extends Window {
+  /** When each line starts, in seconds from the start of the video. */
+  lineStarts: readonly number[];
+}
+
+export interface Timeline {
+  card: ShotWindow;
+  shots: readonly ShotWindow[];
+  totalFrames: number;
+}
+
+interface Pace {
+  /** Seconds before the first line. */
+  lead: number;
+  minimum: number;
+  /** Seconds after the last line. */
+  tail: number;
+}
+
+const SHOT_PACE: Pace = { lead: 0.15, minimum: 2.5, tail: 0.35 };
+const CARD_PACE: Pace = { lead: 0.3, minimum: 5, tail: 0.5 };
+const LINE_GAP = 0.3;
+const FRAME_EPSILON = 1e-6;
+
+export const toSeconds = (frames: number): number => frames / FPS;
+
+export const windowEnd = ({ frames, start }: Window): number => toSeconds(start + frames);
+
+const placeLines = (start: number, lineSeconds: readonly number[], pace: Pace): ShotWindow => {
+  const lineStarts: number[] = [];
+  let at = pace.lead;
+  for (const seconds of lineSeconds) {
+    lineStarts.push(toSeconds(start) + at);
+    at += seconds + LINE_GAP;
+  }
+  const spoken = lineSeconds.length > 0 ? at - LINE_GAP + pace.tail : 0;
+  const frames = Math.ceil(Math.max(pace.minimum, spoken) * FPS - FRAME_EPSILON);
+  return { frames, lineStarts, start };
+};
+
+/** Each shot lasts as long as its lines need, then comes the card with its narration. */
+export const buildTimeline = (
+  shots: readonly (readonly number[])[],
+  cardSeconds: number,
+): Timeline => {
+  const windows: ShotWindow[] = [];
+  let start = 0;
+  for (const lineSeconds of shots) {
+    const window = placeLines(start, lineSeconds, SHOT_PACE);
+    windows.push(window);
+    start += window.frames;
+  }
+  const card = placeLines(start, [cardSeconds], CARD_PACE);
+  return { card, shots: windows, totalFrames: start + card.frames };
+};
