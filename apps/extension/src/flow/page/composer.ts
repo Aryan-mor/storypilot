@@ -1,4 +1,5 @@
 import type { PictureFile } from "@packages/protocol/files";
+import { PICTURE_EXTENSIONS } from "@packages/protocol/picture-options";
 import { findAll, findOne, isTrueSoon, need } from "./dom";
 import { FlowProblem, missing } from "./flow-problem";
 import { SELECTORS } from "./selectors";
@@ -38,7 +39,9 @@ export const clearComposer = async (signal: AbortSignal): Promise<void> => {
   }
 };
 
-const pasteFile = ({ bytes, mediaType }: PictureFile, name: string): void => {
+/** Flow silently ignores a file whose name has no extension. */
+const pasteFile = ({ bytes, mediaType }: PictureFile, title: string): void => {
+  const name = `${title}.${PICTURE_EXTENSIONS[mediaType]}`;
   const clipboardData = new DataTransfer();
   clipboardData.items.add(new File([bytes], name, { type: mediaType }));
   const box = promptBox();

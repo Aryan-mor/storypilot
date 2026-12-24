@@ -58,6 +58,7 @@ Making one picture is built: the extension and the Pictures card on the Connecti
 - **Cost.** Flow showed 0 credits for Nano Banana 3 at 2K on an AI Pro account.
 - **Failures are common.** Five of ten pictures failed at first, without a charge, and all worked on a retry. The extension gives up after three failures.
 - **Who presses the button.** Flow ignores clicks from scripts on its button. Since commit `b0ccf93` the extension presses it through `chrome.debugger`, as YS did, and the user presses it only when that fails. This gets around a protection of Google and can put the account at risk, see [Risks](#risks). The first version left every press to the user. A paid API key would be the official automatic way.
+- **A reference needs a file name with an extension.** Flow ignores a pasted file without one and says nothing.
 - **The shape can change by itself** when a reference is added, so the extension sets and checks it last.
 - **Say how close the camera is.** "From the waist up" alone gave a distant full-body picture. Naming the distance brought it closer.
 
@@ -170,7 +171,7 @@ Built: pairing, the connection, the tab group and making one picture in Flow. Ne
 - **The port is fixed at 47650.** If another program uses it, the Connections page says so.
 - **One picture.** The worker opens StoryPilot's own Flow project in a new tab of the group and passes the order to `flow-page.js` inside that page. A banner there shows the step and a Stop button. The result returns in parts that fit the 64 KiB message limit and is saved in the app's `pictures` folder.
 - **It stops instead of guessing.** Reasons are a missing button, a price other than 0 credits, another shape than asked, a closed tab or a lost connection. It never starts a picture again by itself. After a warning about limits or activity, nothing starts until the user looked at Flow.
-- **What Flow looks like is in `src/flow/page/selectors.ts`.** Flow must be in English. How a picture looks while it is made and when it fails has only been tested on a copy made for testing.
+- **What Flow looks like is in `src/flow/page/selectors.ts`.** Flow must be in English. A finished picture was recognized and saved on the real page. How a failed one looks has only been tested on a copy made for testing.
 - **Reconnecting takes up to half a minute**, the shortest wait Chrome allows, or happens at once when the extension's popup is opened.
 - All logic ships inside the extension, and the app sends only typed jobs. Chrome Web Store policy [bans running complex commands fetched from a remote source](https://developer.chrome.com/docs/webstore/program-policies/policies).
 
@@ -221,18 +222,21 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Works in the app:** projects, the voice form with a sample, pairing, the MCP server, and the Pictures card, which has one picture made in Flow. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+**Works in the app:** projects, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
 
-**Not known yet:** making and saving a picture was tested only on a copy of the Flow page. On the real page only filling in the form was tried, by hand.
+**Tested on the real Flow page, 2026-12-24:** pictures without references at 1K (756x1344), and one with two references at 2K (1530x2720). The person came from the first reference and the place from the second. The user pressed the button for the one with references.
+
+**Not known yet:** a failed picture, its Retry button and Flow's warnings on the real page.
+
+**Known problem:** after the extension is reloaded it forgets its tab, so the next picture opens a second StoryPilot tab group.
 
 **Next, in this order:**
 
-1. Make one real picture in Flow, without reference pictures, then one with two. Correct `selectors.ts` where the real page differs.
-2. Stories in the database and as commands, each with its own Flow project.
-3. Characters: identity sheet, outfit sheet, approval by the user.
-4. The Gemini chat in the extension, then the script with scenes, shots and lines.
-5. Places and shots as a queue of pictures that survives a restart.
-6. Voice and video for a whole story, from the packages that exist.
+1. Stories in the database and as commands, each with its own Flow project.
+2. Characters: identity sheet, outfit sheet, approval by the user.
+3. The Gemini chat in the extension, then the script with scenes, shots and lines.
+4. Places and shots as a queue of pictures that survives a restart.
+5. Voice and video for a whole story, from the packages that exist.
 
 Approvals stay out of the commands, so an agent cannot approve its own work.
 
