@@ -1,0 +1,28 @@
+import { MAX_REFERENCES } from "@packages/protocol/limits";
+
+export const MAX_IDEA_LENGTH = 4000;
+export const MAX_NOTES_LENGTH = 2000;
+
+/** What Gemini is asked for. A script outside of it is still accepted. */
+export const WANTED_SHOTS = { max: 28, min: 12 } as const;
+export const WANTED_SECONDS = { max: 120, min: 60 } as const;
+
+export const MAX_SHOTS = 60;
+export const MAX_PLACES = 10;
+/** Flow gets the outfit sheet of each person and the place as reference pictures. */
+export const MAX_PEOPLE = MAX_REFERENCES - 1;
+export const MAX_LINES = 8;
+export const OPTION_COUNT = { max: 3, min: 2 } as const;
+
+/** In characters. A picture and its place share one prompt in Flow, which has a limit too. */
+export const TEXT_LENGTHS = {
+  hook: 100,
+  lineText: 400,
+  option: 80,
+  picture: 1500,
+  placeDescription: 1000,
+  placeName: 60,
+  question: 150,
+  style: 100,
+  time: 200,
+} as const;

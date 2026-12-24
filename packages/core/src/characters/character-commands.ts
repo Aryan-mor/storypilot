@@ -11,11 +11,11 @@ import { SHEET_KINDS, type SheetKind } from "@packages/db/characters/sheet-kinds
 import { listSheets, withdrawApprovals } from "@packages/db/characters/sheet-query";
 import type { Character } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
-import { findStory } from "@packages/db/stories/query";
+import { isInScript } from "@packages/db/scripts/query";
 import { storyIdSchema } from "@packages/db/stories/story-id";
 import { defineCommand } from "../define-command";
 import { nameSchema } from "../name-schema";
-import { STORY_GONE } from "../problem";
+import { mustFindStory } from "../stories/must-find-story";
 import {
   MAX_CHARACTER_NAME_LENGTH,
   MAX_DESCRIPTION_LENGTH,
@@ -52,18 +52,19 @@ export const CHARACTER_COMMANDS = {
     effect: "write",
     input: z.object({ ...TEXT, storyId: storyIdSchema }),
     run: ({ db }, { storyId, ...text }) => {
-      if (!findStory(db, storyId)) {
-        throw new Error(STORY_GONE);
-      }
+      mustFindStory(db, storyId);
       return withSheets(db, insertCharacter(db, storyId, text));
     },
   }),
   "characters.delete": defineCommand({
     description:
-      "Delete a character and its sheets for good. This cannot be undone. The picture files are kept.",
+      "Delete a character and its sheets for good. This cannot be undone. The picture files are kept. A character that is in the script cannot be deleted.",
     effect: "delete",
     input: z.object({ id: characterIdSchema }),
     run: ({ db }, { id }) => {
+      if (isInScript(db, id)) {
+        throw new Error("This character is in the script. Take it out of the script first");
+      }
       deleteCharacter(db, id);
     },
   }),

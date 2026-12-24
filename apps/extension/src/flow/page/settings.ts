@@ -1,7 +1,8 @@
 import type { PictureShape } from "@packages/protocol/picture-options";
 import type { PictureRequest } from "@packages/protocol/pictures";
-import { findAll, findOne, isTrueSoon, isVisible, need, textOf, waitFor } from "./dom";
-import { FlowProblem, missing } from "./flow-problem";
+import { findAll, findOne, isTrueSoon, isVisible, textOf, waitFor } from "../../page/dom";
+import { PageProblem } from "../../page/page-problem";
+import { missing, need } from "./flow-site";
 import { SELECTORS, TEXTS } from "./selectors";
 
 const TIMEOUT_MS = 5000;
@@ -67,7 +68,7 @@ const checkCost = (): void => {
     throw missing("the price of the picture");
   }
   if (cost !== "0") {
-    throw new FlowProblem(`Flow wants ${cost} credits for this picture, so StoryPilot stopped.`);
+    throw new PageProblem(`Flow wants ${cost} credits for this picture, so StoryPilot stopped.`);
   }
 };
 
@@ -79,7 +80,7 @@ export const applySettings = async (
   await toggleSettings(true, signal);
   await choose("Image", (text) => text.endsWith("Image"), signal);
   if (!textOf(need(SELECTORS.settings, "the picture settings")).includes(TEXTS.model)) {
-    throw new FlowProblem(`Choose ${TEXTS.model} in the StoryPilot tab, then try again.`);
+    throw new PageProblem(`Choose ${TEXTS.model} in the StoryPilot tab, then try again.`);
   }
   await chooseShape(shape, signal);
   await toggleSettings(true, signal);

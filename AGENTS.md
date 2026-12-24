@@ -76,9 +76,13 @@ changes.
   `pnpm --filter @packages/db db:generate --name <change>`. Never edit a migration that was released.
 - **Extension.** Ask only for permissions that are used now. Register Chrome event listeners at the top
   level of `background.ts`.
-- **Flow page.** `src/flow-page.ts` is built on its own as one plain file, because Chrome runs it inside
-  the page. Everything it looks for is in `flow/page/selectors.ts`. The extension presses Flow's button through `chrome.debugger`, and the user
-  presses it only when that fails.
+- **Page scripts.** `src/flow-page.ts` and `src/gemini-page.ts` are each built on their own as one plain
+  file, because Chrome runs them inside the page. Everything they look for is in `page/selectors.ts` of
+  their site. What both sites need is in `src/page`, `src/tabs` and `src/desk`. The extension presses
+  Flow's button through `chrome.debugger`, and the user presses it only when that fails. Gemini needs no
+  debugger.
+- **Jobs in Chrome.** Each one starts through `createChromeJobs` in `packages/core`, so only one runs at
+  a time. A message to Gemini must explain everything itself, because the chat can be gone.
 - **Installer.** `apps/desktop/electron-builder.yml`. Vite bundles everything the app needs into `out`,
   so packages of the desktop app belong in `devDependencies`.
 - **Icon.** The source is `packages/ui/assets/icon.svg`. `apps/desktop/resources/icon.png` (window),

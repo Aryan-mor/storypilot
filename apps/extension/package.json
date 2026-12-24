@@ -4,10 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build && vite build --config vite.flow-page.config.ts",
+    "build": "vite build && pnpm build:flow && pnpm build:gemini",
+    "build:flow": "vite build --config vite.page.config.ts --mode flow",
+    "build:gemini": "vite build --config vite.page.config.ts --mode gemini",
     "check-types": "tsc --noEmit",
     "dev": "vite build --watch",
-    "dev:flow-page": "vite build --config vite.flow-page.config.ts --watch",
+    "dev:flow": "pnpm build:flow --watch",
+    "dev:gemini": "pnpm build:gemini --watch",
     "test": "vitest run"
   },
   "dependencies": {

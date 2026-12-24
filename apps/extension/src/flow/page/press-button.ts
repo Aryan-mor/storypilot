@@ -1,5 +1,5 @@
+import { findAll, findOne, isVisible, wait } from "../../page/dom";
 import { clickRequestSchema, clickResultSchema } from "../flow-messages";
-import { findAll, findOne, isVisible, wait } from "./dom";
 import { SELECTORS, TEXTS } from "./selectors";
 
 const SCROLL_SETTLE_MS = 100;

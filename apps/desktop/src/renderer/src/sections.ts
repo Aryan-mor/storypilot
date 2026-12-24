@@ -34,8 +34,8 @@ export const PROJECTS = {
 export const STORIES = {
   icon: Clapperboard,
   plans: [
-    "Write the premise",
-    "Approve the script, pictures and voice",
+    "Draw a picture for each shot of the script",
+    "Approve the pictures and the voice",
     "Turn the pictures and voice into a video",
   ],
   slug: "stories",

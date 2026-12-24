@@ -10,9 +10,10 @@ import { closeDatabase, openDatabase, type Database } from "@packages/db/databas
 import { insertProject } from "@packages/db/projects/query";
 import { insertStory } from "@packages/db/stories/query";
 import { splitFile, toFileInfo, type PictureFile } from "@packages/protocol/files";
+import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
-import type { PictureOrder, PictureReport } from "@packages/protocol/pictures";
 import { runCommand } from "../commands";
+import { createChromeJobs } from "../extension-link/chrome-jobs";
 import { createPictureMaker, type PictureMaker } from "../pictures/picture-maker";
 import { approveCharacterSheet, startSheet } from "./sheets";
 
@@ -22,18 +23,19 @@ const TEXT = { description: "A tall woman, 40", name: "Mina", outfit: "A green c
 
 let character: Character;
 let db: Database;
-let flow: Peer<PictureReport>;
+let flow: Peer<JobReport>;
 let folder: string;
-let orders: PictureOrder[];
+let orders: JobOrder[];
 let pictures: PictureMaker;
 
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-sheets-"));
   db = openDatabase(":memory:", MIGRATIONS);
   character = insertCharacter(db, insertStory(db, insertProject(db, "Shop").id, "Letter").id, TEXT);
-  pictures = createPictureMaker({ folder, onChange: () => undefined });
+  const chrome = createChromeJobs();
+  pictures = createPictureMaker({ chrome, folder, onChange: () => undefined });
   orders = [];
-  flow = pictures.onConnected((order) => {
+  flow = chrome.onConnected((order) => {
     orders.push(order);
   });
 });

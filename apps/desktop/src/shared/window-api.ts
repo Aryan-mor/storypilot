@@ -1,8 +1,10 @@
 import type { CharactersApi } from "./characters";
+import type { ChatApi } from "./chat";
 import type { RunCommand } from "./commands";
 import type { ExtensionApi } from "./extension";
 import type { McpApi } from "./mcp";
 import type { PicturesApi } from "./pictures";
+import type { ScriptsApi } from "./scripts";
 import type { Theme } from "./theme";
 import type { VoiceApi } from "./voice";
 
@@ -11,6 +13,7 @@ export const SET_THEME_CHANNEL = "theme:set";
 /** What the preload script exposes to the UI as `window.storypilot`. */
 export interface WindowApi {
   characters: CharactersApi;
+  chat: ChatApi;
   extension: ExtensionApi;
   mcp: McpApi;
   /** Runs after someone else, such as an agent, changed saved data. Returns a function that stops it. */
@@ -18,6 +21,7 @@ export interface WindowApi {
   pictures: PicturesApi;
   platform: NodeJS.Platform;
   run: RunCommand;
+  scripts: ScriptsApi;
   setTheme: (theme: Theme) => Promise<void>;
   voice: VoiceApi;
 }

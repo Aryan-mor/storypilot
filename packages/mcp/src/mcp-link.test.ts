@@ -106,6 +106,8 @@ describe("the tools", () => {
       ["characters_delete", false, true],
       ["characters_list", true, false],
       ["characters_update", false, false],
+      ["scripts_get", true, false],
+      ["scripts_save", false, true],
     ]);
   });
 

@@ -5,7 +5,7 @@ import { stories, storyId } from "../stories/table";
 import { characterIdSchema } from "./character-id";
 import { SHEET_KINDS } from "./sheet-kinds";
 
-const characterId = brandedText(characterIdSchema);
+export const characterId = brandedText(characterIdSchema);
 const pictureName = brandedText(pictureNameSchema);
 
 export const characters = sqliteTable(

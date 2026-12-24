@@ -1,10 +1,10 @@
 import type { PictureStep } from "@packages/protocol/picture-options";
-import { findAll, textOf, wait } from "./dom";
-import { FlowProblem } from "./flow-problem";
+import { findAll, textOf, wait } from "../../page/dom";
+import { PageProblem } from "../../page/page-problem";
+import { findWarning } from "../../page/warnings";
 import { pressGenerate, pressRetry } from "./press-button";
 import { SELECTORS, TEXTS } from "./selectors";
 import { findFailedTile, findNewPicture, visiblePictureIds } from "./tiles";
-import { findWarning } from "./warnings";
 
 const POLL_MS = 500;
 const MAX_FAILURES = 3;
@@ -30,8 +30,8 @@ const isPromptSent = ({ isTrusted, key, shiftKey, target }: KeyboardEvent): bool
 
 const isWarning = (element: Element): boolean => findWarning([textOf(element)]) !== undefined;
 
-const toWarning = (element: Element): FlowProblem =>
-  new FlowProblem(`Flow says: ${textOf(element).slice(0, 300)}`, true);
+const toWarning = (element: Element): PageProblem =>
+  new PageProblem(`Flow says: ${textOf(element).slice(0, 300)}`, true);
 
 /** Everything that was there before the picture was started, so it is never taken for news. */
 const createPast = () => {
@@ -124,7 +124,7 @@ export const waitForPicture = async (
   const countFailure = (): void => {
     progress.failures += 1;
     if (progress.failures === MAX_FAILURES) {
-      throw new FlowProblem(`Flow could not make this picture in ${MAX_FAILURES} tries.`);
+      throw new PageProblem(`Flow could not make this picture in ${MAX_FAILURES} tries.`);
     }
     delete progress.makingSince;
     progress.needsRetry = true;
@@ -188,5 +188,5 @@ export const waitForPicture = async (
   } finally {
     listening.abort();
   }
-  throw new FlowProblem("No picture came for 20 minutes, so StoryPilot stopped waiting.");
+  throw new PageProblem("No picture came for 20 minutes, so StoryPilot stopped waiting.");
 };

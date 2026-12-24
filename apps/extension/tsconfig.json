@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.package.json",
   "compilerOptions": { "types": ["chrome", "node", "vite/client"] },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "vite.flow-page.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "vite.page.config.ts"]
 }

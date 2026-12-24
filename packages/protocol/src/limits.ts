@@ -16,3 +16,9 @@ export const MAX_FILE_BYTES = 30 * 1024 * 1024;
 /** A multiple of three, so each part is whole base64. A part then fits well inside one message. */
 export const FILE_PART_BYTES = 30_000;
 export const MAX_PART_LENGTH = (FILE_PART_BYTES / 3) * 4;
+
+/** Gemini cuts off a message silently after about 32,000 characters. */
+export const MAX_CHAT_PROMPT_LENGTH = 31_000;
+export const MAX_ANSWER_LENGTH = 200_000;
+/** In JSON a character takes six bytes at most, so each part fits in one message. */
+export const ANSWER_PART_LENGTH = 10_000;

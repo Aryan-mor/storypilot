@@ -1,7 +1,7 @@
 import "./zod-setup";
 import { APP_URL } from "@packages/protocol/address";
+import { connectDesks } from "./desk/connect-desks";
 import { clickInTab } from "./flow/debugger-click";
-import { connectFlowDesk } from "./flow/flow-desk";
 import { clickRequestSchema, type ClickResult } from "./flow/flow-messages";
 import { createAppLink } from "./link/app-link";
 import { LINK_STATE_KEY } from "./link/link-state";
@@ -24,7 +24,7 @@ const openSocket = (): Promise<WebSocket> =>
   });
 
 const link = createAppLink({
-  onConnected: connectFlowDesk,
+  onConnected: connectDesks,
   onState: (state) => {
     void chrome.storage.session.set({ [LINK_STATE_KEY]: state });
   },

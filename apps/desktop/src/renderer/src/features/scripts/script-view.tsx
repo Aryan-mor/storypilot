@@ -1,0 +1,98 @@
+import type { CommandOutput } from "@packages/core/commands";
+
+type Script = NonNullable<CommandOutput<"scripts.get">["script"]>;
+type Scene = Script["scenes"][number];
+type Shot = Scene["shots"][number];
+
+interface NameOf {
+  /** The narrator is empty. */
+  nameOf: (speaker: string | null) => string;
+}
+
+interface ShotItemProps extends NameOf {
+  number: number;
+  shot: Shot;
+}
+
+const ShotItem = ({ nameOf, number, shot }: ShotItemProps) => (
+  <li className="grid grid-cols-[1.75rem_1fr] gap-x-2 py-3">
+    <span className="text-sm text-muted-foreground tabular-nums">{number}</span>
+    <div className="min-w-0 space-y-2">
+      {shot.lines.map(({ speaker, style, text }, index) => (
+        <div key={index}>
+          <p className="text-xs text-muted-foreground">
+            <bdi className="font-medium text-foreground">{nameOf(speaker)}</bdi> ({style})
+          </p>
+          <p className="text-left" dir="auto">
+            {text}
+          </p>
+        </div>
+      ))}
+      <p className="text-sm text-pretty text-muted-foreground">{shot.picture}</p>
+    </div>
+  </li>
+);
+
+interface ScriptViewProps extends NameOf {
+  script: Script;
+}
+
+/** The whole script to read before approving it. */
+export const ScriptView = ({ nameOf, script }: ScriptViewProps) => {
+  const { hook, options, places, question, scenes } = script;
+  const firstNumbers = scenes.map(
+    (_scene, index) =>
+      1 + scenes.slice(0, index).reduce((count, { shots }) => count + shots.length, 0),
+  );
+
+  return (
+    <div className="space-y-6">
+      <section className="space-y-1">
+        <h3 className="text-sm font-medium">Hook</h3>
+        <p className="text-left" dir="auto">
+          {hook}
+        </p>
+      </section>
+      <section className="space-y-2">
+        <h3 className="text-sm font-medium">Places</h3>
+        <ul className="space-y-2 text-sm">
+          {places.map(({ description, id, name }) => (
+            <li key={id}>
+              <bdi className="font-medium">{name}</bdi>
+              <p className="text-pretty text-muted-foreground">{description}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {scenes.map(({ id, place, shots, time }, sceneIndex) => (
+        <section className="space-y-1" key={id}>
+          <h3 className="text-sm font-medium">
+            Scene {sceneIndex + 1}: <bdi>{place}</bdi>
+          </h3>
+          <p className="text-sm text-muted-foreground">{time}</p>
+          <ol className="divide-y">
+            {shots.map((shot, shotIndex) => (
+              <ShotItem
+                key={shot.id}
+                nameOf={nameOf}
+                number={(firstNumbers[sceneIndex] ?? 1) + shotIndex}
+                shot={shot}
+              />
+            ))}
+          </ol>
+        </section>
+      ))}
+      <section className="space-y-1">
+        <h3 className="text-sm font-medium">Vote</h3>
+        <p className="text-left" dir="auto">
+          {question}
+        </p>
+        <ol className="list-inside list-decimal text-left" dir="auto">
+          {options.map((option) => (
+            <li key={option}>{option}</li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+};

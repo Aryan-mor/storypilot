@@ -1,4 +1,4 @@
-import { findAll } from "./dom";
+import { findAll } from "../../page/dom";
 import { pictureId } from "./picture-url";
 import { SELECTORS, TEXTS } from "./selectors";
 

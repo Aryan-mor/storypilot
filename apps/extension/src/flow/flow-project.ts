@@ -6,7 +6,6 @@ import {
 } from "@packages/protocol/flow-project";
 
 const TEST_PROJECT_KEY = "flowProjectPath";
-const FLOW_ORIGIN = "https://flow.google.com";
 /** On Flow's home page the script makes a new project. */
 const HOME_PATH = "/";
 
@@ -21,7 +20,5 @@ const testProjectPath = async (): Promise<string> => {
 };
 
 /** Where the picture is made. Without a choice it is StoryPilot's own project for tests. */
-export const flowUrl = async (choice: FlowProjectChoice | undefined): Promise<string> => {
-  const path = choice === NEW_FLOW_PROJECT ? HOME_PATH : (choice ?? (await testProjectPath()));
-  return `${FLOW_ORIGIN}${path}`;
-};
+export const flowPath = async (choice: FlowProjectChoice | undefined): Promise<string> =>
+  choice === NEW_FLOW_PROJECT ? HOME_PATH : (choice ?? (await testProjectPath()));

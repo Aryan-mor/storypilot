@@ -6,6 +6,6 @@ const WARNINGS = [
   /\b(?:suspended|blocked|restricted)\b/i,
 ] as const;
 
-/** The first text in which Flow asks the user to slow down or stop. */
+/** The first text in which a site asks the user to slow down or stop. */
 export const findWarning = (texts: readonly string[]): string | undefined =>
   texts.find((text) => WARNINGS.some((warning) => warning.test(text)));

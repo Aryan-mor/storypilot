@@ -19,6 +19,10 @@
     "./projects/project-id": "./src/projects/project-id.ts",
     "./projects/query": "./src/projects/query.ts",
     "./projects/table": "./src/projects/table.ts",
+    "./scripts/motions": "./src/scripts/motions.ts",
+    "./scripts/query": "./src/scripts/query.ts",
+    "./scripts/script-id": "./src/scripts/script-id.ts",
+    "./stories/languages": "./src/stories/languages.ts",
     "./stories/query": "./src/stories/query.ts",
     "./stories/story-id": "./src/stories/story-id.ts",
     "./stories/table": "./src/stories/table.ts"

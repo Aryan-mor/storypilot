@@ -161,7 +161,7 @@ Built: `packages/core` and `packages/db`, with projects as the first commands.
 
 ### Extension
 
-Built: pairing, the connection, the tab group and making one picture in Flow. Next: a queue of pictures for a story, and the Gemini jobs.
+Built: pairing, the connection, the tab group, making one picture in Flow and sending one message to Gemini. Next: a queue of pictures for a story.
 
 - It creates a tab group and acts only on Gemini and Flow tabs inside it, with a visible "in control" state and a stop button.
 - **Pairing.** The app shows a six-digit code that works once, for five minutes and five wrong tries. The user types it in the extension, and both sides save a secret. The app encrypts it. Chrome's storage does not, but web pages cannot read it.
@@ -170,6 +170,9 @@ Built: pairing, the connection, the tab group and making one picture in Flow. Ne
 - **One browser at a time.** Pairing another one disconnects the first.
 - **The port is fixed at 47650.** If another program uses it, the Connections page says so.
 - **One picture.** The worker opens the story's Flow project, or StoryPilot's own one for tests, in a new tab of the group and passes the order to `flow-page.js` inside that page. A banner there shows the step and a Stop button. The result returns in parts that fit the 64 KiB message limit and is saved in the app's `pictures` folder.
+- **One message.** The worker opens the story's Gemini chat, or a new one, and `gemini-page.js` writes the message, presses Send and waits for the code block of the answer. Each message starts with a short id, so an older answer is never taken for the new one. The message is sent once and never again by itself.
+- **One job at a time.** A picture and a message to Gemini do not run together.
+- **What Gemini looks like is in `src/gemini/page/selectors.ts`.** Gemini shows JSON as a tree without its text, so the app asks for a block marked as text, and the extension opens the Code tab when Gemini uses JSON anyway.
 - **It stops instead of guessing.** Reasons are a missing button, a price other than 0 credits, another shape than asked, a closed tab or a lost connection. It never starts a picture again by itself. After a warning about limits or activity, nothing starts until the user looked at Flow.
 - **What Flow looks like is in `src/flow/page/selectors.ts`.** Flow must be in English. A finished picture was recognized and saved on the real page. How a failed one looks has only been tested on a copy made for testing.
 - **Reconnecting takes up to half a minute**, the shortest wait Chrome allows, or happens at once when the extension's popup is opened.
@@ -222,7 +225,9 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Works in the app:** projects, stories, characters with their sheets, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+The owner tried the work up to the script step on 2026-12-24 and said it works. Which parts ran on the real pages was not noted.
+
+**Works in the app:** projects, stories, characters with their sheets, the script of a story, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
 
 **Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
 
@@ -230,27 +235,32 @@ Written on 2026-12-24. Start here when you continue the work, and keep this sect
 
 **Limits of characters:** adults only, because the prompts ask for an adult actor, and one outfit for each character.
 
+**Script:** the page of a story asks what happens and in which language. Gemini writes a hook, places, scenes, shots, spoken lines and the vote, and the user approves the version they read or asks for changes. Every new version replaces the old one, gets new ids and needs approval again. The app sends the whole story each time and saves the chat only to go back to it, so a deleted chat is replaced by a new one. A script that cannot be used is explained and the old one stays. An agent can read and write a script, but asking Gemini and approving have no command. A character in the script cannot be deleted. Shot count and speakers per scene are asked for, not enforced.
+
+**Left out of the script step:** a free chat with Gemini in the app, prepared tasks such as suggesting a story, changing one line by hand, and SA's set bible, blocking and props. The last ones belong to the picture step.
+
+**Tested on the real Gemini page, 2026-12-24, by hand:** the parts the extension looks for, a short message and its answer, a chat that does not exist, the signed-out page, and long messages in the prompt box. Its editor joins the lines of typed text and drops lines of one character, so the extension pastes the message and compares it line by line. The box takes about 32,000 characters and cuts off the rest silently. The extension itself ran only on a copy of the page.
+
 **Tested on the real Flow page, 2026-12-24:** pictures without references at 1K (756x1344), and one with two references at 2K (1530x2720). The person came from the first reference and the place from the second. The user pressed the button for the one with references.
 
-**Not known yet:** a character sheet made from the app, two stories in two Flow projects, a failed picture, its Retry button and Flow's warnings on the real page.
+**Not known yet:** a character sheet made from the app, two stories in two Flow projects, a failed picture, its Retry button and Flow's warnings on the real page. Also a whole script from the real Gemini page, how good it is, how Gemini words its limits, and whether it finishes while its tab is in the background.
 
 **Known problems:**
 
-- After the extension is reloaded it forgets its tab, so the next picture opens a second StoryPilot tab group.
-- The extension takes its own press of Generate as done without checking that Flow got it. Seen once on the copy of the page, with three test apps running: the app said "Flow is making the picture" and nothing was made. After three minutes it asks the user to look.
+- After the extension is reloaded it forgets its tab, so the old tab stays open next to the new one. The group is found again.
+- The extension takes its own press of Generate as done without checking that Flow got it. Seen twice on the copy of the page, only with several test apps running at once: the app said "Flow is making the picture" and nothing was made. After three minutes it asks the user to look.
 
 **Next, in this order:**
 
-1. The Gemini chat in the extension, then the script with scenes, shots and lines.
-2. Places and shots as a queue of pictures that survives a restart.
-3. Voice and video for a whole story, from the packages that exist.
+1. Places and shots as a queue of pictures that survives a restart. A new version of a script gives every place and shot a new id, so this step has to decide which pictures are kept.
+2. Voice and video for a whole story, from the packages that exist.
 
 Approvals stay out of the commands, so an agent cannot approve its own work.
 
 ## Order of work
 
 1. **Shell** (done): monorepo, desktop window, theme and navigation.
-2. **Tests:** Persian speech in one request (done, on Vertex AI), cutting it into lines (done for one five-line scene, a longer one is next), and a long structured Gemini chat.
+2. **Tests:** Persian speech in one request (done, on Vertex AI), cutting it into lines (done for one five-line scene, a longer one is next), and a long structured Gemini chat (built, not yet tried on the real page).
 3. **Foundation:** core, database, extension pairing, and the MCP server with the project commands (done).
 4. **Create:** project, characters, script, pictures, approvals.
 5. **Finish:** voice, video, publishing, votes, next episode.

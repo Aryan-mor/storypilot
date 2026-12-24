@@ -1,6 +1,12 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { Broadcasts } from "../shared/broadcasts";
 import { APPROVE_SHEET_CHANNEL, START_SHEET_CHANNEL } from "../shared/character-channels";
+import {
+  CHAT_STATE_CHANNEL,
+  CLEAR_CHAT_CHANNEL,
+  READ_CHAT_CHANNEL,
+  STOP_CHAT_CHANNEL,
+} from "../shared/chat-channels";
 import { DATA_CHANGED_CHANNEL, RUN_COMMAND_CHANNEL } from "../shared/commands";
 import {
   EXTENSION_STATUS_CHANNEL,
@@ -23,6 +29,11 @@ import {
   START_PICTURE_CHANNEL,
   STOP_PICTURE_CHANNEL,
 } from "../shared/picture-channels";
+import {
+  APPROVE_SCRIPT_CHANNEL,
+  CHANGE_SCRIPT_CHANNEL,
+  START_SCRIPT_CHANNEL,
+} from "../shared/script-channels";
 import {
   READ_VOICE_CHANNEL,
   REMOVE_VOICE_CHANNEL,
@@ -50,6 +61,12 @@ const api: WindowApi = {
     approveSheet: (input) => ipcRenderer.invoke(APPROVE_SHEET_CHANNEL, input),
     startSheet: (input) => ipcRenderer.invoke(START_SHEET_CHANNEL, input),
   },
+  chat: {
+    clear: () => ipcRenderer.invoke(CLEAR_CHAT_CHANNEL),
+    onState: (onChange) => listen(CHAT_STATE_CHANNEL, onChange),
+    read: () => ipcRenderer.invoke(READ_CHAT_CHANNEL),
+    stop: () => ipcRenderer.invoke(STOP_CHAT_CHANNEL),
+  },
   extension: {
     onStatus: (onChange) => listen(EXTENSION_STATUS_CHANNEL, onChange),
     read: () => ipcRenderer.invoke(READ_EXTENSION_CHANNEL),
@@ -74,6 +91,11 @@ const api: WindowApi = {
   },
   platform: process.platform,
   run: (name, input) => ipcRenderer.invoke(RUN_COMMAND_CHANNEL, name, input),
+  scripts: {
+    approve: (input) => ipcRenderer.invoke(APPROVE_SCRIPT_CHANNEL, input),
+    change: (input) => ipcRenderer.invoke(CHANGE_SCRIPT_CHANNEL, input),
+    start: (input) => ipcRenderer.invoke(START_SCRIPT_CHANNEL, input),
+  },
   setTheme: async (theme) => {
     await ipcRenderer.invoke(SET_THEME_CHANNEL, theme);
   },

@@ -1,4 +1,5 @@
 import { openChannel, type Channel, type ChannelSocket } from "@packages/protocol/channel";
+import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import { HANDSHAKE_TIMEOUT_MS, HEARTBEAT_MS } from "@packages/protocol/limits";
 import {
   appMessageSchema,
@@ -6,7 +7,6 @@ import {
   type ExtensionMessage,
 } from "@packages/protocol/messages";
 import type { OnConnected, Peer } from "@packages/protocol/peer";
-import type { PictureOrder, PictureReport } from "@packages/protocol/pictures";
 import { createProof, isProofValid, randomHex } from "@packages/protocol/proof";
 import { Refusal } from "@packages/protocol/refusal";
 import type { LinkState, PairProblem } from "./link-state";
@@ -20,7 +20,7 @@ interface SecretStore {
 }
 
 interface AppLinkOptions {
-  onConnected: OnConnected<PictureOrder, PictureReport>;
+  onConnected: OnConnected<JobOrder, JobReport>;
   onState: (state: LinkState) => void;
   /** Resolves with an open socket. Rejects when the app is not running. */
   openSocket: () => Promise<ChannelSocket>;
@@ -65,10 +65,12 @@ const proveBothSides = async (channel: AppChannel, secret: string): Promise<void
 };
 
 /** Hands over the app's orders until the app removes the pairing. Rejects when the app closes. */
-const workUntilUnpaired = async (channel: AppChannel, peer: Peer<PictureOrder>): Promise<void> => {
+const workUntilUnpaired = async (channel: AppChannel, peer: Peer<JobOrder>): Promise<void> => {
   for (;;) {
     const message = await channel.receive();
     switch (message.type) {
+      case "chatStart":
+      case "chatStop":
       case "filePart":
       case "pictureStart":
       case "pictureStop": {

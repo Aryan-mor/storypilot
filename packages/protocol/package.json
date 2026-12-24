@@ -10,8 +10,11 @@
   "exports": {
     "./address": "./src/address.ts",
     "./channel": "./src/channel.ts",
+    "./chat": "./src/chat.ts",
+    "./chat-steps": "./src/chat-steps.ts",
     "./files": "./src/files.ts",
     "./flow-project": "./src/flow-project.ts",
+    "./jobs": "./src/jobs.ts",
     "./limits": "./src/limits.ts",
     "./messages": "./src/messages.ts",
     "./peer": "./src/peer.ts",

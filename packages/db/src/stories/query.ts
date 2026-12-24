@@ -1,5 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
+import type { GeminiChatPath } from "@packages/protocol/chat";
 import type { FlowProjectPath } from "@packages/protocol/flow-project";
 import type { Database } from "../database";
 import type { ProjectId } from "../projects/project-id";
@@ -22,7 +23,10 @@ export const insertStory = (db: Database, projectId: ProjectId, title: string): 
   const story = {
     createdAt: new Date(),
     flowProjectPath: null,
+    geminiChatPath: null,
     id: storyIdSchema.parse(randomUUID()),
+    idea: null,
+    language: null,
     projectId,
     title,
   };
@@ -36,6 +40,18 @@ export const renameStory = (db: Database, id: StoryId, title: string): Story | u
 
 export const setFlowProject = (db: Database, id: StoryId, path: FlowProjectPath): void => {
   db.update(stories).set({ flowProjectPath: path }).where(eq(stories.id, id)).run();
+};
+
+export const setGeminiChat = (db: Database, id: StoryId, path: GeminiChatPath): void => {
+  db.update(stories).set({ geminiChatPath: path }).where(eq(stories.id, id)).run();
+};
+
+export const describeStory = (
+  db: Database,
+  id: StoryId,
+  text: Pick<Story, "idea" | "language">,
+): void => {
+  db.update(stories).set(text).where(eq(stories.id, id)).run();
 };
 
 export const deleteStory = (db: Database, id: StoryId): void => {

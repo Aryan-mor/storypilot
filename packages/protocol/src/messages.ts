@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { chatOrderSchema, chatReportSchema } from "./chat";
 import { PAIRING_CODE_LENGTH } from "./limits";
 import { pictureOrderSchema, pictureReportSchema } from "./pictures";
 
@@ -16,6 +17,7 @@ export const extensionMessageSchema = z.discriminatedUnion("type", [
   z.object({ nonce: hex32Schema, type: z.literal("connect") }),
   z.object({ proof: hex32Schema, type: z.literal("prove") }),
   z.object({ type: z.literal("alive") }),
+  chatReportSchema,
   pictureReportSchema,
 ]);
 export type ExtensionMessage = z.infer<typeof extensionMessageSchema>;
@@ -26,6 +28,7 @@ export const appMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("ready") }),
   z.object({ reason: z.enum(REFUSALS), type: z.literal("refused") }),
   z.object({ type: z.literal("unpaired") }),
+  chatOrderSchema,
   pictureOrderSchema,
 ]);
 export type AppMessage = z.infer<typeof appMessageSchema>;

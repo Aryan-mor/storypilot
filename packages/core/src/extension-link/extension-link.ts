@@ -1,9 +1,9 @@
 import type { WebSocket } from "ws";
 import { openChannel } from "@packages/protocol/channel";
+import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import { HANDSHAKE_TIMEOUT_MS } from "@packages/protocol/limits";
 import { extensionMessageSchema, type ExtensionMessage } from "@packages/protocol/messages";
 import type { OnConnected, Peer } from "@packages/protocol/peer";
-import type { PictureOrder, PictureReport } from "@packages/protocol/pictures";
 import { randomHex } from "@packages/protocol/proof";
 import { Refusal } from "@packages/protocol/refusal";
 import { toProblem } from "../problem";
@@ -16,7 +16,7 @@ export type ExtensionStatus =
   { problem: string; state: "unavailable" } | { state: "connected" | "offline" | "unpaired" };
 
 interface ExtensionLinkOptions {
-  onConnected: OnConnected<PictureReport, PictureOrder>;
+  onConnected: OnConnected<JobReport, JobOrder>;
   onStatus: (status: ExtensionStatus) => void;
   port: number;
   store: PairingStore;
@@ -31,11 +31,15 @@ export interface ExtensionLink {
   unpair: () => Promise<void>;
 }
 
-const passOn = (message: ExtensionMessage, peer: Peer<PictureReport>): void => {
+const passOn = (message: ExtensionMessage, peer: Peer<JobReport>): void => {
   switch (message.type) {
     case "alive": {
       return;
     }
+    case "chatAnswerPart":
+    case "chatFailed":
+    case "chatOpened":
+    case "chatStep":
     case "filePart":
     case "flowProjectOpened":
     case "pictureFailed":
@@ -54,7 +58,7 @@ const passOn = (message: ExtensionMessage, peer: Peer<PictureReport>): void => {
 
 const readUntilClosed = async (
   channel: ExtensionChannel,
-  peer: Peer<PictureReport>,
+  peer: Peer<JobReport>,
 ): Promise<never> => {
   try {
     for (;;) {

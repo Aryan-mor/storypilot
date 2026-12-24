@@ -4,8 +4,10 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { splitFile, toFileInfo, type PictureFile } from "@packages/protocol/files";
 import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
+import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
-import type { PictureOrder, PictureReport, PictureRequest } from "@packages/protocol/pictures";
+import type { PictureRequest } from "@packages/protocol/pictures";
+import { createChromeJobs, type ChromeJobs } from "../extension-link/chrome-jobs";
 import { createPictureMaker, type PictureMaker } from "./picture-maker";
 
 const REQUEST: PictureRequest = { prompt: "A red boat", shape: "9:16", size: "2k" };
@@ -15,12 +17,13 @@ const PICTURE: PictureFile = {
 };
 
 let folder: string;
+let chrome: ChromeJobs;
 let maker: PictureMaker;
-let orders: PictureOrder[];
-let flow: Peer<PictureReport>;
+let orders: JobOrder[];
+let flow: Peer<JobReport>;
 
-const connect = (): Peer<PictureReport> =>
-  maker.onConnected((order) => {
+const connect = (): Peer<JobReport> =>
+  chrome.onConnected((order) => {
     orders.push(order);
   });
 
@@ -38,7 +41,8 @@ const sendPicture = (id: string): void => {
 
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-pictures-"));
-  maker = createPictureMaker({ folder, onChange: () => undefined });
+  chrome = createChromeJobs();
+  maker = createPictureMaker({ chrome, folder, onChange: () => undefined });
   orders = [];
   flow = connect();
 });

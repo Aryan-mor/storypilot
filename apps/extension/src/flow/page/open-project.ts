@@ -1,6 +1,6 @@
 import { flowProjectPathSchema, type FlowProjectPath } from "@packages/protocol/flow-project";
-import { findAll, findOne, isTrueSoon, textOf, waitFor } from "./dom";
-import { missing } from "./flow-problem";
+import { findAll, findOne, isTrueSoon, textOf, waitFor } from "../../page/dom";
+import { missing } from "./flow-site";
 import { SELECTORS, TEXTS } from "./selectors";
 
 const TIMEOUT_MS = 30_000;

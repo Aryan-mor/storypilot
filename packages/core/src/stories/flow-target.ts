@@ -1,12 +1,12 @@
 import type { Database } from "@packages/db/database";
-import { findStory, setFlowProject } from "@packages/db/stories/query";
+import { setFlowProject } from "@packages/db/stories/query";
 import type { StoryId } from "@packages/db/stories/story-id";
 import {
   NEW_FLOW_PROJECT,
   type FlowProjectChoice,
   type FlowProjectPath,
 } from "@packages/protocol/flow-project";
-import { STORY_GONE } from "../problem";
+import { mustFindStory } from "./must-find-story";
 
 /** The Flow project in which a picture is made. */
 export interface FlowTarget {
@@ -17,14 +17,11 @@ export interface FlowTarget {
 
 /** The story's own Flow project. The first picture makes it, and the story remembers it. */
 export const storyFlowTarget = (db: Database, id: StoryId): FlowTarget => {
-  const story = findStory(db, id);
-  if (!story) {
-    throw new Error(STORY_GONE);
-  }
+  const { flowProjectPath } = mustFindStory(db, id);
   return {
     onOpened: (path) => {
       setFlowProject(db, id, path);
     },
-    project: story.flowProjectPath ?? NEW_FLOW_PROJECT,
+    project: flowProjectPath ?? NEW_FLOW_PROJECT,
   };
 };

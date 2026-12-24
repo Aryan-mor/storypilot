@@ -1,5 +1,3 @@
-import { missing } from "./flow-problem";
-
 const POLL_MS = 200;
 
 export const wait = (ms: number): Promise<void> =>
@@ -7,8 +5,8 @@ export const wait = (ms: number): Promise<void> =>
     setTimeout(resolve, ms);
   });
 
-export const findOne = (selector: string): HTMLElement | null =>
-  document.querySelector<HTMLElement>(selector);
+export const findOne = (selector: string, root: ParentNode = document): HTMLElement | null =>
+  root.querySelector<HTMLElement>(selector);
 
 export const findAll = (selector: string, root: ParentNode = document): HTMLElement[] => [
   ...root.querySelectorAll<HTMLElement>(selector),
@@ -44,11 +42,3 @@ export const isTrueSoon = async (
   signal: AbortSignal,
 ): Promise<boolean> =>
   (await waitFor(() => (check() ? true : undefined), timeoutMs, signal)) ?? false;
-
-export const need = (selector: string, what: string): HTMLElement => {
-  const element = findOne(selector);
-  if (!element) {
-    throw missing(what);
-  }
-  return element;
-};

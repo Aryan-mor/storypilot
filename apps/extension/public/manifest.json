@@ -2,11 +2,14 @@
   "manifest_version": 3,
   "name": "StoryPilot",
   "version": "0.1.0",
-  "description": "Lets the StoryPilot app on your computer prepare pictures in your Google Flow tab.",
+  "description": "Lets the StoryPilot app on your computer work in your Google Gemini and Flow tabs.",
   "minimum_chrome_version": "120",
   "permissions": ["alarms", "debugger", "storage", "tabGroups"],
-  "host_permissions": ["https://flow.google.com/*"],
-  "content_scripts": [{ "matches": ["https://flow.google.com/*"], "js": ["flow-page.js"] }],
+  "host_permissions": ["https://flow.google.com/*", "https://gemini.google.com/*"],
+  "content_scripts": [
+    { "matches": ["https://flow.google.com/*"], "js": ["flow-page.js"] },
+    { "matches": ["https://gemini.google.com/*"], "js": ["gemini-page.js"] }
+  ],
   "icons": {
     "16": "icons/16.png",
     "32": "icons/32.png",

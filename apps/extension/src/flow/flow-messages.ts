@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { flowProjectPathSchema } from "@packages/protocol/flow-project";
 import { pictureReportSchema } from "@packages/protocol/pictures";
+import { pageReadySchema } from "../tabs/connect-to-page";
 
 export const FLOW_PORT = "flow";
 
 /** What the script inside the Flow page tells the background worker. */
 export const flowPageMessageSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("ready") }),
+  pageReadySchema,
   z.object({ path: flowProjectPathSchema, type: z.literal("projectOpened") }),
   z.object({ type: z.literal("projectMissing") }),
   pictureReportSchema,

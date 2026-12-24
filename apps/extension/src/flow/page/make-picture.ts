@@ -1,8 +1,8 @@
 import type { PictureFile } from "@packages/protocol/files";
 import type { PictureStep } from "@packages/protocol/picture-options";
 import type { PictureRequest } from "@packages/protocol/pictures";
+import { isTrueSoon } from "../../page/dom";
 import { addReferences, checkComposer, clearComposer, turnAgentOff, writePrompt } from "./composer";
-import { isTrueSoon } from "./dom";
 import { downloadPicture } from "./download-picture";
 import { applySettings } from "./settings";
 import { tilePictureIds } from "./tiles";

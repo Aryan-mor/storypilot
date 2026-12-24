@@ -5,73 +5,52 @@ import {
   type FileCollector,
   type PictureFile,
 } from "@packages/protocol/files";
-import { MAX_PROBLEM_LENGTH } from "@packages/protocol/limits";
 import type { PictureStep } from "@packages/protocol/picture-options";
 import { pictureOrderSchema, type PictureOrder } from "@packages/protocol/pictures";
+import { createPageJob } from "../../page/page-job";
 import type { FlowPageMessage } from "../flow-messages";
-import { openBanner } from "./banner";
-import { FlowProblem } from "./flow-problem";
 import { makePicture } from "./make-picture";
 import { openProject } from "./open-project";
 
 type StartOrder = Extract<PictureOrder, { type: "pictureStart" }>;
 
+const BANNER_TEXTS = {
+  making: "Flow is making the picture. Leave this tab open.",
+  opening: "StoryPilot is opening its project.",
+  preparing: "StoryPilot is preparing the picture. Please do not type here.",
+  saving: "StoryPilot is saving the picture.",
+  waitingForPress: "StoryPilot could not press the arrow button. Please press it yourself.",
+  waitingForRetry:
+    "No picture came, and StoryPilot could not press Retry. Press Retry on it, or Stop.",
+} as const satisfies Record<PictureStep, string>;
+
 /** Makes the one picture that this connection is for. Closing the connection stops the work. */
 export const serveOrders = (port: chrome.runtime.Port): void => {
-  const stop = new AbortController();
   let order: StartOrder | undefined;
   let collector: FileCollector | undefined;
 
-  const send = (message: FlowPageMessage): void => {
-    if (!stop.signal.aborted) {
-      port.postMessage(message);
-    }
-  };
+  const job = createPageJob<PictureStep, FlowPageMessage>({
+    bannerTexts: BANNER_TEXTS,
+    port,
+    toFailed: (failure) => ({ ...failure, type: "pictureFailed" }),
+    toStep: (id, step) => ({ id, step, type: "pictureStep" }),
+  });
 
-  const fail = (id: string, error: unknown): void => {
-    const problem = error instanceof Error ? error.message : String(error);
-    send({
-      id,
-      isWarning: error instanceof FlowProblem && error.isWarning,
-      problem: problem.slice(0, MAX_PROBLEM_LENGTH),
-      type: "pictureFailed",
-    });
-  };
-
-  const open = async (): Promise<void> => {
-    try {
-      const path = await openProject(stop.signal);
-      send({ path, type: "projectOpened" });
-    } catch (error) {
-      send({ type: "projectMissing" });
-      throw error;
-    }
-  };
-
-  const work = async ({ id, request }: StartOrder, references: PictureFile[]): Promise<void> => {
-    const banner = openBanner(() => {
-      fail(id, new FlowProblem("You stopped it in Flow."));
-      stop.abort();
-    });
-    const onStep = (step: PictureStep): void => {
-      banner.show(step);
-      send({ id, step, type: "pictureStep" });
-    };
-    try {
+  const work = ({ id, request }: StartOrder, references: PictureFile[]): Promise<void> =>
+    job.run(id, async ({ onStep, send, signal }) => {
       onStep("opening");
-      await open();
-      const file = await makePicture({ onStep, references, request, signal: stop.signal });
+      try {
+        send({ path: await openProject(signal), type: "projectOpened" });
+      } catch (error) {
+        send({ type: "projectMissing" });
+        throw error;
+      }
+      const file = await makePicture({ onStep, references, request, signal });
       send({ file: toFileInfo(file), id, type: "pictureFile" });
       for (const data of splitFile(file)) {
         send({ data, id, type: "filePart" });
       }
-    } catch (error) {
-      fail(id, error);
-    } finally {
-      stop.abort();
-      banner.remove();
-    }
-  };
+    });
 
   const receive = (message: PictureOrder): void => {
     switch (message.type) {
@@ -85,7 +64,7 @@ export const serveOrders = (port: chrome.runtime.Port): void => {
         break;
       }
       case "pictureStop": {
-        stop.abort();
+        job.stop();
         return;
       }
     }
@@ -98,8 +77,5 @@ export const serveOrders = (port: chrome.runtime.Port): void => {
   port.onMessage.addListener((raw: unknown) => {
     receive(pictureOrderSchema.parse(raw));
   });
-  port.onDisconnect.addListener(() => {
-    stop.abort();
-  });
-  send({ type: "ready" });
+  port.postMessage({ type: "ready" } satisfies FlowPageMessage);
 };

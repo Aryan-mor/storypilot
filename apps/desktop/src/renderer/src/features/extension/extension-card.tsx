@@ -31,7 +31,7 @@ export const ExtensionCard = ({ savedStatus }: ExtensionCardProps) => {
       <CardHeader>
         <CardTitle>Chrome extension</CardTitle>
         <CardDescription>
-          It will work in your own Gemini and Flow tabs. Only the browser you pair can connect.
+          It works in your own Gemini and Flow tabs. Only the browser you pair can connect.
         </CardDescription>
         {isPaired ? (
           <CardAction>

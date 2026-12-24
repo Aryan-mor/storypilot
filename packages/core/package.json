@@ -8,10 +8,12 @@
     "test": "vitest run"
   },
   "exports": {
+    "./chat/chat-writer": "./src/chat/chat-writer.ts",
     "./characters/character-limits": "./src/characters/character-limits.ts",
     "./characters/sheets": "./src/characters/sheets.ts",
     "./commands": "./src/commands.ts",
     "./define-command": "./src/define-command.ts",
+    "./extension-link/chrome-jobs": "./src/extension-link/chrome-jobs.ts",
     "./extension-link/extension-link": "./src/extension-link/extension-link.ts",
     "./extension-link/pairing": "./src/extension-link/pairing.ts",
     "./extension-link/pairing-code": "./src/extension-link/pairing-code.ts",
@@ -20,6 +22,8 @@
     "./port-problem": "./src/port-problem.ts",
     "./problem": "./src/problem.ts",
     "./projects/project-limits": "./src/projects/project-limits.ts",
+    "./scripts/script-limits": "./src/scripts/script-limits.ts",
+    "./scripts/write-script": "./src/scripts/write-script.ts",
     "./stories/flow-target": "./src/stories/flow-target.ts",
     "./stories/story-limits": "./src/stories/story-limits.ts"
   },

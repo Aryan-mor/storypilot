@@ -7,7 +7,7 @@ import {
   type ExtensionStatus,
 } from "@packages/core/extension-link/extension-link";
 import type { Pairing } from "@packages/core/extension-link/pairing";
-import type { PictureOrder, PictureReport } from "@packages/protocol/pictures";
+import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import { randomHex } from "@packages/protocol/proof";
 import { createAppLink } from "./app-link";
 import type { LinkState } from "./link-state";
@@ -17,8 +17,8 @@ const OTHER_ORIGIN = `chrome-extension://${"b".repeat(32)}`;
 const MINUTES = 60 * 1000;
 
 const PICTURE_ID = "3f0e7a52-6c1b-4d8e-9a57-0b6f2c4d8e19";
-const ORDER: PictureOrder = { id: PICTURE_ID, type: "pictureStop" };
-const REPORT: PictureReport = { id: PICTURE_ID, step: "making", type: "pictureStep" };
+const ORDER: JobOrder = { id: PICTURE_ID, type: "pictureStop" };
+const REPORT: JobReport = { id: PICTURE_ID, step: "making", type: "pictureStep" };
 
 /** Takes notes of what one side gets, and lets the test send from it. */
 const createWorker = <Incoming, Outgoing>() => {
@@ -60,7 +60,7 @@ const createStore = <Value>() => {
 let appStore: ReturnType<typeof createStore<Pairing>>;
 let app: ExtensionLink;
 let appStates: ExtensionStatus["state"][];
-let appWorker: ReturnType<typeof createWorker<PictureReport, PictureOrder>>;
+let appWorker: ReturnType<typeof createWorker<JobReport, JobOrder>>;
 
 const openApp = (port = 0): Promise<ExtensionLink> =>
   openExtensionLink({
@@ -84,7 +84,7 @@ const openSocket = (port: number, origin: string): Promise<WebSocket> =>
 const createExtension = (origin = ORIGIN) => {
   const store = createStore<string>();
   const states: LinkState[] = [];
-  const worker = createWorker<PictureOrder, PictureReport>();
+  const worker = createWorker<JobOrder, JobReport>();
   const link = createAppLink({
     onConnected: worker.connect,
     onState: (state) => {
@@ -254,7 +254,7 @@ describe("strangers", () => {
     store.value = randomHex();
     const states: LinkState[] = [];
     const link = createAppLink({
-      onConnected: createWorker<PictureOrder, PictureReport>().connect,
+      onConnected: createWorker<JobOrder, JobReport>().connect,
       onState: (state) => {
         states.push(state);
       },

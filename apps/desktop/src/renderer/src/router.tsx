@@ -89,11 +89,13 @@ const storyRoute = createRoute({
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's way to show the not-found page
       throw notFound();
     }
-    const [characters, savedPictureState] = await Promise.all([
+    const [characters, savedChatState, savedPictureState, savedScript] = await Promise.all([
       window.storypilot.run("characters.list", { storyId }).then(valueOf),
+      window.storypilot.chat.read(),
       window.storypilot.pictures.read(),
+      window.storypilot.run("scripts.get", { storyId }).then(valueOf),
     ]);
-    return { characters, savedPictureState, story };
+    return { characters, savedChatState, savedPictureState, savedScript, story };
   },
   path: "/stories/$storyId",
 });

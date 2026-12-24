@@ -1,6 +1,5 @@
-import { ProblemText } from "@/components/problem-text";
+import { JobFailed, JobRunning } from "@/components/job-progress";
 import type { PictureStep } from "@packages/protocol/picture-options";
-import { Button } from "@packages/ui/components/button";
 import type { PictureState } from "../../../../shared/pictures";
 import { PictureResult } from "./picture-result";
 
@@ -24,19 +23,14 @@ export const PictureProgress = ({ state }: PictureProgressProps) => {
     }
     case "failed": {
       return (
-        <div className="space-y-4 border-t pt-5">
-          <ProblemText problem={state.problem} />
-          {state.isWarning ? (
-            <Button
-              onClick={() => {
-                void window.storypilot.pictures.clear();
-              }}
-              variant="outline"
-            >
-              I looked at Flow, continue
-            </Button>
-          ) : null}
-        </div>
+        <JobFailed
+          isWarning={state.isWarning}
+          onContinue={() => {
+            void window.storypilot.pictures.clear();
+          }}
+          problem={state.problem}
+          site="Flow"
+        />
       );
     }
     case "idle": {
@@ -44,19 +38,12 @@ export const PictureProgress = ({ state }: PictureProgressProps) => {
     }
     case "working": {
       return (
-        <div className="flex items-center justify-between gap-4 border-t pt-5">
-          <p className="text-sm text-pretty" role="status">
-            {STEP_TEXT[state.step]}
-          </p>
-          <Button
-            onClick={() => {
-              void window.storypilot.pictures.stop();
-            }}
-            variant="outline"
-          >
-            Stop
-          </Button>
-        </div>
+        <JobRunning
+          onStop={() => {
+            void window.storypilot.pictures.stop();
+          }}
+          text={STEP_TEXT[state.step]}
+        />
       );
     }
   }
