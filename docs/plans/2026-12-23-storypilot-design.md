@@ -44,7 +44,7 @@ The steps (**proposal**):
 
 ### Pictures
 
-Making one picture is built: the extension and the Pictures card on the Connections page. The steps below are not in the app yet. They come from YS (`packages/images`, style `cinematic-realistic`) and was done by hand in Flow on 2026-12-23.
+Making one picture is built: the extension and the Pictures card on the Connections page. The steps below are not in the app yet. They come from YS (`packages/images`, style `cinematic-realistic`) and were done by hand in Flow on 2026-12-23.
 
 | Step              | Shape | Reference pictures, in this order       |
 | ----------------- | ----- | --------------------------------------- |
@@ -56,8 +56,8 @@ Making one picture is built: the extension and the Pictures card on the Connecti
 - **A sheet** shows one person on a gray studio background: four full-body views, a large portrait and two smaller ones. The identity sheet uses plain gray sportswear, so a new outfit never changes the face.
 - **The result.** Two people kept their face, clothes and place across four shots, judged by eye.
 - **Cost.** Flow showed 0 credits for Nano Banana 3 at 2K on an AI Pro account.
-- **Failures are common.** Five of ten pictures failed at first, without a charge, and all worked on a retry. The user presses Retry, and the extension gives up after three failures.
-- **The user starts every picture.** Flow ignores clicks from scripts on its button. YS got around that with Chrome's debugger. StoryPilot does not, because that would bypass a protection of Google. It fills in everything, waits for the user's press, and then takes the picture. Fully automatic pictures would need a paid API key.
+- **Failures are common.** Five of ten pictures failed at first, without a charge, and all worked on a retry. The extension gives up after three failures.
+- **Who presses the button.** Flow ignores clicks from scripts on its button. Since commit `b0ccf93` the extension presses it through `chrome.debugger`, as YS did, and the user presses it only when that fails. This gets around a protection of Google and can put the account at risk, see [Risks](#risks). The first version left every press to the user. A paid API key would be the official automatic way.
 - **The shape can change by itself** when a reference is added, so the extension sets and checks it last.
 - **Say how close the camera is.** "From the waist up" alone gave a distant full-body picture. Naming the distance brought it closer.
 
@@ -216,6 +216,25 @@ Built: the server and the project tools.
 - **Availability.** Flow works only in [listed countries](https://support.google.com/flow/answer/16353544?hl=en). Iran is not on the list.
 - **Page changes.** Selectors live in one file per site, with a check that reports what broke.
 - **Publishing.** Today it needs self-hosted Postiz, Docker and cloud storage. Direct upload must be tested. It is also undecided whether users create their own Meta and Google developer apps.
+
+## Where we are
+
+Written on 2026-12-24. Start here when you continue the work, and keep this section current.
+
+**Works in the app:** projects, the voice form with a sample, pairing, the MCP server, and the Pictures card, which has one picture made in Flow. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+
+**Not known yet:** making and saving a picture was tested only on a copy of the Flow page. On the real page only filling in the form was tried, by hand.
+
+**Next, in this order:**
+
+1. Make one real picture in Flow, without reference pictures, then one with two. Correct `selectors.ts` where the real page differs.
+2. Stories in the database and as commands, each with its own Flow project.
+3. Characters: identity sheet, outfit sheet, approval by the user.
+4. The Gemini chat in the extension, then the script with scenes, shots and lines.
+5. Places and shots as a queue of pictures that survives a restart.
+6. Voice and video for a whole story, from the packages that exist.
+
+Approvals stay out of the commands, so an agent cannot approve its own work.
 
 ## Order of work
 

@@ -9,7 +9,7 @@ needs one, and you choose the service: Google AI Studio, Google Vertex AI, OpenR
 service with an OpenAI-style speech address.
 
 **Status: early.** You can create projects, let your own agent work with them through MCP, pair the
-Chrome extension, and connect and try a voice service. The extension can prepare one picture in Flow, which you start by pressing its button there. The other features are not built. See the [design](docs/plans/2026-12-23-storypilot-design.md) for the plan,
+Chrome extension, and connect and try a voice service. The extension can make one picture in Flow. The other features are not built. See the [design](docs/plans/2026-12-23-storypilot-design.md) for the plan,
 the open questions and the risks.
 
 ## Run it
