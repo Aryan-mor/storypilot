@@ -102,6 +102,10 @@ describe("the tools", () => {
       ["stories_delete", false, true],
       ["stories_list", true, false],
       ["stories_rename", false, false],
+      ["characters_create", false, false],
+      ["characters_delete", false, true],
+      ["characters_list", true, false],
+      ["characters_update", false, false],
     ]);
   });
 

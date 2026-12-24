@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Field } from "@/components/field";
+import { ProblemText } from "@/components/problem-text";
 import { Button } from "@packages/ui/components/button";
 import { Input } from "@packages/ui/components/input";
 import { MAX_SAMPLE_LENGTH } from "../../../../shared/voice-limits";
@@ -49,11 +50,7 @@ export const VoiceSample = () => {
           />
         )}
       </Field>
-      {problem ? (
-        <p className="text-sm break-words text-destructive" role="alert">
-          {problem}
-        </p>
-      ) : null}
+      <ProblemText problem={problem} />
       <div className="flex flex-wrap items-center gap-4">
         <Button
           disabled={isSpeaking || text.trim() === ""}

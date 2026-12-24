@@ -1,6 +1,7 @@
 import { useState, type SyntheticEvent } from "react";
 import { Field } from "@/components/field";
 import { OptionField } from "@/components/option-field";
+import { ProblemText } from "@/components/problem-text";
 import { Button } from "@packages/ui/components/button";
 import { Input } from "@packages/ui/components/input";
 import { Textarea } from "@packages/ui/components/textarea";
@@ -125,11 +126,7 @@ export const VoiceForm = ({ onSaved, saved }: VoiceFormProps) => {
           )}
         </Field>
       </div>
-      {problem ? (
-        <p className="text-sm text-destructive" role="alert">
-          {problem}
-        </p>
-      ) : null}
+      <ProblemText problem={problem} />
       <Button disabled={isSaving} type="submit">
         Save
       </Button>

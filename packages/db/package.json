@@ -9,7 +9,13 @@
     "test": "vitest run"
   },
   "exports": {
+    "./characters/character-id": "./src/characters/character-id.ts",
+    "./characters/query": "./src/characters/query.ts",
+    "./characters/sheet-kinds": "./src/characters/sheet-kinds.ts",
+    "./characters/sheet-query": "./src/characters/sheet-query.ts",
+    "./characters/table": "./src/characters/table.ts",
     "./database": "./src/database.ts",
+    "./pictures/picture-name": "./src/pictures/picture-name.ts",
     "./projects/project-id": "./src/projects/project-id.ts",
     "./projects/query": "./src/projects/query.ts",
     "./projects/table": "./src/projects/table.ts",

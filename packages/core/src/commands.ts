@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { CHARACTER_COMMANDS } from "./characters/character-commands";
 import type { CommandEffect, CoreContext } from "./define-command";
 import { toProblem, type Problem } from "./problem";
 import { PROJECT_COMMANDS } from "./projects/project-commands";
 import { STORY_COMMANDS } from "./stories/story-commands";
 
-const COMMANDS = { ...PROJECT_COMMANDS, ...STORY_COMMANDS };
+const COMMANDS = { ...PROJECT_COMMANDS, ...STORY_COMMANDS, ...CHARACTER_COMMANDS };
 
 type Commands = typeof COMMANDS;
 export type CommandName = keyof Commands;

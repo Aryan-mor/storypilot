@@ -44,7 +44,7 @@ The steps (**proposal**):
 
 ### Pictures
 
-Making one picture is built: the extension and the Pictures card on the Connections page. The steps below are not in the app yet. They come from YS (`packages/images`, style `cinematic-realistic`) and were done by hand in Flow on 2026-12-23.
+Making one picture is built: the extension and the Pictures card on the Connections page. Steps 1 and 2 below are in the app, on the page of each story. Steps 3 and 4 are not. They come from YS (`packages/images`, style `cinematic-realistic`) and were done by hand in Flow on 2026-12-23.
 
 | Step              | Shape | Reference pictures, in this order       |
 | ----------------- | ----- | --------------------------------------- |
@@ -222,22 +222,28 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Works in the app:** projects, stories, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+**Works in the app:** projects, stories, characters with their sheets, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
 
 **Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
 
+**Characters:** each one belongs to a story and has a name, looks and one outfit. The user has Flow draw the identity sheet, looks at it and approves it. Only then can the outfit sheet be drawn from it. A new identity sheet removes the outfit sheet, and new looks or a new outfit withdraw the approval of the sheets that show them. An agent can write and change characters, but making and approving sheets has no command. Picking a voice comes with the voice step. The prompts are the ones tried by hand on 2026-12-23. From the app they were tested only with a copy of the Flow page.
+
+**Limits of characters:** adults only, because the prompts ask for an adult actor, and one outfit for each character.
+
 **Tested on the real Flow page, 2026-12-24:** pictures without references at 1K (756x1344), and one with two references at 2K (1530x2720). The person came from the first reference and the place from the second. The user pressed the button for the one with references.
 
-**Not known yet:** two stories in two Flow projects, a failed picture, its Retry button and Flow's warnings on the real page.
+**Not known yet:** a character sheet made from the app, two stories in two Flow projects, a failed picture, its Retry button and Flow's warnings on the real page.
 
-**Known problem:** after the extension is reloaded it forgets its tab, so the next picture opens a second StoryPilot tab group.
+**Known problems:**
+
+- After the extension is reloaded it forgets its tab, so the next picture opens a second StoryPilot tab group.
+- The extension takes its own press of Generate as done without checking that Flow got it. Seen once on the copy of the page, with three test apps running: the app said "Flow is making the picture" and nothing was made. After three minutes it asks the user to look.
 
 **Next, in this order:**
 
-1. Characters: identity sheet, outfit sheet, approval by the user.
-2. The Gemini chat in the extension, then the script with scenes, shots and lines.
-3. Places and shots as a queue of pictures that survives a restart.
-4. Voice and video for a whole story, from the packages that exist.
+1. The Gemini chat in the extension, then the script with scenes, shots and lines.
+2. Places and shots as a queue of pictures that survives a restart.
+3. Voice and video for a whole story, from the packages that exist.
 
 Approvals stay out of the commands, so an agent cannot approve its own work.
 

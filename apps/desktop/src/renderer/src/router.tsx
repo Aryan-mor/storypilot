@@ -11,6 +11,7 @@ import { PlannedPage } from "@/features/planned/planned-page";
 import { ProjectsPage } from "@/features/projects/projects-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { StoriesPage } from "@/features/stories/stories-page";
+import { StoryPage } from "@/features/stories/story-page";
 import { AppLayout } from "@/layout/app-layout";
 import { NotFoundPage } from "@/layout/not-found-page";
 import { valueOf } from "@/lib/command-result";
@@ -74,6 +75,29 @@ const storiesRoute = createRoute({
   path: `/${STORIES.slug}`,
 });
 
+const storyRoute = createRoute({
+  component: function StoryRoute() {
+    return <StoryPage {...storyRoute.useLoaderData()} />;
+  },
+  // The progress starts from this data, so an old copy must not be shown first.
+  gcTime: 0,
+  getParentRoute: () => rootRoute,
+  loader: async ({ params: { storyId } }) => {
+    const stories = valueOf(await window.storypilot.run("stories.list", {}));
+    const story = stories.find(({ id }) => id === storyId);
+    if (!story) {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's way to show the not-found page
+      throw notFound();
+    }
+    const [characters, savedPictureState] = await Promise.all([
+      window.storypilot.run("characters.list", { storyId }).then(valueOf),
+      window.storypilot.pictures.read(),
+    ]);
+    return { characters, savedPictureState, story };
+  },
+  path: "/stories/$storyId",
+});
+
 const plannedRoute = createRoute({
   component: function PlannedRoute() {
     return <PlannedPage section={plannedRoute.useLoaderData()} />;
@@ -99,6 +123,7 @@ export const router = createRouter({
     connectionsRoute,
     projectsRoute,
     storiesRoute,
+    storyRoute,
     plannedRoute,
   ]),
 });

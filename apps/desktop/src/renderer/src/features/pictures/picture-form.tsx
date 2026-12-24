@@ -1,6 +1,7 @@
 import { useState, type SyntheticEvent } from "react";
 import { Field } from "@/components/field";
 import { OptionField } from "@/components/option-field";
+import { ProblemText } from "@/components/problem-text";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
 import { MAX_PROMPT_LENGTH, MAX_REFERENCES } from "@packages/protocol/limits";
@@ -122,11 +123,7 @@ export const PictureForm = ({ isBusy, stories }: PictureFormProps) => {
           />
         )}
       </Field>
-      {problem ? (
-        <p className="text-sm break-words text-destructive" role="alert">
-          {problem}
-        </p>
-      ) : null}
+      <ProblemText problem={problem} />
       <Button disabled={isBusy || prompt.trim() === ""} type="submit">
         Prepare in Flow
       </Button>

@@ -1,13 +1,4 @@
-import { useState } from "react";
-import { Button } from "@packages/ui/components/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@packages/ui/components/dialog";
+import { FormDialog } from "./form-dialog";
 import { NameForm } from "./name-form";
 
 interface RenameDialogProps {
@@ -27,37 +18,16 @@ export const RenameDialog = ({
   name,
   onRename,
   title,
-}: RenameDialogProps) => {
-  const [isOpen, setIsOpen] = useState(false);
-
-  const rename = async (nextName: string): Promise<string> => {
-    const problem = await onRename(nextName);
-    if (!problem) {
-      setIsOpen(false);
-    }
-    return problem;
-  };
-
-  return (
-    <Dialog onOpenChange={setIsOpen} open={isOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="ghost">
-          Rename
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <NameForm
-          firstName={name}
-          label={label}
-          maxLength={maxLength}
-          onSubmit={rename}
-          submitText="Rename"
-        />
-      </DialogContent>
-    </Dialog>
-  );
-};
+}: RenameDialogProps) => (
+  <FormDialog buttonText="Rename" description={description} title={title}>
+    {(finish) => (
+      <NameForm
+        firstName={name}
+        label={label}
+        maxLength={maxLength}
+        onSubmit={async (nextName) => finish(await onRename(nextName))}
+        submitText="Rename"
+      />
+    )}
+  </FormDialog>
+);

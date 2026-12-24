@@ -1,3 +1,4 @@
+import { ProblemText } from "@/components/problem-text";
 import { Button } from "@packages/ui/components/button";
 import {
   Card,
@@ -48,9 +49,7 @@ export const ExtensionCard = ({ savedStatus }: ExtensionCardProps) => {
       </CardHeader>
       <CardContent className="space-y-4">
         {status.state === "unavailable" ? (
-          <p className="text-sm text-destructive" role="alert">
-            {status.problem}
-          </p>
+          <ProblemText problem={status.problem} />
         ) : (
           <p className="text-sm text-pretty" role="status">
             {STATUS[status.state]}

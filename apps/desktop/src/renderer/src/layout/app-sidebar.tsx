@@ -15,7 +15,9 @@ interface NavLinkProps {
 }
 
 const NavLink = ({ item }: NavLinkProps) => {
-  const isActive = useLocation({ select: ({ pathname }) => pathname === item.path });
+  const isActive = useLocation({
+    select: ({ pathname }) => pathname === item.path || pathname.startsWith(`${item.path}/`),
+  });
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={isActive} tooltip={item.title}>

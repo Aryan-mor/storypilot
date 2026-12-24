@@ -2,7 +2,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeDatabase, openDatabase } from "@packages/db/database";
 import { insertProject } from "@packages/db/projects/query";
-import { listStories } from "@packages/db/stories/query";
+import { insertStory, listStories } from "@packages/db/stories/query";
 import { runCommand } from "./commands";
 import type { CoreContext } from "./define-command";
 import { MAX_PROJECT_NAME_LENGTH } from "./projects/project-limits";
@@ -67,6 +67,19 @@ describe("runCommand", () => {
     runCommand(context, "stories.delete", { id: story?.id });
     expect(runCommand(context, "projects.delete", { id: project.id })).toMatchObject({ ok: true });
     expect(names()).toEqual({ ok: true, value: [] });
+  });
+
+  it("deletes the characters of a story together with it", () => {
+    const story = insertStory(context.db, insertProject(context.db, "Shop").id, "Letter");
+    const text = { description: "Tall", name: "Mina", outfit: "A coat" };
+    expect(runCommand(context, "characters.create", { ...text, storyId: story.id })).toMatchObject({
+      ok: true,
+      value: { ...text, sheets: [] },
+    });
+    const listed = (): unknown => runCommand(context, "characters.list", { storyId: story.id });
+    expect(listed()).toMatchObject({ value: [text] });
+    runCommand(context, "stories.delete", { id: story.id });
+    expect(listed()).toEqual({ ok: true, value: [] });
   });
 
   it("explains that the project of a new story is gone", () => {

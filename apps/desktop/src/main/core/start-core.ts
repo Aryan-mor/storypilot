@@ -11,6 +11,7 @@ import { openMcpLink } from "@packages/mcp/mcp-link";
 import { tokenSchema } from "@packages/mcp/token";
 import { APP_PORT } from "@packages/protocol/address";
 import { DATA_CHANGED_CHANNEL, RUN_COMMAND_CHANNEL } from "../../shared/commands";
+import { registerCharacterHandlers } from "../characters/character-handlers";
 import { createEncryptedStore } from "../encrypted-store";
 import { registerExtensionHandlers, showExtensionStatus } from "../extension/extension-handlers";
 import { registerMcpHandlers } from "../mcp/mcp-handlers";
@@ -27,11 +28,10 @@ export const startCore = async (): Promise<void> => {
     runCommand(context, name, input),
   );
 
-  const pictures = createPictureMaker({
-    folder: path.join(app.getPath("userData"), "pictures"),
-    onChange: showPictureState,
-  });
-  registerPictureHandlers(db, pictures);
+  const folder = path.join(app.getPath("userData"), "pictures");
+  const pictures = createPictureMaker({ folder, onChange: showPictureState });
+  registerPictureHandlers({ db, folder, pictures });
+  registerCharacterHandlers({ db, folder, pictures });
 
   const link = await openExtensionLink({
     onConnected: pictures.onConnected,

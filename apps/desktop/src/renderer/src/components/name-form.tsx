@@ -1,7 +1,9 @@
-import { useState, type SyntheticEvent } from "react";
+import { useState } from "react";
+import { useSaving } from "@/lib/use-saving";
 import { Button } from "@packages/ui/components/button";
 import { Input } from "@packages/ui/components/input";
 import { Field } from "./field";
+import { ProblemText } from "./problem-text";
 
 interface NameFormProps {
   firstName?: string;
@@ -21,23 +23,14 @@ export const NameForm = ({
   submitText,
 }: NameFormProps) => {
   const [name, setName] = useState(firstName);
-  const [problem, setProblem] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
 
-  const save = async (): Promise<void> => {
-    setIsSaving(true);
+  const { isSaving, problem, submit } = useSaving(async () => {
     const nextProblem = await onSubmit(name);
-    setIsSaving(false);
-    setProblem(nextProblem);
     if (!nextProblem) {
       setName(firstName);
     }
-  };
-
-  const submit = (event: SyntheticEvent): void => {
-    event.preventDefault();
-    void save();
-  };
+    return nextProblem;
+  });
 
   return (
     <form className="space-y-4" onSubmit={submit}>
@@ -54,11 +47,7 @@ export const NameForm = ({
           />
         )}
       </Field>
-      {problem ? (
-        <p className="text-sm text-destructive" role="alert">
-          {problem}
-        </p>
-      ) : null}
+      <ProblemText problem={problem} />
       <Button disabled={isSaving || name.trim() === ""} type="submit">
         {submitText}
       </Button>

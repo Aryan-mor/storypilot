@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ProblemText } from "@/components/problem-text";
 import { Button } from "@packages/ui/components/button";
 import {
   Card,
@@ -60,11 +61,7 @@ export const McpCard = ({ savedStatus }: McpCardProps) => {
         )}
       </CardHeader>
       <CardContent className="space-y-4">
-        {status.state === "unavailable" ? (
-          <p className="text-sm text-destructive" role="alert">
-            {status.problem}
-          </p>
-        ) : null}
+        {status.state === "unavailable" ? <ProblemText problem={status.problem} /> : null}
         {status.state === "on" ? (
           <McpSetup isBusy={isBusy} onRenew={() => change(window.storypilot.mcp.renewToken)} />
         ) : (

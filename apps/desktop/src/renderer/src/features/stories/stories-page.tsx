@@ -1,4 +1,4 @@
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { PlannedCard } from "@/features/planned/planned-card";
 import { PageHeader } from "@/layout/page-header";
 import { STORIES } from "@/sections";
@@ -33,9 +33,13 @@ export const StoriesPage = ({ projects, stories }: StoriesPageProps) => {
                 {stories.map((story) => (
                   <li className="flex items-center gap-1 py-2" key={story.id}>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate">
+                      <Link
+                        className="block truncate underline-offset-4 hover:underline"
+                        params={{ storyId: story.id }}
+                        to="/stories/$storyId"
+                      >
                         <bdi>{story.title}</bdi>
-                      </p>
+                      </Link>
                       <p className="truncate text-sm text-muted-foreground">
                         <bdi>{projectNames.get(story.projectId)}</bdi>
                       </p>

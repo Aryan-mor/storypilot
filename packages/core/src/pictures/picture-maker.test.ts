@@ -25,7 +25,7 @@ const connect = (): Peer<PictureReport> =>
   });
 
 const start = (references: PictureFile[] = []): string => {
-  expect(maker.start(REQUEST, references)).toEqual({ ok: true });
+  expect(maker.start({ references, request: REQUEST })).toEqual({ ok: true });
   return orders.findLast(({ type }) => type === "pictureStart")?.id ?? "";
 };
 
@@ -68,13 +68,13 @@ describe("picture maker", () => {
 
   it("makes one picture at a time", () => {
     start();
-    expect(maker.start(REQUEST, [])).toMatchObject({ ok: false });
+    expect(maker.start({ references: [], request: REQUEST })).toMatchObject({ ok: false });
   });
 
   it("starts nothing after a warning until the user continues", () => {
     const id = start();
     flow.receive({ id, isWarning: true, problem: "Unusual activity", type: "pictureFailed" });
-    expect(maker.start(REQUEST, [])).toMatchObject({ ok: false });
+    expect(maker.start({ references: [], request: REQUEST })).toMatchObject({ ok: false });
     maker.clear();
     start();
   });
@@ -98,7 +98,11 @@ describe("picture maker", () => {
   it("passes on which Flow project to use and which one was opened", () => {
     const path = flowProjectPathSchema.parse("/project/abc-123");
     const onOpened = vi.fn();
-    maker.start(REQUEST, [], { onOpened, project: NEW_FLOW_PROJECT });
+    maker.start({
+      references: [],
+      request: REQUEST,
+      target: { onOpened, project: NEW_FLOW_PROJECT },
+    });
     const [order] = orders;
     expect(order).toMatchObject({ flowProject: NEW_FLOW_PROJECT });
     flow.receive({ id: order?.id ?? "", path, type: "flowProjectOpened" });
@@ -107,7 +111,7 @@ describe("picture maker", () => {
 
   it("needs the extension", () => {
     flow.closed();
-    expect(maker.start(REQUEST, [])).toEqual({
+    expect(maker.start({ references: [], request: REQUEST })).toEqual({
       ok: false,
       problem: "Connect the Chrome extension first.",
     });

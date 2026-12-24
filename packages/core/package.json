@@ -8,11 +8,14 @@
     "test": "vitest run"
   },
   "exports": {
+    "./characters/character-limits": "./src/characters/character-limits.ts",
+    "./characters/sheets": "./src/characters/sheets.ts",
     "./commands": "./src/commands.ts",
     "./define-command": "./src/define-command.ts",
     "./extension-link/extension-link": "./src/extension-link/extension-link.ts",
     "./extension-link/pairing": "./src/extension-link/pairing.ts",
     "./extension-link/pairing-code": "./src/extension-link/pairing-code.ts",
+    "./pictures/picture-files": "./src/pictures/picture-files.ts",
     "./pictures/picture-maker": "./src/pictures/picture-maker.ts",
     "./port-problem": "./src/port-problem.ts",
     "./problem": "./src/problem.ts",

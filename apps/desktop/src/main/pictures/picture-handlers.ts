@@ -1,10 +1,13 @@
 import { ipcMain } from "electron";
+import { readPicture } from "@packages/core/pictures/picture-files";
 import type { PictureMaker } from "@packages/core/pictures/picture-maker";
-import { toProblem } from "@packages/core/problem";
+import { attempt } from "@packages/core/problem";
 import { storyFlowTarget } from "@packages/core/stories/flow-target";
 import type { Database } from "@packages/db/database";
+import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import {
   CLEAR_PICTURE_CHANNEL,
+  OPEN_PICTURE_CHANNEL,
   PICTURE_STATE_CHANNEL,
   READ_PICTURE_CHANNEL,
   START_PICTURE_CHANNEL,
@@ -12,6 +15,7 @@ import {
 } from "../../shared/picture-channels";
 import {
   pictureInputSchema,
+  type OpenPictureResult,
   type PictureState,
   type StartPictureResult,
 } from "../../shared/pictures";
@@ -21,18 +25,29 @@ export const showPictureState = (state: PictureState): void => {
   sendToWindows(PICTURE_STATE_CHANNEL, state);
 };
 
-const start = (db: Database, maker: PictureMaker, input: unknown): StartPictureResult => {
-  try {
+const start = (db: Database, maker: PictureMaker, input: unknown): Promise<StartPictureResult> =>
+  attempt(() => {
     const { references, request, storyId } = pictureInputSchema.parse(input);
-    return maker.start(request, references, storyId && storyFlowTarget(db, storyId));
-  } catch (error) {
-    return toProblem(error);
-  }
-};
+    const target = storyId && storyFlowTarget(db, storyId);
+    return maker.start({ references, request, target });
+  });
 
-export const registerPictureHandlers = (db: Database, maker: PictureMaker): void => {
-  ipcMain.handle(CLEAR_PICTURE_CHANNEL, maker.clear);
-  ipcMain.handle(READ_PICTURE_CHANNEL, maker.state);
-  ipcMain.handle(START_PICTURE_CHANNEL, (_event, input: unknown) => start(db, maker, input));
-  ipcMain.handle(STOP_PICTURE_CHANNEL, maker.stop);
+const open = (folder: string, name: unknown): Promise<OpenPictureResult> =>
+  attempt(async () => ({
+    file: await readPicture(folder, pictureNameSchema.parse(name)),
+    ok: true,
+  }));
+
+interface PictureTools {
+  db: Database;
+  folder: string;
+  pictures: PictureMaker;
+}
+
+export const registerPictureHandlers = ({ db, folder, pictures }: PictureTools): void => {
+  ipcMain.handle(OPEN_PICTURE_CHANNEL, (_event, name: unknown) => open(folder, name));
+  ipcMain.handle(CLEAR_PICTURE_CHANNEL, pictures.clear);
+  ipcMain.handle(READ_PICTURE_CHANNEL, pictures.state);
+  ipcMain.handle(START_PICTURE_CHANNEL, (_event, input: unknown) => start(db, pictures, input));
+  ipcMain.handle(STOP_PICTURE_CHANNEL, pictures.stop);
 };

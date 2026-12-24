@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { PictureState } from "@packages/core/pictures/picture-maker";
 import type { Problem } from "@packages/core/problem";
 import { storyIdSchema } from "@packages/db/stories/story-id";
+import type { PictureFile } from "@packages/protocol/files";
 import { MAX_FILE_BYTES, MAX_REFERENCES } from "@packages/protocol/limits";
 import { PICTURE_MEDIA_TYPES } from "@packages/protocol/picture-options";
 import { pictureRequestSchema } from "@packages/protocol/pictures";
@@ -34,11 +35,15 @@ export interface PictureInput {
 
 export type StartPictureResult = Problem | { ok: true };
 
+export type OpenPictureResult = Problem | { file: PictureFile; ok: true };
+
 export interface PicturesApi {
   /** Forgets the last result, also a warning from Flow. */
   clear: () => Promise<void>;
   /** Returns a function that stops listening. */
   onState: (onChange: (state: PictureState) => void) => () => void;
+  /** Reads a saved picture by its file name. */
+  open: (name: string) => Promise<OpenPictureResult>;
   read: () => Promise<PictureState>;
   start: (input: PictureInput) => Promise<StartPictureResult>;
   stop: () => Promise<void>;

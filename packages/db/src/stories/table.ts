@@ -4,7 +4,7 @@ import { brandedText } from "../branded-text";
 import { projectId, projects } from "../projects/table";
 import { storyIdSchema } from "./story-id";
 
-const storyId = brandedText(storyIdSchema);
+export const storyId = brandedText(storyIdSchema);
 const flowProjectPath = brandedText(flowProjectPathSchema);
 
 export const stories = sqliteTable(

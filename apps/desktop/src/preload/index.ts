@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { Broadcasts } from "../shared/broadcasts";
+import { APPROVE_SHEET_CHANNEL, START_SHEET_CHANNEL } from "../shared/character-channels";
 import { DATA_CHANGED_CHANNEL, RUN_COMMAND_CHANNEL } from "../shared/commands";
 import {
   EXTENSION_STATUS_CHANNEL,
@@ -16,6 +17,7 @@ import {
 } from "../shared/mcp-channels";
 import {
   CLEAR_PICTURE_CHANNEL,
+  OPEN_PICTURE_CHANNEL,
   PICTURE_STATE_CHANNEL,
   READ_PICTURE_CHANNEL,
   START_PICTURE_CHANNEL,
@@ -44,6 +46,10 @@ const listen = <Channel extends keyof Broadcasts>(
 };
 
 const api: WindowApi = {
+  characters: {
+    approveSheet: (input) => ipcRenderer.invoke(APPROVE_SHEET_CHANNEL, input),
+    startSheet: (input) => ipcRenderer.invoke(START_SHEET_CHANNEL, input),
+  },
   extension: {
     onStatus: (onChange) => listen(EXTENSION_STATUS_CHANNEL, onChange),
     read: () => ipcRenderer.invoke(READ_EXTENSION_CHANNEL),
@@ -61,6 +67,7 @@ const api: WindowApi = {
   pictures: {
     clear: () => ipcRenderer.invoke(CLEAR_PICTURE_CHANNEL),
     onState: (onChange) => listen(PICTURE_STATE_CHANNEL, onChange),
+    open: (name) => ipcRenderer.invoke(OPEN_PICTURE_CHANNEL, name),
     read: () => ipcRenderer.invoke(READ_PICTURE_CHANNEL),
     start: (input) => ipcRenderer.invoke(START_PICTURE_CHANNEL, input),
     stop: () => ipcRenderer.invoke(STOP_PICTURE_CHANNEL),

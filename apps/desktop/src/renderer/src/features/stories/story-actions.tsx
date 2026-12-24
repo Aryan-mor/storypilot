@@ -33,7 +33,7 @@ export const StoryActions = ({ onChanged, story: { id, title } }: StoryActionsPr
         title="Rename story"
       />
       <DeleteDialog
-        description="You cannot undo this. Its project in Google Flow is kept."
+        description="You cannot undo this. Its characters are deleted too. Its project in Google Flow is kept."
         name={title}
         onDelete={remove}
       />

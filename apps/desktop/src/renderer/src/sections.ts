@@ -34,7 +34,7 @@ export const PROJECTS = {
 export const STORIES = {
   icon: Clapperboard,
   plans: [
-    "Introduce the characters and write the premise",
+    "Write the premise",
     "Approve the script, pictures and voice",
     "Turn the pictures and voice into a video",
   ],

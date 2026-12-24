@@ -1,3 +1,4 @@
+import type { CharactersApi } from "./characters";
 import type { RunCommand } from "./commands";
 import type { ExtensionApi } from "./extension";
 import type { McpApi } from "./mcp";
@@ -9,6 +10,7 @@ export const SET_THEME_CHANNEL = "theme:set";
 
 /** What the preload script exposes to the UI as `window.storypilot`. */
 export interface WindowApi {
+  characters: CharactersApi;
   extension: ExtensionApi;
   mcp: McpApi;
   /** Runs after someone else, such as an agent, changed saved data. Returns a function that stops it. */

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+export const CHARACTER_GONE = "This character no longer exists";
 export const PROJECT_GONE = "This project no longer exists";
 export const STORY_GONE = "This story no longer exists";
 
@@ -14,4 +15,15 @@ export const toProblem = (error: unknown): Problem => {
     return { ok: false, problem: error.issues.map(({ message }) => message).join(". ") };
   }
   return { ok: false, problem: error instanceof Error ? error.message : String(error) };
+};
+
+/** Runs work for the UI, which gets a problem to show instead of an error. */
+export const attempt = async <Result>(
+  work: () => Promise<Result> | Result,
+): Promise<Problem | Result> => {
+  try {
+    return await work();
+  } catch (error) {
+    return toProblem(error);
+  }
 };

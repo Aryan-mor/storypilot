@@ -11,6 +11,7 @@ import {
   AlertDialogTrigger,
 } from "@packages/ui/components/alert-dialog";
 import { Button } from "@packages/ui/components/button";
+import { ProblemText } from "./problem-text";
 
 interface DeleteDialogProps {
   description: string;
@@ -50,11 +51,7 @@ export const DeleteDialog = ({ description, name, onDelete }: DeleteDialogProps)
           </AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        {problem ? (
-          <p className="text-sm text-destructive" role="alert">
-            {problem}
-          </p>
-        ) : null}
+        <ProblemText problem={problem} />
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction

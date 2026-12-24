@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import path from "node:path";
+import type { PictureName } from "@packages/db/pictures/picture-name";
 import {
   collectFiles,
   splitFile,
@@ -11,7 +13,7 @@ import type { PictureStep } from "@packages/protocol/picture-options";
 import type { PictureOrder, PictureReport, PictureRequest } from "@packages/protocol/pictures";
 import { toProblem, type Problem } from "../problem";
 import type { FlowTarget } from "../stories/flow-target";
-import { savePicture } from "./save-picture";
+import { savePicture } from "./picture-files";
 
 export type PictureState =
   | { file: PictureFile; path: string; state: "done" }
@@ -24,16 +26,20 @@ interface PictureMakerOptions {
   onChange: (state: PictureState) => void;
 }
 
+interface PictureOrderInput {
+  /** Runs when the picture is in the folder. What it throws is shown to the user. */
+  onSaved?: (picture: PictureName) => void;
+  references: readonly PictureFile[];
+  request: PictureRequest;
+  /** Without a target, the picture is made in the extension's own test project. */
+  target?: FlowTarget | undefined;
+}
+
 export interface PictureMaker {
   /** Forgets the last result, also a warning from Flow, so the next picture may start. */
   clear: () => void;
   onConnected: OnConnected<PictureReport, PictureOrder>;
-  /** Without a target, the picture is made in the extension's own test project. */
-  start: (
-    request: PictureRequest,
-    references: readonly PictureFile[],
-    target?: FlowTarget,
-  ) => Problem | { ok: true };
+  start: (input: PictureOrderInput) => Problem | { ok: true };
   state: () => PictureState;
   stop: () => void;
 }
@@ -43,8 +49,8 @@ type Send = (message: PictureOrder) => void;
 interface Job {
   collector?: FileCollector;
   id: string;
+  input: PictureOrderInput;
   send: Send;
-  target: FlowTarget | undefined;
 }
 
 const INTERRUPTED =
@@ -68,10 +74,11 @@ export const createPictureMaker = ({ folder, onChange }: PictureMakerOptions): P
 
   const save = async (finished: Job, file: PictureFile): Promise<void> => {
     try {
-      const path = await savePicture(folder, finished.id, file);
+      const picture = await savePicture(folder, finished.id, file);
       if (job === finished) {
+        finished.input.onSaved?.(picture);
         job = undefined;
-        show({ file, path, state: "done" });
+        show({ file, path: path.join(folder, picture), state: "done" });
       }
     } catch (error) {
       if (job === finished) {
@@ -101,7 +108,7 @@ export const createPictureMaker = ({ folder, onChange }: PictureMakerOptions): P
         return;
       }
       case "flowProjectOpened": {
-        job.target?.onOpened(report.path);
+        job.input.target?.onOpened(report.path);
         return;
       }
       case "pictureFailed": {
@@ -150,7 +157,7 @@ export const createPictureMaker = ({ folder, onChange }: PictureMakerOptions): P
         receive,
       };
     },
-    start: (request, references, target) => {
+    start: (input) => {
       const problem = refusal();
       if (problem !== undefined) {
         return { ok: false, problem };
@@ -158,8 +165,9 @@ export const createPictureMaker = ({ folder, onChange }: PictureMakerOptions): P
       if (!connected) {
         return { ok: false, problem: "Connect the Chrome extension first." };
       }
+      const { references, request, target } = input;
       const id = randomUUID();
-      job = { id, send: connected, target };
+      job = { id, input, send: connected };
       show({ state: "working", step: "opening" });
       connected({
         flowProject: target?.project,

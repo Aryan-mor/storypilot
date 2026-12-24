@@ -1,3 +1,4 @@
+import { ProblemText } from "@/components/problem-text";
 import type { PictureStep } from "@packages/protocol/picture-options";
 import { Button } from "@packages/ui/components/button";
 import type { PictureState } from "../../../../shared/pictures";
@@ -24,9 +25,7 @@ export const PictureProgress = ({ state }: PictureProgressProps) => {
     case "failed": {
       return (
         <div className="space-y-4 border-t pt-5">
-          <p className="text-sm break-words text-destructive" role="alert">
-            {state.problem}
-          </p>
+          <ProblemText problem={state.problem} />
           {state.isWarning ? (
             <Button
               onClick={() => {
