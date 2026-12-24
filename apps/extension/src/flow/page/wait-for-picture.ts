@@ -1,6 +1,7 @@
 import type { PictureStep } from "@packages/protocol/picture-options";
 import { findAll, textOf, wait } from "./dom";
 import { FlowProblem } from "./flow-problem";
+import { pressGenerate, pressRetry } from "./press-button";
 import { SELECTORS, TEXTS } from "./selectors";
 import { findFailedTile, findNewPicture, visiblePictureIds } from "./tiles";
 import { findWarning } from "./warnings";
@@ -32,7 +33,7 @@ const isWarning = (element: Element): boolean => findWarning([textOf(element)]) 
 const toWarning = (element: Element): FlowProblem =>
   new FlowProblem(`Flow says: ${textOf(element).slice(0, 300)}`, true);
 
-/** Everything that was there before the user started the picture, so it is never taken for news. */
+/** Everything that was there before the picture was started, so it is never taken for news. */
 const createPast = () => {
   const pictures = new Set<string>();
   let failedTile: HTMLElement | undefined;
@@ -60,7 +61,10 @@ const createPast = () => {
   };
 };
 
-/** Calls back each time the user starts a picture, with the mouse or with the keyboard. */
+/**
+ * Calls back each time a picture is started, with the mouse or with the keyboard. The extension's
+ * own debugger click counts as trusted too, so it is noticed the same way as the user's press.
+ */
 const listenForStart = (onStart: () => void, signal: AbortSignal): void => {
   const options = { capture: true, signal };
   document.addEventListener(
@@ -83,7 +87,7 @@ const listenForStart = (onStart: () => void, signal: AbortSignal): void => {
   );
 };
 
-/** Watches while the user presses Flow's button, until the new picture is there. */
+/** Presses Flow's button itself, until the new picture is there. The user can still press it. */
 export const waitForPicture = async (
   onStep: (step: PictureStep) => void,
   signal: AbortSignal,
@@ -91,9 +95,15 @@ export const waitForPicture = async (
   const deadline = Date.now() + TOTAL_TIMEOUT_MS;
   const past = createPast();
   const listening = new AbortController();
-  const progress: { failures: number; hasStarted: boolean; makingSince?: number } = {
+  const progress: {
+    failures: number;
+    hasStarted: boolean;
+    makingSince?: number;
+    needsRetry: boolean;
+  } = {
     failures: 0,
     hasStarted: false,
+    needsRetry: false,
   };
 
   const start = (): void => {
@@ -101,6 +111,7 @@ export const waitForPicture = async (
       past.update();
     }
     progress.hasStarted = true;
+    progress.needsRetry = false;
     progress.makingSince = Date.now();
     onStep("making");
   };
@@ -115,7 +126,8 @@ export const waitForPicture = async (
     if (progress.failures === MAX_FAILURES) {
       throw new FlowProblem(`Flow could not make this picture in ${MAX_FAILURES} tries.`);
     }
-    askAgain();
+    delete progress.makingSince;
+    progress.needsRetry = true;
   };
 
   const look = (): HTMLImageElement | undefined => {
@@ -138,15 +150,39 @@ export const waitForPicture = async (
     return news;
   };
 
+  /** Presses Retry itself after a failure, and asks the user only when that did not work. */
+  const retryIfNeeded = async (): Promise<void> => {
+    if (!progress.needsRetry) {
+      return;
+    }
+    progress.needsRetry = false;
+    onStep("making");
+    // A plain script click may be ignored, so only a debugger click counts as pressed.
+    if ((await pressRetry()) === "clicked") {
+      progress.makingSince ??= Date.now();
+      return;
+    }
+    if (progress.makingSince === undefined) {
+      askAgain();
+    }
+  };
+
   listenForStart(start, AbortSignal.any([signal, listening.signal]));
-  onStep("waitingForPress");
   try {
+    past.update();
+    // A plain script click may be ignored, so only a debugger click counts as pressed.
+    if ((await pressGenerate()) === "clicked") {
+      start();
+    } else if (!progress.hasStarted) {
+      onStep("waitingForPress");
+    }
     while (Date.now() < deadline) {
       signal.throwIfAborted();
       const picture = look();
       if (picture) {
         return picture;
       }
+      await retryIfNeeded();
       await wait(POLL_MS);
     }
   } finally {

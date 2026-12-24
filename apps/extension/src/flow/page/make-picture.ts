@@ -28,7 +28,7 @@ interface MakePictureOptions {
   signal: AbortSignal;
 }
 
-/** Prepares everything in the open project, then waits for the user to start the picture. */
+/** Prepares everything in the open project, then starts the picture and waits for it. */
 export const makePicture = async ({
   onStep,
   references,

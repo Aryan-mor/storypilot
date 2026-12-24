@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Lets the StoryPilot app on your computer prepare pictures in your Google Flow tab.",
   "minimum_chrome_version": "120",
-  "permissions": ["alarms", "storage", "tabGroups"],
+  "permissions": ["alarms", "debugger", "storage", "tabGroups"],
   "host_permissions": ["https://flow.google.com/*"],
   "content_scripts": [{ "matches": ["https://flow.google.com/*"], "js": ["flow-page.js"] }],
   "icons": {

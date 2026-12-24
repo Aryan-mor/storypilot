@@ -5,8 +5,9 @@ const TEXT = {
   opening: "StoryPilot is opening its project.",
   preparing: "StoryPilot is preparing the picture. Please do not type here.",
   saving: "StoryPilot is saving the picture.",
-  waitingForPress: "Ready. Press the arrow button to make the picture.",
-  waitingForRetry: "No picture came. Press Retry on it, or Stop.",
+  waitingForPress: "StoryPilot could not press the arrow button. Please press it yourself.",
+  waitingForRetry:
+    "No picture came, and StoryPilot could not press Retry. Press Retry on it, or Stop.",
 } as const satisfies Record<PictureStep, string>;
 
 const STYLE = `

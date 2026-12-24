@@ -77,7 +77,8 @@ changes.
 - **Extension.** Ask only for permissions that are used now. Register Chrome event listeners at the top
   level of `background.ts`.
 - **Flow page.** `src/flow-page.ts` is built on its own as one plain file, because Chrome runs it inside
-  the page. Everything it looks for is in `flow/page/selectors.ts`. The user presses Flow's button.
+  the page. Everything it looks for is in `flow/page/selectors.ts`. The extension presses Flow's button through `chrome.debugger`, and the user
+  presses it only when that fails.
 - **Installer.** `apps/desktop/electron-builder.yml`. Vite bundles everything the app needs into `out`,
   so packages of the desktop app belong in `devDependencies`.
 - **Icon.** The source is `packages/ui/assets/icon.svg`. `apps/desktop/resources/icon.png` (window),

@@ -74,7 +74,7 @@ export const writePrompt = async (prompt: string, signal: AbortSignal): Promise<
   }
 };
 
-/** The last look before the user is asked to press the button. */
+/** The last look before the button is pressed. */
 export const checkComposer = async (
   prompt: string,
   references: number,

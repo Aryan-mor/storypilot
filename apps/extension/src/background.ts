@@ -1,6 +1,8 @@
 import "./zod-setup";
 import { APP_URL } from "@packages/protocol/address";
+import { clickInTab } from "./flow/debugger-click";
 import { connectFlowDesk } from "./flow/flow-desk";
+import { clickRequestSchema, type ClickResult } from "./flow/flow-messages";
 import { createAppLink } from "./link/app-link";
 import { LINK_STATE_KEY } from "./link/link-state";
 import { popupMessageSchema } from "./link/popup-messages";
@@ -38,7 +40,23 @@ const connect = (): void => {
 chrome.runtime.onStartup.addListener(connect);
 chrome.runtime.onInstalled.addListener(connect);
 chrome.alarms.onAlarm.addListener(connect);
-chrome.runtime.onMessage.addListener((rawMessage: unknown, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse) => {
+  const click = clickRequestSchema.safeParse(rawMessage);
+  if (click.success) {
+    const tabId = sender.tab?.id;
+    if (tabId === undefined) {
+      sendResponse({ ok: false } satisfies ClickResult);
+      return false;
+    }
+    clickInTab(tabId, click.data.x, click.data.y)
+      .then(() => {
+        sendResponse({ ok: true } satisfies ClickResult);
+      })
+      .catch(() => {
+        sendResponse({ ok: false } satisfies ClickResult);
+      });
+    return true;
+  }
   const message = popupMessageSchema.safeParse(rawMessage);
   if (!message.success) {
     return false;

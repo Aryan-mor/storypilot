@@ -13,3 +13,13 @@ export const flowPageMessageSchema = z.discriminatedUnion("type", [
   pictureReportSchema,
 ]);
 export type FlowPageMessage = z.infer<typeof flowPageMessageSchema>;
+
+/** The script inside the Flow page asks the background worker to click at a point in its tab. */
+export const clickRequestSchema = z.object({
+  type: z.literal("clickAt"),
+  x: z.number(),
+  y: z.number(),
+});
+
+export const clickResultSchema = z.object({ ok: z.boolean() });
+export type ClickResult = z.infer<typeof clickResultSchema>;
