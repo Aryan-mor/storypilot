@@ -98,6 +98,10 @@ describe("the tools", () => {
       ["projects_delete", false, true],
       ["projects_list", true, false],
       ["projects_rename", false, false],
+      ["stories_create", false, false],
+      ["stories_delete", false, true],
+      ["stories_list", true, false],
+      ["stories_rename", false, false],
     ]);
   });
 

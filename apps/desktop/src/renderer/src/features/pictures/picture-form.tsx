@@ -1,6 +1,8 @@
 import { useState, type SyntheticEvent } from "react";
 import { Field } from "@/components/field";
 import { OptionField } from "@/components/option-field";
+import { problemOf } from "@/lib/command-result";
+import type { CommandOutput } from "@packages/core/commands";
 import { MAX_PROMPT_LENGTH, MAX_REFERENCES } from "@packages/protocol/limits";
 import {
   PICTURE_MEDIA_TYPES,
@@ -22,6 +24,8 @@ const SHAPE_TITLES = {
 
 const SIZE_TITLES = { "1k": "1K", "2k": "2K" } as const satisfies Record<PictureSize, string>;
 
+const NO_STORY = "none";
+
 const readFile = async (file: File): Promise<PictureInput["references"][number]> => ({
   bytes: new Uint8Array(await file.arrayBuffer()),
   mediaType: file.type,
@@ -29,23 +33,28 @@ const readFile = async (file: File): Promise<PictureInput["references"][number]>
 
 interface PictureFormProps {
   isBusy: boolean;
+  stories: CommandOutput<"stories.list">;
 }
 
 /** Asks for one picture, so the user can see Flow work before making a story. */
-export const PictureForm = ({ isBusy }: PictureFormProps) => {
+export const PictureForm = ({ isBusy, stories }: PictureFormProps) => {
   const [prompt, setPrompt] = useState("");
   const [shape, setShape] = useState<PictureShape>("9:16");
   const [size, setSize] = useState<PictureSize>("2k");
   const [files, setFiles] = useState<readonly File[]>([]);
+  const [chosenStory, setChosenStory] = useState<string>(NO_STORY);
   const [problem, setProblem] = useState("");
+
+  const storyId = stories.find(({ id }) => id === chosenStory)?.id;
 
   const start = async (): Promise<void> => {
     const references = await Promise.all(files.map(readFile));
     const result = await window.storypilot.pictures.start({
       references,
       request: { prompt, shape, size },
+      storyId,
     });
-    setProblem(result.ok ? "" : result.problem);
+    setProblem(problemOf(result));
   };
 
   const submit = (event: SyntheticEvent): void => {
@@ -55,6 +64,17 @@ export const PictureForm = ({ isBusy }: PictureFormProps) => {
 
   return (
     <form className="space-y-5" onSubmit={submit}>
+      {stories.length > 0 ? (
+        <OptionField
+          label="Story"
+          onChange={setChosenStory}
+          options={[NO_STORY, ...stories.map(({ id }) => id)]}
+          titleOf={(option) =>
+            stories.find(({ id }) => id === option)?.title ?? "None, only a test"
+          }
+          value={storyId ?? NO_STORY}
+        />
+      ) : null}
       <Field label="What should the picture show?">
         {({ id }) => (
           <Textarea

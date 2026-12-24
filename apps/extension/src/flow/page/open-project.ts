@@ -1,3 +1,4 @@
+import { flowProjectPathSchema, type FlowProjectPath } from "@packages/protocol/flow-project";
 import { findAll, findOne, isTrueSoon, textOf, waitFor } from "./dom";
 import { missing } from "./flow-problem";
 import { SELECTORS, TEXTS } from "./selectors";
@@ -12,17 +13,30 @@ const isComposerReady = (): boolean =>
 const findNewProject = (): HTMLElement | undefined =>
   findAll("button").find((button) => TEXTS.newProject.test(textOf(button)));
 
-/** Waits for the open project, or makes one when the tab shows Flow's home page. */
-export const openProject = async (signal: AbortSignal): Promise<string> => {
-  if (!isInProject()) {
-    const button = await waitFor(findNewProject, TIMEOUT_MS, signal);
-    if (!button) {
-      throw missing("the New project button");
+/** Flow shows this link instead of a project that does not exist. */
+const findWayBack = (): HTMLElement | undefined =>
+  findAll("a").find((link) => TEXTS.backToProjects.test(textOf(link)));
+
+const findWayIn = (): "ready" | HTMLElement | undefined => {
+  if (isComposerReady()) {
+    return "ready";
+  }
+  return isInProject() ? undefined : findNewProject();
+};
+
+/** Waits for the open project. Makes one on Flow's home page, or when the project is gone. */
+export const openProject = async (signal: AbortSignal): Promise<FlowProjectPath> => {
+  await waitFor(() => findWayBack() ?? findWayIn(), TIMEOUT_MS, signal);
+  findWayBack()?.click();
+  const wayIn = await waitFor(findWayIn, TIMEOUT_MS, signal);
+  if (!wayIn) {
+    throw missing(isInProject() ? "the prompt box" : "the New project button");
+  }
+  if (wayIn !== "ready") {
+    wayIn.click();
+    if (!(await isTrueSoon(isComposerReady, TIMEOUT_MS, signal))) {
+      throw missing("the prompt box");
     }
-    button.click();
   }
-  if (!(await isTrueSoon(isComposerReady, TIMEOUT_MS, signal))) {
-    throw missing("the prompt box");
-  }
-  return location.pathname;
+  return flowProjectPathSchema.parse(location.pathname);
 };

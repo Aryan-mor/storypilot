@@ -1,16 +1,20 @@
+import type { FlowProjectChoice, FlowProjectPath } from "@packages/protocol/flow-project";
 import type { OnConnected } from "@packages/protocol/peer";
 import type { PictureOrder, PictureReport } from "@packages/protocol/pictures";
 import { connectToPage } from "./connect-to-page";
 import { flowPageMessageSchema, type FlowPageMessage } from "./flow-messages";
-import { flowUrl, forgetFlowProject, saveFlowProject } from "./flow-project";
+import { flowUrl, forgetTestProject, saveTestProject } from "./flow-project";
 import { openFlowTab, showTab } from "./flow-tab";
 
 const TAB_CLOSED =
   "The Flow tab was closed or left Flow. Look in Flow before you try again, because the picture may be there.";
 
+type StartOrder = Extract<PictureOrder, { type: "pictureStart" }>;
 type Send = (report: PictureReport) => void;
 
 interface Job {
+  /** The project that the app chose. Empty for a test picture. */
+  flowProject: FlowProjectChoice | undefined;
   id: string;
   /** Orders that came before the page was ready. */
   orders: PictureOrder[];
@@ -55,20 +59,32 @@ export const connectFlowDesk: OnConnected<PictureOrder, PictureReport> = (send: 
       }
     };
 
+    const rememberProject = (path: FlowProjectPath): void => {
+      if (current.flowProject === undefined) {
+        void saveTestProject(path);
+      } else {
+        send({ id: current.id, path, type: "flowProjectOpened" });
+      }
+    };
+
     const receive = (message: FlowPageMessage): void => {
       switch (message.type) {
         case "projectMissing": {
-          void forgetFlowProject();
+          // The app keeps the project of a story, because a slow page looks the same as a missing one.
+          if (current.flowProject === undefined) {
+            void forgetTestProject();
+          }
           return;
         }
         case "projectOpened": {
-          void saveFlowProject(message.path);
+          rememberProject(message.path);
           return;
         }
         case "ready": {
           return;
         }
         case "filePart":
+        case "flowProjectOpened":
         case "pictureFailed":
         case "pictureFile":
         case "pictureStep": {
@@ -89,7 +105,7 @@ export const connectFlowDesk: OnConnected<PictureOrder, PictureReport> = (send: 
 
   const open = async (current: Job): Promise<void> => {
     try {
-      const tabId = await openFlowTab(await flowUrl());
+      const tabId = await openFlowTab(await flowUrl(current.flowProject));
       const port = await connectToPage(tabId, current.stop.signal);
       if (job !== current) {
         port.disconnect();
@@ -105,9 +121,10 @@ export const connectFlowDesk: OnConnected<PictureOrder, PictureReport> = (send: 
     }
   };
 
-  const start = (order: PictureOrder): void => {
+  const start = (order: StartOrder): void => {
     end();
-    job = { id: order.id, orders: [order], stop: new AbortController() };
+    const { flowProject, id } = order;
+    job = { flowProject, id, orders: [order], stop: new AbortController() };
     void open(job);
   };
 

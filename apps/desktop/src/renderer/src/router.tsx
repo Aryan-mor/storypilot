@@ -10,9 +10,11 @@ import { OverviewPage } from "@/features/overview/overview-page";
 import { PlannedPage } from "@/features/planned/planned-page";
 import { ProjectsPage } from "@/features/projects/projects-page";
 import { SettingsPage } from "@/features/settings/settings-page";
+import { StoriesPage } from "@/features/stories/stories-page";
 import { AppLayout } from "@/layout/app-layout";
 import { NotFoundPage } from "@/layout/not-found-page";
-import { CONNECTIONS, findSection, OVERVIEW, PROJECTS, SETTINGS } from "@/sections";
+import { valueOf } from "@/lib/command-result";
+import { CONNECTIONS, findSection, OVERVIEW, PROJECTS, SETTINGS, STORIES } from "@/sections";
 
 const rootRoute = createRootRoute({ component: AppLayout, notFoundComponent: NotFoundPage });
 
@@ -36,13 +38,14 @@ const connectionsRoute = createRoute({
   gcTime: 0,
   getParentRoute: () => rootRoute,
   loader: async () => {
-    const [extensionStatus, mcpStatus, pictureState, savedVoice] = await Promise.all([
+    const [extensionStatus, mcpStatus, pictureState, savedVoice, stories] = await Promise.all([
       window.storypilot.extension.read(),
       window.storypilot.mcp.read(),
       window.storypilot.pictures.read(),
       window.storypilot.voice.read(),
+      window.storypilot.run("stories.list", {}).then(valueOf),
     ]);
-    return { extensionStatus, mcpStatus, pictureState, savedVoice };
+    return { extensionStatus, mcpStatus, pictureState, savedVoice, stories };
   },
   path: `/${CONNECTIONS.slug}`,
 });
@@ -52,14 +55,23 @@ const projectsRoute = createRoute({
     return <ProjectsPage projects={projectsRoute.useLoaderData()} />;
   },
   getParentRoute: () => rootRoute,
-  loader: async () => {
-    const result = await window.storypilot.run("projects.list", {});
-    if (!result.ok) {
-      throw new Error(result.problem);
-    }
-    return result.value;
-  },
+  loader: async () => valueOf(await window.storypilot.run("projects.list", {})),
   path: `/${PROJECTS.slug}`,
+});
+
+const storiesRoute = createRoute({
+  component: function StoriesRoute() {
+    return <StoriesPage {...storiesRoute.useLoaderData()} />;
+  },
+  getParentRoute: () => rootRoute,
+  loader: async () => {
+    const [projects, stories] = await Promise.all([
+      window.storypilot.run("projects.list", {}).then(valueOf),
+      window.storypilot.run("stories.list", {}).then(valueOf),
+    ]);
+    return { projects, stories };
+  },
+  path: `/${STORIES.slug}`,
 });
 
 const plannedRoute = createRoute({
@@ -86,6 +98,7 @@ export const router = createRouter({
     settingsRoute,
     connectionsRoute,
     projectsRoute,
+    storiesRoute,
     plannedRoute,
   ]),
 });

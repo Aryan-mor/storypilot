@@ -1,0 +1,1 @@
+export const MAX_STORY_TITLE_LENGTH = 100;

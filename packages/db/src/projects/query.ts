@@ -8,6 +8,9 @@ import { projects, type Project } from "./table";
 export const listProjects = (db: Database): Project[] =>
   db.select().from(projects).orderBy(desc(projects.createdAt), projects.id).all();
 
+export const findProject = (db: Database, id: ProjectId): Project | undefined =>
+  db.select().from(projects).where(eq(projects.id, id)).get();
+
 export const insertProject = (db: Database, name: string): Project => {
   const project = { createdAt: new Date(), id: projectIdSchema.parse(randomUUID()), name };
   db.insert(projects).values(project).run();

@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+export const PROJECT_GONE = "This project no longer exists";
+export const STORY_GONE = "This story no longer exists";
+
 /** A failure the user can read. */
 export interface Problem {
   ok: false;

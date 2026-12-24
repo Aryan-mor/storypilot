@@ -1,3 +1,4 @@
+import type { CommandOutput } from "@packages/core/commands";
 import {
   Card,
   CardContent,
@@ -12,9 +13,10 @@ import { usePictureState } from "./use-picture-state";
 
 interface PictureCardProps {
   savedState: PictureState;
+  stories: CommandOutput<"stories.list">;
 }
 
-export const PictureCard = ({ savedState }: PictureCardProps) => {
+export const PictureCard = ({ savedState, stories }: PictureCardProps) => {
   const state = usePictureState(savedState);
 
   return (
@@ -28,7 +30,7 @@ export const PictureCard = ({ savedState }: PictureCardProps) => {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <PictureForm isBusy={state.state === "working"} />
+        <PictureForm isBusy={state.state === "working"} stories={stories} />
         <PictureProgress state={state} />
       </CardContent>
     </Card>

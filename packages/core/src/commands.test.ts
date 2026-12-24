@@ -1,10 +1,13 @@
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeDatabase, openDatabase } from "@packages/db/database";
+import { insertProject } from "@packages/db/projects/query";
+import { listStories } from "@packages/db/stories/query";
 import { runCommand } from "./commands";
 import type { CoreContext } from "./define-command";
 import { MAX_PROJECT_NAME_LENGTH } from "./projects/project-limits";
 
+const MISSING_ID = "0b9f4d5e-3c1a-4c57-9f0e-2d7b8a6c5e41";
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../db/migrations");
 
 let context: CoreContext;
@@ -38,11 +41,38 @@ describe("runCommand", () => {
     [
       "a project that is gone",
       "projects.rename",
-      { id: "0b9f4d5e-3c1a-4c57-9f0e-2d7b8a6c5e41", name: "New" },
+      { id: MISSING_ID, name: "New" },
       "This project no longer exists",
     ],
   ])("explains %s and changes nothing", (_case, name, input, problem) => {
     expect(runCommand(context, name, input)).toEqual({ ok: false, problem });
     expect(names()).toEqual({ ok: true, value: [] });
+  });
+
+  it("creates and renames a story, and keeps its project until the story is gone", () => {
+    const project = insertProject(context.db, "Bookshop");
+    const created = runCommand(context, "stories.create", {
+      projectId: project.id,
+      title: " Late letter ",
+    });
+    expect(created).toMatchObject({ ok: true, value: { title: "Late letter" } });
+    const [story] = listStories(context.db);
+    expect(runCommand(context, "stories.rename", { id: story?.id, title: "Letter" })).toMatchObject(
+      { ok: true, value: { title: "Letter" } },
+    );
+    expect(runCommand(context, "projects.delete", { id: project.id })).toEqual({
+      ok: false,
+      problem: "Delete the stories of this project first",
+    });
+    runCommand(context, "stories.delete", { id: story?.id });
+    expect(runCommand(context, "projects.delete", { id: project.id })).toMatchObject({ ok: true });
+    expect(names()).toEqual({ ok: true, value: [] });
+  });
+
+  it("explains that the project of a new story is gone", () => {
+    expect(runCommand(context, "stories.create", { projectId: MISSING_ID, title: "New" })).toEqual({
+      ok: false,
+      problem: "This project no longer exists",
+    });
   });
 });

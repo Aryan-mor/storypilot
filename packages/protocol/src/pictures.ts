@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { flowProjectChoiceSchema, flowProjectPathSchema } from "./flow-project";
 import {
   MAX_FILE_BYTES,
   MAX_PART_LENGTH,
@@ -37,6 +38,8 @@ const filePartSchema = z.object({
 /** What the app asks the extension to do in Flow. */
 export const pictureOrderSchema = z.discriminatedUnion("type", [
   z.object({
+    /** Without it, the extension uses a project of its own for tests. */
+    flowProject: flowProjectChoiceSchema.optional(),
     id,
     references: z.array(fileInfoSchema).max(MAX_REFERENCES),
     request: pictureRequestSchema,
@@ -50,6 +53,8 @@ export type PictureOrder = z.infer<typeof pictureOrderSchema>;
 /** What the extension reports about the picture. */
 export const pictureReportSchema = z.discriminatedUnion("type", [
   z.object({ id, step: z.enum(PICTURE_STEPS), type: z.literal("pictureStep") }),
+  /** Sent only for an order that chose a Flow project. */
+  z.object({ id, path: flowProjectPathSchema, type: z.literal("flowProjectOpened") }),
   z.object({ file: fileInfoSchema, id, type: z.literal("pictureFile") }),
   filePartSchema,
   z.object({

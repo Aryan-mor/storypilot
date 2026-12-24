@@ -11,6 +11,7 @@
     "./address": "./src/address.ts",
     "./channel": "./src/channel.ts",
     "./files": "./src/files.ts",
+    "./flow-project": "./src/flow-project.ts",
     "./limits": "./src/limits.ts",
     "./messages": "./src/messages.ts",
     "./peer": "./src/peer.ts",

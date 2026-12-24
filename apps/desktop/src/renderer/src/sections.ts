@@ -31,19 +31,21 @@ export const PROJECTS = {
   title: "Projects",
 } as const satisfies Section;
 
+export const STORIES = {
+  icon: Clapperboard,
+  plans: [
+    "Introduce the characters and write the premise",
+    "Approve the script, pictures and voice",
+    "Turn the pictures and voice into a video",
+  ],
+  slug: "stories",
+  summary: "Take a story from its first idea to a finished video.",
+  title: "Stories",
+} as const satisfies Section;
+
 export const STUDIO_SECTIONS: readonly Section[] = [
   PROJECTS,
-  {
-    icon: Clapperboard,
-    plans: [
-      "Introduce the characters and write the premise",
-      "Approve the script, pictures and voice",
-      "Turn the pictures and voice into a video",
-    ],
-    slug: "stories",
-    summary: "Take a story from its first idea to a finished video.",
-    title: "Stories",
-  },
+  STORIES,
   {
     icon: MessagesSquare,
     plans: [

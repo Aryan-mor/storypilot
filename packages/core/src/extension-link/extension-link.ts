@@ -37,6 +37,7 @@ const passOn = (message: ExtensionMessage, peer: Peer<PictureReport>): void => {
       return;
     }
     case "filePart":
+    case "flowProjectOpened":
     case "pictureFailed":
     case "pictureFile":
     case "pictureStep": {

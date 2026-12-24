@@ -169,7 +169,7 @@ Built: pairing, the connection, the tab group and making one picture in Flow. Ne
 - **Only this computer and only the paired extension can connect.** The app checks the address of the extension, so websites are refused.
 - **One browser at a time.** Pairing another one disconnects the first.
 - **The port is fixed at 47650.** If another program uses it, the Connections page says so.
-- **One picture.** The worker opens StoryPilot's own Flow project in a new tab of the group and passes the order to `flow-page.js` inside that page. A banner there shows the step and a Stop button. The result returns in parts that fit the 64 KiB message limit and is saved in the app's `pictures` folder.
+- **One picture.** The worker opens the story's Flow project, or StoryPilot's own one for tests, in a new tab of the group and passes the order to `flow-page.js` inside that page. A banner there shows the step and a Stop button. The result returns in parts that fit the 64 KiB message limit and is saved in the app's `pictures` folder.
 - **It stops instead of guessing.** Reasons are a missing button, a price other than 0 credits, another shape than asked, a closed tab or a lost connection. It never starts a picture again by itself. After a warning about limits or activity, nothing starts until the user looked at Flow.
 - **What Flow looks like is in `src/flow/page/selectors.ts`.** Flow must be in English. A finished picture was recognized and saved on the real page. How a failed one looks has only been tested on a copy made for testing.
 - **Reconnecting takes up to half a minute**, the shortest wait Chrome allows, or happens at once when the extension's popup is opened.
@@ -222,21 +222,22 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Works in the app:** projects, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+**Works in the app:** projects, stories, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+
+**Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
 
 **Tested on the real Flow page, 2026-12-24:** pictures without references at 1K (756x1344), and one with two references at 2K (1530x2720). The person came from the first reference and the place from the second. The user pressed the button for the one with references.
 
-**Not known yet:** a failed picture, its Retry button and Flow's warnings on the real page.
+**Not known yet:** two stories in two Flow projects, a failed picture, its Retry button and Flow's warnings on the real page.
 
 **Known problem:** after the extension is reloaded it forgets its tab, so the next picture opens a second StoryPilot tab group.
 
 **Next, in this order:**
 
-1. Stories in the database and as commands, each with its own Flow project.
-2. Characters: identity sheet, outfit sheet, approval by the user.
-3. The Gemini chat in the extension, then the script with scenes, shots and lines.
-4. Places and shots as a queue of pictures that survives a restart.
-5. Voice and video for a whole story, from the packages that exist.
+1. Characters: identity sheet, outfit sheet, approval by the user.
+2. The Gemini chat in the extension, then the script with scenes, shots and lines.
+3. Places and shots as a queue of pictures that survives a restart.
+4. Voice and video for a whole story, from the packages that exist.
 
 Approvals stay out of the commands, so an agent cannot approve its own work.
 

@@ -5,6 +5,7 @@ import { PlannedCard } from "@/features/planned/planned-card";
 import { VoiceCard } from "@/features/voice/voice-card";
 import { PageHeader } from "@/layout/page-header";
 import { CONNECTIONS } from "@/sections";
+import type { CommandOutput } from "@packages/core/commands";
 import type { ExtensionStatus } from "../../../../shared/extension";
 import type { McpStatus } from "../../../../shared/mcp";
 import type { PictureState } from "../../../../shared/pictures";
@@ -15,6 +16,7 @@ interface ConnectionsPageProps {
   mcpStatus: McpStatus;
   pictureState: PictureState;
   savedVoice: undefined | VoiceDetails;
+  stories: CommandOutput<"stories.list">;
 }
 
 export const ConnectionsPage = ({
@@ -22,12 +24,13 @@ export const ConnectionsPage = ({
   mcpStatus,
   pictureState,
   savedVoice,
+  stories,
 }: ConnectionsPageProps) => (
   <>
     <PageHeader summary={CONNECTIONS.summary} title={CONNECTIONS.title} />
     <div className="space-y-6">
       <ExtensionCard savedStatus={extensionStatus} />
-      <PictureCard savedState={pictureState} />
+      <PictureCard savedState={pictureState} stories={stories} />
       <VoiceCard savedVoice={savedVoice} />
       <McpCard savedStatus={mcpStatus} />
       <PlannedCard plans={CONNECTIONS.plans} title="Not built yet. You will also be able to:" />

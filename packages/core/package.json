@@ -16,7 +16,9 @@
     "./pictures/picture-maker": "./src/pictures/picture-maker.ts",
     "./port-problem": "./src/port-problem.ts",
     "./problem": "./src/problem.ts",
-    "./projects/project-limits": "./src/projects/project-limits.ts"
+    "./projects/project-limits": "./src/projects/project-limits.ts",
+    "./stories/flow-target": "./src/stories/flow-target.ts",
+    "./stories/story-limits": "./src/stories/story-limits.ts"
   },
   "dependencies": {
     "@packages/db": "workspace:*",

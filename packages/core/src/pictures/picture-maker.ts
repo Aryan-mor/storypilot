@@ -10,6 +10,7 @@ import type { OnConnected } from "@packages/protocol/peer";
 import type { PictureStep } from "@packages/protocol/picture-options";
 import type { PictureOrder, PictureReport, PictureRequest } from "@packages/protocol/pictures";
 import { toProblem, type Problem } from "../problem";
+import type { FlowTarget } from "../stories/flow-target";
 import { savePicture } from "./save-picture";
 
 export type PictureState =
@@ -27,7 +28,12 @@ export interface PictureMaker {
   /** Forgets the last result, also a warning from Flow, so the next picture may start. */
   clear: () => void;
   onConnected: OnConnected<PictureReport, PictureOrder>;
-  start: (request: PictureRequest, references: readonly PictureFile[]) => Problem | { ok: true };
+  /** Without a target, the picture is made in the extension's own test project. */
+  start: (
+    request: PictureRequest,
+    references: readonly PictureFile[],
+    target?: FlowTarget,
+  ) => Problem | { ok: true };
   state: () => PictureState;
   stop: () => void;
 }
@@ -38,6 +44,7 @@ interface Job {
   collector?: FileCollector;
   id: string;
   send: Send;
+  target: FlowTarget | undefined;
 }
 
 const INTERRUPTED =
@@ -93,6 +100,10 @@ export const createPictureMaker = ({ folder, onChange }: PictureMakerOptions): P
         addPart(job, report.data);
         return;
       }
+      case "flowProjectOpened": {
+        job.target?.onOpened(report.path);
+        return;
+      }
       case "pictureFailed": {
         fail(report.problem, report.isWarning);
         return;
@@ -139,7 +150,7 @@ export const createPictureMaker = ({ folder, onChange }: PictureMakerOptions): P
         receive,
       };
     },
-    start: (request, references) => {
+    start: (request, references, target) => {
       const problem = refusal();
       if (problem !== undefined) {
         return { ok: false, problem };
@@ -148,9 +159,15 @@ export const createPictureMaker = ({ folder, onChange }: PictureMakerOptions): P
         return { ok: false, problem: "Connect the Chrome extension first." };
       }
       const id = randomUUID();
-      job = { id, send: connected };
+      job = { id, send: connected, target };
       show({ state: "working", step: "opening" });
-      connected({ id, references: references.map(toFileInfo), request, type: "pictureStart" });
+      connected({
+        flowProject: target?.project,
+        id,
+        references: references.map(toFileInfo),
+        request,
+        type: "pictureStart",
+      });
       for (const data of references.flatMap(splitFile)) {
         connected({ data, id, type: "filePart" });
       }

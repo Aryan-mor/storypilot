@@ -16,6 +16,7 @@ export const SELECTORS = {
 } as const;
 
 export const TEXTS = {
+  backToProjects: /Back to projects$/,
   cost: /Generating will use (\d+) credits?/i,
   failed: /not been charged/i,
   model: "Nano Banana 3",

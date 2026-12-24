@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { splitFile, toFileInfo, type PictureFile } from "@packages/protocol/files";
+import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import type { Peer } from "@packages/protocol/peer";
 import type { PictureOrder, PictureReport, PictureRequest } from "@packages/protocol/pictures";
 import { createPictureMaker, type PictureMaker } from "./picture-maker";
@@ -92,6 +93,16 @@ describe("picture maker", () => {
     expect(orders.at(-1)).toEqual({ id, type: "pictureStop" });
     sendPicture(id);
     expect(maker.state()).toEqual({ state: "idle" });
+  });
+
+  it("passes on which Flow project to use and which one was opened", () => {
+    const path = flowProjectPathSchema.parse("/project/abc-123");
+    const onOpened = vi.fn();
+    maker.start(REQUEST, [], { onOpened, project: NEW_FLOW_PROJECT });
+    const [order] = orders;
+    expect(order).toMatchObject({ flowProject: NEW_FLOW_PROJECT });
+    flow.receive({ id: order?.id ?? "", path, type: "flowProjectOpened" });
+    expect(onOpened).toHaveBeenCalledExactlyOnceWith(path);
   });
 
   it("needs the extension", () => {

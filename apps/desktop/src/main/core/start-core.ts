@@ -31,7 +31,7 @@ export const startCore = async (): Promise<void> => {
     folder: path.join(app.getPath("userData"), "pictures"),
     onChange: showPictureState,
   });
-  registerPictureHandlers(pictures);
+  registerPictureHandlers(db, pictures);
 
   const link = await openExtensionLink({
     onConnected: pictures.onConnected,

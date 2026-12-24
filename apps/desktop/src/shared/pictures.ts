@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { PictureState } from "@packages/core/pictures/picture-maker";
 import type { Problem } from "@packages/core/problem";
+import { storyIdSchema } from "@packages/db/stories/story-id";
 import { MAX_FILE_BYTES, MAX_REFERENCES } from "@packages/protocol/limits";
 import { PICTURE_MEDIA_TYPES } from "@packages/protocol/picture-options";
 import { pictureRequestSchema } from "@packages/protocol/pictures";
@@ -20,12 +21,15 @@ const pictureFileSchema = z.object({
 export const pictureInputSchema = z.object({
   references: z.array(pictureFileSchema).max(MAX_REFERENCES, "Too many reference pictures"),
   request: pictureRequestSchema,
+  storyId: storyIdSchema.optional(),
 });
 
 /** What the form sends. The media type is what the browser says, so it is not checked yet. */
 export interface PictureInput {
   references: { bytes: Uint8Array<ArrayBuffer>; mediaType: string }[];
   request: z.input<typeof pictureRequestSchema>;
+  /** Makes the picture in the Flow project of this story. */
+  storyId?: string | undefined;
 }
 
 export type StartPictureResult = Problem | { ok: true };

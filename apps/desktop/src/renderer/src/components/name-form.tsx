@@ -1,24 +1,25 @@
 import { useState, type SyntheticEvent } from "react";
-import { Field } from "@/components/field";
-import { MAX_PROJECT_NAME_LENGTH } from "@packages/core/projects/project-limits";
 import { Button } from "@packages/ui/components/button";
 import { Input } from "@packages/ui/components/input";
+import { Field } from "./field";
 
-interface ProjectNameFormProps {
+interface NameFormProps {
   firstName?: string;
   label: string;
+  maxLength: number;
   /** Returns the problem, or an empty text when it worked. */
   onSubmit: (name: string) => Promise<string>;
   submitText: string;
 }
 
-/** The same form names a new project and renames an old one. */
-export const ProjectNameForm = ({
+/** The same form names something new and renames something old. */
+export const NameForm = ({
   firstName = "",
   label,
+  maxLength,
   onSubmit,
   submitText,
-}: ProjectNameFormProps) => {
+}: NameFormProps) => {
   const [name, setName] = useState(firstName);
   const [problem, setProblem] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -45,7 +46,7 @@ export const ProjectNameForm = ({
           <Input
             dir="auto"
             id={id}
-            maxLength={MAX_PROJECT_NAME_LENGTH}
+            maxLength={maxLength}
             onChange={(event) => {
               setName(event.target.value);
             }}
