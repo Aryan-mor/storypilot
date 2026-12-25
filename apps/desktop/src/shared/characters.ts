@@ -1,25 +1,27 @@
 import { z } from "zod";
 import { MAX_PICTURE_NOTE_LENGTH } from "@packages/core/pictures/picture-limits";
 import type { Problem } from "@packages/core/problem";
-import { characterIdSchema } from "@packages/db/characters/character-id";
-import { SHEET_KINDS } from "@packages/db/characters/sheet-kinds";
+import { characterIdSchema, lookIdSchema } from "@packages/db/characters/character-id";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 
-export const sheetInputSchema = z.object({
-  characterId: characterIdSchema,
-  kind: z.enum(SHEET_KINDS),
-});
+const sheetSchema = z.discriminatedUnion("kind", [
+  z.object({ characterId: characterIdSchema, kind: z.literal("identity") }),
+  z.object({ kind: z.literal("outfit"), lookId: lookIdSchema }),
+]);
+/** The identity sheet of a character, or the outfit sheet of a look. */
+export type SheetInput = z.input<typeof sheetSchema>;
+
 export const drawSheetInputSchema = z.object({
-  ...sheetInputSchema.shape,
   /** What to do differently this time. */
   note: z.string().trim().max(MAX_PICTURE_NOTE_LENGTH).optional(),
+  sheet: sheetSchema,
 });
 export type DrawSheetInput = z.input<typeof drawSheetInputSchema>;
 
 export const approvalInputSchema = z.object({
-  ...sheetInputSchema.shape,
   /** The picture that the user looked at. */
   picture: pictureNameSchema,
+  sheet: sheetSchema,
 });
 export type ApprovalInput = z.input<typeof approvalInputSchema>;
 

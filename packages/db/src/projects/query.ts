@@ -1,8 +1,9 @@
 import { desc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
+import type { CharacterId } from "../characters/character-id";
 import type { Database } from "../database";
 import { projectIdSchema, type ProjectId } from "./project-id";
-import { projects, type Project } from "./table";
+import { projectCharacters, projects, type Project } from "./table";
 
 /** Newest first. */
 export const listProjects = (db: Database): Project[] =>
@@ -23,4 +24,26 @@ export const renameProject = (db: Database, id: ProjectId, name: string): Projec
 
 export const deleteProject = (db: Database, id: ProjectId): void => {
   db.delete(projects).where(eq(projects.id, id)).run();
+};
+
+/** Replaces which characters the project uses. */
+export const chooseProjectCharacters = (
+  db: Database,
+  projectId: ProjectId,
+  characterIds: readonly CharacterId[],
+): void => {
+  db.transaction((tx) => {
+    tx.delete(projectCharacters).where(eq(projectCharacters.projectId, projectId)).run();
+    for (const characterId of new Set(characterIds)) {
+      tx.insert(projectCharacters).values({ characterId, projectId }).run();
+    }
+  });
+};
+
+export const addToProject = (
+  db: Database,
+  projectId: ProjectId,
+  characterId: CharacterId,
+): void => {
+  db.insert(projectCharacters).values({ characterId, projectId }).onConflictDoNothing().run();
 };

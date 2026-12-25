@@ -1,5 +1,4 @@
 import type { CharacterText } from "@packages/db/characters/query";
-import type { SheetKind } from "@packages/db/characters/sheet-kinds";
 import { oneLine } from "../pictures/one-line";
 
 const IDENTITY_LINES = [
@@ -21,28 +20,25 @@ const SHEET_LINES = [
 ];
 
 const openingLines = (
-  kind: SheetKind,
-  { description, name, outfit }: CharacterText,
+  { description, name }: CharacterText,
+  outfit: string | undefined,
 ): readonly string[] => {
   const looks = `Character description: ${description}`;
-  switch (kind) {
-    case "identity": {
-      return [
-        `Real-world film casting photo sheet of ${name}, a real adult actor: the identity base sheet for this role.`,
-        looks,
-        ...IDENTITY_LINES,
-      ];
-    }
-    case "outfit": {
-      return [
-        `Real-world film wardrobe turnaround photo sheet of ${name}, the same real adult actor in costume.`,
-        SAME_PERSON_LINE,
-        looks,
-        `Outfit: ${outfit}. Every view wears exactly this outfit. Tattoos and marks the outfit covers stay hidden; marks on exposed skin stay visible exactly where they are.`,
-      ];
-    }
+  if (outfit === undefined) {
+    return [
+      `Real-world film casting photo sheet of ${name}, a real adult actor: the identity base sheet for this role.`,
+      looks,
+      ...IDENTITY_LINES,
+    ];
   }
+  return [
+    `Real-world film wardrobe turnaround photo sheet of ${name}, the same real adult actor in costume.`,
+    SAME_PERSON_LINE,
+    looks,
+    `Outfit: ${outfit}. Every view wears exactly this outfit. Tattoos and marks the outfit covers stay hidden; marks on exposed skin stay visible exactly where they are.`,
+  ];
 };
 
-export const sheetPrompt = (kind: SheetKind, character: CharacterText): string =>
-  oneLine([...openingLines(kind, character), ...SHEET_LINES]);
+/** The outfit sheet, or without an outfit the identity sheet that it is drawn from. */
+export const sheetPrompt = (character: CharacterText, outfit?: string): string =>
+  oneLine([...openingLines(character, outfit), ...SHEET_LINES]);

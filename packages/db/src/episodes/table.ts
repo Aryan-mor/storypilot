@@ -1,5 +1,14 @@
-import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { brandedText } from "../branded-text";
+import { characterId, characters, lookId, looks } from "../characters/table";
+import { pictureNameSchema } from "../pictures/picture-name";
 import { stories, storyId } from "../stories/table";
 import { episodeIdSchema } from "./episode-id";
 import { LANGUAGES } from "./languages";
@@ -25,3 +34,41 @@ export const episodes = sqliteTable(
 );
 
 export type Episode = typeof episodes.$inferSelect;
+
+/** The characters that the script of an episode can use. */
+export const episodeCharacters = sqliteTable(
+  "episode_characters",
+  {
+    characterId: characterId("character_id")
+      .notNull()
+      .references(() => characters.id, { onDelete: "cascade" }),
+    episodeId: episodeId("episode_id")
+      .notNull()
+      .references(() => episodes.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.episodeId, table.characterId] }),
+    index("episode_characters_character_id_idx").on(table.characterId),
+  ],
+);
+
+/**
+ * The outfit sheet that the shots of an episode are drawn from. It is saved with the first shot, so
+ * a newer sheet in the library does not change the episode by itself.
+ */
+export const episodeLooks = sqliteTable(
+  "episode_looks",
+  {
+    episodeId: episodeId("episode_id")
+      .notNull()
+      .references(() => episodes.id, { onDelete: "cascade" }),
+    lookId: lookId("look_id")
+      .notNull()
+      .references(() => looks.id, { onDelete: "cascade" }),
+    picture: brandedText(pictureNameSchema)("picture").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.episodeId, table.lookId] }),
+    index("episode_looks_look_id_idx").on(table.lookId),
+  ],
+);

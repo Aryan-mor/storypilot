@@ -1,9 +1,14 @@
 import { useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import { BackLink } from "@/components/back-link";
+import { EmptyState } from "@/components/empty-state";
+import { ProblemText } from "@/components/problem-text";
 import { EpisodeList } from "@/features/episodes/episode-list";
 import { PageHeader } from "@/layout/page-header";
+import { problemOf } from "@/lib/command-result";
 import { STORIES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
+import { Button } from "@packages/ui/components/button";
 
 interface StoryPageProps {
   episodes: CommandOutput<"episodes.list">;
@@ -12,25 +17,48 @@ interface StoryPageProps {
 
 export const StoryPage = ({ episodes, story }: StoryPageProps) => {
   const router = useRouter();
+  const [problem, setProblem] = useState("");
+  const reload = (): Promise<void> => router.invalidate();
+  const isEmpty = episodes.length === 0;
+
+  const create = async (): Promise<void> => {
+    const result = await window.storypilot.run("episodes.create", { storyId: story.id });
+    setProblem(problemOf(result));
+    await (result.ok
+      ? router.navigate({
+          params: { episodeId: result.value.id, storyId: story.id },
+          to: "/stories/$storyId/episodes/$episodeId",
+        })
+      : reload());
+  };
+
+  const newEpisode = (
+    <Button
+      onClick={() => {
+        void create();
+      }}
+      size="sm"
+    >
+      New episode
+    </Button>
+  );
 
   return (
     <>
       <BackLink to={`/${STORIES.slug}`}>All stories</BackLink>
       <PageHeader
-        summary="Each episode has its own script and pictures. All of them share the characters of the story."
+        action={isEmpty ? null : newEpisode}
+        summary="Each episode has its own characters, script and pictures. A new one starts with the characters of the last one."
         title={story.title}
       />
-      <EpisodeList
-        episodes={episodes}
-        onChanged={() => router.invalidate()}
-        onCreated={(episodeId) =>
-          router.navigate({
-            params: { episodeId, storyId: story.id },
-            to: "/stories/$storyId/episodes/$episodeId",
-          })
-        }
-        storyId={story.id}
-      />
+      <div className="space-y-4">
+        <ProblemText problem={problem} />
+        {isEmpty ? (
+          <EmptyState action={newEpisode}>No episodes yet.</EmptyState>
+        ) : (
+          <EpisodeList episodes={episodes} onChanged={reload} storyId={story.id} />
+        )}
+      </div>
     </>
   );
 };

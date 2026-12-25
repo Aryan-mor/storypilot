@@ -11,7 +11,7 @@ interface JobFailedProps {
 }
 
 export const JobFailed = ({ isWarning, onContinue, problem, site }: JobFailedProps) => (
-  <div className="space-y-4 border-t pt-5">
+  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted p-4">
     <ProblemText problem={problem} />
     {isWarning ? (
       <Button onClick={onContinue} variant="outline">

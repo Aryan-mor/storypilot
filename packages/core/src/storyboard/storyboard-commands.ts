@@ -7,7 +7,7 @@ import { readStoryboard } from "./storyboard";
 export const STORYBOARD_COMMANDS = {
   "storyboard.get": defineCommand({
     description:
-      "Read the pictures of an episode: one for each place and each shot of its script. source is the place a shot is drawn in, or the place that a changed place is drawn from. waitingFor says why one cannot be drawn yet. A picture without approvedAt still waits for the user. The user has them drawn and approves them in the app.",
+      "Read the pictures of an episode: one for each place and each shot of its script. source is the place a shot is drawn in, or the place that a changed place is drawn from. waitingFor says why one cannot be drawn yet. A picture without approvedAt still waits for the user. people are its characters: isReady means that shots can be drawn with them, and newPicture is a newer outfit sheet that the user can take over in the app. The user has them drawn and approves them in the app.",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema }),
     run: ({ db }, { episodeId }) => {

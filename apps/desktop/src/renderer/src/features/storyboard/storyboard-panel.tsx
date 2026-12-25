@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { ProblemText } from "@/components/problem-text";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
 import type { Problem } from "@packages/core/problem";
+import { Button } from "@packages/ui/components/button";
 import type { QueueState } from "../../../../shared/storyboard";
 import { PictureSection } from "./picture-section";
 
@@ -24,6 +26,7 @@ interface StoryboardPanelProps {
   isBusy: boolean;
   kind: "place" | "shot";
   onChanged: () => Promise<void>;
+  onOpenScript: () => void;
   queue: QueueState;
   storyboard: CommandOutput<"storyboard.get">;
 }
@@ -33,6 +36,7 @@ export const StoryboardPanel = ({
   isBusy,
   kind,
   onChanged,
+  onOpenScript,
   queue,
   storyboard,
 }: StoryboardPanelProps) => {
@@ -52,12 +56,20 @@ export const StoryboardPanel = ({
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">{description}</p>
       <ProblemText problem={problem} />
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Write the script first.</p>
+        <EmptyState
+          action={
+            <Button onClick={onOpenScript} size="sm" variant="outline">
+              Go to the script
+            </Button>
+          }
+        >
+          Write the script first.
+        </EmptyState>
       ) : (
         <PictureSection
+          description={description}
           isBusy={isBusy}
           items={items}
           onApprove={(pictures) => {

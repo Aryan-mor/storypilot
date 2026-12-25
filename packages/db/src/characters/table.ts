@@ -1,43 +1,45 @@
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { brandedText } from "../branded-text";
 import { pictureNameSchema } from "../pictures/picture-name";
-import { stories, storyId } from "../stories/table";
-import { characterIdSchema } from "./character-id";
-import { SHEET_KINDS } from "./sheet-kinds";
+import { characterIdSchema, lookIdSchema } from "./character-id";
 
 export const characterId = brandedText(characterIdSchema);
+export const lookId = brandedText(lookIdSchema);
 const pictureName = brandedText(pictureNameSchema);
 
-export const characters = sqliteTable(
-  "characters",
-  {
-    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-    description: text("description").notNull(),
-    id: characterId("id").primaryKey(),
-    name: text("name").notNull(),
-    outfit: text("outfit").notNull(),
-    storyId: storyId("story_id")
-      .notNull()
-      .references(() => stories.id, { onDelete: "cascade" }),
-  },
-  (table) => [index("characters_story_id_idx").on(table.storyId)],
-);
+/** The people of the whole app. A project and an episode choose from them. */
+export const characters = sqliteTable("characters", {
+  /** Empty until the user approves the identity sheet. */
+  approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  description: text("description").notNull(),
+  id: characterId("id").primaryKey(),
+  name: text("name").notNull(),
+  /** The newest identity sheet. An older one stays only as a file. */
+  picture: pictureName("picture"),
+});
 
 export type Character = typeof characters.$inferSelect;
 
-/** The newest picture of each kind. An older one stays only as a file. */
-export const characterSheets = sqliteTable(
-  "character_sheets",
+/** What a character wears and in which condition. Scripts use the first one of each character. */
+export const looks = sqliteTable(
+  "looks",
   {
-    /** Empty until the user approves this picture. */
+    /** Empty until the user approves the outfit sheet. */
     approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
     characterId: characterId("character_id")
       .notNull()
       .references(() => characters.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: SHEET_KINDS }).notNull(),
-    picture: pictureName("picture").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** The identity sheet that the outfit sheet was drawn from. */
+    drawnFrom: pictureName("drawn_from"),
+    id: lookId("id").primaryKey(),
+    name: text("name").notNull(),
+    outfit: text("outfit").notNull(),
+    /** The newest outfit sheet. An older one stays only as a file. */
+    picture: pictureName("picture"),
   },
-  (table) => [primaryKey({ columns: [table.characterId, table.kind] })],
+  (table) => [index("looks_character_id_idx").on(table.characterId)],
 );
 
-export type CharacterSheet = typeof characterSheets.$inferSelect;
+export type Look = typeof looks.$inferSelect;

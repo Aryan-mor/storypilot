@@ -1,17 +1,12 @@
+import { ActionMenu } from "@/components/action-menu";
 import { DeleteDialog } from "@/components/delete-dialog";
+import { FormDialog } from "@/components/form-dialog";
+import { TextForm } from "@/components/text-form";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
-import type { SheetKind } from "@packages/db/characters/sheet-kinds";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@packages/ui/components/card";
-import type { CharacterText } from "./character-form";
-import { EditCharacter } from "./edit-character";
+import { Card, CardContent } from "@packages/ui/components/card";
+import { CHARACTER_FIELDS, LOOK_FIELDS } from "./character-fields";
+import { LookPanel } from "./look-panel";
 import { SheetPanel } from "./sheet-panel";
 
 interface CharacterCardProps {
@@ -20,55 +15,119 @@ interface CharacterCardProps {
   onChanged: () => Promise<void>;
 }
 
+const CharacterActions = ({
+  character: { description, id, name },
+  onChanged,
+}: Omit<CharacterCardProps, "isBusy">) => (
+  <ActionMenu
+    actions={[
+      {
+        dialog: (control) => (
+          <FormDialog
+            control={control}
+            description="Another outfit or condition of the same person. Scripts use only the first look for now."
+            title={`New look of ${name}`}
+          >
+            {(finish) => (
+              <TextForm
+                fields={LOOK_FIELDS}
+                firstText={{ name: "", outfit: "" }}
+                onSubmit={async (text) => {
+                  const input = { ...text, characterId: id };
+                  const result = await window.storypilot.run("looks.create", input);
+                  await onChanged();
+                  return finish(problemOf(result));
+                }}
+                submitText="Add look"
+              />
+            )}
+          </FormDialog>
+        ),
+        label: "Add look",
+      },
+      {
+        dialog: (control) => (
+          <FormDialog
+            control={control}
+            description="After a new description, all sheets of the character need your approval again."
+            title="Edit character"
+          >
+            {(finish) => (
+              <TextForm
+                fields={CHARACTER_FIELDS}
+                firstText={{ description, name }}
+                onSubmit={async (text) => {
+                  const result = await window.storypilot.run("characters.update", { ...text, id });
+                  await onChanged();
+                  return finish(problemOf(result));
+                }}
+                submitText="Save"
+              />
+            )}
+          </FormDialog>
+        ),
+        label: "Edit",
+      },
+      {
+        dialog: (control) => (
+          <DeleteDialog
+            control={control}
+            description="You cannot undo this. The character is deleted from the library and from every project. The picture files stay on this computer."
+            name={name}
+            onDelete={async () => {
+              const result = await window.storypilot.run("characters.delete", { id });
+              await onChanged();
+              return problemOf(result);
+            }}
+          />
+        ),
+        isDestructive: true,
+        label: "Delete",
+      },
+    ]}
+    name={name}
+  />
+);
+
 export const CharacterCard = ({ character, isBusy, onChanged }: CharacterCardProps) => {
-  const { description, id, name, outfit, sheets } = character;
-  const sheetOf = (kind: SheetKind) => sheets.find((sheet) => sheet.kind === kind);
-  const identity = sheetOf("identity");
-  const panel = { characterId: id, characterName: name, isBusy, onChanged };
-
-  const save = async (text: CharacterText): Promise<string> => {
-    const result = await window.storypilot.run("characters.update", { ...text, id });
-    await onChanged();
-    return problemOf(result);
-  };
-
-  const remove = async (): Promise<string> => {
-    const result = await window.storypilot.run("characters.delete", { id });
-    await onChanged();
-    return problemOf(result);
-  };
+  const { description, id, looks, name } = character;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <bdi>{name}</bdi>
-        </CardTitle>
-        <CardDescription className="space-y-1">
-          <p className="line-clamp-3 text-left whitespace-pre-line" dir="auto">
+    <Card className="gap-3 py-4">
+      <div className="flex items-start gap-3 ps-4 pe-2.5">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold">
+            <bdi className="block truncate text-left">{name}</bdi>
+          </h2>
+          <p
+            className="truncate text-left text-sm text-muted-foreground"
+            dir="auto"
+            title={description}
+          >
             {description}
           </p>
-          <p className="line-clamp-2 text-left whitespace-pre-line" dir="auto">
-            {outfit}
-          </p>
-        </CardDescription>
-        <CardAction>
-          <EditCharacter character={character} onSave={save} />
-          <DeleteDialog
-            description="You cannot undo this. The picture files stay on this computer."
-            name={name}
-            onDelete={remove}
-          />
-        </CardAction>
-      </CardHeader>
-      <CardContent className="grid gap-6 lg:grid-cols-2">
-        <SheetPanel {...panel} kind="identity" sheet={identity} />
+        </div>
+        <CharacterActions character={character} onChanged={onChanged} />
+      </div>
+      <CardContent className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4 px-4">
         <SheetPanel
-          {...panel}
-          kind="outfit"
-          sheet={sheetOf("outfit")}
-          waitingFor={identity?.approvedAt ? undefined : "Approve the identity sheet first."}
+          isBusy={isBusy}
+          onChanged={onChanged}
+          saved={character}
+          sheet={{ characterId: id, kind: "identity" }}
+          subject={name}
+          title="Identity sheet"
         />
+        {looks.map((look, index) => (
+          <LookPanel
+            character={character}
+            isBusy={isBusy}
+            isFirst={index === 0}
+            key={look.id}
+            look={look}
+            onChanged={onChanged}
+          />
+        ))}
       </CardContent>
     </Card>
   );

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { DialogControl } from "@/components/dialog-control";
 import { Field } from "@/components/field";
 import { FormDialog } from "@/components/form-dialog";
 import { ProblemText } from "@/components/problem-text";
@@ -53,26 +54,16 @@ const RemakeForm = ({ isBusy, onSubmit }: RemakeFormProps) => {
 };
 
 interface RemakeDialogProps extends RemakeFormProps {
-  isDisabled: boolean;
+  control: DialogControl;
   /** Which picture is made again. */
   title: string;
-  tooltip?: string | undefined;
 }
 
-export const RemakeDialog = ({
-  isBusy,
-  isDisabled,
-  onSubmit,
-  title,
-  tooltip,
-}: RemakeDialogProps) => (
+export const RemakeDialog = ({ control, isBusy, onSubmit, title }: RemakeDialogProps) => (
   <FormDialog
-    buttonText="Make again"
+    control={control}
     description="The new picture replaces this one and needs your approval."
-    isDisabled={isDisabled}
     title={`Make the ${title} again`}
-    tooltip={tooltip}
-    variant="outline"
   >
     {(finish) => (
       <RemakeForm isBusy={isBusy} onSubmit={async (note) => finish(await onSubmit(note))} />

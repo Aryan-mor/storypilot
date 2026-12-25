@@ -1,7 +1,9 @@
+import type { DialogControl } from "./dialog-control";
 import { FormDialog } from "./form-dialog";
 import { NameForm } from "./name-form";
 
 interface RenameDialogProps {
+  control: DialogControl;
   description: string;
   label: string;
   maxLength: number;
@@ -12,6 +14,7 @@ interface RenameDialogProps {
 }
 
 export const RenameDialog = ({
+  control,
   description,
   label,
   maxLength,
@@ -19,7 +22,7 @@ export const RenameDialog = ({
   onRename,
   title,
 }: RenameDialogProps) => (
-  <FormDialog buttonText="Rename" description={description} title={title}>
+  <FormDialog control={control} description={description} title={title}>
     {(finish) => (
       <NameForm
         firstName={name}

@@ -12,7 +12,6 @@ export interface Step {
 }
 
 interface EpisodeParts {
-  characters: CommandOutput<"characters.list">;
   script: CommandOutput<"scripts.get">["script"];
   storyboard: CommandOutput<"storyboard.get">;
 }
@@ -20,15 +19,12 @@ interface EpisodeParts {
 const approved = (items: readonly { approvedAt: Date | null }[]): number =>
   items.filter(({ approvedAt }) => approvedAt !== null).length;
 
-const hasOutfit = ({ sheets }: CommandOutput<"characters.list">[number]): boolean =>
-  sheets.some(({ approvedAt, kind }) => kind === "outfit" && approvedAt !== null);
-
-export const episodeSteps = ({ characters, script, storyboard }: EpisodeParts): Step[] => [
+export const episodeSteps = ({ script, storyboard }: EpisodeParts): Step[] => [
   {
-    done: characters.filter(hasOutfit).length,
+    done: storyboard.people.filter(({ isReady }) => isReady).length,
     id: "characters",
     title: "Characters",
-    total: characters.length,
+    total: storyboard.people.length,
   },
   { done: script?.approvedAt ? 1 : 0, id: "script", title: "Script", total: script ? 1 : 0 },
   {

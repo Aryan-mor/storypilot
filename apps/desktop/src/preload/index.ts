@@ -42,6 +42,7 @@ import {
   QUEUE_STATE_CHANNEL,
   READ_QUEUE_CHANNEL,
   STOP_QUEUE_CHANNEL,
+  TAKE_SHEET_CHANNEL,
 } from "../shared/storyboard-channels";
 import {
   READ_VOICE_CHANNEL,
@@ -119,6 +120,7 @@ const api: WindowApi = {
     onState: (onChange) => listen(QUEUE_STATE_CHANNEL, onChange),
     read: () => ipcRenderer.invoke(READ_QUEUE_CHANNEL),
     stop: () => ipcRenderer.invoke(STOP_QUEUE_CHANNEL),
+    takeSheet: (input) => ipcRenderer.invoke(TAKE_SHEET_CHANNEL, input),
   },
   voice: {
     read: () => ipcRenderer.invoke(READ_VOICE_CHANNEL),

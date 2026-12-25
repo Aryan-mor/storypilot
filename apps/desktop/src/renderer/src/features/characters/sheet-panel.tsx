@@ -1,112 +1,128 @@
 import { useState } from "react";
-import { ApprovalBadge } from "@/components/approval-badge";
+import type { MenuAction } from "@/components/action-menu";
 import { ProblemText } from "@/components/problem-text";
 import { RemakeDialog } from "@/components/remake-dialog";
-import { ZoomablePicture } from "@/components/zoomable-picture";
+import { TitledPicture } from "@/components/titled-picture";
 import { problemOf } from "@/lib/command-result";
-import type { CommandOutput } from "@packages/core/commands";
 import type { Problem } from "@packages/core/problem";
-import type { SheetKind } from "@packages/db/characters/sheet-kinds";
 import { Button } from "@packages/ui/components/button";
-
-type Sheet = CommandOutput<"characters.create">["sheets"][number];
+import type { SheetInput } from "../../../../shared/characters";
 
 const TITLES = {
   identity: "Identity sheet",
   outfit: "Outfit sheet",
-} as const satisfies Record<SheetKind, string>;
+} as const satisfies Record<SheetInput["kind"], string>;
 
 interface SheetPanelProps {
-  characterId: string;
-  characterName: string;
+  /** What the user can do with the look itself. */
+  actions?: readonly MenuAction[];
+  description?: string;
   isBusy: boolean;
-  kind: SheetKind;
   onChanged: () => Promise<void>;
-  sheet: Sheet | undefined;
+  /** Why it has to be made again before it can be approved, or an empty text. */
+  outdated?: string;
+  saved: { approvedAt: Date | null; picture: string | null };
+  sheet: SheetInput;
+  /** Who it shows. */
+  subject: string;
+  title: string;
   /** Why it cannot be made yet. */
   waitingFor?: string | undefined;
 }
 
 export const SheetPanel = ({
-  characterId,
-  characterName,
+  actions = [],
+  description,
   isBusy,
-  kind,
   onChanged,
+  outdated = "",
+  saved: { approvedAt, picture },
   sheet,
+  subject,
+  title,
   waitingFor,
 }: SheetPanelProps) => {
   const [problem, setProblem] = useState("");
-  const title = TITLES[kind];
+  const sheetTitle = `${TITLES[sheet.kind]} of ${subject}`;
+  const label = sheet.kind === "identity" ? sheetTitle : `${sheetTitle}: ${title}`;
 
-  const finish = async (work: Promise<Problem | { ok: true }>): Promise<void> => {
-    setProblem(problemOf(await work));
-    await onChanged();
-  };
+  // Without a picture, the reason stands in its place.
+  const note = outdated || (picture ? waitingFor : undefined);
 
-  const remake = async (note: string): Promise<string> => {
-    const work = window.storypilot.characters.startSheet({ characterId, kind, note });
+  const run = async (work: Promise<Problem | { ok: true }>): Promise<string> => {
     const nextProblem = problemOf(await work);
     await onChanged();
     return nextProblem;
   };
 
+  const finish = async (work: Promise<Problem | { ok: true }>): Promise<void> => {
+    setProblem(await run(work));
+  };
+
+  const remake: MenuAction = {
+    dialog: (control) => (
+      <RemakeDialog
+        control={control}
+        isBusy={isBusy}
+        onSubmit={(note) => run(window.storypilot.characters.startSheet({ note, sheet }))}
+        title={label.charAt(0).toLowerCase() + label.slice(1)}
+      />
+    ),
+    isDisabled: isBusy || waitingFor !== undefined,
+    label: "Make again",
+  };
+
   return (
-    <section aria-label={`${title} of ${characterName}`} className="space-y-3">
-      <div className="flex min-h-6 items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">{title}</h3>
-        {sheet ? <ApprovalBadge approvedAt={sheet.approvedAt} /> : null}
-      </div>
-      <div className="flex aspect-video items-center justify-center overflow-hidden rounded-lg border bg-muted">
-        {sheet ? (
-          <ZoomablePicture
-            description="The same person in every view, as described? Then you can approve it."
-            key={sheet.picture}
-            name={sheet.picture}
-            title={`${title} of ${characterName}`}
-          />
-        ) : (
-          <p className="p-4 text-center text-sm text-pretty text-muted-foreground">
-            {waitingFor ?? "Not made yet."}
+    <section aria-label={label} className="flex flex-col gap-2">
+      <div>
+        <TitledPicture
+          actions={picture ? [remake, ...actions] : actions}
+          approvedAt={approvedAt}
+          emptyText={waitingFor ?? "Not made yet."}
+          name={label}
+          picture={picture}
+          question="The same person in every view, as described? Then you can approve it."
+          shape="wide"
+          title={title}
+        />
+        {description ? (
+          <p
+            className="truncate text-left text-xs text-muted-foreground"
+            dir="auto"
+            title={description}
+          >
+            {description}
           </p>
-        )}
-      </div>
-      <ProblemText problem={problem} />
-      <div className="flex flex-wrap gap-2">
-        {sheet && !sheet.approvedAt ? (
-          <Button
-            disabled={waitingFor !== undefined}
-            onClick={() => {
-              const { picture } = sheet;
-              void finish(
-                window.storypilot.characters.approveSheet({ characterId, kind, picture }),
-              );
-            }}
-            size="sm"
-          >
-            Approve
-          </Button>
         ) : null}
-        {sheet ? (
-          <RemakeDialog
-            isBusy={isBusy}
-            isDisabled={isBusy || waitingFor !== undefined}
-            onSubmit={remake}
-            title={`${title.toLowerCase()} of ${characterName}`}
-          />
-        ) : (
-          <Button
-            disabled={isBusy || waitingFor !== undefined}
-            onClick={() => {
-              void finish(window.storypilot.characters.startSheet({ characterId, kind }));
-            }}
-            size="sm"
-            variant="outline"
-          >
-            Make in Flow
-          </Button>
-        )}
       </div>
+      {note ? <p className="text-xs text-pretty">{note}</p> : null}
+      <ProblemText problem={problem} />
+      {picture && !approvedAt ? (
+        <Button
+          className="mt-auto self-start"
+          disabled={waitingFor !== undefined || outdated !== ""}
+          onClick={() => {
+            void finish(window.storypilot.characters.approveSheet({ picture, sheet }));
+          }}
+          size="sm"
+          variant="outline"
+        >
+          Approve
+        </Button>
+      ) : null}
+      {picture ? null : (
+        <Button
+          className="mt-auto self-start"
+          disabled={isBusy || waitingFor !== undefined}
+          onClick={() => {
+            void finish(window.storypilot.characters.startSheet({ sheet }));
+          }}
+          size="sm"
+          variant="outline"
+        >
+          Make in Flow
+        </Button>
+      )}
     </section>
   );
 };

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ApprovalBadge } from "@/components/approval-badge";
-import { FormDialog } from "@/components/form-dialog";
+import { FormDialogButton } from "@/components/form-dialog-button";
 import { ProblemText } from "@/components/problem-text";
 import { StickyActions } from "@/components/sticky-actions";
 import { problemOf } from "@/lib/command-result";
@@ -65,11 +65,12 @@ export const ScriptCard = ({
         </CardDescription>
         {script ? (
           <CardAction>
-            <FormDialog
+            <FormDialogButton
               buttonText="Ask for changes"
               description="Gemini writes a new version, which needs your approval again."
               isDisabled={isBusy}
               title="Change the script"
+              variant="ghost"
             >
               {(finish) => (
                 <ChangeForm
@@ -79,12 +80,13 @@ export const ScriptCard = ({
                   }
                 />
               )}
-            </FormDialog>
-            <FormDialog
+            </FormDialogButton>
+            <FormDialogButton
               buttonText="Write again"
               description="The new script replaces this one."
               isDisabled={isBusy}
               title="Write a new script"
+              variant="ghost"
             >
               {(finish) => (
                 <ScriptForm
@@ -93,7 +95,7 @@ export const ScriptCard = ({
                   onSubmit={async (wish) => finish(await write(wish))}
                 />
               )}
-            </FormDialog>
+            </FormDialogButton>
           </CardAction>
         ) : null}
       </CardHeader>

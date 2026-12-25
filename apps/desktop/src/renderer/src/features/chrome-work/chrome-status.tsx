@@ -2,19 +2,16 @@ import { ChatProgress } from "@/features/chat/chat-progress";
 import { PictureProgress } from "@/features/pictures/picture-progress";
 import { QueueNotice } from "@/features/storyboard/queue-notice";
 import { Card, CardContent, CardHeader, CardTitle } from "@packages/ui/components/card";
-import type { ChatState } from "../../../../shared/chat";
-import type { PictureState } from "../../../../shared/pictures";
-import type { QueueState } from "../../../../shared/storyboard";
+import type { ChromeWork } from "./use-chrome-work";
 
-interface EpisodeStatusProps {
-  chat: ChatState;
-  episodeId: string;
-  picture: PictureState;
-  queue: QueueState;
+interface ChromeStatusProps {
+  /** The episode that the page shows, if any. */
+  episodeId?: string;
+  work: ChromeWork;
 }
 
-/** What Chrome does now, or why it stopped. Shown above the tabs, because it blocks all of them. */
-export const EpisodeStatus = ({ chat, episodeId, picture, queue }: EpisodeStatusProps) => {
+/** What Chrome does now, or why it stopped. Shown above everything that it blocks. */
+export const ChromeStatus = ({ episodeId, work: { chat, picture, queue } }: ChromeStatusProps) => {
   // The queue notice shows what its own queue does, so the Flow card shows everything else.
   const isQueueProblem =
     queue.state === "paused" && picture.state === "failed" && queue.problem === picture.problem;

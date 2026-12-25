@@ -1,26 +1,20 @@
-import type { CharacterId } from "@packages/db/characters/character-id";
-import type { SheetKind } from "@packages/db/characters/sheet-kinds";
-import {
-  approveSheet,
-  deleteSheet,
-  findSheet,
-  saveSheet,
-} from "@packages/db/characters/sheet-query";
+import type { CharacterId, LookId } from "@packages/db/characters/character-id";
+import { approveOutfit, saveOutfit } from "@packages/db/characters/look-query";
+import { approveIdentity, saveIdentity } from "@packages/db/characters/query";
+import type { Character, Look } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
 import type { PictureName } from "@packages/db/pictures/picture-name";
-import type { PictureFile } from "@packages/protocol/files";
 import { readPicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
 import type { Problem } from "../problem";
-import { storyFlowTarget } from "../stories/flow-target";
-import { mustFindCharacter } from "./must-find-character";
+import { libraryFlowTarget } from "./library-flow-target";
+import { mustFindCharacter, mustFindLook } from "./must-find-character";
 import { sheetPrompt } from "./sheet-prompt";
 
-export interface SheetId {
-  characterId: CharacterId;
-  kind: SheetKind;
-}
+/** The identity sheet of a character, or the outfit sheet of one of its looks. */
+export type SheetId =
+  { characterId: CharacterId; kind: "identity" } | { kind: "outfit"; lookId: LookId };
 
 interface SheetTools {
   db: Database;
@@ -29,63 +23,83 @@ interface SheetTools {
   pictures: PictureMaker;
 }
 
-const approvedIdentity = (db: Database, characterId: CharacterId): PictureName => {
-  const identity = findSheet(db, characterId, "identity");
-  if (!identity?.approvedAt) {
+interface SheetOrder {
+  keep: (picture: PictureName) => void;
+  prompt: string;
+  references: readonly PictureName[];
+}
+
+const approvedIdentity = ({ approvedAt, picture }: Character): PictureName => {
+  if (!approvedAt || !picture) {
     throw new Error("Approve the identity sheet first");
   }
-  return identity.picture;
+  return picture;
 };
 
-const readReferences = async (
-  { db, folder }: SheetTools,
-  { characterId, kind }: SheetId,
-): Promise<PictureFile[]> =>
-  kind === "identity" ? [] : [await readPicture(folder, approvedIdentity(db, characterId))];
+/** The outfit sheet shows the face of an older identity sheet. */
+export const isOutdated = (character: Character, { drawnFrom, picture }: Look): boolean =>
+  picture !== null && drawnFrom !== character.picture;
 
-const keepSheet = (db: Database, { characterId, kind }: SheetId, picture: PictureName): void => {
-  mustFindCharacter(db, characterId);
-  saveSheet(db, characterId, kind, picture);
-  if (kind === "identity") {
-    // It shows the face of the old identity sheet.
-    deleteSheet(db, characterId, "outfit");
-  }
+const identityOrder = (db: Database, id: CharacterId): SheetOrder => ({
+  keep: (picture) => {
+    mustFindCharacter(db, id);
+    saveIdentity(db, id, picture);
+  },
+  prompt: sheetPrompt(mustFindCharacter(db, id)),
+  references: [],
+});
+
+const outfitOrder = (db: Database, id: LookId): SheetOrder => {
+  const { characterId, outfit } = mustFindLook(db, id);
+  const character = mustFindCharacter(db, characterId);
+  const drawnFrom = approvedIdentity(character);
+  return {
+    keep: (picture) => {
+      mustFindLook(db, id);
+      saveOutfit(db, id, { drawnFrom, picture });
+    },
+    prompt: sheetPrompt(character, outfit),
+    references: [drawnFrom],
+  };
 };
 
 /** Has Flow draw a sheet, which then waits for the user's approval. */
 export const startSheet = async (
-  tools: SheetTools,
+  { db, folder, pictures }: SheetTools,
   sheet: SheetId,
   /** What to do differently this time. */
   note?: string,
 ): Promise<Problem | { ok: true }> => {
-  const { db, pictures } = tools;
-  const character = mustFindCharacter(db, sheet.characterId);
-  const references = await readReferences(tools, sheet);
+  const { keep, prompt, references } =
+    sheet.kind === "identity"
+      ? identityOrder(db, sheet.characterId)
+      : outfitOrder(db, sheet.lookId);
+  const files = await Promise.all(references.map((picture) => readPicture(folder, picture)));
   return pictures.start({
-    onSaved: (picture) => {
-      keepSheet(db, sheet, picture);
-    },
-    references,
-    request: {
-      prompt: withNote(sheetPrompt(sheet.kind, character), note),
-      shape: "16:9",
-      size: "2k",
-    },
-    target: storyFlowTarget(db, character.storyId),
+    onSaved: keep,
+    references: files,
+    request: { prompt: withNote(prompt, note), shape: "16:9", size: "2k" },
+    target: libraryFlowTarget(db),
   });
 };
 
-/** Only for the user's own click. This must never become a command, because an agent could run it. */
-export const approveCharacterSheet = (
-  db: Database,
-  { characterId, kind }: SheetId,
-  picture: PictureName,
-): void => {
-  if (kind === "outfit") {
-    approvedIdentity(db, characterId);
+const approveLook = (db: Database, id: LookId, picture: PictureName): boolean => {
+  const look = mustFindLook(db, id);
+  const character = mustFindCharacter(db, look.characterId);
+  approvedIdentity(character);
+  if (isOutdated(character, look)) {
+    throw new Error("This sheet shows the old identity sheet. Make it again first");
   }
-  if (!approveSheet(db, characterId, kind, picture)) {
+  return approveOutfit(db, id, picture);
+};
+
+/** Only for the user's own click. This must never become a command, because an agent could run it. */
+export const approveCharacterSheet = (db: Database, sheet: SheetId, picture: PictureName): void => {
+  const isApproved =
+    sheet.kind === "identity"
+      ? approveIdentity(db, sheet.characterId, picture)
+      : approveLook(db, sheet.lookId, picture);
+  if (!isApproved) {
     throw new Error("This picture was replaced. Look at the new one first");
   }
 };

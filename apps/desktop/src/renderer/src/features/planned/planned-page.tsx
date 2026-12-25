@@ -9,6 +9,8 @@ interface PlannedPageProps {
 export const PlannedPage = ({ section }: PlannedPageProps) => (
   <>
     <PageHeader summary={section.summary} title={section.title} />
-    <PlannedCard plans={section.plans} title="Not built yet. This page will let you:" />
+    {section.plans ? (
+      <PlannedCard plans={section.plans} title="Not built yet. This page will let you:" />
+    ) : null}
   </>
 );

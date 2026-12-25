@@ -1,6 +1,10 @@
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { listLooks } from "@packages/db/characters/look-query";
+import { listCast, listCharacters, listProjectsOf } from "@packages/db/characters/query";
 import { closeDatabase, openDatabase } from "@packages/db/database";
+import type { EpisodeId } from "@packages/db/episodes/episode-id";
+import { insertEpisode } from "@packages/db/episodes/query";
 import { insertProject } from "@packages/db/projects/query";
 import { insertStory, listStories } from "@packages/db/stories/query";
 import { runCommand } from "./commands";
@@ -69,17 +73,73 @@ describe("runCommand", () => {
     expect(names()).toEqual({ ok: true, value: [] });
   });
 
-  it("deletes the characters of a story together with it", () => {
-    const story = insertStory(context.db, insertProject(context.db, "Shop").id, "Letter");
-    const text = { description: "Tall", name: "Mina", outfit: "A coat" };
-    expect(runCommand(context, "characters.create", { ...text, storyId: story.id })).toMatchObject({
-      ok: true,
-      value: { ...text, sheets: [] },
+  describe("characters", () => {
+    const text = { description: "Tall", name: "Mina" };
+    const addCharacter = (episodeId?: EpisodeId) => {
+      const input = { ...text, episodeId, outfit: "A coat" };
+      expect(runCommand(context, "characters.create", input)).toMatchObject({ ok: true });
+      const character = listCharacters(context.db).at(-1);
+      if (!character) {
+        throw new Error("No character was saved");
+      }
+      return character;
+    };
+    const newEpisode = () => {
+      const { id: projectId } = insertProject(context.db, "Shop");
+      const story = insertStory(context.db, projectId, "Letter");
+      return { episode: insertEpisode(context.db, story.id), projectId, story };
+    };
+    const castOf = (episodeId: EpisodeId) => listCast(context.db, episodeId).map(({ id }) => id);
+
+    it("stay in the library when a story that uses them is deleted", () => {
+      const { episode, projectId, story } = newEpisode();
+      const { id } = addCharacter(episode.id);
+      const listed = (input: object): unknown => runCommand(context, "characters.list", input);
+      const saved = { ...text, looks: [{ name: "Main", outfit: "A coat" }] };
+      expect(listed({ episodeId: episode.id })).toMatchObject({
+        value: [{ ...saved, id, projectIds: [projectId] }],
+      });
+      runCommand(context, "stories.delete", { id: story.id });
+      expect(listed({ episodeId: episode.id })).toEqual({ ok: true, value: [] });
+      expect(listed({})).toMatchObject({ value: [saved] });
     });
-    const listed = (): unknown => runCommand(context, "characters.list", { storyId: story.id });
-    expect(listed()).toMatchObject({ value: [text] });
-    runCommand(context, "stories.delete", { id: story.id });
-    expect(listed()).toEqual({ ok: true, value: [] });
+
+    it("go on to the next episode, and a new one joins the project too", () => {
+      const { episode, projectId, story } = newEpisode();
+      const mina = addCharacter(episode.id);
+      const sam = addCharacter();
+      const second = insertEpisode(context.db, story.id);
+      expect(castOf(second.id)).toEqual([mina.id]);
+
+      const choice = { characterIds: [sam.id, sam.id], id: second.id };
+      expect(runCommand(context, "episodes.chooseCharacters", choice)).toMatchObject({ ok: true });
+      expect([castOf(episode.id), castOf(second.id)]).toEqual([[mina.id], [sam.id]]);
+      expect(listProjectsOf(context.db, sam.id)).toEqual([projectId]);
+    });
+
+    it("stay in an episode when its project stops using them", () => {
+      const { episode, projectId } = newEpisode();
+      const { id } = addCharacter(episode.id);
+      const none = { characterIds: [], id: projectId };
+      expect(runCommand(context, "projects.chooseCharacters", none)).toMatchObject({ ok: true });
+      expect(listProjectsOf(context.db, id)).toEqual([]);
+      expect(castOf(episode.id)).toEqual([id]);
+      const missing = { characterIds: [MISSING_ID], id: projectId };
+      expect(runCommand(context, "projects.chooseCharacters", missing)).toEqual({
+        ok: false,
+        problem: "This character no longer exists",
+      });
+    });
+
+    it("can lose every look but the first one", () => {
+      const { id: characterId } = addCharacter();
+      const look = { characterId, name: "Hurt", outfit: "An arm in a cast" };
+      expect(runCommand(context, "looks.create", look)).toMatchObject({ ok: true, value: look });
+      const [first, second] = listLooks(context.db, characterId);
+      expect(runCommand(context, "looks.delete", { id: first?.id })).toMatchObject({ ok: false });
+      expect(runCommand(context, "looks.delete", { id: second?.id })).toMatchObject({ ok: true });
+      expect(listLooks(context.db, characterId)).toEqual([first]);
+    });
   });
 
   it("starts a story with its first episode and deletes one without its story", () => {

@@ -1,64 +1,64 @@
 import { z } from "zod";
 import { characterIdSchema } from "@packages/db/characters/character-id";
+import { listLooks } from "@packages/db/characters/look-query";
 import {
   deleteCharacter,
   insertCharacter,
+  listCast,
   listCharacters,
+  listProjectsOf,
   updateCharacter,
-  type CharacterText,
+  withdrawIdentity,
 } from "@packages/db/characters/query";
-import { SHEET_KINDS, type SheetKind } from "@packages/db/characters/sheet-kinds";
-import { listSheets, withdrawApprovals } from "@packages/db/characters/sheet-query";
 import type { Character } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
+import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { isInScript } from "@packages/db/scripts/query";
-import { storyIdSchema } from "@packages/db/stories/story-id";
 import { defineCommand } from "../define-command";
+import { addToCast } from "../episodes/choose-cast";
+import { mustFindEpisode } from "../episodes/must-find-episode";
 import { nameSchema } from "../name-schema";
-import { mustFindStory } from "../stories/must-find-story";
-import {
-  MAX_CHARACTER_NAME_LENGTH,
-  MAX_DESCRIPTION_LENGTH,
-  MAX_OUTFIT_LENGTH,
-} from "./character-limits";
+import { MAX_CHARACTER_NAME_LENGTH, MAX_DESCRIPTION_LENGTH } from "./character-limits";
+import { outfitSchema } from "./look-commands";
 import { mustFindCharacter } from "./must-find-character";
+import { isOutdated } from "./sheets";
+
+const FIRST_LOOK_NAME = "Main";
 
 const TEXT = {
   description: nameSchema("Describe how the character looks", MAX_DESCRIPTION_LENGTH).describe(
     "Age, build, skin, hair, eyes, face and marks, without clothes. Adults only.",
   ),
   name: nameSchema("Give the character a name", MAX_CHARACTER_NAME_LENGTH),
-  outfit: nameSchema("Describe what the character wears", MAX_OUTFIT_LENGTH).describe(
-    "Clothes, shoes and accessories.",
-  ),
 };
 
-/** Sheets that no longer show what the text says. */
-const outdatedSheets = (old: CharacterText, next: CharacterText): readonly SheetKind[] => {
-  if (old.description !== next.description) {
-    return SHEET_KINDS;
-  }
-  return old.outfit === next.outfit ? [] : ["outfit"];
-};
-
-const withSheets = (db: Database, character: Character) => ({
+const describeCharacter = (db: Database, character: Character) => ({
   ...character,
-  sheets: listSheets(db, character.id),
+  looks: listLooks(db, character.id).map((look) => ({
+    ...look,
+    isOutdated: isOutdated(character, look),
+  })),
+  projectIds: listProjectsOf(db, character.id),
 });
 
 export const CHARACTER_COMMANDS = {
   "characters.create": defineCommand({
-    description: "Add a character to a story. The user makes and approves the pictures in the app.",
+    description:
+      "Add a character with its first look to the library, which all projects share. With episodeId, that episode and its project use it too. The user makes and approves the pictures in the app.",
     effect: "write",
-    input: z.object({ ...TEXT, storyId: storyIdSchema }),
-    run: ({ db }, { storyId, ...text }) => {
-      mustFindStory(db, storyId);
-      return withSheets(db, insertCharacter(db, storyId, text));
+    input: z.object({ ...TEXT, episodeId: episodeIdSchema.optional(), outfit: outfitSchema }),
+    run: ({ db }, { episodeId, outfit, ...text }) => {
+      const episode = episodeId && mustFindEpisode(db, episodeId);
+      const character = insertCharacter(db, text, { name: FIRST_LOOK_NAME, outfit });
+      if (episode) {
+        addToCast(db, episode, character.id);
+      }
+      return describeCharacter(db, character);
     },
   }),
   "characters.delete": defineCommand({
     description:
-      "Delete a character and its sheets for good. This cannot be undone. The picture files are kept. A character that is in the script of an episode cannot be deleted.",
+      "Delete a character with its looks from the library for good. This cannot be undone. The picture files are kept. A character that is in the script of an episode cannot be deleted.",
     effect: "delete",
     input: z.object({ id: characterIdSchema }),
     run: ({ db }, { id }) => {
@@ -72,21 +72,25 @@ export const CHARACTER_COMMANDS = {
   }),
   "characters.list": defineCommand({
     description:
-      "List the characters of a story with their sheets. A sheet without approvedAt still waits for the user.",
+      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. Scripts use the first look.",
     effect: "read",
-    input: z.object({ storyId: storyIdSchema }),
-    run: ({ db }, { storyId }) =>
-      listCharacters(db, storyId).map((character) => withSheets(db, character)),
+    input: z.object({ episodeId: episodeIdSchema.optional() }),
+    run: ({ db }, { episodeId }) =>
+      (episodeId ? listCast(db, episodeId) : listCharacters(db)).map((character) =>
+        describeCharacter(db, character),
+      ),
   }),
   "characters.update": defineCommand({
     description:
-      "Change the name, looks and outfit of a character. New looks or a new outfit withdraw the user's approval of the sheets that show them.",
+      "Change the name and description of a character. A new description withdraws the user's approval of all its sheets. An episode keeps the sheets that its shots were drawn from.",
     effect: "write",
     input: z.object({ ...TEXT, id: characterIdSchema }),
     run: ({ db }, { id, ...text }) => {
-      withdrawApprovals(db, id, outdatedSheets(mustFindCharacter(db, id), text));
+      if (mustFindCharacter(db, id).description !== text.description) {
+        withdrawIdentity(db, id);
+      }
       updateCharacter(db, id, text);
-      return withSheets(db, mustFindCharacter(db, id));
+      return describeCharacter(db, mustFindCharacter(db, id));
     },
   }),
 };

@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@packages/ui/components/tabs";
-import { firstOpenStep, isDone, STEP_IDS, type Step, type StepId } from "./episode-steps";
+import { isDone, STEP_IDS, type Step, type StepId } from "./episode-steps";
 
 const StepMark = ({ step }: { step: Step }) => {
   if (isDone(step)) {
@@ -16,15 +16,21 @@ const StepMark = ({ step }: { step: Step }) => {
 
 interface EpisodeTabsProps {
   contents: Record<StepId, ReactNode>;
+  current: StepId;
+  onChange: (id: StepId) => void;
   steps: readonly Step[];
 }
 
-/** Opens at the first step that needs the user and then stays where the user is. */
-export const EpisodeTabs = ({ contents, steps }: EpisodeTabsProps) => {
-  const [first] = useState(() => firstOpenStep(steps));
+export const EpisodeTabs = ({ contents, current, onChange, steps }: EpisodeTabsProps) => {
+  const change = (value: string): void => {
+    const next = STEP_IDS.find((id) => id === value);
+    if (next) {
+      onChange(next);
+    }
+  };
 
   return (
-    <Tabs className="gap-4" defaultValue={first}>
+    <Tabs className="gap-4" onValueChange={change} value={current}>
       <TabsList>
         {steps.map((step) => (
           <TabsTrigger className="px-4" key={step.id} value={step.id}>

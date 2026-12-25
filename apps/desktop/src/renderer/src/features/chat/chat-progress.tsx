@@ -15,7 +15,8 @@ const workingText = ({ isChecking, step }: Extract<ChatState, { state: "working"
   isChecking ? CHECKING_TEXT : STEP_TEXT[step];
 
 interface ChatProgressProps {
-  episodeId: string;
+  /** The episode that the page shows, if any. */
+  episodeId: string | undefined;
   state: ChatState;
 }
 

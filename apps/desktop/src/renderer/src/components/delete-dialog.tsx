@@ -8,43 +8,42 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@packages/ui/components/alert-dialog";
-import { Button } from "@packages/ui/components/button";
+import type { DialogControl } from "./dialog-control";
 import { ProblemText } from "./problem-text";
 
 interface DeleteDialogProps {
+  control: DialogControl;
   description: string;
   name: string;
   /** Returns the problem, or an empty text when it worked. */
   onDelete: () => Promise<string>;
 }
 
-export const DeleteDialog = ({ description, name, onDelete }: DeleteDialogProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+export const DeleteDialog = ({
+  control: { isOpen, onOpenChange, ...focus },
+  description,
+  name,
+  onDelete,
+}: DeleteDialogProps) => {
   const [problem, setProblem] = useState("");
 
   const change = (nextIsOpen: boolean): void => {
     setProblem("");
-    setIsOpen(nextIsOpen);
+    onOpenChange(nextIsOpen);
   };
 
   const remove = async (): Promise<void> => {
     const nextProblem = await onDelete();
     setProblem(nextProblem);
     if (!nextProblem) {
-      setIsOpen(false);
+      onOpenChange(false);
     }
   };
 
   return (
     <AlertDialog onOpenChange={change} open={isOpen}>
-      <AlertDialogTrigger asChild>
-        <Button size="sm" variant="ghost">
-          Delete
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent {...focus}>
         <AlertDialogHeader>
           <AlertDialogTitle>
             Delete <bdi>{name}</bdi>?

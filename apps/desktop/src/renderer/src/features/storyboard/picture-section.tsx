@@ -42,6 +42,7 @@ const toGroups = (items: readonly StoryboardItem[]): Group[] => {
 };
 
 interface PictureSectionProps {
+  description: string;
   isBusy: boolean;
   items: readonly StoryboardItem[];
   onApprove: (pictures: SeenPicture[]) => void;
@@ -53,6 +54,7 @@ interface PictureSectionProps {
 }
 
 export const PictureSection = ({
+  description,
   isBusy,
   items,
   onApprove,
@@ -68,11 +70,12 @@ export const PictureSection = ({
   const unapproved = toApprove(items);
 
   return (
-    <section aria-label={title} className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="mr-auto text-sm font-medium">{title}</h3>
+    <section aria-label={title} className="space-y-4">
+      <div className="flex min-h-8 items-center justify-between gap-6">
+        <p className="text-sm text-pretty text-muted-foreground">{description}</p>
         {missing.length > 0 ? (
           <Button
+            className="shrink-0"
             disabled={isBusy || !canDraw}
             onClick={onDrawMissing}
             size="sm"
@@ -87,11 +90,11 @@ export const PictureSection = ({
       {toGroups(items).map((group) => (
         <div className="space-y-2" key={group.items[0]?.id}>
           {group.name ? (
-            <h4 className="text-xs font-medium text-muted-foreground">
+            <h2 className="text-xs font-medium text-muted-foreground">
               <bdi>{group.name}</bdi>
-            </h4>
+            </h2>
           ) : null}
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] gap-4">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-3 gap-y-5">
             {group.items.map((item) => (
               <PictureTile
                 isBusy={isBusy}

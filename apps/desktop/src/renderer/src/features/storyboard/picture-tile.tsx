@@ -1,6 +1,6 @@
-import { ApprovalBadge } from "@/components/approval-badge";
+import type { MenuAction } from "@/components/action-menu";
 import { RemakeDialog } from "@/components/remake-dialog";
-import { ZoomablePicture } from "@/components/zoomable-picture";
+import { TitledPicture } from "@/components/titled-picture";
 import type { StoryboardItem, StoryboardItemId } from "@packages/core/storyboard/storyboard";
 import { Button } from "@packages/ui/components/button";
 
@@ -34,69 +34,69 @@ export const PictureTile = ({
   const changedFrom = kind === "place" ? source : null;
   const emptyText = isDrawing ? "Drawing now." : (waitingFor ?? "Not made yet.");
 
+  const remake: MenuAction = {
+    dialog: (control) => (
+      <RemakeDialog
+        control={control}
+        isBusy={isBusy}
+        onSubmit={(note) => onRemake(id, note)}
+        title={kind === "shot" ? title.toLowerCase() : `picture of ${title}`}
+      />
+    ),
+    isDisabled: isBusy || waitingFor !== null,
+    label: "Make again",
+  };
+
   return (
     <li aria-label={title} className="flex flex-col gap-2">
-      <div className="space-y-1">
-        <h4 className="truncate text-sm font-medium" title={title}>
-          <bdi>{title}</bdi>
-        </h4>
-        {/* Keeps its height without a badge, so the pictures of a row stay in line. */}
-        <div className="h-6">{picture ? <ApprovalBadge approvedAt={approvedAt} /> : null}</div>
-      </div>
-      <div className="flex aspect-[9/16] items-center justify-center overflow-hidden rounded-lg border bg-muted">
-        {picture ? (
-          <ZoomablePicture
-            description={changedFrom ? CHANGED_PLACE_QUESTION : QUESTIONS[kind]}
-            key={picture}
-            name={picture}
-            title={title}
-          />
-        ) : (
-          <p className="p-4 text-center text-sm text-pretty text-muted-foreground">{emptyText}</p>
-        )}
-      </div>
-      {changedFrom ? (
-        <p className="text-xs font-medium">
-          Made from: <bdi>{changedFrom}</bdi>
-        </p>
-      ) : null}
-      <p className="line-clamp-3 text-xs text-pretty text-muted-foreground" title={description}>
-        {description}
-      </p>
-      <div className="mt-auto flex flex-wrap gap-2">
-        {picture && !approvedAt ? (
-          <Button
-            disabled={waitingFor !== null}
-            onClick={() => {
-              onApprove(id, picture);
-            }}
-            size="sm"
-          >
-            Approve
-          </Button>
+      <div>
+        <TitledPicture
+          actions={picture ? [remake] : []}
+          approvedAt={approvedAt}
+          emptyText={emptyText}
+          name={title}
+          picture={picture}
+          question={changedFrom ? CHANGED_PLACE_QUESTION : QUESTIONS[kind]}
+          shape="tall"
+          title={title}
+        />
+        {changedFrom ? (
+          <p className="line-clamp-1 text-xs text-muted-foreground" title={changedFrom}>
+            Made from: <bdi>{changedFrom}</bdi>
+          </p>
         ) : null}
-        {picture ? (
-          <RemakeDialog
-            isBusy={isBusy}
-            isDisabled={isBusy || waitingFor !== null}
-            onSubmit={(note) => onRemake(id, note)}
-            title={kind === "shot" ? title.toLowerCase() : `picture of ${title}`}
-            tooltip={waitingFor ?? undefined}
-          />
-        ) : (
-          <Button
-            disabled={isBusy || waitingFor !== null}
-            onClick={() => {
-              onDraw(id);
-            }}
-            size="sm"
-            title={waitingFor ?? undefined}
-            variant="outline"
-          >
-            Make in Flow
-          </Button>
-        )}
+        <p className="line-clamp-2 text-xs text-pretty text-muted-foreground" title={description}>
+          {description}
+        </p>
       </div>
+      {/* Without a picture, the reason stands in its place. */}
+      {picture && waitingFor ? <p className="text-xs text-pretty">{waitingFor}</p> : null}
+      {picture && !approvedAt ? (
+        <Button
+          className="mt-auto self-start"
+          disabled={waitingFor !== null}
+          onClick={() => {
+            onApprove(id, picture);
+          }}
+          size="sm"
+          variant="outline"
+        >
+          Approve
+        </Button>
+      ) : null}
+      {picture ? null : (
+        <Button
+          className="mt-auto self-start"
+          disabled={isBusy || waitingFor !== null}
+          onClick={() => {
+            onDraw(id);
+          }}
+          size="sm"
+          variant="outline"
+        >
+          Make in Flow
+        </Button>
+      )}
     </li>
   );
 };

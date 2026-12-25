@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CHARACTER_COMMANDS } from "./characters/character-commands";
+import { LOOK_COMMANDS } from "./characters/look-commands";
 import type { CommandEffect, CoreContext } from "./define-command";
 import { EPISODE_COMMANDS } from "./episodes/episode-commands";
 import { toProblem, type Problem } from "./problem";
@@ -13,6 +14,7 @@ const COMMANDS = {
   ...STORY_COMMANDS,
   ...EPISODE_COMMANDS,
   ...CHARACTER_COMMANDS,
+  ...LOOK_COMMANDS,
   ...SCRIPT_COMMANDS,
   ...STORYBOARD_COMMANDS,
 };

@@ -1,12 +1,16 @@
 import { z } from "zod";
+import { characterIdSchema } from "@packages/db/characters/character-id";
 import { projectIdSchema } from "@packages/db/projects/project-id";
 import {
+  chooseProjectCharacters,
   deleteProject,
+  findProject,
   insertProject,
   listProjects,
   renameProject,
 } from "@packages/db/projects/query";
 import { listStories } from "@packages/db/stories/query";
+import { mustFindCharacter } from "../characters/must-find-character";
 import { defineCommand } from "../define-command";
 import { nameSchema } from "../name-schema";
 import { PROJECT_GONE } from "../problem";
@@ -15,6 +19,21 @@ import { MAX_PROJECT_NAME_LENGTH } from "./project-limits";
 const projectNameSchema = nameSchema("Give the project a name", MAX_PROJECT_NAME_LENGTH);
 
 export const PROJECT_COMMANDS = {
+  "projects.chooseCharacters": defineCommand({
+    description:
+      "Replace which characters of the library a project uses. The app offers these for its episodes. An episode that already has a character keeps it.",
+    effect: "write",
+    input: z.object({ characterIds: z.array(characterIdSchema), id: projectIdSchema }),
+    run: ({ db }, { characterIds, id }) => {
+      if (!findProject(db, id)) {
+        throw new Error(PROJECT_GONE);
+      }
+      for (const characterId of characterIds) {
+        mustFindCharacter(db, characterId);
+      }
+      chooseProjectCharacters(db, id, characterIds);
+    },
+  }),
   "projects.create": defineCommand({
     description: "Create a project. A project holds stories.",
     effect: "write",

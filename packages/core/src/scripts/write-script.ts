@@ -1,4 +1,3 @@
-import { listCharacters } from "@packages/db/characters/query";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import { describeEpisode } from "@packages/db/episodes/query";
@@ -10,7 +9,7 @@ import type { ChatTarget, ChatWriter } from "../chat/chat-writer";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { mustFindStory } from "../stories/must-find-story";
-import { createCast } from "./cast";
+import { readCast } from "./cast";
 import { keepScript, type ScriptWish } from "./keep-script";
 import { readScriptAnswer } from "./read-answer";
 import { changePrompt, reviewPrompt, writePrompt, type StoryBrief } from "./script-prompt";
@@ -29,9 +28,9 @@ const chatOf = (db: Database, { id, storyId }: Episode): ChatTarget => ({
   },
 });
 
-const toBrief = (db: Database, { number, storyId }: Episode, wish: ScriptWish): StoryBrief => ({
+const toBrief = (db: Database, { id, number, storyId }: Episode, wish: ScriptWish): StoryBrief => ({
   ...wish,
-  cast: createCast(listCharacters(db, storyId)),
+  cast: readCast(db, id),
   episodeNumber: number,
   title: mustFindStory(db, storyId).title,
 });

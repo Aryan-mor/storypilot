@@ -11,10 +11,10 @@ import { MAX_IDEA_LENGTH } from "./script-limits";
 import { createScriptSchema } from "./script-schema";
 
 const scriptSchema = createScriptSchema({
-  character: characterIdSchema.describe("The id of a character of this story"),
+  character: characterIdSchema.describe("The id of a character of this episode"),
   speaker: characterIdSchema
     .nullable()
-    .describe("The id of a character of this story, or null for the narrator"),
+    .describe("The id of a character of this episode, or null for the narrator"),
 });
 
 const readScript = (db: Database, episodeId: EpisodeId) => {

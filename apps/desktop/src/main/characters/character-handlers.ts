@@ -14,13 +14,13 @@ interface CharacterTools {
 
 const start = (tools: CharacterTools, input: unknown): Promise<Problem | { ok: true }> =>
   attempt(() => {
-    const { note, ...sheet } = drawSheetInputSchema.parse(input);
+    const { note, sheet } = drawSheetInputSchema.parse(input);
     return startSheet(tools, sheet, note);
   });
 
 const approve = (db: Database, input: unknown): Promise<Problem | { ok: true }> =>
   attempt(() => {
-    const { picture, ...sheet } = approvalInputSchema.parse(input);
+    const { picture, sheet } = approvalInputSchema.parse(input);
     approveCharacterSheet(db, sheet, picture);
     return { ok: true };
   });

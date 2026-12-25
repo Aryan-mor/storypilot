@@ -5,6 +5,8 @@ import {
   createRouter,
   notFound,
 } from "@tanstack/react-router";
+import { CharactersPage } from "@/features/characters/characters-page";
+import { readChromeWork } from "@/features/chrome-work/use-chrome-work";
 import { ConnectionsPage } from "@/features/connections/connections-page";
 import { EpisodePage } from "@/features/episodes/episode-page";
 import { OverviewPage } from "@/features/overview/overview-page";
@@ -16,7 +18,15 @@ import { StoryPage } from "@/features/stories/story-page";
 import { AppLayout } from "@/layout/app-layout";
 import { NotFoundPage } from "@/layout/not-found-page";
 import { valueOf } from "@/lib/command-result";
-import { CONNECTIONS, findSection, OVERVIEW, PROJECTS, SETTINGS, STORIES } from "@/sections";
+import {
+  CHARACTERS,
+  CONNECTIONS,
+  findSection,
+  OVERVIEW,
+  PROJECTS,
+  SETTINGS,
+  STORIES,
+} from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
 
 const rootRoute = createRootRoute({ component: AppLayout, notFoundComponent: NotFoundPage });
@@ -57,11 +67,34 @@ const connectionsRoute = createRoute({
 
 const projectsRoute = createRoute({
   component: function ProjectsRoute() {
-    return <ProjectsPage projects={projectsRoute.useLoaderData()} />;
+    return <ProjectsPage {...projectsRoute.useLoaderData()} />;
   },
   getParentRoute: () => rootRoute,
-  loader: async () => valueOf(await window.storypilot.run("projects.list", {})),
+  loader: async () => {
+    const [characters, projects] = await Promise.all([
+      window.storypilot.run("characters.list", {}).then(valueOf),
+      window.storypilot.run("projects.list", {}).then(valueOf),
+    ]);
+    return { characters, projects };
+  },
   path: `/${PROJECTS.slug}`,
+});
+
+const charactersRoute = createRoute({
+  component: function CharactersRoute() {
+    return <CharactersPage {...charactersRoute.useLoaderData()} />;
+  },
+  // The progress starts from this data, so an old copy must not be shown first.
+  gcTime: 0,
+  getParentRoute: () => rootRoute,
+  loader: async () => {
+    const [characters, savedWork] = await Promise.all([
+      window.storypilot.run("characters.list", {}).then(valueOf),
+      readChromeWork(),
+    ]);
+    return { characters, savedWork };
+  },
+  path: `/${CHARACTERS.slug}`,
 });
 
 const storiesRoute = createRoute({
@@ -121,31 +154,14 @@ const episodeRoute = createRoute({
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's way to show the not-found page
       throw notFound();
     }
-    const [
-      characters,
-      savedChatState,
-      savedPictureState,
-      savedQueueState,
-      savedScript,
-      savedStoryboard,
-    ] = await Promise.all([
-      window.storypilot.run("characters.list", { storyId }).then(valueOf),
-      window.storypilot.chat.read(),
-      window.storypilot.pictures.read(),
-      window.storypilot.storyboard.read(),
+    const [cast, library, savedScript, savedWork, storyboard] = await Promise.all([
+      window.storypilot.run("characters.list", { episodeId }).then(valueOf),
+      window.storypilot.run("characters.list", {}).then(valueOf),
       window.storypilot.run("scripts.get", { episodeId }).then(valueOf),
+      readChromeWork(),
       window.storypilot.run("storyboard.get", { episodeId }).then(valueOf),
     ]);
-    return {
-      characters,
-      episode,
-      savedChatState,
-      savedPictureState,
-      savedQueueState,
-      savedScript,
-      savedStoryboard,
-      story,
-    };
+    return { cast, episode, library, savedScript, savedWork, story, storyboard };
   },
   path: "/stories/$storyId/episodes/$episodeId",
 });
@@ -174,6 +190,7 @@ export const router = createRouter({
     settingsRoute,
     connectionsRoute,
     projectsRoute,
+    charactersRoute,
     storiesRoute,
     storyRoute,
     episodeRoute,

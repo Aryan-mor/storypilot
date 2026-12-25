@@ -1,3 +1,4 @@
+import { ActionMenu } from "@/components/action-menu";
 import { DeleteDialog } from "@/components/delete-dialog";
 import { RenameDialog } from "@/components/rename-dialog";
 import { problemOf } from "@/lib/command-result";
@@ -23,20 +24,36 @@ export const StoryActions = ({ onChanged, story: { id, title } }: StoryActionsPr
   };
 
   return (
-    <>
-      <RenameDialog
-        description="Only the title changes."
-        label="Title"
-        maxLength={MAX_STORY_TITLE_LENGTH}
-        name={title}
-        onRename={rename}
-        title="Rename story"
-      />
-      <DeleteDialog
-        description="You cannot undo this. Its episodes, their scripts and its characters are deleted too. Its project in Google Flow and its chat in Gemini are kept."
-        name={title}
-        onDelete={remove}
-      />
-    </>
+    <ActionMenu
+      actions={[
+        {
+          dialog: (control) => (
+            <RenameDialog
+              control={control}
+              description="Only the title changes."
+              label="Title"
+              maxLength={MAX_STORY_TITLE_LENGTH}
+              name={title}
+              onRename={rename}
+              title="Rename story"
+            />
+          ),
+          label: "Rename",
+        },
+        {
+          dialog: (control) => (
+            <DeleteDialog
+              control={control}
+              description="You cannot undo this. Its episodes and their scripts are deleted too. Its characters stay in the library. Its project in Google Flow and its chat in Gemini are kept."
+              name={title}
+              onDelete={remove}
+            />
+          ),
+          isDestructive: true,
+          label: "Delete",
+        },
+      ]}
+      name={title}
+    />
   );
 };

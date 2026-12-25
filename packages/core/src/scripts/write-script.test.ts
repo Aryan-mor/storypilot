@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { deleteCharacter, findCharacter, insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
-import { deleteEpisode, findEpisode, insertEpisode } from "@packages/db/episodes/query";
+import { chooseCast, deleteEpisode, findEpisode, insertEpisode } from "@packages/db/episodes/query";
 import type { Episode } from "@packages/db/episodes/table";
 import { insertProject } from "@packages/db/projects/query";
 import { findScript } from "@packages/db/scripts/query";
@@ -20,7 +20,8 @@ import { approveEpisodeScript, changeScript, startScript } from "./write-script"
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
 const CHAT = geminiChatPathSchema.parse("/app/9b17");
-const TEXT = { description: "A tall woman, 40", name: "مینا", outfit: "A green coat" };
+const TEXT = { description: "A tall woman, 40", name: "مینا" };
+const LOOK = { name: "Main", outfit: "A green coat" };
 
 const shot = (speaker: string, text: string) => ({
   characters: ["c1"],
@@ -93,7 +94,8 @@ beforeEach(() => {
   db = openDatabase(":memory:", MIGRATIONS);
   story = insertStory(db, insertProject(db, "Shop").id, "Late letter");
   episode = insertEpisode(db, story.id);
-  mina = insertCharacter(db, story.id, TEXT);
+  mina = insertCharacter(db, TEXT, LOOK);
+  chooseCast(db, episode.id, [mina.id]);
   const chrome = createChromeJobs();
   chat = createChatWriter({ chrome, onChange: () => undefined });
   orders = [];
@@ -107,9 +109,10 @@ afterEach(() => {
 });
 
 describe("script from Gemini", () => {
-  it("is saved in order with the characters of the story, and waits for approval", () => {
+  it("is saved in order with the characters of the episode, and waits for approval", () => {
     start();
     expect(lastPrompt()).toContain("c1: مینا");
+    expect(lastPrompt()).toContain("Wears: A green coat");
     expect(lastPrompt()).toContain("A baker finds a letter");
     answer(ANSWER);
     expect(chat.state()).toMatchObject({ state: "done" });
@@ -220,7 +223,7 @@ describe("script from Gemini", () => {
     deleteCharacter(db, mina.id);
     answer(ANSWER);
     expect(chat.state()).toMatchObject({
-      problem: "The script uses a character that is not in this story",
+      problem: "The script uses a character that is not in this episode",
       state: "failed",
     });
   });
@@ -315,17 +318,23 @@ describe("script commands", () => {
     });
   });
 
-  it("refuse a character of another story", () => {
-    const other = insertCharacter(db, insertStory(db, story.projectId, "Other").id, TEXT);
+  it("refuse a character that the episode did not choose", () => {
+    const other = insertCharacter(db, TEXT, LOOK);
     expect(save(other.id)).toMatchObject({ ok: false });
     expect(findScript(db, episode.id)).toBeUndefined();
   });
 
-  it("keep a character that is in the script, but delete the story with both", () => {
+  it("keep a character that is in the script, also after the story is gone", () => {
     save(mina.id);
+    const choice = { characterIds: [], id: episode.id };
+    expect(runCommand({ db }, "episodes.chooseCharacters", choice)).toEqual({
+      ok: false,
+      problem: "مینا is in the script of this episode. Take them out of the script first",
+    });
     expect(runCommand({ db }, "characters.delete", { id: mina.id })).toMatchObject({ ok: false });
     expect(runCommand({ db }, "stories.delete", { id: story.id })).toMatchObject({ ok: true });
-    expect(findCharacter(db, mina.id)).toBeUndefined();
     expect(findScript(db, episode.id)).toBeUndefined();
+    expect(findCharacter(db, mina.id)).toBeDefined();
+    expect(runCommand({ db }, "characters.delete", { id: mina.id })).toMatchObject({ ok: true });
   });
 });

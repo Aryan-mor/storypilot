@@ -32,11 +32,10 @@ describe("prompts with the longest texts", () => {
     ],
     [
       "outfit sheet",
-      sheetPrompt("outfit", {
-        description: long(MAX_DESCRIPTION_LENGTH),
-        name: long(MAX_CHARACTER_NAME_LENGTH),
-        outfit: long(MAX_OUTFIT_LENGTH),
-      }),
+      sheetPrompt(
+        { description: long(MAX_DESCRIPTION_LENGTH), name: long(MAX_CHARACTER_NAME_LENGTH) },
+        long(MAX_OUTFIT_LENGTH),
+      ),
     ],
   ])("the %s prompt fits in Flow", (_name, prompt) => {
     expect(prompt.length).toBeLessThanOrEqual(MAX_PROMPT_LENGTH);

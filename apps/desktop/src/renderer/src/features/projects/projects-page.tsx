@@ -1,21 +1,24 @@
 import { useRouter } from "@tanstack/react-router";
+import { EmptyState } from "@/components/empty-state";
+import { FormDialogButton } from "@/components/form-dialog-button";
+import { ItemList } from "@/components/item-list";
 import { NameForm } from "@/components/name-form";
-import { PlannedCard } from "@/features/planned/planned-card";
 import { PageHeader } from "@/layout/page-header";
 import { problemOf } from "@/lib/command-result";
 import { PROJECTS } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
 import { MAX_PROJECT_NAME_LENGTH } from "@packages/core/projects/project-limits";
-import { Card, CardContent, CardHeader, CardTitle } from "@packages/ui/components/card";
-import { ProjectActions } from "./project-actions";
+import { ProjectRow } from "./project-row";
 
 interface ProjectsPageProps {
+  characters: CommandOutput<"characters.list">;
   projects: CommandOutput<"projects.list">;
 }
 
-export const ProjectsPage = ({ projects }: ProjectsPageProps) => {
+export const ProjectsPage = ({ characters, projects }: ProjectsPageProps) => {
   const router = useRouter();
   const reload = (): Promise<void> => router.invalidate();
+  const isEmpty = projects.length === 0;
 
   const create = async (name: string): Promise<string> => {
     const result = await window.storypilot.run("projects.create", { name });
@@ -23,51 +26,44 @@ export const ProjectsPage = ({ projects }: ProjectsPageProps) => {
     return problemOf(result);
   };
 
+  const newProject = (
+    <FormDialogButton
+      buttonText="New project"
+      description="You can choose its characters afterwards."
+      title="New project"
+    >
+      {(finish) => (
+        <NameForm
+          label="Name"
+          maxLength={MAX_PROJECT_NAME_LENGTH}
+          onSubmit={async (name) => finish(await create(name))}
+          submitText="Create project"
+        />
+      )}
+    </FormDialogButton>
+  );
+
   return (
     <>
-      <PageHeader summary={PROJECTS.summary} title={PROJECTS.title} />
-      <div className="max-w-xl space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Your projects</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {projects.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No projects yet. Create the first one.
-              </p>
-            ) : (
-              <ul className="divide-y">
-                {projects.map((project) => (
-                  <li className="flex items-center gap-1 py-2" key={project.id}>
-                    <span className="min-w-0 flex-1 truncate">
-                      <bdi>{project.name}</bdi>
-                    </span>
-                    <ProjectActions onChanged={reload} project={project} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>New project</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <NameForm
-              label="Name"
-              maxLength={MAX_PROJECT_NAME_LENGTH}
-              onSubmit={create}
-              submitText="Create project"
+      <PageHeader
+        action={isEmpty ? null : newProject}
+        summary={PROJECTS.summary}
+        title={PROJECTS.title}
+      />
+      {isEmpty ? (
+        <EmptyState action={newProject}>No projects yet.</EmptyState>
+      ) : (
+        <ItemList>
+          {projects.map((project) => (
+            <ProjectRow
+              characters={characters}
+              key={project.id}
+              onChanged={reload}
+              project={project}
             />
-          </CardContent>
-        </Card>
-        <PlannedCard
-          plans={PROJECTS.plans}
-          title="Not built yet. For each project you will also:"
-        />
-      </div>
+          ))}
+        </ItemList>
+      )}
     </>
   );
 };

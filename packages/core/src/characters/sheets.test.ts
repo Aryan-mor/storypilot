@@ -3,19 +3,21 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { insertCharacter } from "@packages/db/characters/query";
-import type { SheetKind } from "@packages/db/characters/sheet-kinds";
-import { findSheet } from "@packages/db/characters/sheet-query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
-import { insertProject } from "@packages/db/projects/query";
-import { insertStory } from "@packages/db/stories/query";
+import { findLibraryProject } from "@packages/db/library/query";
 import { splitFile, toFileInfo } from "@packages/protocol/files";
+import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import { runCommand } from "../commands";
 import { createFakeFlow, deliver, PICTURE, startsOf, type FakeFlow } from "../pictures/fake-flow";
-import { approveCharacterSheet, startSheet } from "./sheets";
+import { firstLook, mustFindCharacter } from "./must-find-character";
+import { approveCharacterSheet, startSheet, type SheetId } from "./sheets";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
-const TEXT = { description: "A tall woman, 40", name: "Mina", outfit: "A green coat" };
+const TEXT = { description: "A tall woman, 40", name: "Mina" };
+const LOOK = { name: "Main", outfit: "A green coat" };
+
+type SheetKind = SheetId["kind"];
 
 let character: Character;
 let db: Database;
@@ -25,7 +27,7 @@ let folder: string;
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-sheets-"));
   db = openDatabase(":memory:", MIGRATIONS);
-  character = insertCharacter(db, insertStory(db, insertProject(db, "Shop").id, "Letter").id, TEXT);
+  character = insertCharacter(db, TEXT, LOOK);
   flow = createFakeFlow(folder);
 });
 
@@ -34,8 +36,13 @@ afterEach(async () => {
   await rm(folder, { force: true, recursive: true });
 });
 
+const look = () => firstLook(db, character.id);
+
+const sheetId = (kind: SheetKind): SheetId =>
+  kind === "identity" ? { characterId: character.id, kind } : { kind, lookId: look().id };
+
 const start = (kind: SheetKind) =>
-  startSheet({ db, folder, pictures: flow.pictures }, { characterId: character.id, kind });
+  startSheet({ db, folder, pictures: flow.pictures }, sheetId(kind));
 
 const lastStart = () => startsOf(flow).at(-1);
 
@@ -44,13 +51,14 @@ const make = async (kind: SheetKind): Promise<void> => {
   await deliver(flow);
 };
 
-const sheet = (kind: SheetKind) => findSheet(db, character.id, kind);
+const sheet = (kind: SheetKind) =>
+  kind === "identity" ? mustFindCharacter(db, character.id) : look();
 
 const approve = (kind: SheetKind): void => {
-  const picture = sheet(kind)?.picture;
-  expect(picture).toBeDefined();
+  const picture = sheet(kind).picture;
+  expect(picture).toBeTruthy();
   if (picture) {
-    approveCharacterSheet(db, { characterId: character.id, kind }, picture);
+    approveCharacterSheet(db, sheetId(kind), picture);
   }
 };
 
@@ -59,40 +67,62 @@ describe("character sheets", () => {
     await expect(start("outfit")).rejects.toThrow("Approve the identity sheet first");
     await make("identity");
     expect(lastStart()).toMatchObject({ references: [], request: { shape: "16:9" } });
-    expect(sheet("identity")?.approvedAt).toBeNull();
+    expect(sheet("identity").approvedAt).toBeNull();
     await expect(start("outfit")).rejects.toThrow("Approve the identity sheet first");
     approve("identity");
     await make("outfit");
     expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
     approve("outfit");
-    expect(sheet("outfit")?.approvedAt).toBeInstanceOf(Date);
+    expect(sheet("outfit").approvedAt).toBeInstanceOf(Date);
   });
 
   it("adds what the user wants different to this one drawing", async () => {
-    const sheetId = { characterId: character.id, kind: "identity" } as const;
-    await startSheet({ db, folder, pictures: flow.pictures }, sheetId, "Shorter hair");
+    const tools = { db, folder, pictures: flow.pictures };
+    await startSheet(tools, sheetId("identity"), "Shorter hair");
     expect(lastStart()?.request.prompt).toContain("this picture: Shorter hair");
     await deliver(flow);
     await make("identity");
     expect(lastStart()?.request.prompt).not.toContain("Shorter hair");
   });
 
-  it("drops the outfit sheet when the character gets a new identity sheet", async () => {
+  it("keeps the outfit sheet after a new identity sheet, but it has to be made again", async () => {
     await make("identity");
     approve("identity");
     await make("outfit");
+    approve("outfit");
+    const { picture } = sheet("outfit");
     await make("identity");
-    expect(sheet("identity")?.approvedAt).toBeNull();
-    expect(sheet("outfit")).toBeUndefined();
+    approve("identity");
+    expect(sheet("outfit")).toMatchObject({ approvedAt: null, picture });
+    expect(runCommand({ db }, "characters.list", {})).toMatchObject({
+      value: [{ looks: [{ isOutdated: true }] }],
+    });
+    expect(() => {
+      approve("outfit");
+    }).toThrow("Make it again first");
+    await make("outfit");
+    approve("outfit");
+  });
+
+  it("draws all sheets in the library's own Flow project", async () => {
+    await start("identity");
+    const { flowProject, id } = lastStart() ?? {};
+    expect(flowProject).toBe(NEW_FLOW_PROJECT);
+    const path = flowProjectPathSchema.parse("/project/library-1");
+    flow.peer.receive({ id: id ?? "", path, type: "flowProjectOpened" });
+    await deliver(flow);
+    expect(findLibraryProject(db)).toBe(path);
+    await start("identity");
+    expect(lastStart()?.flowProject).toBe(path);
   });
 
   it("does not approve a picture that was replaced", async () => {
     await make("identity");
-    const old = sheet("identity");
+    const { picture } = sheet("identity");
     await make("identity");
     expect(() => {
-      if (old) {
-        approveCharacterSheet(db, old, old.picture);
+      if (picture) {
+        approveCharacterSheet(db, sheetId("identity"), picture);
       }
     }).toThrow("This picture was replaced");
   });
@@ -106,12 +136,12 @@ describe("character sheets", () => {
       runCommand({ db }, "characters.update", { ...text, id: character.id });
 
     update({ ...TEXT, name: "Sara" });
-    expect(sheet("outfit")?.approvedAt).toBeInstanceOf(Date);
-    update({ ...TEXT, outfit: "A red coat" });
-    expect(sheet("identity")?.approvedAt).toBeInstanceOf(Date);
-    expect(sheet("outfit")?.approvedAt).toBeNull();
+    expect(sheet("outfit").approvedAt).toBeInstanceOf(Date);
+    runCommand({ db }, "looks.update", { ...LOOK, id: look().id, outfit: "A red coat" });
+    expect(sheet("identity").approvedAt).toBeInstanceOf(Date);
+    expect(sheet("outfit").approvedAt).toBeNull();
     update({ ...TEXT, description: "A short man, 60" });
-    expect(sheet("identity")?.approvedAt).toBeNull();
+    expect(sheet("identity").approvedAt).toBeNull();
   });
 
   it("says so when the character was deleted while Flow worked", async () => {

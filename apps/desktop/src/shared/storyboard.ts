@@ -3,6 +3,7 @@ import { MAX_PICTURE_NOTE_LENGTH } from "@packages/core/pictures/picture-limits"
 import type { Problem } from "@packages/core/problem";
 import type { QueueState } from "@packages/core/storyboard/picture-queue";
 import { ITEM_KINDS } from "@packages/core/storyboard/storyboard";
+import { lookIdSchema } from "@packages/db/characters/character-id";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import { placeIdSchema, shotIdSchema } from "@packages/db/scripts/script-id";
@@ -29,6 +30,14 @@ export const pictureApprovalSchema = z.object({
 });
 export type PictureApproval = z.input<typeof pictureApprovalSchema>;
 
+export const takeSheetSchema = z.object({
+  episodeId: episodeIdSchema,
+  lookId: lookIdSchema,
+  /** The new outfit sheet that the user looked at. */
+  picture: pictureNameSchema,
+});
+export type TakeSheetInput = z.input<typeof takeSheetSchema>;
+
 /** What only the user can do. Reading the pictures of an episode is a command. */
 export interface StoryboardApi {
   approve: (input: PictureApproval) => Promise<Problem | { ok: true }>;
@@ -39,4 +48,6 @@ export interface StoryboardApi {
   onState: (onChange: (state: QueueState) => void) => () => void;
   read: () => Promise<QueueState>;
   stop: () => Promise<void>;
+  /** Uses a newer outfit sheet of the library, so its shots have to be drawn again. */
+  takeSheet: (input: TakeSheetInput) => Promise<Problem | { ok: true }>;
 }

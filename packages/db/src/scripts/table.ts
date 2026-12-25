@@ -80,8 +80,7 @@ export const scriptShots = sqliteTable(
 );
 
 /**
- * The people in the picture of a shot. A character of a script cannot be deleted on its own, but
- * the check runs last, so a story can be deleted with both.
+ * The people in the picture of a shot. A character of a script cannot be deleted.
  */
 export const shotCharacters = sqliteTable(
   "shot_characters",

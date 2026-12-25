@@ -33,7 +33,7 @@ export const ScriptForm = ({ firstWish, isBusy, onSubmit }: ScriptFormProps) => 
   return (
     <form className="space-y-4" onSubmit={submit}>
       <Field
-        hint="The situation, what goes wrong, and where it should stop for the vote. Only the characters of this story can appear in it."
+        hint="The situation, what goes wrong, and where it should stop for the vote. Only the characters of this episode can appear in it."
         label="What happens in this episode?"
       >
         {({ hintId, id }) => (

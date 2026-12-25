@@ -7,6 +7,7 @@ import {
   MessageCircleReply,
   MessagesSquare,
   Settings,
+  UserRound,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
@@ -14,7 +15,7 @@ import {
 export interface Section {
   icon: LucideIcon;
   /** What the section will do, for sections that are not built yet. */
-  plans: readonly string[];
+  plans?: readonly string[];
   slug: string;
   summary: string;
   title: string;
@@ -25,19 +26,20 @@ export const SETTINGS = { icon: Settings, path: "/settings", title: "Settings" }
 
 export const PROJECTS = {
   icon: FolderKanban,
-  plans: ["Choose its accounts", "Decide which steps ask you and which run on their own"],
   slug: "projects",
-  summary: "A project holds its stories and the accounts they are posted to.",
+  summary: "A project holds its stories, its characters and the accounts they are posted to.",
   title: "Projects",
+} as const satisfies Section;
+
+export const CHARACTERS = {
+  icon: UserRound,
+  slug: "characters",
+  summary: "The people of all your projects, with a sheet for each look.",
+  title: "Characters",
 } as const satisfies Section;
 
 export const STORIES = {
   icon: Clapperboard,
-  plans: [
-    "Draw a picture for each shot of the script",
-    "Approve the pictures and the voice",
-    "Turn the pictures and voice into a video",
-  ],
   slug: "stories",
   summary: "Take a story from its first idea to a finished video.",
   title: "Stories",
@@ -45,6 +47,7 @@ export const STORIES = {
 
 export const STUDIO_SECTIONS: readonly Section[] = [
   PROJECTS,
+  CHARACTERS,
   STORIES,
   {
     icon: MessagesSquare,

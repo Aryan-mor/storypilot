@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { SHEET_KINDS } from "@packages/db/characters/sheet-kinds";
 import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
 import {
   MAX_CHARACTER_NAME_LENGTH,
@@ -9,19 +8,20 @@ import {
 import { sheetPrompt } from "./sheet-prompt";
 
 describe("sheetPrompt", () => {
-  it.each(SHEET_KINDS)("fits in Flow with the longest text (%s)", (kind) => {
-    const prompt = sheetPrompt(kind, {
+  it("fits in Flow with the longest text", () => {
+    const character = {
       description: "d".repeat(MAX_DESCRIPTION_LENGTH),
       name: "n".repeat(MAX_CHARACTER_NAME_LENGTH),
-      outfit: "o".repeat(MAX_OUTFIT_LENGTH),
-    });
-    expect(prompt.length).toBeLessThanOrEqual(MAX_PROMPT_LENGTH);
+    };
+    for (const outfit of [undefined, "o".repeat(MAX_OUTFIT_LENGTH)]) {
+      expect(sheetPrompt(character, outfit).length).toBeLessThanOrEqual(MAX_PROMPT_LENGTH);
+    }
   });
 
-  it("keeps the outfit out of the identity sheet, and everything on one line", () => {
-    const text = { description: "Tall.\nGray hair.", name: "Mina", outfit: "A green coat" };
-    expect(sheetPrompt("identity", text)).not.toContain("green coat");
-    expect(sheetPrompt("outfit", text)).toContain("Outfit: A green coat.");
-    expect(sheetPrompt("outfit", text)).toContain("Tall. Gray hair.");
+  it("puts the outfit on the outfit sheet, and everything on one line", () => {
+    const text = { description: "Tall.\nGray hair.", name: "Mina" };
+    expect(sheetPrompt(text)).toContain("identity base sheet");
+    expect(sheetPrompt(text, "A green\ncoat")).toContain("Outfit: A green coat.");
+    expect(sheetPrompt(text, "A coat")).toContain("Tall. Gray hair.");
   });
 });

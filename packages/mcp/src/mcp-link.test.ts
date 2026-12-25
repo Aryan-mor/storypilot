@@ -94,6 +94,7 @@ describe("the tools", () => {
       annotations?.destructiveHint,
     ]);
     expect(hints).toEqual([
+      ["projects_chooseCharacters", false, false],
       ["projects_create", false, false],
       ["projects_delete", false, true],
       ["projects_list", true, false],
@@ -102,6 +103,7 @@ describe("the tools", () => {
       ["stories_delete", false, true],
       ["stories_list", true, false],
       ["stories_rename", false, false],
+      ["episodes_chooseCharacters", false, false],
       ["episodes_create", false, false],
       ["episodes_delete", false, true],
       ["episodes_list", true, false],
@@ -109,6 +111,9 @@ describe("the tools", () => {
       ["characters_delete", false, true],
       ["characters_list", true, false],
       ["characters_update", false, false],
+      ["looks_create", false, false],
+      ["looks_delete", false, true],
+      ["looks_update", false, false],
       ["scripts_get", true, false],
       ["scripts_save", false, true],
       ["storyboard_get", true, false],

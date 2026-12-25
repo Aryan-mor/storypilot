@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import type { CharacterId } from "@packages/db/characters/character-id";
-import { listCharacters } from "@packages/db/characters/query";
-import { findSheet } from "@packages/db/characters/sheet-query";
+import type { CharacterId, LookId } from "@packages/db/characters/character-id";
+import { listCast } from "@packages/db/characters/query";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
+import { keepUsedSheet, listUsedSheets, replaceUsedSheet } from "@packages/db/episodes/query";
 import type { PictureName } from "@packages/db/pictures/picture-name";
 import {
   findScript,
@@ -12,10 +12,13 @@ import {
   type SavedShot,
 } from "@packages/db/scripts/query";
 import type { PlaceId, ShotId } from "@packages/db/scripts/script-id";
-import type { StoryId } from "@packages/db/stories/story-id";
-import { approveEpisodePicture, listEpisodePictures } from "@packages/db/storyboard/query";
+import {
+  approveEpisodePicture,
+  listEpisodePictures,
+  saveEpisodePicture,
+} from "@packages/db/storyboard/query";
 import type { EpisodePicture } from "@packages/db/storyboard/table";
-import { mustFindEpisode } from "../episodes/must-find-episode";
+import { firstLook, mustFindLook } from "../characters/must-find-character";
 import { changedPlacePrompt, placePrompt, shotPrompt } from "./prompts";
 
 export type StoryboardItemId = PlaceId | ShotId;
@@ -37,13 +40,28 @@ export interface StoryboardItem {
   waitingFor: string | null;
 }
 
+/** A character of the episode, with the outfit sheet that its shots are drawn from. */
+export interface StoryboardPerson {
+  characterId: CharacterId;
+  /** The user approved the sheet, so shots can be drawn from it. */
+  isReady: boolean;
+  lookId: LookId;
+  name: string;
+  /** A newer approved sheet of the library. The episode uses it only when the user says so. */
+  newPicture: PictureName | null;
+  picture: PictureName | null;
+}
+
 export interface Storyboard {
+  people: StoryboardPerson[];
   places: StoryboardItem[];
   shots: StoryboardItem[];
 }
 
 /** What Flow gets for one picture. */
 interface Drawing {
+  /** The outfit sheets among the references. */
+  looks: readonly { lookId: LookId; picture: PictureName }[];
   /** The same for as long as the picture would be drawn from the same words and references. */
   key: string;
   prompt: string;
@@ -58,16 +76,9 @@ export interface DrawableItem extends StoryboardItem {
 const SCRIPT_FIRST = "Approve the script first";
 const REPLACED = "This picture was replaced. Look at the new one first";
 
-interface Person {
-  name: string;
-  /** Its outfit sheet, approved or not. */
-  sheet: PictureName | undefined;
-  isApproved: boolean;
-}
-
 interface Context {
   isScriptApproved: boolean;
-  people: ReadonlyMap<CharacterId, Person>;
+  people: ReadonlyMap<CharacterId, StoryboardPerson>;
   saved: ReadonlyMap<string, EpisodePicture>;
 }
 
@@ -102,7 +113,12 @@ const placeDrawing = (
 ): Drawing | null => {
   const words = ["place", name, description];
   if (!base) {
-    return { key: keyOf(words, []), prompt: placePrompt({ description, name }), references: [] };
+    return {
+      key: keyOf(words, []),
+      looks: [],
+      prompt: placePrompt({ description, name }),
+      references: [],
+    };
   }
   if (!base.picture) {
     return null;
@@ -110,6 +126,7 @@ const placeDrawing = (
   const references = [base.picture];
   return {
     key: keyOf(words, references),
+    looks: [],
     prompt: changedPlacePrompt({ description, name }),
     references,
   };
@@ -154,23 +171,23 @@ const placeItems = (context: Context, places: readonly SavedPlace[]): DrawableIt
   return items;
 };
 
-const personOf = ({ people }: Context, id: CharacterId): Person => {
+const personOf = ({ people }: Context, id: CharacterId): StoryboardPerson => {
   const person = people.get(id);
   if (!person) {
-    throw new Error("The script uses a character that is not in this story");
+    throw new Error("The script uses a character that is not in this episode");
   }
   return person;
 };
 
 const shotBlocker = (
   context: Context,
-  people: readonly Person[],
+  people: readonly StoryboardPerson[],
   place: DrawableItem,
 ): string | null => {
   if (!context.isScriptApproved) {
     return SCRIPT_FIRST;
   }
-  const unready = people.find(({ isApproved }) => !isApproved);
+  const unready = people.find(({ isReady }) => !isReady);
   if (unready) {
     return `Approve the outfit sheet of ${unready.name} first`;
   }
@@ -184,10 +201,19 @@ interface ShotSource {
   time: string;
 }
 
+const shotDrawing = (
+  words: readonly string[],
+  prompt: string,
+  looks: Drawing["looks"],
+  place: PictureName,
+): Drawing => {
+  const references = [...looks.map(({ picture }) => picture), place];
+  return { key: keyOf(["shot", ...words], references), looks, prompt, references };
+};
+
 const shotItem = (context: Context, { number, place, shot, time }: ShotSource): DrawableItem => {
   const people = shot.characters.map((id) => personOf(context, id));
-  const references = [...people.map(({ sheet }) => sheet), place.picture ?? undefined];
-  const isComplete = references.every((picture) => picture !== undefined);
+  const looks = people.flatMap(({ lookId, picture }) => (picture ? [{ lookId, picture }] : []));
   const prompt = shotPrompt({
     names: people.map(({ name }) => name),
     picture: shot.picture,
@@ -204,19 +230,28 @@ const shotItem = (context: Context, { number, place, shot, time }: ShotSource): 
       title: `Shot ${number}`,
       waitingFor: shotBlocker(context, people, place),
     },
-    isComplete
-      ? { key: keyOf(["shot", shot.picture, time], references), prompt, references }
+    place.picture && looks.length === people.length
+      ? shotDrawing([shot.picture, time], prompt, looks, place.picture)
       : null,
   );
 };
 
-const readPeople = (db: Database, storyId: StoryId): Context["people"] =>
-  new Map(
-    listCharacters(db, storyId).map(({ id, name }) => {
-      const sheet = findSheet(db, id, "outfit");
-      return [id, { isApproved: Boolean(sheet?.approvedAt), name, sheet: sheet?.picture }];
-    }),
-  );
+const readPeople = (db: Database, episodeId: EpisodeId): StoryboardPerson[] => {
+  const usedSheets = listUsedSheets(db, episodeId);
+  return listCast(db, episodeId).map(({ id, name }) => {
+    const look = firstLook(db, id);
+    const used = usedSheets.get(look.id);
+    const isNew = used !== undefined && look.approvedAt !== null && look.picture !== used;
+    return {
+      characterId: id,
+      isReady: used !== undefined || look.approvedAt !== null,
+      lookId: look.id,
+      name,
+      newPicture: isNew ? look.picture : null,
+      picture: used ?? look.picture,
+    };
+  });
+};
 
 const shotItems = (
   context: Context,
@@ -242,7 +277,7 @@ export const listDrawable = (db: Database, episodeId: EpisodeId): DrawableItem[]
   }
   const context = {
     isScriptApproved: script.approvedAt !== null,
-    people: readPeople(db, mustFindEpisode(db, episodeId).storyId),
+    people: new Map(readPeople(db, episodeId).map((person) => [person.characterId, person])),
     saved: new Map(listEpisodePictures(db, episodeId).map((row) => [row.key, row])),
   };
   const places = placeItems(context, script.places);
@@ -252,6 +287,7 @@ export const listDrawable = (db: Database, episodeId: EpisodeId): DrawableItem[]
 export const readStoryboard = (db: Database, episodeId: EpisodeId): Storyboard => {
   const items = listDrawable(db, episodeId).map(({ drawing: _drawing, ...item }) => item);
   return {
+    people: readPeople(db, episodeId),
     places: items.filter(({ kind }) => kind === "place"),
     shots: items.filter(({ kind }) => kind === "shot"),
   };
@@ -266,6 +302,36 @@ export const mustFindItem = (
     throw new Error("The script has changed. Look at the new one first");
   }
   return item;
+};
+
+/** The episode goes on using these outfit sheets, also when the library gets newer ones. */
+export const keepDrawing = (
+  db: Database,
+  episodeId: EpisodeId,
+  { key, looks }: Drawing,
+  picture: PictureName,
+): void => {
+  for (const look of looks) {
+    keepUsedSheet(db, episodeId, look.lookId, look.picture);
+  }
+  saveEpisodePicture(db, episodeId, key, picture);
+};
+
+/**
+ * Uses the newer outfit sheet of a look, so its shots have to be drawn again. Only for the user's
+ * own click. This must never become a command, because an agent could run it.
+ */
+export const takeNewSheet = (
+  db: Database,
+  episodeId: EpisodeId,
+  lookId: LookId,
+  picture: PictureName,
+): void => {
+  const look = mustFindLook(db, lookId);
+  if (!look.approvedAt || look.picture !== picture) {
+    throw new Error(REPLACED);
+  }
+  replaceUsedSheet(db, episodeId, lookId, picture);
 };
 
 /** One picture that the user looked at. */

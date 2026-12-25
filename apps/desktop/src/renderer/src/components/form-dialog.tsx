@@ -1,53 +1,49 @@
-import { useState, type ReactNode } from "react";
-import { Button } from "@packages/ui/components/button";
+import type { ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@packages/ui/components/dialog";
+import type { DialogControl } from "./dialog-control";
 
-interface FormDialogProps {
-  buttonText: string;
+export interface FormDialogProps {
   /** Gets `finish`, which closes the dialog when the problem is empty and passes the problem on. */
   children: (finish: (problem: string) => string) => ReactNode;
+  control: DialogControl;
   description: string;
-  isDisabled?: boolean | undefined;
   title: string;
-  tooltip?: string | undefined;
-  variant?: "ghost" | "outline";
+  trigger?: ReactNode;
 }
 
 export const FormDialog = ({
-  buttonText,
   children,
+  control: { isOpen, onOpenChange, ...focus },
   description,
-  isDisabled = false,
   title,
-  tooltip,
-  variant = "ghost",
+  trigger,
 }: FormDialogProps) => {
-  const [isOpen, setIsOpen] = useState(false);
-
   const finish = (problem: string): string => {
     if (!problem) {
-      setIsOpen(false);
+      onOpenChange(false);
     }
     return problem;
   };
 
   return (
-    <Dialog onOpenChange={setIsOpen} open={isOpen}>
-      <DialogTrigger asChild>
-        <Button disabled={isDisabled} size="sm" title={tooltip} variant={variant}>
-          {buttonText}
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
+    <Dialog onOpenChange={onOpenChange} open={isOpen}>
+      {trigger}
+      <DialogContent
+        className="max-h-[calc(100svh-2rem)] overflow-y-auto"
+        onInteractOutside={(event) => {
+          // A stray click must not lose what the user typed.
+          event.preventDefault();
+        }}
+        {...focus}
+      >
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle className="pe-6 leading-snug">{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {children(finish)}

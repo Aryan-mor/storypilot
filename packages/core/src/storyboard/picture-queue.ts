@@ -1,12 +1,7 @@
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import { findEpisode } from "@packages/db/episodes/query";
-import {
-  clearQueue,
-  readQueue,
-  saveEpisodePicture,
-  writeQueue,
-} from "@packages/db/storyboard/query";
+import { clearQueue, readQueue, writeQueue } from "@packages/db/storyboard/query";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { readPicture } from "../pictures/picture-files";
 import type { PictureMaker, PictureOutcome } from "../pictures/picture-maker";
@@ -14,6 +9,7 @@ import { withNote } from "../pictures/with-note";
 import { toProblem, type Problem } from "../problem";
 import { storyFlowTarget } from "../stories/flow-target";
 import {
+  keepDrawing,
   listDrawable,
   mustFindItem,
   type DrawableItem,
@@ -161,7 +157,7 @@ export const createPictureQueue = ({
         },
         onSaved: (picture) => {
           mustFindEpisode(db, episodeId);
-          saveEpisodePicture(db, episodeId, drawing.key, picture);
+          keepDrawing(db, episodeId, drawing, picture);
         },
         references,
         request: { prompt: withNote(drawing.prompt, note), shape: "9:16", size: "2k" },

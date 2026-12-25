@@ -4,7 +4,8 @@ import type { PictureState } from "../../../../shared/pictures";
 import type { QueueState } from "../../../../shared/storyboard";
 
 interface QueueNoticeProps {
-  episodeId: string;
+  /** The episode that the page shows, if any. */
+  episodeId: string | undefined;
   picture: PictureState;
   queue: QueueState;
 }

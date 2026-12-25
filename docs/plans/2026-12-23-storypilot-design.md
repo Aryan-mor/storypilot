@@ -16,7 +16,7 @@ Made by the owner:
 - Gemini is the chat and Flow draws the pictures. Each story has its own Gemini chat and its own Flow project.
 - **Flow is used directly, not through its agent.** The extension fills in the prompt, model, shape and reference pictures itself.
 - **Pictures are photorealistic, and characters are made the way `your-story-v2` makes them.** See [Pictures](#pictures).
-- **Characters and places belong to the whole app**, and a story is a series of episodes (2026-12-25, only the episodes are built). See [Library and episodes](#library-and-episodes).
+- **Characters and places belong to the whole app**, and a story is a series of episodes (2026-12-25, episodes and characters are built, places are not). See [Library and episodes](#library-and-episodes).
 - Approvals happen in the app, or in Telegram if the user adds a bot.
 - Everything is available through MCP, so a user's agent can run the whole process.
 
@@ -33,7 +33,7 @@ Everything marked **Proposal** below is a suggestion that can still change.
 
 ## Library and episodes
 
-Decided on 2026-12-25. **Only step 1 of the [order](#order), the episodes, is built.** The owner chose the shared library, looks for each character, and episodes under a story. The rest of this section is a **proposal**. Today a story still has its own characters with one outfit each, and places are made anew with every version of a script.
+Decided on 2026-12-25. **Steps 1 and 2 of the [order](#order), the episodes and the characters, are built.** The owner chose the shared library, looks for each character, and episodes under a story. The rest of this section is a **proposal**. Today places are still made anew with every version of a script.
 
 ```
 Library (whole app)
@@ -83,7 +83,7 @@ A place works like a character, with these differences:
 ### Moving what exists
 
 - The script and idea of each story become its first episode (built).
-- Its characters move to the library and are chosen in its project. The outfit becomes the first look. Characters with the same name are not merged.
+- Its characters move to the library and are chosen in its project and episodes. The outfit becomes the first look. Characters with the same name are not merged. An episode with pictures keeps the approved sheets of its people (built).
 - Places of an approved script move to the library, with a changed place as a state. The others stay in their script until it is approved.
 - Place pictures are saved under a hash of their words, which SQLite cannot compute. So moving them needs a step in code, not only a migration.
 
@@ -91,11 +91,14 @@ A place works like a character, with these differences:
 
 Each step ends with a working app.
 
-1. **Episodes** (built on 2026-12-25): the script, idea and pictures moved from the story to an episode. The story page lists its episodes, and each has the tabs of before. A new episode starts in the language of the last one. Deleting one leaves the numbers of the others. Three things are missing until later steps:
-   - A new outfit sheet still drops the shots of every episode, because rule 1 comes with step 2.
+1. **Episodes** (built on 2026-12-25): the script, idea and pictures moved from the story to an episode. The story page lists its episodes, and each has the tabs of before. A new episode starts in the language of the last one. Deleting one leaves the numbers of the others. Two things are missing until later steps:
    - Each episode draws its places itself, even one that an earlier episode has. Step 3 shares them.
    - Gemini gets the number of the episode, but not what happened before. Until step 4 the idea has to say it.
-2. **Characters:** the library page, looks, the choice in each project, and rule 1. Until step 4, a script uses the first look.
+2. **Characters** (built on 2026-12-25): the library page, looks, the choice in each project, and rules 1, 2 and 8 for characters. A character that the script of an episode uses cannot be taken out of that episode or deleted. Missing until later:
+   - A script uses only the first look, so that one cannot be deleted. Other looks can be drawn, but nothing uses them before step 4.
+   - A look that belongs to one story comes with step 4, because only a script can add one.
+   - Gemini reads the outfit from the library, also when the episode still uses an older sheet. After a changed outfit, a new script can name clothes that the pictures do not show, until the user takes the new sheet.
+   - Archive and "Duplicate" (rules 6 and 7) are not built.
 3. **Places:** the library page, states and their pictures, also with rule 1. Gemini picks from the chosen places and proposes new ones, otherwise every script would add the same places again.
 4. **Looks and endings in the script:** Gemini picks and proposes looks, and gets the end of the episode before.
 
@@ -320,17 +323,17 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Next:** step 2 of [Library and episodes](#order), the shared characters with looks. Step 1, the episodes, was built on 2026-12-25 on `feat/episodes`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
+**Next:** step 3 of [Library and episodes](#order), the shared places. Step 1, the episodes, and step 2, the characters, were built on 2026-12-25 on `feat/episodes` and `feat/character-library`. They ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
 
 The owner tried the work up to the script step on 2026-12-24 and said it works. Which parts ran on the real pages was not noted.
 
-**Works in the app:** projects, stories with episodes, characters with their sheets, the script of an episode, the pictures of its places and shots, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+**Works in the app:** projects, stories with episodes, a library of characters with their looks and sheets, the script of an episode, the pictures of its places and shots, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
 
 **Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
 
-**Characters:** each one belongs to a story and has a name, looks and one outfit. The user has Flow draw the identity sheet, looks at it and approves it. Only then can the outfit sheet be drawn from it. A new identity sheet removes the outfit sheet, and new looks or a new outfit withdraw the approval of the sheets that show them. An agent can write and change characters, but making and approving sheets has no command. Picking a voice comes with the voice step. The prompts are the ones tried by hand on 2026-12-23. From the app they were tested only with a copy of the Flow page.
+**Characters:** they are in one library for the whole app. A project chooses from the library, and an episode chooses from its project. Each one has a name, a description and one or more looks. The user has Flow draw the identity sheet, looks at it and approves it. Only then can the outfit sheet of a look be drawn from it. A new identity sheet keeps the outfit sheets, but they have to be made again before they can be approved. A new description or outfit withdraws the approval of the sheets that show it. An episode keeps the outfit sheet of its first shot and offers a newer one, which only the user can accept, because the shots with that character are then drawn again. An agent can write and change characters, but making and approving sheets has no command. Picking a voice comes with the voice step. The prompts are the ones tried by hand on 2026-12-23. From the app they were tested only with a copy of the Flow page.
 
-**Limits of characters:** adults only, because the prompts ask for an adult actor, and one outfit for each character.
+**Limits of characters:** adults only, because the prompts ask for an adult actor, and scripts use only the first look.
 
 **Script:** the page of an episode asks what happens and in which language. Gemini writes a hook, places, scenes, shots, spoken lines and the vote, and the user approves the version they read or asks for changes. Every new version replaces the old one, gets new ids and needs approval again. The app sends the whole story each time and saves the chat only to go back to it, so a deleted chat is replaced by a new one. A script that cannot be used is explained and the old one stays. An agent can read and write a script, but asking Gemini and approving have no command. A character in the script cannot be deleted. Shot count and speakers per scene are asked for, not enforced.
 

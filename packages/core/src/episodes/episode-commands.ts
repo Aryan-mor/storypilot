@@ -1,14 +1,26 @@
 import { z } from "zod";
+import { characterIdSchema } from "@packages/db/characters/character-id";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { deleteEpisode, insertEpisode, listEpisodes } from "@packages/db/episodes/query";
 import { storyIdSchema } from "@packages/db/stories/story-id";
 import { defineCommand } from "../define-command";
 import { mustFindStory } from "../stories/must-find-story";
+import { changeCast } from "./choose-cast";
+import { mustFindEpisode } from "./must-find-episode";
 
 export const EPISODE_COMMANDS = {
+  "episodes.chooseCharacters": defineCommand({
+    description:
+      "Replace which characters of the library an episode uses. Only these can appear in its script, so choose no more than it needs. A character that is in its script has to stay. The project of the episode uses new ones too.",
+    effect: "write",
+    input: z.object({ characterIds: z.array(characterIdSchema), id: episodeIdSchema }),
+    run: ({ db }, { characterIds, id }) => {
+      changeCast(db, mustFindEpisode(db, id), characterIds);
+    },
+  }),
   "episodes.create": defineCommand({
     description:
-      "Add an episode after the last one of a story. It starts without a script and uses the characters of the story.",
+      "Add an episode after the last one of a story. It starts without a script and with the characters of the last one.",
     effect: "write",
     input: z.object({ storyId: storyIdSchema }),
     run: ({ db }, { storyId }) => {
@@ -18,7 +30,7 @@ export const EPISODE_COMMANDS = {
   }),
   "episodes.delete": defineCommand({
     description:
-      "Delete an episode with its script for good. This cannot be undone. The other episodes keep their numbers. The characters of the story and the picture files are kept.",
+      "Delete an episode with its script for good. This cannot be undone. The other episodes keep their numbers. The characters stay in the library, and the picture files are kept.",
     effect: "delete",
     input: z.object({ id: episodeIdSchema }),
     run: ({ db }, { id }) => {

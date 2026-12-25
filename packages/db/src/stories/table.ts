@@ -9,7 +9,7 @@ export const storyId = brandedText(storyIdSchema);
 const flowProjectPath = brandedText(flowProjectPathSchema);
 const geminiChatPath = brandedText(geminiChatPathSchema);
 
-/** A series. Its characters, chat and Flow project are shared by all of its episodes. */
+/** A series. Its chat and Flow project are shared by all of its episodes. */
 export const stories = sqliteTable(
   "stories",
   {
