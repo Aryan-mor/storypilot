@@ -1,11 +1,12 @@
 import { flowProjectPathSchema, type FlowProjectPath } from "@packages/protocol/flow-project";
 import { findAll, findOne, isTrueSoon, textOf, waitFor } from "../../page/dom";
+import { toSitePath } from "../../page/site-path";
 import { missing } from "./flow-site";
 import { SELECTORS, TEXTS } from "./selectors";
 
 const TIMEOUT_MS = 30_000;
 
-const isInProject = (): boolean => location.pathname.startsWith("/project/");
+const isInProject = (): boolean => toSitePath(location.pathname).startsWith("/project/");
 
 const isComposerReady = (): boolean =>
   isInProject() && findOne(SELECTORS.promptBox) !== null && findOne(SELECTORS.settings) !== null;
@@ -38,5 +39,5 @@ export const openProject = async (signal: AbortSignal): Promise<FlowProjectPath>
       throw missing("the prompt box");
     }
   }
-  return flowProjectPathSchema.parse(location.pathname);
+  return flowProjectPathSchema.parse(toSitePath(location.pathname));
 };

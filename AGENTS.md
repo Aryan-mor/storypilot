@@ -82,7 +82,9 @@ changes.
   Flow's button through `chrome.debugger`, and the user presses it only when that fails. Gemini needs no
   debugger.
 - **Jobs in Chrome.** Each one starts through `createChromeJobs` in `packages/core`, so only one runs at
-  a time. A message to Gemini must explain everything itself, because the chat can be gone.
+  a time. A message to Gemini must explain everything itself, because the chat can be gone. The one
+  exception is the check of a new script: it relies on the chat, and its answer is dropped when the
+  chat changed.
 - **Installer.** `apps/desktop/electron-builder.yml`. Vite bundles everything the app needs into `out`,
   so packages of the desktop app belong in `devDependencies`.
 - **Icon.** The source is `packages/ui/assets/icon.svg`. `apps/desktop/resources/icon.png` (window),

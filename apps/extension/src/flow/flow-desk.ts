@@ -37,7 +37,7 @@ export const connectFlowDesk: OnConnected<PictureOrder, PictureReport> = (send) 
         }
         send(message);
         if (isLastReport(message, bytesLeft)) {
-          end();
+          end(message.type === "pictureFailed" ? "failed" : "done");
         }
       };
 

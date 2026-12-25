@@ -11,6 +11,7 @@ import type { PictureName } from "@packages/db/pictures/picture-name";
 import type { PictureFile } from "@packages/protocol/files";
 import { readPicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
+import { withNote } from "../pictures/with-note";
 import type { Problem } from "../problem";
 import { storyFlowTarget } from "../stories/flow-target";
 import { mustFindCharacter } from "./must-find-character";
@@ -55,6 +56,8 @@ const keepSheet = (db: Database, { characterId, kind }: SheetId, picture: Pictur
 export const startSheet = async (
   tools: SheetTools,
   sheet: SheetId,
+  /** What to do differently this time. */
+  note?: string,
 ): Promise<Problem | { ok: true }> => {
   const { db, pictures } = tools;
   const character = mustFindCharacter(db, sheet.characterId);
@@ -64,7 +67,11 @@ export const startSheet = async (
       keepSheet(db, sheet, picture);
     },
     references,
-    request: { prompt: sheetPrompt(sheet.kind, character), shape: "16:9", size: "2k" },
+    request: {
+      prompt: withNote(sheetPrompt(sheet.kind, character), note),
+      shape: "16:9",
+      size: "2k",
+    },
     target: storyFlowTarget(db, character.storyId),
   });
 };

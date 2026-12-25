@@ -8,6 +8,12 @@ const STEP_TEXT = {
   preparing: "Sending the message.",
 } as const satisfies Record<ChatStep, string>;
 
+const CHECKING_TEXT =
+  "Gemini is checking the script as writer, director and camera operator. It may still change.";
+
+const workingText = ({ isChecking, step }: Extract<ChatState, { state: "working" }>): string =>
+  isChecking ? CHECKING_TEXT : STEP_TEXT[step];
+
 interface ChatProgressProps {
   state: ChatState;
   storyId: string;
@@ -39,9 +45,7 @@ export const ChatProgress = ({ state, storyId }: ChatProgressProps) => {
           onStop={() => {
             void window.storypilot.chat.stop();
           }}
-          text={
-            state.storyId === storyId ? STEP_TEXT[state.step] : "Gemini works on another story."
-          }
+          text={state.storyId === storyId ? workingText(state) : "Gemini works on another story."}
         />
       );
     }

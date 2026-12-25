@@ -8,6 +8,7 @@
     "test": "vitest run"
   },
   "exports": {
+    "./accounts": "./src/accounts.ts",
     "./address": "./src/address.ts",
     "./channel": "./src/channel.ts",
     "./chat": "./src/chat.ts",

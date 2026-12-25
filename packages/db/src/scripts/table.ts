@@ -31,6 +31,8 @@ export const scripts = sqliteTable("scripts", {
 export const scriptPlaces = sqliteTable(
   "script_places",
   {
+    /** The name of an earlier place that this one shows after something changed there. */
+    changedFrom: text("changed_from"),
     description: text("description").notNull(),
     id: placeId("id").primaryKey(),
     name: text("name").notNull(),

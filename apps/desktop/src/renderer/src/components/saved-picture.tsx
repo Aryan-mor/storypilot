@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FilePicture } from "@/components/file-picture";
-import type { OpenPictureResult } from "../../../../shared/pictures";
+import type { OpenPictureResult } from "../../../shared/pictures";
 
 interface SavedPictureProps {
   alt: string;

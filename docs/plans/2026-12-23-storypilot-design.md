@@ -16,6 +16,7 @@ Made by the owner:
 - Gemini is the chat and Flow draws the pictures. Each story has its own Gemini chat and its own Flow project.
 - **Flow is used directly, not through its agent.** The extension fills in the prompt, model, shape and reference pictures itself.
 - **Pictures are photorealistic, and characters are made the way `your-story-v2` makes them.** See [Pictures](#pictures).
+- **Characters and places belong to the whole app**, and a story is a series of episodes (2026-12-25, not built). See [Library and episodes](#library-and-episodes).
 - Approvals happen in the app, or in Telegram if the user adds a bot.
 - Everything is available through MCP, so a user's agent can run the whole process.
 
@@ -23,12 +24,77 @@ Everything marked **Proposal** below is a suggestion that can still change.
 
 ## What the user can do
 
-- **Projects** hold many stories and are linked to one or more accounts.
+- **Projects** hold many stories, choose their characters and places from the library, and are linked to one or more accounts.
 - **Accounts** are Instagram and YouTube channels, each managed on its own. An `agent.md` guide teaches an AI agent to open the browser, get the platform's API keys and tokens, and connect them.
 - **Stories** start in the Gemini chat, which the user can start and continue from the app. Prepared tasks, such as suggesting a new story, are ready to pick.
 - **Schedule** sets the posting times.
 - **Comments** are answered by prompts that say who gets an answer and in what voice. They go to Gemini in groups.
 - **Telegram** receives new stories and can list and control projects.
+
+## Library and episodes
+
+Decided on 2026-12-25 and **not built yet**. The owner chose the shared library, looks for each character, and episodes under a story. The rest of this section is a **proposal**. Today a story has one script, its own characters with one outfit each, and places that are made anew with every version of the script.
+
+```
+Library (whole app)
+├── Character: name, description, identity sheet, voice
+│   └── Look: outfit and condition, one sheet
+└── Place: name, description
+    └── State: what is different, one picture
+
+Project: the characters and places it uses
+└── Story: a series, with its language, Gemini chat and Flow project
+    └── Episode: idea, script, vote
+        └── Scene: one state of a place, time and light
+            └── Shot: its people, each in one look
+```
+
+There is no level for sequences, because a scene already is one place at one time.
+
+### Looks and states
+
+- **They are flat lists.** "Coat, arm in a cast" is one look, not a coat with a condition below it. Every look is drawn from the identity sheet, so a face does not drift from look to look.
+- **Each one is general or belongs to one story.** A broken arm or a crashed car stays out of the other stories. A look or a changed state that a script adds starts in its story, and the user can make it general.
+- **Looks that change the face** (a scar, another haircut) need new prompts, because the ones now forbid it.
+- **A voice belongs to the character**, not to a look.
+
+### Places
+
+A place works like a character, with these differences:
+
+- **The script usually brings it.** When the user approves the script, a new place and its first state become general and are chosen in the project. The user can also add one by hand.
+- **The first state is the place as it normally is.** A lasting change is a new state, drawn from the picture of the state before. This is what `changedFrom` does now, but only inside one script.
+- **Time of day, light and weather belong to the scene.** A night in the café is not a new state.
+- **Each room is a place.** A kitchen and a living room are two places, because each needs its own picture.
+- **A place is seen from one side.** Its one picture does not show what is behind the camera, and the script rules keep the camera on that side. More sides would need more pictures for a state, which is left for later.
+- **Things that move between places**, such as a car, are not part of a place. They would be a third kind in the library, also for later.
+
+### Rules
+
+1. **An episode keeps the pictures it used.** It saves which picture of a look or state it used when the first shot is drawn from it. When the library gets a new picture, the episode offers it and changes only when the user says so. Without this rule, a new sheet for episode 5 would drop the shots of episode 1. A new identity sheet, or a new picture of an earlier state, marks what was drawn from it as outdated and deletes nothing.
+2. **Gemini sees only what was chosen.** A new episode starts with the characters and places of the one before, and the user can add others that the project uses. This keeps the message short, which is already near its limit for long scripts.
+3. **Gemini picks by short keys**, as it does for characters now. It can also propose a new place, state or look, but no new character.
+4. **Proposals enter the library when the user approves the script**, so a version that was not approved leaves nothing behind. Their pictures need approval as before.
+5. **The next episode starts where the last one ended.** The request says the last state of each place and the last look of each person.
+6. **What an episode uses can be archived, not deleted.** Deleting a story removes only its own looks and states.
+7. **The same face in another role** is a copy of the character, made with "Duplicate".
+8. **Library pictures get their own Flow project**, because a character can exist before any story. The extension already uploads a missing reference to the project of the story.
+
+### Moving what exists
+
+- The script and idea of each story become its first episode.
+- Its characters move to the library and are chosen in its project. The outfit becomes the first look. Characters with the same name are not merged.
+- Places of an approved script move to the library, with a changed place as a state. The others stay in their script until it is approved.
+- Place pictures are saved under a hash of their words, which SQLite cannot compute. So moving them needs a step in code, not only a migration.
+
+### Order
+
+Each step ends with a working app.
+
+1. **Episodes:** the script, idea and shots move from the story to an episode. The story page lists its episodes, and each has the tabs of today.
+2. **Characters:** the library page, looks, the choice in each project, and rule 1. Until step 4, a script uses the first look.
+3. **Places:** the library page, states and their pictures, also with rule 1. Gemini picks from the chosen places and proposes new ones, otherwise every script would add the same places again.
+4. **Looks and endings in the script:** Gemini picks and proposes looks, and gets the end of the episode before.
 
 ## How an episode is made
 
@@ -44,13 +110,13 @@ The steps (**proposal**):
 
 ### Pictures
 
-Making one picture is built: the extension and the Pictures card on the Connections page. Steps 1 and 2 below are in the app, on the page of each story. Steps 3 and 4 are not. They come from YS (`packages/images`, style `cinematic-realistic`) and were done by hand in Flow on 2026-12-23.
+Making one picture is built: the extension and the Pictures card on the Connections page. All four steps below are in the app, on the page of each story. They come from YS (`packages/images`, style `cinematic-realistic`) and were done by hand in Flow on 2026-12-23.
 
 | Step              | Shape | Reference pictures, in this order       |
 | ----------------- | ----- | --------------------------------------- |
 | 1. Identity sheet | 16:9  | None                                    |
 | 2. Outfit sheet   | 16:9  | The identity sheet                      |
-| 3. Empty place    | 9:16  | None                                    |
+| 3. Place          | 9:16  | None, or the place before it changed    |
 | 4. Shot           | 9:16  | Outfit sheet of each person, then place |
 
 - **A sheet** shows one person on a gray studio background: four full-body views, a large portrait and two smaller ones. The identity sheet uses plain gray sportswear, so a new outfit never changes the face.
@@ -59,8 +125,34 @@ Making one picture is built: the extension and the Pictures card on the Connecti
 - **Failures are common.** Five of ten pictures failed at first, without a charge, and all worked on a retry. The extension gives up after three failures.
 - **Who presses the button.** Flow ignores clicks from scripts on its button. Since commit `b0ccf93` the extension presses it through `chrome.debugger`, as YS did, and the user presses it only when that fails. This gets around a protection of Google and can put the account at risk, see [Risks](#risks). The first version left every press to the user. A paid API key would be the official automatic way.
 - **A reference needs a file name with an extension.** Flow ignores a pasted file without one and says nothing.
+- **A reference is uploaded once per project.** Its file name is made from its content
+  (`storypilot-<hash>.jpg`). Before pasting, the extension searches that name in the list behind "Add
+  ingredients" and uses "Add to prompt". When the name is not there, or the list does not work as
+  expected, it pastes the file as before. Finding and adding was tried on the real page on 2026-12-24
+  with older file names; no upload or picture was made there.
+- **An uploaded reference gets its own tile**, which can come after the tile of the new picture and
+  cover its place as the newest. The extension skips tiles that show a reference. Found on the copy
+  of the page.
 - **The shape can change by itself** when a reference is added, so the extension sets and checks it last.
 - **Say how close the camera is.** "From the waist up" alone gave a distant full-body picture. Naming the distance brought it closer.
+
+**The pictures of a story.** The places come first, then the shots in the order of the script, one at a time. A shot waits until the script, the outfit sheet of everyone in it and the picture of its place are approved. The queue pauses at the first failure. It never starts a picture again by itself, also not after a restart, and a warning from Flow keeps it paused until the user looked. What is left to draw is read from the saved story, so nothing is lost when the app closes. A saved warning also stops character sheets and test pictures.
+
+**A place that changed.** On the first real story the cars moved and lost their damage from shot to
+shot, because only words described them. Every shot was drawn from the empty place, which kept the
+building the same in all of them. So when something changes a place for good, the script adds a new
+place with `changedFrom`, and its picture is drawn from the picture of the place before. The shots
+there use it as their reference. Things that stand in a place from the start belong in its first
+picture. Not tried on the real Flow page yet. Things that move between places would need their own
+reference sheets, which are not built.
+
+**Make again** asks what should be different. The text goes at the end of the prompt for that one
+drawing. It is not saved and does not change which script part the picture belongs to.
+
+**The page of a story** has the tabs Characters, Script, Places and Shots, and opens at the first step
+that needs the user. What Chrome does or why it stopped is shown above the tabs.
+
+**Which pictures a new script keeps (proposal, built).** A picture is saved under what it was drawn from, not under an id of the script: the name and description of a place, or the picture and time of a shot with its reference pictures. A part that did not change keeps its picture and approval. Two shots with the same words and references share one picture. A changed place is also drawn again when the place before it gets a new picture. So "Make again" on a place or an outfit sheet drops every shot drawn from it, and the app has no way back to the old ones.
 
 YS also attaches a cropped close-up of each main character's face. That was not needed here and is not tested.
 
@@ -161,7 +253,7 @@ Built: `packages/core` and `packages/db`, with projects as the first commands.
 
 ### Extension
 
-Built: pairing, the connection, the tab group, making one picture in Flow and sending one message to Gemini. Next: a queue of pictures for a story.
+Built: pairing, the connection, the tab group, making one picture in Flow and sending one message to Gemini.
 
 - It creates a tab group and acts only on Gemini and Flow tabs inside it, with a visible "in control" state and a stop button.
 - **Pairing.** The app shows a six-digit code that works once, for five minutes and five wrong tries. The user types it in the extension, and both sides save a secret. The app encrypts it. Chrome's storage does not, but web pages cannot read it.
@@ -171,7 +263,7 @@ Built: pairing, the connection, the tab group, making one picture in Flow and se
 - **The port is fixed at 47650.** If another program uses it, the Connections page says so.
 - **One picture.** The worker opens the story's Flow project, or StoryPilot's own one for tests, in a new tab of the group and passes the order to `flow-page.js` inside that page. A banner there shows the step and a Stop button. The result returns in parts that fit the 64 KiB message limit and is saved in the app's `pictures` folder.
 - **One message.** The worker opens the story's Gemini chat, or a new one, and `gemini-page.js` writes the message, presses Send and waits for the code block of the answer. Each message starts with a short id, so an older answer is never taken for the new one. The message is sent once and never again by itself.
-- **One job at a time.** A picture and a message to Gemini do not run together.
+- **One job at a time.** A picture and a message to Gemini do not run together. A queue of pictures runs in the app, and the extension gets one order after another.
 - **What Gemini looks like is in `src/gemini/page/selectors.ts`.** Gemini shows JSON as a tree without its text, so the app asks for a block marked as text, and the extension opens the Code tab when Gemini uses JSON anyway.
 - **It stops instead of guessing.** Reasons are a missing button, a price other than 0 credits, another shape than asked, a closed tab or a lost connection. It never starts a picture again by itself. After a warning about limits or activity, nothing starts until the user looked at Flow.
 - **What Flow looks like is in `src/flow/page/selectors.ts`.** Flow must be in English. A finished picture was recognized and saved on the real page. How a failed one looks has only been tested on a copy made for testing.
@@ -225,9 +317,11 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
+**Next:** [Library and episodes](#library-and-episodes), decided on 2026-12-25. The work on `feat/shot-pictures` should be committed first.
+
 The owner tried the work up to the script step on 2026-12-24 and said it works. Which parts ran on the real pages was not noted.
 
-**Works in the app:** projects, stories, characters with their sheets, the script of a story, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+**Works in the app:** projects, stories, characters with their sheets, the script of a story, the pictures of its places and shots, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
 
 **Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
 
@@ -237,7 +331,33 @@ The owner tried the work up to the script step on 2026-12-24 and said it works. 
 
 **Script:** the page of a story asks what happens and in which language. Gemini writes a hook, places, scenes, shots, spoken lines and the vote, and the user approves the version they read or asks for changes. Every new version replaces the old one, gets new ids and needs approval again. The app sends the whole story each time and saves the chat only to go back to it, so a deleted chat is replaced by a new one. A script that cannot be used is explained and the old one stays. An agent can read and write a script, but asking Gemini and approving have no command. A character in the script cannot be deleted. Shot count and speakers per scene are asked for, not enforced.
 
+**The check of a script (2026-12-24).** The pictures of the first real story showed problems that
+were in the text already. So the first request now carries checks as a writer, a director and a camera
+operator, and after the answer the app sends one more message in the same chat that asks Gemini to
+apply them to what it wrote, also after a change request. The first version is saved at once and the
+checked one replaces it, so a failed or stopped check loses nothing. The check does not repeat the
+script, which would not fit for a long story, and its answer is not used when Gemini had to open a new
+chat. Every request now costs two messages. Not tried with the real Gemini yet. A change request
+still repeats the whole script: for the 18 shots of the first story it is about 27,400 of 31,000
+characters with a note of 2,000. A script of the full 28 shots probably cannot be changed in one
+message, which is not solved.
+
+While Gemini works, its box stays in view at the top of the story page and the script buttons are off. The
+buttons that approve a whole step stay at the bottom of the window.
+
 **Left out of the script step:** a free chat with Gemini in the app, prepared tasks such as suggesting a story, changing one line by hand, and SA's set bible, blocking and props. The last ones belong to the picture step.
+
+**Tabs, accounts and section buttons (2026-12-24, after the owner's first try of the queue).**
+StoryPilot keeps one tab per site and uses it again; after a failed or stopped job the tab is loaded
+again first. A job that got stuck before anything was sent (before Flow's button or Gemini's Send) is
+loaded again and tried once more. A warning, a price in credits, Stop and sign-in are never tried
+again. A list of allowed Google accounts can be saved under Connections; empty means the open one.
+StoryPilot reads the address from Google's account button, whose label was seen on the real Flow page
+(not yet on Gemini), and switches with `?authuser=`, which is a guess tested only on fake pages. With a
+list set the job stops when the address cannot be read.
+Places and Shots each have "Make all in Flow" and "Approve all".
+
+**Pictures of places and shots:** built as described under [Pictures](#pictures). An agent can read them with `storyboard_get`, but having them drawn and approving them have no command. The owner drew pictures on the real page on 2026-12-24; which problems they met was not all noted. A shot with several people was never drawn there. Gemini does not check the faces, clothes and places yet, so the user judges them.
 
 **Tested on the real Gemini page, 2026-12-24, by hand:** the parts the extension looks for, a short message and its answer, a chat that does not exist, the signed-out page, and long messages in the prompt box. Its editor joins the lines of typed text and drops lines of one character, so the extension pastes the message and compares it line by line. The box takes about 32,000 characters and cuts off the rest silently. The extension itself ran only on a copy of the page.
 
@@ -247,22 +367,18 @@ The owner tried the work up to the script step on 2026-12-24 and said it works. 
 
 **Known problems:**
 
-- After the extension is reloaded it forgets its tab, so the old tab stays open next to the new one. The group is found again.
-- The extension takes its own press of Generate as done without checking that Flow got it. Seen twice on the copy of the page, only with several test apps running at once: the app said "Flow is making the picture" and nothing was made. After three minutes it asks the user to look.
-
-**Next, in this order:**
-
-1. Places and shots as a queue of pictures that survives a restart. A new version of a script gives every place and shot a new id, so this step has to decide which pictures are kept.
-2. Voice and video for a whole story, from the packages that exist.
-
-Approvals stay out of the commands, so an agent cannot approve its own work.
+- A warning from Flow during a character sheet or a test picture is forgotten when the app closes. Only a warning during the queue is saved.
+- Flow's button sometimes stayed unpressed although the debugger reported success (seen on the copy of
+  the page; Chrome's debugging bar changes the height of the window, which likely moves the button). Now
+  only a click that the page saw counts: after a miss the button is pressed once more, and then the
+  user is asked to press it.
 
 ## Order of work
 
 1. **Shell** (done): monorepo, desktop window, theme and navigation.
 2. **Tests:** Persian speech in one request (done, on Vertex AI), cutting it into lines (done for one five-line scene, a longer one is next), and a long structured Gemini chat (built, not yet tried on the real page).
 3. **Foundation:** core, database, extension pairing, and the MCP server with the project commands (done).
-4. **Create:** project, characters, script, pictures, approvals.
+4. **Create:** project, characters, script, pictures, approvals. Then the shared library and episodes, in [this order](#order).
 5. **Finish:** voice, video, publishing, votes, next episode.
 6. **Reach:** Telegram, comments, and the rest of the MCP tools.
 7. **After v1:** the items marked so above.

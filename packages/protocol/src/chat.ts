@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accountsSchema } from "./accounts";
 import { CHAT_STEPS } from "./chat-steps";
 import { ANSWER_PART_LENGTH, MAX_CHAT_PROMPT_LENGTH, MAX_PROBLEM_LENGTH } from "./limits";
 
@@ -14,6 +15,7 @@ const id = z.uuid();
 /** What the app asks the extension to do in Gemini. */
 export const chatOrderSchema = z.discriminatedUnion("type", [
   z.object({
+    accounts: accountsSchema.optional(),
     /** Without it, or when it is gone, the message starts a new chat. So it must explain itself. */
     chat: geminiChatPathSchema.optional(),
     id,

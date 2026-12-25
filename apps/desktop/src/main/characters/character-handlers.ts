@@ -4,7 +4,7 @@ import type { PictureMaker } from "@packages/core/pictures/picture-maker";
 import { attempt, type Problem } from "@packages/core/problem";
 import type { Database } from "@packages/db/database";
 import { APPROVE_SHEET_CHANNEL, START_SHEET_CHANNEL } from "../../shared/character-channels";
-import { approvalInputSchema, sheetInputSchema } from "../../shared/characters";
+import { approvalInputSchema, drawSheetInputSchema } from "../../shared/characters";
 
 interface CharacterTools {
   db: Database;
@@ -13,7 +13,10 @@ interface CharacterTools {
 }
 
 const start = (tools: CharacterTools, input: unknown): Promise<Problem | { ok: true }> =>
-  attempt(() => startSheet(tools, sheetInputSchema.parse(input)));
+  attempt(() => {
+    const { note, ...sheet } = drawSheetInputSchema.parse(input);
+    return startSheet(tools, sheet, note);
+  });
 
 const approve = (db: Database, input: unknown): Promise<Problem | { ok: true }> =>
   attempt(() => {

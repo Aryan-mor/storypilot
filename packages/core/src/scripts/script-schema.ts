@@ -62,9 +62,17 @@ export const createScriptSchema = <
   });
 
   const placeSchema = z.object({
+    changedFrom: z
+      .string()
+      .trim()
+      .max(TEXT_LENGTHS.placeName)
+      .nullish()
+      .describe(
+        "Only for a place that something changed for good: the name of the earlier place it shows afterwards",
+      ),
     description: textSchema(
       TEXT_LENGTHS.placeDescription,
-      "The empty place with its fixed landmarks, in English",
+      "The place without people: its fixed landmarks and what stands there, in English",
     ),
     name: textSchema(TEXT_LENGTHS.placeName, "A short name, used by the scenes"),
   });
@@ -88,6 +96,17 @@ export const createScriptSchema = <
           message: "Two places have the same name",
           path: ["places"],
         });
+      }
+      const earlier = new Set<string>();
+      for (const [index, { changedFrom, name }] of places.entries()) {
+        if (changedFrom && !earlier.has(changedFrom)) {
+          context.addIssue({
+            code: "custom",
+            message: `"${changedFrom}" is not an earlier place`,
+            path: ["places", index, "changedFrom"],
+          });
+        }
+        earlier.add(name);
       }
       for (const [index, { place }] of scenes.entries()) {
         if (!names.has(place)) {

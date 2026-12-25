@@ -39,7 +39,7 @@ const clickForReal = async (button: HTMLElement): Promise<boolean> => {
   return clickResultSchema.safeParse(answer).data?.ok === true;
 };
 
-type PressResult = "clicked" | "missing" | "scriptClicked";
+export type PressResult = "clicked" | "missing" | "scriptClicked";
 
 /**
  * Presses a Flow button through the background worker's debugger click. When that did not work,

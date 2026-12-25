@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
+import { READ_ACCOUNTS_CHANNEL, SAVE_ACCOUNTS_CHANNEL } from "../shared/account-channels";
 import type { Broadcasts } from "../shared/broadcasts";
 import { APPROVE_SHEET_CHANNEL, START_SHEET_CHANNEL } from "../shared/character-channels";
 import {
@@ -35,6 +36,14 @@ import {
   START_SCRIPT_CHANNEL,
 } from "../shared/script-channels";
 import {
+  APPROVE_PICTURE_CHANNEL,
+  CLEAR_QUEUE_CHANNEL,
+  DRAW_PICTURES_CHANNEL,
+  QUEUE_STATE_CHANNEL,
+  READ_QUEUE_CHANNEL,
+  STOP_QUEUE_CHANNEL,
+} from "../shared/storyboard-channels";
+import {
   READ_VOICE_CHANNEL,
   REMOVE_VOICE_CHANNEL,
   SAVE_VOICE_CHANNEL,
@@ -57,6 +66,10 @@ const listen = <Channel extends keyof Broadcasts>(
 };
 
 const api: WindowApi = {
+  accounts: {
+    read: () => ipcRenderer.invoke(READ_ACCOUNTS_CHANNEL),
+    save: (accounts) => ipcRenderer.invoke(SAVE_ACCOUNTS_CHANNEL, accounts),
+  },
   characters: {
     approveSheet: (input) => ipcRenderer.invoke(APPROVE_SHEET_CHANNEL, input),
     startSheet: (input) => ipcRenderer.invoke(START_SHEET_CHANNEL, input),
@@ -98,6 +111,14 @@ const api: WindowApi = {
   },
   setTheme: async (theme) => {
     await ipcRenderer.invoke(SET_THEME_CHANNEL, theme);
+  },
+  storyboard: {
+    approve: (input) => ipcRenderer.invoke(APPROVE_PICTURE_CHANNEL, input),
+    clear: () => ipcRenderer.invoke(CLEAR_QUEUE_CHANNEL),
+    draw: (input) => ipcRenderer.invoke(DRAW_PICTURES_CHANNEL, input),
+    onState: (onChange) => listen(QUEUE_STATE_CHANNEL, onChange),
+    read: () => ipcRenderer.invoke(READ_QUEUE_CHANNEL),
+    stop: () => ipcRenderer.invoke(STOP_QUEUE_CHANNEL),
   },
   voice: {
     read: () => ipcRenderer.invoke(READ_VOICE_CHANNEL),

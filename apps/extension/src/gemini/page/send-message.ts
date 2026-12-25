@@ -23,7 +23,7 @@ export const findExchange = (marker: string): HTMLElement | null | undefined =>
 export const sendMessage = async (
   prompt: string,
   marker: string,
-  signal: AbortSignal,
+  { commit, signal }: { commit: () => void; signal: AbortSignal },
 ): Promise<void> => {
   const message = `${marker}\n\n${prompt}`;
   // Gemini's editor joins the lines of typed text and drops lines of one character.
@@ -37,6 +37,7 @@ export const sendMessage = async (
   }
   // The Sign in button can appear after the prompt box.
   checkSignedIn();
+  commit();
   sendButton()?.click();
   if (!(await waitFor(() => findExchange(marker), SENT_TIMEOUT_MS, signal))) {
     throw new PageProblem(

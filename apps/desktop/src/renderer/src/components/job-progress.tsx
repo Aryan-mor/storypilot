@@ -1,3 +1,4 @@
+import { LoaderCircle } from "lucide-react";
 import { ProblemText } from "@/components/problem-text";
 import { Button } from "@packages/ui/components/button";
 
@@ -26,8 +27,9 @@ interface JobRunningProps {
 }
 
 export const JobRunning = ({ onStop, text }: JobRunningProps) => (
-  <div className="flex items-center justify-between gap-4 border-t pt-5">
-    <p className="text-sm text-pretty" role="status">
+  <div className="flex items-center gap-3 rounded-lg border bg-muted p-4">
+    <LoaderCircle aria-hidden className="size-5 shrink-0 animate-spin" />
+    <p className="mr-auto text-sm font-medium text-pretty" role="status">
       {text}
     </p>
     <Button onClick={onStop} variant="outline">

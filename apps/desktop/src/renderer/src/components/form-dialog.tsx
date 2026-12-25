@@ -14,10 +14,21 @@ interface FormDialogProps {
   /** Gets `finish`, which closes the dialog when the problem is empty and passes the problem on. */
   children: (finish: (problem: string) => string) => ReactNode;
   description: string;
+  isDisabled?: boolean | undefined;
   title: string;
+  tooltip?: string | undefined;
+  variant?: "ghost" | "outline";
 }
 
-export const FormDialog = ({ buttonText, children, description, title }: FormDialogProps) => {
+export const FormDialog = ({
+  buttonText,
+  children,
+  description,
+  isDisabled = false,
+  title,
+  tooltip,
+  variant = "ghost",
+}: FormDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
   const finish = (problem: string): string => {
@@ -30,7 +41,7 @@ export const FormDialog = ({ buttonText, children, description, title }: FormDia
   return (
     <Dialog onOpenChange={setIsOpen} open={isOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="ghost">
+        <Button disabled={isDisabled} size="sm" title={tooltip} variant={variant}>
           {buttonText}
         </Button>
       </DialogTrigger>

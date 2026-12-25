@@ -1,0 +1,1 @@
+ALTER TABLE `script_places` ADD `changed_from` text;

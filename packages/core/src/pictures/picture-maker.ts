@@ -21,13 +21,23 @@ export type PictureState =
   | { state: "idle" }
   | { state: "working"; step: PictureStep };
 
+/** How a picture that was started came to its end. */
+export type PictureOutcome =
+  | { isWarning: boolean; problem: string; state: "failed" }
+  | { state: "done" }
+  | { state: "stopped" };
+
 interface PictureMakerOptions {
   chrome: ChromeJobs;
   folder: string;
   onChange: (state: PictureState) => void;
+  /** A warning from Flow that was not looked at before the app closed. */
+  warning?: string | undefined;
 }
 
 interface PictureOrderInput {
+  /** Runs once, after the next picture may start. */
+  onEnd?: (outcome: PictureOutcome) => void;
   /** Runs when the picture is in the folder. What it throws is shown to the user. */
   onSaved?: (picture: PictureName) => void;
   references: readonly PictureFile[];
@@ -58,8 +68,11 @@ export const createPictureMaker = ({
   chrome,
   folder,
   onChange,
+  warning,
 }: PictureMakerOptions): PictureMaker => {
-  let state: PictureState = { state: "idle" };
+  let state: PictureState = warning
+    ? { isWarning: true, problem: warning, state: "failed" }
+    : { state: "idle" };
   let job: Job | undefined;
 
   const show = (next: PictureState): void => {
@@ -73,8 +86,10 @@ export const createPictureMaker = ({
   };
 
   const fail = (problem: string, isWarning = false): void => {
+    const onEnd = job?.input.onEnd;
     end();
     show({ isWarning, problem, state: "failed" });
+    onEnd?.({ isWarning, problem, state: "failed" });
   };
 
   const save = async (finished: Job, file: PictureFile): Promise<void> => {
@@ -84,6 +99,7 @@ export const createPictureMaker = ({
         finished.input.onSaved?.(picture);
         end();
         show({ file, path: path.join(folder, picture), state: "done" });
+        finished.input.onEnd?.({ state: "done" });
       }
     } catch (error) {
       if (job === finished) {
@@ -181,8 +197,10 @@ export const createPictureMaker = ({
       if (job) {
         const { id, send } = job.chrome;
         send({ id, type: "pictureStop" });
+        const { onEnd } = job.input;
         end();
         show({ state: "idle" });
+        onEnd?.({ state: "stopped" });
       }
     },
   };

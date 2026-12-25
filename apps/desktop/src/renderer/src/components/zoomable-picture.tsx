@@ -1,4 +1,4 @@
-import { SavedPicture } from "@/features/pictures/saved-picture";
+import { SavedPicture } from "@/components/saved-picture";
 import {
   Dialog,
   DialogContent,
@@ -8,14 +8,16 @@ import {
   DialogTrigger,
 } from "@packages/ui/components/dialog";
 
-interface SheetPictureProps {
+interface ZoomablePictureProps {
+  /** What to judge in the large view. */
+  description: string;
   /** The file name in the pictures folder. */
   name: string;
   title: string;
 }
 
 /** A small view that opens a large one, because faces are hard to judge in the small one. */
-export const SheetPicture = ({ name, title }: SheetPictureProps) => (
+export const ZoomablePicture = ({ description, name, title }: ZoomablePictureProps) => (
   <Dialog>
     <DialogTrigger
       aria-label={`Look closely at the ${title}`}
@@ -26,9 +28,7 @@ export const SheetPicture = ({ name, title }: SheetPictureProps) => (
     <DialogContent className="sm:max-w-[min(90vw,80rem)]">
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>
-          The same person in every view, as described? Then you can approve it.
-        </DialogDescription>
+        <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
       <SavedPicture alt={title} className="max-h-[75vh] w-full object-contain" name={name} />
     </DialogContent>

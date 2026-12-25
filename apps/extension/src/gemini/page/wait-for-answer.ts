@@ -1,7 +1,8 @@
 import { geminiChatPathSchema, type GeminiChatPath } from "@packages/protocol/chat";
-import { findAll, findOne, textOf, wait } from "../../page/dom";
+import { findOne, textOf, wait } from "../../page/dom";
+import { readNoticeWarning } from "../../page/notice-warning";
 import { PageProblem } from "../../page/page-problem";
-import { findWarning } from "../../page/warnings";
+import { toSitePath } from "../../page/site-path";
 import { SELECTORS } from "./selectors";
 import { findExchange } from "./send-message";
 
@@ -9,13 +10,6 @@ const POLL_MS = 500;
 const TOTAL_TIMEOUT_MS = 15 * 60 * 1000;
 /** How long Gemini may do nothing before StoryPilot stops waiting. */
 const IDLE_TIMEOUT_MS = 60_000;
-
-const checkNotices = (): void => {
-  const warning = findWarning(findAll(SELECTORS.notice).map(textOf));
-  if (warning !== undefined) {
-    throw new PageProblem(`Gemini says: ${warning.slice(0, 300)}`, true);
-  }
-};
 
 /** Waits until Gemini finished, and says which chat it is as soon as that is known. */
 export const waitForAnswer = async (
@@ -30,8 +24,11 @@ export const waitForAnswer = async (
 
   while (Date.now() < deadline) {
     signal.throwIfAborted();
-    checkNotices();
-    const chat = geminiChatPathSchema.safeParse(location.pathname);
+    const warning = readNoticeWarning("Gemini", SELECTORS.notice);
+    if (warning) {
+      throw warning;
+    }
+    const chat = geminiChatPathSchema.safeParse(toSitePath(location.pathname));
     if (!isChatKnown && chat.success) {
       isChatKnown = true;
       onChat(chat.data);

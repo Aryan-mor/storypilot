@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accountsSchema } from "./accounts";
 import { flowProjectChoiceSchema, flowProjectPathSchema } from "./flow-project";
 import {
   MAX_FILE_BYTES,
@@ -38,6 +39,7 @@ const filePartSchema = z.object({
 /** What the app asks the extension to do in Flow. */
 export const pictureOrderSchema = z.discriminatedUnion("type", [
   z.object({
+    accounts: accountsSchema.optional(),
     /** Without it, the extension uses a project of its own for tests. */
     flowProject: flowProjectChoiceSchema.optional(),
     id,

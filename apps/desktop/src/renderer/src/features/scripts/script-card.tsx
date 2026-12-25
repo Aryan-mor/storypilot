@@ -1,10 +1,10 @@
 import { useState } from "react";
+import { ApprovalBadge } from "@/components/approval-badge";
 import { FormDialog } from "@/components/form-dialog";
 import { ProblemText } from "@/components/problem-text";
-import { ChatProgress } from "@/features/chat/chat-progress";
+import { StickyActions } from "@/components/sticky-actions";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
-import { Badge } from "@packages/ui/components/badge";
 import { Button } from "@packages/ui/components/button";
 import {
   Card,
@@ -14,7 +14,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@packages/ui/components/card";
-import type { ChatState } from "../../../../shared/chat";
 import { ChangeForm } from "./change-form";
 import { ScriptForm, type ScriptWishText } from "./script-form";
 import { ScriptView } from "./script-view";
@@ -23,7 +22,6 @@ const NARRATOR_NAME = "Narrator";
 
 interface ScriptCardProps {
   characters: readonly { id: string; name: string }[];
-  chat: ChatState;
   isBusy: boolean;
   onChanged: () => Promise<void>;
   savedScript: CommandOutput<"scripts.get">;
@@ -32,7 +30,6 @@ interface ScriptCardProps {
 
 export const ScriptCard = ({
   characters,
-  chat,
   isBusy,
   onChanged,
   savedScript: { idea, language, script },
@@ -61,11 +58,7 @@ export const ScriptCard = ({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           Script
-          {script ? (
-            <Badge variant={script.approvedAt ? "secondary" : "default"}>
-              {script.approvedAt ? "Approved" : "Needs your approval"}
-            </Badge>
-          ) : null}
+          {script ? <ApprovalBadge approvedAt={script.approvedAt} /> : null}
         </CardTitle>
         <CardDescription>
           Gemini splits the story into scenes, shots and spoken lines. Add the characters first.
@@ -75,6 +68,7 @@ export const ScriptCard = ({
             <FormDialog
               buttonText="Ask for changes"
               description="Gemini writes a new version, which needs your approval again."
+              isDisabled={isBusy}
               title="Change the script"
             >
               {(finish) => (
@@ -89,6 +83,7 @@ export const ScriptCard = ({
             <FormDialog
               buttonText="Write again"
               description="The new script replaces this one."
+              isDisabled={isBusy}
               title="Write a new script"
             >
               {(finish) => (
@@ -103,20 +98,21 @@ export const ScriptCard = ({
         ) : null}
       </CardHeader>
       <CardContent className="space-y-6">
-        <ChatProgress state={chat} storyId={storyId} />
         {script ? (
           <>
             <ScriptView nameOf={nameOf} script={script} />
-            <ProblemText problem={problem} />
             {script.approvedAt ? null : (
-              <Button
-                disabled={isBusy}
-                onClick={() => {
-                  void approve(script.id);
-                }}
-              >
-                Approve script
-              </Button>
+              <StickyActions>
+                <ProblemText problem={problem} />
+                <Button
+                  disabled={isBusy}
+                  onClick={() => {
+                    void approve(script.id);
+                  }}
+                >
+                  Approve script
+                </Button>
+              </StickyActions>
             )}
           </>
         ) : (

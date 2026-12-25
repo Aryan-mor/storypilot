@@ -68,7 +68,11 @@ const checkCost = (): void => {
     throw missing("the price of the picture");
   }
   if (cost !== "0") {
-    throw new PageProblem(`Flow wants ${cost} credits for this picture, so StoryPilot stopped.`);
+    throw new PageProblem(
+      `Flow wants ${cost} credits for this picture, so StoryPilot stopped.`,
+      false,
+      null,
+    );
   }
 };
 
@@ -80,7 +84,11 @@ export const applySettings = async (
   await toggleSettings(true, signal);
   await choose("Image", (text) => text.endsWith("Image"), signal);
   if (!textOf(need(SELECTORS.settings, "the picture settings")).includes(TEXTS.model)) {
-    throw new PageProblem(`Choose ${TEXTS.model} in the StoryPilot tab, then try again.`);
+    throw new PageProblem(
+      `Choose ${TEXTS.model} in the StoryPilot tab, then try again.`,
+      false,
+      null,
+    );
   }
   await chooseShape(shape, signal);
   await toggleSettings(true, signal);

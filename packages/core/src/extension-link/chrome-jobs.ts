@@ -26,8 +26,14 @@ interface RunningJob extends JobHooks {
   send: (order: JobOrder) => void;
 }
 
+/** Every order that starts a job says which Google accounts it may use. */
+const withAccounts = (order: JobOrder, accounts: readonly string[]): JobOrder =>
+  (order.type === "pictureStart" || order.type === "chatStart") && accounts.length > 0
+    ? { ...order, accounts: [...accounts] }
+    : order;
+
 /** Everything the extension does goes through here, one job at a time over the one connection. */
-export const createChromeJobs = (): ChromeJobs => {
+export const createChromeJobs = (readAccounts: () => readonly string[] = () => []): ChromeJobs => {
   let connected: RunningJob["send"] | undefined;
   let running: RunningJob | undefined;
 
@@ -67,7 +73,9 @@ export const createChromeJobs = (): ChromeJobs => {
             }
           },
           id: job.id,
-          send: job.send,
+          send: (order) => {
+            job.send(withAccounts(order, readAccounts()));
+          },
         },
         ok: true,
       };

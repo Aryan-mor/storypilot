@@ -27,7 +27,7 @@ export const STAGES: readonly Stage[] = [
     title: "Script",
   },
   {
-    description: "Flow draws one picture for each scene, with the same faces and places.",
+    description: "Flow draws each place and each shot, with the same faces and places.",
     icon: Images,
     title: "Scenes",
   },

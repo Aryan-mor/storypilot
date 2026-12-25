@@ -45,6 +45,8 @@ interface SceneContent<Shot> {
 }
 
 interface PlaceContent {
+  /** The name of an earlier place that this one shows after something changed there. */
+  changedFrom?: string | null | undefined;
   description: string;
   name: string;
 }
@@ -61,14 +63,14 @@ export type ScriptContent = Content<PlaceContent, SceneContent<ShotContent>>;
 
 export type SavedShot = ShotContent & { id: ShotId };
 export type SavedScene = SceneContent<SavedShot> & { id: SceneId };
-export type SavedPlace = PlaceContent & { id: PlaceId };
+export type SavedPlace = PlaceContent & { changedFrom: string | null; id: PlaceId };
 
 export interface Script extends Content<SavedPlace, SavedScene> {
   approvedAt: Date | null;
   id: ScriptId;
 }
 
-const placeIdOf = (places: readonly SavedPlace[], name: string): PlaceId => {
+const placeIdOf = (places: readonly Omit<SavedPlace, "changedFrom">[], name: string): PlaceId => {
   const place = places.find((candidate) => candidate.name === name);
   if (!place) {
     throw new Error(`The script has no place "${name}"`);
@@ -97,8 +99,10 @@ export const saveScript = (db: Database, storyId: StoryId, content: ScriptConten
         storyId,
       })
       .run();
-    for (const [position, { description, id, name }] of places.entries()) {
-      tx.insert(scriptPlaces).values({ description, id, name, position, scriptId }).run();
+    for (const [position, { changedFrom, description, id, name }] of places.entries()) {
+      tx.insert(scriptPlaces)
+        .values({ changedFrom, description, id, name, position, scriptId })
+        .run();
     }
     for (const [scenePosition, { place, shots, time }] of content.scenes.entries()) {
       const sceneId = sceneIdSchema.parse(randomUUID());
@@ -157,6 +161,7 @@ const listShots = (db: Database, sceneIds: SceneId[]): (SavedShot & { sceneId: S
 const listPlaces = (db: Database, scriptId: ScriptId): SavedPlace[] =>
   db
     .select({
+      changedFrom: scriptPlaces.changedFrom,
       description: scriptPlaces.description,
       id: scriptPlaces.id,
       name: scriptPlaces.name,

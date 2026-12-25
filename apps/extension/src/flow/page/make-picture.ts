@@ -5,7 +5,7 @@ import { isTrueSoon } from "../../page/dom";
 import { addReferences, checkComposer, clearComposer, turnAgentOff, writePrompt } from "./composer";
 import { downloadPicture } from "./download-picture";
 import { applySettings } from "./settings";
-import { tilePictureIds } from "./tiles";
+import { scrollToNewest, tilePictureIds } from "./tiles";
 import { waitForPicture } from "./wait-for-picture";
 
 const GRID_TIMEOUT_MS = 10_000;
@@ -22,6 +22,8 @@ const settleGrid = async (
 };
 
 interface MakePictureOptions {
+  /** Called right before the picture is started. */
+  commit: () => void;
   onStep: (step: PictureStep) => void;
   references: readonly PictureFile[];
   request: PictureRequest;
@@ -30,6 +32,7 @@ interface MakePictureOptions {
 
 /** Prepares everything in the open project, then starts the picture and waits for it. */
 export const makePicture = async ({
+  commit,
   onStep,
   references,
   request,
@@ -38,13 +41,16 @@ export const makePicture = async ({
   onStep("preparing");
   await turnAgentOff(signal);
   await clearComposer(signal);
+  // The tab is used again, and only a grid at its top shows which picture is the new one.
+  scrollToNewest();
   const before = tilePictureIds();
-  await addReferences(references, signal);
-  await settleGrid(before, references.length, signal);
+  const uploaded = await addReferences(references, signal);
+  await settleGrid(before, uploaded, signal);
   await writePrompt(request.prompt, signal);
   await applySettings(request, signal);
   await checkComposer(request.prompt, references.length, signal);
 
+  commit();
   const picture = await waitForPicture(onStep, signal);
   onStep("saving");
   return downloadPicture(picture, request.shape, signal);

@@ -25,7 +25,9 @@
     "./stories/languages": "./src/stories/languages.ts",
     "./stories/query": "./src/stories/query.ts",
     "./stories/story-id": "./src/stories/story-id.ts",
-    "./stories/table": "./src/stories/table.ts"
+    "./stories/table": "./src/stories/table.ts",
+    "./storyboard/query": "./src/storyboard/query.ts",
+    "./storyboard/table": "./src/storyboard/table.ts"
   },
   "dependencies": {
     "@packages/protocol": "workspace:*",

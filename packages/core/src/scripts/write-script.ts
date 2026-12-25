@@ -11,7 +11,7 @@ import { mustFindStory } from "../stories/must-find-story";
 import { createCast } from "./cast";
 import { keepScript, type ScriptWish } from "./keep-script";
 import { readScriptAnswer } from "./read-answer";
-import { changePrompt, writePrompt, type StoryBrief } from "./script-prompt";
+import { changePrompt, reviewPrompt, writePrompt, type StoryBrief } from "./script-prompt";
 
 export interface ScriptTools {
   chat: ChatWriter;
@@ -32,19 +32,47 @@ const toBrief = (db: Database, { id, title }: Story, wish: ScriptWish): StoryBri
   title,
 });
 
+const UNCHECKED = "The script is saved, but it was not checked. ";
+
+/**
+ * Sends the request and then has Gemini check what it wrote. The first version is saved at once, so
+ * a check that fails or is stopped loses nothing.
+ */
 const ask = (
   { chat, db }: ScriptTools,
   story: Story,
-  { cast, idea, language }: StoryBrief,
+  brief: StoryBrief,
   prompt: string,
-): Problem | { ok: true } =>
-  chat.send({
+  notes?: string,
+): Problem | { ok: true } => {
+  const { cast, idea, language } = brief;
+  const keep = (answer: string): void => {
+    keepScript(db, story.id, { idea, language }, readScriptAnswer(answer, cast));
+  };
+  return chat.send({
     onAnswer: (answer) => {
-      keepScript(db, story.id, { idea, language }, readScriptAnswer(answer, cast));
+      keep(answer);
+      // Read again, because the first message may have opened a new chat.
+      const target = storyChat(db, mustFindStory(db, story.id));
+      return {
+        failurePrefix: UNCHECKED,
+        isCheck: true,
+        onAnswer: (checked) => {
+          // A new chat never saw the script, so what it answers is something else.
+          if (mustFindStory(db, story.id).geminiChatPath !== target.chat) {
+            throw new Error("The chat in Gemini was gone.");
+          }
+          keep(checked);
+          return undefined;
+        },
+        prompt: reviewPrompt(notes),
+        target,
+      };
     },
     prompt,
     target: storyChat(db, story),
   });
+};
 
 /** Has Gemini write the script, which then waits for the user's approval. */
 export const startScript = (
@@ -76,7 +104,7 @@ export const changeScript = (
     throw new Error("This story has no script yet");
   }
   const brief = toBrief(db, story, { idea, language });
-  return ask(tools, story, brief, changePrompt(brief, script, notes));
+  return ask(tools, story, brief, changePrompt(brief, script, notes), notes);
 };
 
 /** Only for the user's own click. This must never become a command, because an agent could run it. */

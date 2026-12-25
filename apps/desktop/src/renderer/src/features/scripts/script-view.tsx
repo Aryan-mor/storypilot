@@ -56,9 +56,15 @@ export const ScriptView = ({ nameOf, script }: ScriptViewProps) => {
       <section className="space-y-2">
         <h3 className="text-sm font-medium">Places</h3>
         <ul className="space-y-2 text-sm">
-          {places.map(({ description, id, name }) => (
+          {places.map(({ changedFrom, description, id, name }) => (
             <li key={id}>
               <bdi className="font-medium">{name}</bdi>
+              {changedFrom ? (
+                <span className="text-muted-foreground">
+                  {" "}
+                  (changed from <bdi>{changedFrom}</bdi>)
+                </span>
+              ) : null}
               <p className="text-pretty text-muted-foreground">{description}</p>
             </li>
           ))}

@@ -108,6 +108,7 @@ describe("the tools", () => {
       ["characters_update", false, false],
       ["scripts_get", true, false],
       ["scripts_save", false, true],
+      ["storyboard_get", true, false],
     ]);
   });
 

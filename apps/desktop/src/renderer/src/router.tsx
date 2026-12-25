@@ -39,14 +39,16 @@ const connectionsRoute = createRoute({
   gcTime: 0,
   getParentRoute: () => rootRoute,
   loader: async () => {
-    const [extensionStatus, mcpStatus, pictureState, savedVoice, stories] = await Promise.all([
-      window.storypilot.extension.read(),
-      window.storypilot.mcp.read(),
-      window.storypilot.pictures.read(),
-      window.storypilot.voice.read(),
-      window.storypilot.run("stories.list", {}).then(valueOf),
-    ]);
-    return { extensionStatus, mcpStatus, pictureState, savedVoice, stories };
+    const [accounts, extensionStatus, mcpStatus, pictureState, savedVoice, stories] =
+      await Promise.all([
+        window.storypilot.accounts.read(),
+        window.storypilot.extension.read(),
+        window.storypilot.mcp.read(),
+        window.storypilot.pictures.read(),
+        window.storypilot.voice.read(),
+        window.storypilot.run("stories.list", {}).then(valueOf),
+      ]);
+    return { accounts, extensionStatus, mcpStatus, pictureState, savedVoice, stories };
   },
   path: `/${CONNECTIONS.slug}`,
 });
@@ -89,13 +91,30 @@ const storyRoute = createRoute({
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's way to show the not-found page
       throw notFound();
     }
-    const [characters, savedChatState, savedPictureState, savedScript] = await Promise.all([
+    const [
+      characters,
+      savedChatState,
+      savedPictureState,
+      savedQueueState,
+      savedScript,
+      savedStoryboard,
+    ] = await Promise.all([
       window.storypilot.run("characters.list", { storyId }).then(valueOf),
       window.storypilot.chat.read(),
       window.storypilot.pictures.read(),
+      window.storypilot.storyboard.read(),
       window.storypilot.run("scripts.get", { storyId }).then(valueOf),
+      window.storypilot.run("storyboard.get", { storyId }).then(valueOf),
     ]);
-    return { characters, savedChatState, savedPictureState, savedScript, story };
+    return {
+      characters,
+      savedChatState,
+      savedPictureState,
+      savedQueueState,
+      savedScript,
+      savedStoryboard,
+      story,
+    };
   },
   path: "/stories/$storyId",
 });

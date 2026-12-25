@@ -57,12 +57,19 @@ const lastPrompt = (): string => {
   return order?.type === "chatStart" ? order.prompt : "";
 };
 
-const answer = (value: unknown): void => {
+/** Gemini's answer to the last message. */
+const reply = (value: unknown, path = CHAT): void => {
   const id = orders.at(-1)?.id ?? "";
-  gemini.receive({ id, path: CHAT, type: "chatOpened" });
+  gemini.receive({ id, path, type: "chatOpened" });
   for (const part of splitAnswer(JSON.stringify(value))) {
     gemini.receive({ ...part, id, type: "chatAnswerPart" });
   }
+};
+
+/** Gemini writes the script and then finds nothing to fix in it. */
+const answer = (value: unknown): void => {
+  reply(value);
+  reply(value);
 };
 
 const WISH: ScriptWish = { idea: "A baker finds a letter", language: "fa" };
@@ -127,6 +134,14 @@ describe("script from Gemini", () => {
       { ...ANSWER, places: [ANSWER.places[0]] },
       '"street" is not one of the places',
     ],
+    [
+      "a place changed from a later one",
+      {
+        ...ANSWER,
+        places: [{ ...ANSWER.places[0], changedFrom: "street" }, ANSWER.places[1]],
+      },
+      '"street" is not an earlier place',
+    ],
     ["a missing part", { ...ANSWER, options: ["one"] }, "options"],
   ])("keeps the old script when the new one has %s", (_name, value, problem) => {
     start();
@@ -137,6 +152,18 @@ describe("script from Gemini", () => {
     const state = chat.state();
     expect(state.state === "failed" && state.problem).toContain(problem);
     expect(savedScript()).toEqual(old);
+  });
+
+  it("keeps which place a changed place comes from, also when Gemini changes the script", () => {
+    const places = [
+      ANSWER.places[0],
+      { changedFrom: "bakery", description: "The window is broken", name: "street" },
+    ];
+    start();
+    answer({ ...ANSWER, places });
+    expect(savedScript().places.map(({ changedFrom }) => changedFrom)).toEqual([null, "bakery"]);
+    expect(changeScript({ chat, db }, story.id, "Make it sad")).toEqual({ ok: true });
+    expect(lastPrompt()).toContain('{"changedFrom":"bakery","description":"The window is broken"');
   });
 
   it("is changed in the same chat, with the whole script in the message", () => {
@@ -182,6 +209,65 @@ describe("script from Gemini", () => {
     deleteStory(db, story.id);
     answer(ANSWER);
     expect(chat.state()).toMatchObject({ problem: "This story no longer exists", state: "failed" });
+  });
+});
+
+describe("the check of a script", () => {
+  const CHECKED = { ...ANSWER, hook: "بهتر" };
+
+  it("goes to the chat of the script, and its version replaces the first", () => {
+    start();
+    reply(ANSWER);
+    expect(savedScript().hook).toBe(ANSWER.hook);
+    expect(chat.state()).toMatchObject({ isChecking: true, state: "working" });
+    expect(orders.at(-1)).toMatchObject({ chat: CHAT, type: "chatStart" });
+    expect(lastPrompt()).toContain("Check the script that you just wrote");
+    reply(CHECKED);
+    expect(chat.state()).toMatchObject({ state: "done" });
+    expect(savedScript()).toMatchObject({ approvedAt: null, hook: CHECKED.hook });
+    expect(orders).toHaveLength(2);
+  });
+
+  it("knows what the user asked to change", () => {
+    start();
+    answer(ANSWER);
+    expect(changeScript({ chat, db }, story.id, "Make it sad")).toEqual({ ok: true });
+    reply(ANSWER);
+    expect(lastPrompt()).toContain("they win over the checks:\nMake it sad");
+  });
+
+  it("keeps the first version and says so when it cannot be used", () => {
+    start();
+    reply(ANSWER);
+    reply({});
+    const state = chat.state();
+    expect(state.state === "failed" && state.problem).toContain(
+      "The script is saved, but it was not checked. ",
+    );
+    expect(savedScript().hook).toBe(ANSWER.hook);
+  });
+
+  it("keeps the first version when the user stops it", () => {
+    start();
+    reply(ANSWER);
+    chat.stop();
+    reply(CHECKED);
+    expect(chat.state()).toEqual({ state: "idle" });
+    expect(savedScript().hook).toBe(ANSWER.hook);
+  });
+
+  it("is not used when Gemini answered it in a new chat", () => {
+    start();
+    reply(ANSWER);
+    reply(CHECKED, geminiChatPathSchema.parse("/app/ffff"));
+    expect(chat.state()).toMatchObject({ state: "failed" });
+    expect(savedScript().hook).toBe(ANSWER.hook);
+  });
+
+  it("is not asked for a script that cannot be used", () => {
+    start();
+    reply({});
+    expect(orders).toHaveLength(1);
   });
 });
 

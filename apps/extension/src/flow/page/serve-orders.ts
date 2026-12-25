@@ -7,10 +7,13 @@ import {
 } from "@packages/protocol/files";
 import type { PictureStep } from "@packages/protocol/picture-options";
 import { pictureOrderSchema, type PictureOrder } from "@packages/protocol/pictures";
+import { checkAccount } from "../../page/account";
+import { readNoticeWarning } from "../../page/notice-warning";
 import { createPageJob } from "../../page/page-job";
 import type { FlowPageMessage } from "../flow-messages";
 import { makePicture } from "./make-picture";
 import { openProject } from "./open-project";
+import { SELECTORS } from "./selectors";
 
 type StartOrder = Extract<PictureOrder, { type: "pictureStart" }>;
 
@@ -32,20 +35,26 @@ export const serveOrders = (port: chrome.runtime.Port): void => {
   const job = createPageJob<PictureStep, FlowPageMessage>({
     bannerTexts: BANNER_TEXTS,
     port,
+    readWarning: () => readNoticeWarning("Flow", SELECTORS.notice),
     toFailed: (failure) => ({ ...failure, type: "pictureFailed" }),
     toStep: (id, step) => ({ id, step, type: "pictureStep" }),
   });
 
-  const work = ({ id, request }: StartOrder, references: PictureFile[]): Promise<void> =>
-    job.run(id, async ({ onStep, send, signal }) => {
+  const work = (
+    { accounts = [], id, request }: StartOrder,
+    references: PictureFile[],
+  ): Promise<void> =>
+    job.run(id, async ({ commit, onStep, send, signal }) => {
       onStep("opening");
+      // Before the project, because a new one must not appear in an account that is not allowed.
+      await checkAccount("Flow", accounts, signal);
       try {
         send({ path: await openProject(signal), type: "projectOpened" });
       } catch (error) {
         send({ type: "projectMissing" });
         throw error;
       }
-      const file = await makePicture({ onStep, references, request, signal });
+      const file = await makePicture({ commit, onStep, references, request, signal });
       send({ file: toFileInfo(file), id, type: "pictureFile" });
       for (const data of splitFile(file)) {
         send({ data, id, type: "filePart" });

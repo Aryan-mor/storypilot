@@ -1,5 +1,6 @@
 import type { CharacterText } from "@packages/db/characters/query";
 import type { SheetKind } from "@packages/db/characters/sheet-kinds";
+import { oneLine } from "../pictures/one-line";
 
 const IDENTITY_LINES = [
   "Show the adult character's age, build, skin tone, hair, eyes and facial features exactly as described, with every tattoo or scar at its exact body location.",
@@ -43,6 +44,5 @@ const openingLines = (
   }
 };
 
-/** One line, because that is how these prompts were tried in Flow. */
 export const sheetPrompt = (kind: SheetKind, character: CharacterText): string =>
-  [...openingLines(kind, character), ...SHEET_LINES].join(" ").replaceAll(/\s+/g, " ");
+  oneLine([...openingLines(kind, character), ...SHEET_LINES]);

@@ -9,35 +9,24 @@ import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import { insertProject } from "@packages/db/projects/query";
 import { insertStory } from "@packages/db/stories/query";
-import { splitFile, toFileInfo, type PictureFile } from "@packages/protocol/files";
-import type { JobOrder, JobReport } from "@packages/protocol/jobs";
-import type { Peer } from "@packages/protocol/peer";
+import { splitFile, toFileInfo } from "@packages/protocol/files";
 import { runCommand } from "../commands";
-import { createChromeJobs } from "../extension-link/chrome-jobs";
-import { createPictureMaker, type PictureMaker } from "../pictures/picture-maker";
+import { createFakeFlow, deliver, PICTURE, startsOf, type FakeFlow } from "../pictures/fake-flow";
 import { approveCharacterSheet, startSheet } from "./sheets";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
-const PICTURE: PictureFile = { bytes: Uint8Array.from([1, 2, 3]), mediaType: "image/jpeg" };
 const TEXT = { description: "A tall woman, 40", name: "Mina", outfit: "A green coat" };
 
 let character: Character;
 let db: Database;
-let flow: Peer<JobReport>;
+let flow: FakeFlow;
 let folder: string;
-let orders: JobOrder[];
-let pictures: PictureMaker;
 
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-sheets-"));
   db = openDatabase(":memory:", MIGRATIONS);
   character = insertCharacter(db, insertStory(db, insertProject(db, "Shop").id, "Letter").id, TEXT);
-  const chrome = createChromeJobs();
-  pictures = createPictureMaker({ chrome, folder, onChange: () => undefined });
-  orders = [];
-  flow = chrome.onConnected((order) => {
-    orders.push(order);
-  });
+  flow = createFakeFlow(folder);
 });
 
 afterEach(async () => {
@@ -46,20 +35,13 @@ afterEach(async () => {
 });
 
 const start = (kind: SheetKind) =>
-  startSheet({ db, folder, pictures }, { characterId: character.id, kind });
+  startSheet({ db, folder, pictures: flow.pictures }, { characterId: character.id, kind });
 
-const lastStart = () => orders.findLast((order) => order.type === "pictureStart");
+const lastStart = () => startsOf(flow).at(-1);
 
 const make = async (kind: SheetKind): Promise<void> => {
   expect(await start(kind)).toEqual({ ok: true });
-  const id = lastStart()?.id ?? "";
-  flow.receive({ file: toFileInfo(PICTURE), id, type: "pictureFile" });
-  for (const data of splitFile(PICTURE)) {
-    flow.receive({ data, id, type: "filePart" });
-  }
-  await vi.waitFor(() => {
-    expect(pictures.state().state).not.toBe("working");
-  });
+  await deliver(flow);
 };
 
 const sheet = (kind: SheetKind) => findSheet(db, character.id, kind);
@@ -84,6 +66,15 @@ describe("character sheets", () => {
     expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
     approve("outfit");
     expect(sheet("outfit")?.approvedAt).toBeInstanceOf(Date);
+  });
+
+  it("adds what the user wants different to this one drawing", async () => {
+    const sheetId = { characterId: character.id, kind: "identity" } as const;
+    await startSheet({ db, folder, pictures: flow.pictures }, sheetId, "Shorter hair");
+    expect(lastStart()?.request.prompt).toContain("this picture: Shorter hair");
+    await deliver(flow);
+    await make("identity");
+    expect(lastStart()?.request.prompt).not.toContain("Shorter hair");
   });
 
   it("drops the outfit sheet when the character gets a new identity sheet", async () => {
@@ -127,10 +118,10 @@ describe("character sheets", () => {
     expect(await start("identity")).toEqual({ ok: true });
     runCommand({ db }, "characters.delete", { id: character.id });
     const id = lastStart()?.id ?? "";
-    flow.receive({ file: toFileInfo(PICTURE), id, type: "pictureFile" });
-    flow.receive({ data: splitFile(PICTURE)[0] ?? "", id, type: "filePart" });
+    flow.peer.receive({ file: toFileInfo(PICTURE), id, type: "pictureFile" });
+    flow.peer.receive({ data: splitFile(PICTURE)[0] ?? "", id, type: "filePart" });
     await vi.waitFor(() => {
-      expect(pictures.state()).toMatchObject({ problem: "This character no longer exists" });
+      expect(flow.pictures.state()).toMatchObject({ problem: "This character no longer exists" });
     });
   });
 });

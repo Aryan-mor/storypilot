@@ -11,6 +11,7 @@ export const MAX_MESSAGE_BYTES = 64 * 1024;
 export const MAX_PROMPT_LENGTH = 4000;
 export const MAX_PROBLEM_LENGTH = 500;
 export const MAX_REFERENCES = 5;
+export const MAX_ACCOUNTS = 5;
 export const MAX_FILE_BYTES = 30 * 1024 * 1024;
 
 /** A multiple of three, so each part is whole base64. A part then fits well inside one message. */

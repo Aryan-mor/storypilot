@@ -32,7 +32,7 @@ export const SCRIPT_COMMANDS = {
   }),
   "scripts.save": defineCommand({
     description:
-      "Write the script of a story. It replaces the whole script, gives every part a new id and withdraws the user's approval, so the user has to read and approve it in the app.",
+      "Write the script of a story. It replaces the whole script, gives every part a new id and withdraws the user's approval, so the user has to read and approve it in the app. A place or shot whose picture would be drawn from the same words keeps its picture.",
     // The old version is gone for good.
     effect: "delete",
     input: z.object({

@@ -5,6 +5,8 @@ import type { ExtensionStatus } from "./extension";
 import type { EXTENSION_STATUS_CHANNEL } from "./extension-channels";
 import type { PICTURE_STATE_CHANNEL } from "./picture-channels";
 import type { PictureState } from "./pictures";
+import type { QueueState } from "./storyboard";
+import type { QUEUE_STATE_CHANNEL } from "./storyboard-channels";
 
 /** What the main process sends to every window without being asked, by channel. */
 export interface Broadcasts {
@@ -12,4 +14,5 @@ export interface Broadcasts {
   [DATA_CHANGED_CHANNEL]: undefined;
   [EXTENSION_STATUS_CHANNEL]: ExtensionStatus;
   [PICTURE_STATE_CHANNEL]: PictureState;
+  [QUEUE_STATE_CHANNEL]: QueueState;
 }

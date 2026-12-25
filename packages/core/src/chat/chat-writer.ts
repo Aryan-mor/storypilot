@@ -10,7 +10,7 @@ export type ChatState =
   | { isWarning: boolean; problem: string; state: "failed"; storyId: StoryId }
   | { state: "done"; storyId: StoryId }
   | { state: "idle" }
-  | { state: "working"; step: ChatStep; storyId: StoryId };
+  | { isChecking: boolean; state: "working"; step: ChatStep; storyId: StoryId };
 
 /** The chat in Gemini that a message goes to. */
 export interface ChatTarget {
@@ -21,10 +21,20 @@ export interface ChatTarget {
   storyId: StoryId;
 }
 
-interface ChatMessage {
-  /** Runs with the code block of the answer. What it throws is shown to the user. */
-  onAnswer: (answer: string) => void;
-  /** Explains everything itself, because the chat can be a new one. */
+export interface ChatMessage {
+  /** Put before the problem when this message fails, to say what is there despite it. */
+  failurePrefix?: string;
+  /** This message checks what the one before it brought. */
+  isCheck?: boolean;
+  /**
+   * Runs with the code block of the answer. A message that it returns is sent right away, as part of
+   * the same work. What it throws is shown to the user.
+   */
+  onAnswer: (answer: string) => ChatMessage | undefined;
+  /**
+   * Explains everything itself, because the chat can be a new one. A message that relies on the chat
+   * must drop its answer when the chat changed.
+   */
   prompt: string;
   target: ChatTarget;
 }
@@ -66,17 +76,37 @@ export const createChatWriter = ({ chrome, onChange }: ChatWriterOptions): ChatW
     job = undefined;
   };
 
+  const showFailure = (
+    { failurePrefix = "", target }: ChatMessage,
+    problem: string,
+    isWarning = false,
+  ): void => {
+    const { storyId } = target;
+    show({ isWarning, problem: `${failurePrefix}${problem}`, state: "failed", storyId });
+  };
+
   const fail = ({ message }: Job, problem: string, isWarning = false): void => {
     end();
-    show({ isWarning, problem, state: "failed", storyId: message.target.storyId });
+    showFailure(message, problem, isWarning);
+  };
+
+  const showWorking = ({ isCheck = false, target }: ChatMessage, step: ChatStep): void => {
+    show({ isChecking: isCheck, state: "working", step, storyId: target.storyId });
   };
 
   const finish = (finished: Job): void => {
     const { onAnswer, target } = finished.message;
     try {
-      onAnswer(finished.answer);
+      const next = onAnswer(finished.answer);
       end();
-      show({ state: "done", storyId: target.storyId });
+      if (!next) {
+        show({ state: "done", storyId: target.storyId });
+        return;
+      }
+      const sent = send(next);
+      if (!sent.ok) {
+        showFailure(next, sent.problem);
+      }
     } catch (error) {
       fail(finished, toProblem(error).problem);
     }
@@ -103,8 +133,7 @@ export const createChatWriter = ({ chrome, onChange }: ChatWriterOptions): ChatW
         return;
       }
       case "chatStep": {
-        const { storyId } = current.message.target;
-        show({ state: "working", step: report.step, storyId });
+        showWorking(current.message, report.step);
         return;
       }
       case "filePart":
@@ -117,42 +146,44 @@ export const createChatWriter = ({ chrome, onChange }: ChatWriterOptions): ChatW
     }
   };
 
+  const send = (message: ChatMessage): Problem | { ok: true } => {
+    if (state.state === "failed" && state.isWarning) {
+      const problem = "Gemini showed a warning. Look at it in Gemini first, then continue here.";
+      return { ok: false, problem };
+    }
+    if (message.prompt.length > MAX_CHAT_PROMPT_LENGTH) {
+      return { ok: false, problem: "This is too long for one message to Gemini. Shorten it." };
+    }
+    const started = chrome.start({
+      onLost: () => {
+        if (job) {
+          fail(job, INTERRUPTED);
+        }
+      },
+      onReport: (report) => {
+        if (job) {
+          receive(job, report);
+        }
+      },
+    });
+    if (!started.ok) {
+      return started;
+    }
+    const { prompt, target } = message;
+    const { id } = started.job;
+    job = { answer: "", chrome: started.job, message };
+    showWorking(message, "opening");
+    started.job.send({ chat: target.chat ?? undefined, id, prompt, type: "chatStart" });
+    return { ok: true };
+  };
+
   return {
     clear: () => {
       if (!job) {
         show({ state: "idle" });
       }
     },
-    send: (message) => {
-      if (state.state === "failed" && state.isWarning) {
-        const problem = "Gemini showed a warning. Look at it in Gemini first, then continue here.";
-        return { ok: false, problem };
-      }
-      if (message.prompt.length > MAX_CHAT_PROMPT_LENGTH) {
-        return { ok: false, problem: "This is too long for one message to Gemini. Shorten it." };
-      }
-      const started = chrome.start({
-        onLost: () => {
-          if (job) {
-            fail(job, INTERRUPTED);
-          }
-        },
-        onReport: (report) => {
-          if (job) {
-            receive(job, report);
-          }
-        },
-      });
-      if (!started.ok) {
-        return started;
-      }
-      const { prompt, target } = message;
-      const { id, send } = started.job;
-      job = { answer: "", chrome: started.job, message };
-      show({ state: "working", step: "opening", storyId: target.storyId });
-      send({ chat: target.chat ?? undefined, id, prompt, type: "chatStart" });
-      return { ok: true };
-    },
+    send,
     state: () => state,
     stop: () => {
       if (job) {

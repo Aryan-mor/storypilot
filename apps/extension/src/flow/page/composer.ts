@@ -1,9 +1,10 @@
 import type { PictureFile } from "@packages/protocol/files";
-import { PICTURE_EXTENSIONS } from "@packages/protocol/picture-options";
 import { findAll, findOne, isTrueSoon } from "../../page/dom";
 import { PageProblem } from "../../page/page-problem";
 import { paste, withoutSpaces, writeText } from "../../page/write-text";
 import { missing, need } from "./flow-site";
+import { addFromProject, imageId } from "./project-assets";
+import { referenceName } from "./reference-name";
 import { SELECTORS } from "./selectors";
 
 const CHANGE_TIMEOUT_MS = 5000;
@@ -38,9 +39,7 @@ export const clearComposer = async (signal: AbortSignal): Promise<void> => {
   }
 };
 
-/** Flow silently ignores a file whose name has no extension. */
-const pasteFile = ({ bytes, mediaType }: PictureFile, title: string): void => {
-  const name = `${title}.${PICTURE_EXTENSIONS[mediaType]}`;
+const pasteFile = ({ bytes, mediaType }: PictureFile, name: string): void => {
   const clipboardData = new DataTransfer();
   clipboardData.items.add(new File([bytes], name, { type: mediaType }));
   const box = promptBox();
@@ -48,18 +47,35 @@ const pasteFile = ({ bytes, mediaType }: PictureFile, title: string): void => {
   paste(box, clipboardData);
 };
 
-/** Adds the pictures one at a time, because their order matters to the prompt. */
+/**
+ * Adds the pictures one at a time, because their order matters to the prompt. A picture that the
+ * project already has is taken from there. Returns how many had to be uploaded.
+ */
 export const addReferences = async (
   files: readonly PictureFile[],
   signal: AbortSignal,
-): Promise<void> => {
+): Promise<number> => {
+  const added = new Set<string>();
+  let uploaded = 0;
   for (const [index, file] of files.entries()) {
-    pasteFile(file, `storypilot-reference-${index + 1}`);
+    const name = await referenceName(file);
+    // Flow may not take the same picture from the project twice.
+    const picked = added.has(name) ? undefined : await addFromProject(name, signal);
+    if (picked === undefined) {
+      pasteFile(file, name);
+      uploaded += 1;
+    }
+    added.add(name);
     const isAdded = (): boolean => loadedReferences() === index + 1;
     if (!(await isTrueSoon(isAdded, UPLOAD_TIMEOUT_MS, signal))) {
       throw new PageProblem(`Flow did not take reference picture ${index + 1}.`);
     }
+    // The prompt names the references by their place, so a picked one must be the last.
+    if (picked !== undefined && imageId(findAll(SELECTORS.reference).at(-1)) !== picked) {
+      throw new PageProblem(`Flow added another picture than reference picture ${index + 1}.`);
+    }
   }
+  return uploaded;
 };
 
 export const writePrompt = async (prompt: string, signal: AbortSignal): Promise<void> => {

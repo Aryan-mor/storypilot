@@ -1,12 +1,13 @@
 import { useState } from "react";
+import { ApprovalBadge } from "@/components/approval-badge";
 import { ProblemText } from "@/components/problem-text";
+import { RemakeDialog } from "@/components/remake-dialog";
+import { ZoomablePicture } from "@/components/zoomable-picture";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
 import type { Problem } from "@packages/core/problem";
 import type { SheetKind } from "@packages/db/characters/sheet-kinds";
-import { Badge } from "@packages/ui/components/badge";
 import { Button } from "@packages/ui/components/button";
-import { SheetPicture } from "./sheet-picture";
 
 type Sheet = CommandOutput<"characters.create">["sheets"][number];
 
@@ -43,19 +44,23 @@ export const SheetPanel = ({
     await onChanged();
   };
 
+  const remake = async (note: string): Promise<string> => {
+    const work = window.storypilot.characters.startSheet({ characterId, kind, note });
+    const nextProblem = problemOf(await work);
+    await onChanged();
+    return nextProblem;
+  };
+
   return (
     <section aria-label={`${title} of ${characterName}`} className="space-y-3">
       <div className="flex min-h-6 items-center justify-between gap-2">
         <h3 className="text-sm font-medium">{title}</h3>
-        {sheet ? (
-          <Badge variant={sheet.approvedAt ? "secondary" : "default"}>
-            {sheet.approvedAt ? "Approved" : "Needs your approval"}
-          </Badge>
-        ) : null}
+        {sheet ? <ApprovalBadge approvedAt={sheet.approvedAt} /> : null}
       </div>
       <div className="flex aspect-video items-center justify-center overflow-hidden rounded-lg border bg-muted">
         {sheet ? (
-          <SheetPicture
+          <ZoomablePicture
+            description="The same person in every view, as described? Then you can approve it."
             key={sheet.picture}
             name={sheet.picture}
             title={`${title} of ${characterName}`}
@@ -82,16 +87,25 @@ export const SheetPanel = ({
             Approve
           </Button>
         ) : null}
-        <Button
-          disabled={isBusy || waitingFor !== undefined}
-          onClick={() => {
-            void finish(window.storypilot.characters.startSheet({ characterId, kind }));
-          }}
-          size="sm"
-          variant="outline"
-        >
-          {sheet ? "Make again" : "Make in Flow"}
-        </Button>
+        {sheet ? (
+          <RemakeDialog
+            isBusy={isBusy}
+            isDisabled={isBusy || waitingFor !== undefined}
+            onSubmit={remake}
+            title={`${title.toLowerCase()} of ${characterName}`}
+          />
+        ) : (
+          <Button
+            disabled={isBusy || waitingFor !== undefined}
+            onClick={() => {
+              void finish(window.storypilot.characters.startSheet({ characterId, kind }));
+            }}
+            size="sm"
+            variant="outline"
+          >
+            Make in Flow
+          </Button>
+        )}
       </div>
     </section>
   );

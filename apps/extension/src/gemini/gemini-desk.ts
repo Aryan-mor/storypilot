@@ -31,7 +31,7 @@ export const connectGeminiDesk: OnConnected<ChatOrder, ChatReport> = (send) =>
         }
         send(message);
         if (isLastReport(message)) {
-          end();
+          end(message.type === "chatFailed" ? "failed" : "done");
         }
       },
     isStart,
