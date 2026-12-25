@@ -1,10 +1,11 @@
 import { listCharacters } from "@packages/db/characters/query";
 import type { Database } from "@packages/db/database";
+import type { EpisodeId } from "@packages/db/episodes/episode-id";
+import type { Language } from "@packages/db/episodes/languages";
+import { describeEpisode } from "@packages/db/episodes/query";
 import { saveScript, type ScriptContent } from "@packages/db/scripts/query";
-import type { Language } from "@packages/db/stories/languages";
-import { describeStory } from "@packages/db/stories/query";
 import type { StoryId } from "@packages/db/stories/story-id";
-import { mustFindStory } from "../stories/must-find-story";
+import { mustFindEpisode } from "../episodes/must-find-episode";
 
 /** What a script is written from. */
 export interface ScriptWish {
@@ -25,12 +26,12 @@ const checkCharacters = (db: Database, storyId: StoryId, { scenes }: ScriptConte
 /** Saves a new version together with the idea and the language that it was written from. */
 export const keepScript = (
   db: Database,
-  storyId: StoryId,
+  episodeId: EpisodeId,
   wish: ScriptWish,
   script: ScriptContent,
 ): void => {
-  mustFindStory(db, storyId);
+  const { storyId } = mustFindEpisode(db, episodeId);
   checkCharacters(db, storyId, script);
-  describeStory(db, storyId, wish);
-  saveScript(db, storyId, script);
+  describeEpisode(db, episodeId, wish);
+  saveScript(db, episodeId, script);
 };

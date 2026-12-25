@@ -21,15 +21,15 @@ export const showQueueState = (state: QueueState): void => {
 export const registerStoryboardHandlers = (db: Database, queue: PictureQueue): void => {
   ipcMain.handle(APPROVE_PICTURE_CHANNEL, (_event, input: unknown) =>
     attempt(() => {
-      const { pictures, storyId } = pictureApprovalSchema.parse(input);
-      approvePictures(db, storyId, pictures);
+      const { episodeId, pictures } = pictureApprovalSchema.parse(input);
+      approvePictures(db, episodeId, pictures);
       return { ok: true };
     }),
   );
   ipcMain.handle(DRAW_PICTURES_CHANNEL, (_event, input: unknown) =>
     attempt(() => {
-      const { itemId, kind, note, storyId } = drawInputSchema.parse(input);
-      return queue.draw(storyId, { itemId, kind, note });
+      const { episodeId, itemId, kind, note } = drawInputSchema.parse(input);
+      return queue.draw(episodeId, { itemId, kind, note });
     }),
   );
   ipcMain.handle(CLEAR_QUEUE_CHANNEL, queue.clear);

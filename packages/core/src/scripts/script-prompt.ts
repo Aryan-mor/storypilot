@@ -1,6 +1,6 @@
+import type { Language } from "@packages/db/episodes/languages";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
-import type { Language } from "@packages/db/stories/languages";
 import { keyOf, NARRATOR, type Cast } from "./cast";
 import {
   MAX_LINES,
@@ -115,13 +115,16 @@ const describeCast = (cast: Cast): string =>
 
 export interface StoryBrief {
   cast: Cast;
+  episodeNumber: number;
   idea: string;
   language: Language;
   title: string;
 }
 
-const describeStory = ({ cast, idea, title }: StoryBrief): string =>
-  [`Title: ${title}`, `What happens:\n${idea}`, describeCast(cast)].join("\n\n");
+const describeStory = ({ cast, episodeNumber, idea, title }: StoryBrief): string =>
+  [`Title: ${title}\nEpisode: ${episodeNumber}`, `What happens:\n${idea}`, describeCast(cast)].join(
+    "\n\n",
+  );
 
 /** Asks for a new script. */
 export const writePrompt = (brief: StoryBrief): string =>

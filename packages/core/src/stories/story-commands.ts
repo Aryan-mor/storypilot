@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { insertEpisode } from "@packages/db/episodes/query";
 import { projectIdSchema } from "@packages/db/projects/project-id";
 import { findProject } from "@packages/db/projects/query";
 import { deleteStory, insertStory, listStories, renameStory } from "@packages/db/stories/query";
@@ -12,19 +13,22 @@ const titleSchema = nameSchema("Give the story a title", MAX_STORY_TITLE_LENGTH)
 
 export const STORY_COMMANDS = {
   "stories.create": defineCommand({
-    description: "Create a story in a project.",
+    description:
+      "Create a story, which is a series, in a project. It starts with its first episode.",
     effect: "write",
     input: z.object({ projectId: projectIdSchema, title: titleSchema }),
     run: ({ db }, { projectId, title }) => {
       if (!findProject(db, projectId)) {
         throw new Error(PROJECT_GONE);
       }
-      return insertStory(db, projectId, title);
+      const story = insertStory(db, projectId, title);
+      insertEpisode(db, story.id);
+      return story;
     },
   }),
   "stories.delete": defineCommand({
     description:
-      "Delete a story with its characters and script for good. This cannot be undone. Its project in Google Flow, its chat in Gemini and the picture files are kept.",
+      "Delete a story with its characters, episodes and scripts for good. This cannot be undone. Its project in Google Flow, its chat in Gemini and the picture files are kept.",
     effect: "delete",
     input: z.object({ id: storyIdSchema }),
     run: ({ db }, { id }) => {

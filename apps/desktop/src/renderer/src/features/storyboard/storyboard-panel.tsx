@@ -20,21 +20,21 @@ const PANELS = {
 } as const;
 
 interface StoryboardPanelProps {
+  episodeId: string;
   isBusy: boolean;
   kind: "place" | "shot";
   onChanged: () => Promise<void>;
   queue: QueueState;
   storyboard: CommandOutput<"storyboard.get">;
-  storyId: string;
 }
 
 export const StoryboardPanel = ({
+  episodeId,
   isBusy,
   kind,
   onChanged,
   queue,
   storyboard,
-  storyId,
 }: StoryboardPanelProps) => {
   const [problem, setProblem] = useState("");
   const { description, title } = PANELS[kind];
@@ -61,16 +61,16 @@ export const StoryboardPanel = ({
           isBusy={isBusy}
           items={items}
           onApprove={(pictures) => {
-            void finish(window.storypilot.storyboard.approve({ pictures, storyId }));
+            void finish(window.storypilot.storyboard.approve({ episodeId, pictures }));
           }}
           onDraw={(itemId) => {
-            void finish(window.storypilot.storyboard.draw({ itemId, storyId }));
+            void finish(window.storypilot.storyboard.draw({ episodeId, itemId }));
           }}
           onDrawMissing={() => {
-            void finish(window.storypilot.storyboard.draw({ kind, storyId }));
+            void finish(window.storypilot.storyboard.draw({ episodeId, kind }));
           }}
           onRemake={(itemId, note) =>
-            run(window.storypilot.storyboard.draw({ itemId, note, storyId }))
+            run(window.storypilot.storyboard.draw({ episodeId, itemId, note }))
           }
           queue={queue}
           title={title}

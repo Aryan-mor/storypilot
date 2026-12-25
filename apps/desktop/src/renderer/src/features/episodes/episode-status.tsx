@@ -6,15 +6,15 @@ import type { ChatState } from "../../../../shared/chat";
 import type { PictureState } from "../../../../shared/pictures";
 import type { QueueState } from "../../../../shared/storyboard";
 
-interface StoryStatusProps {
+interface EpisodeStatusProps {
   chat: ChatState;
+  episodeId: string;
   picture: PictureState;
   queue: QueueState;
-  storyId: string;
 }
 
 /** What Chrome does now, or why it stopped. Shown above the tabs, because it blocks all of them. */
-export const StoryStatus = ({ chat, picture, queue, storyId }: StoryStatusProps) => {
+export const EpisodeStatus = ({ chat, episodeId, picture, queue }: EpisodeStatusProps) => {
   // The queue notice shows what its own queue does, so the Flow card shows everything else.
   const isQueueProblem =
     queue.state === "paused" && picture.state === "failed" && queue.problem === picture.problem;
@@ -27,9 +27,9 @@ export const StoryStatus = ({ chat, picture, queue, storyId }: StoryStatusProps)
     <>
       {/* Stays in view, because Gemini takes minutes and the buttons are off meanwhile. */}
       <div className="sticky top-3 z-10 rounded-lg bg-background empty:hidden">
-        <ChatProgress state={chat} storyId={storyId} />
+        <ChatProgress episodeId={episodeId} state={chat} />
       </div>
-      <QueueNotice picture={picture} queue={queue} storyId={storyId} />
+      <QueueNotice episodeId={episodeId} picture={picture} queue={queue} />
       {isFlowShown ? (
         <Card>
           <CardHeader>

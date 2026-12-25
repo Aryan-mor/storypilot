@@ -3,6 +3,7 @@ import type { CharacterId } from "@packages/db/characters/character-id";
 import { listCharacters } from "@packages/db/characters/query";
 import { findSheet } from "@packages/db/characters/sheet-query";
 import type { Database } from "@packages/db/database";
+import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { PictureName } from "@packages/db/pictures/picture-name";
 import {
   findScript,
@@ -12,8 +13,9 @@ import {
 } from "@packages/db/scripts/query";
 import type { PlaceId, ShotId } from "@packages/db/scripts/script-id";
 import type { StoryId } from "@packages/db/stories/story-id";
-import { approveStoryPicture, listStoryPictures } from "@packages/db/storyboard/query";
-import type { StoryPicture } from "@packages/db/storyboard/table";
+import { approveEpisodePicture, listEpisodePictures } from "@packages/db/storyboard/query";
+import type { EpisodePicture } from "@packages/db/storyboard/table";
+import { mustFindEpisode } from "../episodes/must-find-episode";
 import { changedPlacePrompt, placePrompt, shotPrompt } from "./prompts";
 
 export type StoryboardItemId = PlaceId | ShotId;
@@ -66,7 +68,7 @@ interface Person {
 interface Context {
   isScriptApproved: boolean;
   people: ReadonlyMap<CharacterId, Person>;
-  saved: ReadonlyMap<string, StoryPicture>;
+  saved: ReadonlyMap<string, EpisodePicture>;
 }
 
 // The words of the script and not the whole prompt, so better prompts keep the saved pictures.
@@ -233,22 +235,22 @@ const shotItems = (
     );
 
 /** The places first, then the shots, which is also the order to draw them in. */
-export const listDrawable = (db: Database, storyId: StoryId): DrawableItem[] => {
-  const script = findScript(db, storyId);
+export const listDrawable = (db: Database, episodeId: EpisodeId): DrawableItem[] => {
+  const script = findScript(db, episodeId);
   if (!script) {
     return [];
   }
   const context = {
     isScriptApproved: script.approvedAt !== null,
-    people: readPeople(db, storyId),
-    saved: new Map(listStoryPictures(db, storyId).map((row) => [row.key, row])),
+    people: readPeople(db, mustFindEpisode(db, episodeId).storyId),
+    saved: new Map(listEpisodePictures(db, episodeId).map((row) => [row.key, row])),
   };
   const places = placeItems(context, script.places);
   return [...places, ...shotItems(context, script.scenes, places)];
 };
 
-export const readStoryboard = (db: Database, storyId: StoryId): Storyboard => {
-  const items = listDrawable(db, storyId).map(({ drawing: _drawing, ...item }) => item);
+export const readStoryboard = (db: Database, episodeId: EpisodeId): Storyboard => {
+  const items = listDrawable(db, episodeId).map(({ drawing: _drawing, ...item }) => item);
   return {
     places: items.filter(({ kind }) => kind === "place"),
     shots: items.filter(({ kind }) => kind === "shot"),
@@ -278,10 +280,10 @@ export interface SeenPicture {
  */
 export const approvePictures = (
   db: Database,
-  storyId: StoryId,
+  episodeId: EpisodeId,
   seen: readonly SeenPicture[],
 ): void => {
-  const items = listDrawable(db, storyId);
+  const items = listDrawable(db, episodeId);
   const checked = seen.map(({ itemId, picture }) => {
     const item = mustFindItem(items, itemId);
     if (item.waitingFor) {
@@ -293,6 +295,6 @@ export const approvePictures = (
     return { key: item.drawing.key, picture };
   });
   for (const { key, picture } of checked) {
-    approveStoryPicture(db, storyId, key, picture);
+    approveEpisodePicture(db, episodeId, key, picture);
   }
 };

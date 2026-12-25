@@ -1,27 +1,27 @@
 import { z } from "zod";
 import type { Problem } from "@packages/core/problem";
 import { MAX_IDEA_LENGTH, MAX_NOTES_LENGTH } from "@packages/core/scripts/script-limits";
+import { episodeIdSchema } from "@packages/db/episodes/episode-id";
+import { LANGUAGES } from "@packages/db/episodes/languages";
 import { scriptIdSchema } from "@packages/db/scripts/script-id";
-import { LANGUAGES } from "@packages/db/stories/languages";
-import { storyIdSchema } from "@packages/db/stories/story-id";
 
 export const scriptWishSchema = z.object({
-  idea: z.string().trim().min(1, "Describe what happens in the story").max(MAX_IDEA_LENGTH),
+  episodeId: episodeIdSchema,
+  idea: z.string().trim().min(1, "Describe what happens in the episode").max(MAX_IDEA_LENGTH),
   language: z.enum(LANGUAGES),
-  storyId: storyIdSchema,
 });
 export type ScriptWish = z.input<typeof scriptWishSchema>;
 
 export const scriptChangeSchema = z.object({
+  episodeId: episodeIdSchema,
   notes: z.string().trim().min(1, "Describe what should change").max(MAX_NOTES_LENGTH),
-  storyId: storyIdSchema,
 });
 export type ScriptChange = z.input<typeof scriptChangeSchema>;
 
 export const scriptApprovalSchema = z.object({
+  episodeId: episodeIdSchema,
   /** The version that the user read. */
   scriptId: scriptIdSchema,
-  storyId: storyIdSchema,
 });
 export type ScriptApproval = z.input<typeof scriptApprovalSchema>;
 

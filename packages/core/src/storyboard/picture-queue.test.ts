@@ -6,9 +6,11 @@ import { insertCharacter } from "@packages/db/characters/query";
 import { findSheet } from "@packages/db/characters/sheet-query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
+import type { EpisodeId } from "@packages/db/episodes/episode-id";
+import { deleteEpisode, insertEpisode } from "@packages/db/episodes/query";
 import { insertProject } from "@packages/db/projects/query";
 import { approveScript, findScript, saveScript } from "@packages/db/scripts/query";
-import { deleteStory, insertStory } from "@packages/db/stories/query";
+import { insertStory } from "@packages/db/stories/query";
 import type { StoryId } from "@packages/db/stories/story-id";
 import { approveCharacterSheet, startSheet } from "../characters/sheets";
 import { createFakeFlow, deliver, PATIENCE, startsOf, type FakeFlow } from "../pictures/fake-flow";
@@ -18,6 +20,7 @@ import { approvePictures, readStoryboard } from "./storyboard";
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
 
 let db: Database;
+let episodeId: EpisodeId;
 let flow: FakeFlow;
 let folder: string;
 let mina: Character;
@@ -36,7 +39,7 @@ const shot = (picture: string) => ({
 
 /** One place with two shots of Mina. */
 const writeScript = (second = "Mina reads it"): void => {
-  saveScript(db, storyId, {
+  saveScript(db, episodeId, {
     hook: "A letter",
     options: ["Open it", "Burn it"],
     places: [{ description: "A small bakery with a red door", name: "bakery" }],
@@ -46,16 +49,16 @@ const writeScript = (second = "Mina reads it"): void => {
 };
 
 const approveTheScript = (): void => {
-  const id = findScript(db, storyId)?.id;
-  expect(id && approveScript(db, storyId, id)).toBe(true);
+  const id = findScript(db, episodeId)?.id;
+  expect(id && approveScript(db, episodeId, id)).toBe(true);
 };
 
-const board = () => readStoryboard(db, storyId);
+const board = () => readStoryboard(db, episodeId);
 
 const approveAll = (kind: "places" | "shots"): void => {
   for (const { id, picture } of board()[kind]) {
     if (picture) {
-      approvePictures(db, storyId, [{ itemId: id, picture }]);
+      approvePictures(db, episodeId, [{ itemId: id, picture }]);
     }
   }
 };
@@ -82,7 +85,7 @@ const approveOutfit = async (): Promise<void> => {
 
 /** The place is drawn and approved, so the shots can be drawn. */
 const drawThePlace = async (): Promise<void> => {
-  expect(await queue.draw(storyId)).toEqual({ ok: true });
+  expect(await queue.draw(episodeId)).toEqual({ ok: true });
   await deliver(flow);
   approveAll("places");
   flow.orders.length = 0;
@@ -92,6 +95,7 @@ beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-queue-"));
   db = openDatabase(":memory:", MIGRATIONS);
   storyId = insertStory(db, insertProject(db, "Shop").id, "Letter").id;
+  episodeId = insertEpisode(db, storyId).id;
   mina = insertCharacter(db, storyId, {
     description: "A tall woman, 40",
     name: "Mina",
@@ -110,7 +114,7 @@ afterEach(async () => {
 
 describe("picture queue", () => {
   it("draws nothing before the user approved the script", async () => {
-    expect(await queue.draw(storyId)).toMatchObject({ ok: false });
+    expect(await queue.draw(episodeId)).toMatchObject({ ok: false });
     expect(board().places[0]?.waitingFor).toBe("Approve the script first");
     expect(queue.state()).toEqual({ state: "idle" });
   });
@@ -122,7 +126,7 @@ describe("picture queue", () => {
     await drawThePlace();
     expect(queue.state()).toEqual({ state: "idle" });
 
-    expect(await queue.draw(storyId)).toEqual({ ok: true });
+    expect(await queue.draw(episodeId)).toEqual({ ok: true });
     const first = await nextStart(1);
     expect(first).toMatchObject({ request: { shape: "9:16" } });
     expect(first?.references).toHaveLength(2);
@@ -139,7 +143,7 @@ describe("picture queue", () => {
     approveTheScript();
     await approveOutfit();
     await drawThePlace();
-    await queue.draw(storyId);
+    await queue.draw(episodeId);
     await nextStart(1);
     await deliver(flow);
     await nextStart(2);
@@ -156,19 +160,34 @@ describe("picture queue", () => {
     expect(board().shots[1]).toMatchObject({ approvedAt: null, picture: null });
   });
 
+  it("keeps the pictures of one episode when another one draws the same place", async () => {
+    approveTheScript();
+    await drawThePlace();
+    const [place] = board().places;
+    const firstId = episodeId;
+
+    episodeId = insertEpisode(db, storyId).id;
+    writeScript();
+    approveTheScript();
+    expect(board().places[0]).toMatchObject({ picture: null, waitingFor: null });
+    await drawThePlace();
+    expect(board().places[0]?.picture).toBeTruthy();
+    expect(readStoryboard(db, firstId).places[0]).toEqual(place);
+  });
+
   it("asks for new shots after the place got a new picture", async () => {
     approveTheScript();
     await approveOutfit();
     await drawThePlace();
     const [place] = board().places;
     expect(place?.picture).toBeTruthy();
-    await queue.draw(storyId, { itemId: place?.id });
+    await queue.draw(episodeId, { itemId: place?.id });
     await deliver(flow);
     expect(board().places[0]?.approvedAt).toBeNull();
     expect(board().shots[0]?.waitingFor).toBe('Approve the picture of the place "bakery" first');
     expect(() => {
       if (place?.picture) {
-        approvePictures(db, storyId, [{ itemId: place.id, picture: place.picture }]);
+        approvePictures(db, episodeId, [{ itemId: place.id, picture: place.picture }]);
       }
     }).toThrow("This picture was replaced");
   });
@@ -177,11 +196,11 @@ describe("picture queue", () => {
     approveTheScript();
     await approveOutfit();
     await drawThePlace();
-    expect(await queue.draw(storyId, { kind: "place" })).toMatchObject({ ok: false });
+    expect(await queue.draw(episodeId, { kind: "place" })).toMatchObject({ ok: false });
     writeScript();
     approveTheScript();
 
-    expect(await queue.draw(storyId, { kind: "shot" })).toEqual({ ok: true });
+    expect(await queue.draw(episodeId, { kind: "shot" })).toEqual({ ok: true });
     await nextStart(1);
     await deliver(flow);
     await nextStart(2);
@@ -194,7 +213,7 @@ describe("picture queue", () => {
     approveTheScript();
     await approveOutfit();
     await drawThePlace();
-    await queue.draw(storyId, { kind: "shot" });
+    await queue.draw(episodeId, { kind: "shot" });
     await nextStart(1);
     await deliver(flow);
     await nextStart(2);
@@ -208,18 +227,18 @@ describe("picture queue", () => {
         : shotSeen,
     );
     expect(() => {
-      approvePictures(db, storyId, stale);
+      approvePictures(db, episodeId, stale);
     }).toThrow("This picture was replaced");
     expect(board().shots.map(({ approvedAt }) => approvedAt)).toEqual([null, null]);
 
-    approvePictures(db, storyId, seen);
+    approvePictures(db, episodeId, seen);
     expect(board().shots.every(({ approvedAt }) => approvedAt !== null)).toBe(true);
   });
 
   it("does not let a shot run start while places are drawn for the places only", async () => {
     approveTheScript();
     await approveOutfit();
-    await queue.draw(storyId, { kind: "place" });
+    await queue.draw(episodeId, { kind: "place" });
     await deliver(flow);
     expect(queue.state()).toEqual({ state: "idle" });
     expect(startsOf(flow)).toHaveLength(1);
@@ -227,22 +246,22 @@ describe("picture queue", () => {
 
   it("pauses at a failure and starts nothing by itself", async () => {
     approveTheScript();
-    await queue.draw(storyId);
+    await queue.draw(episodeId);
     const id = startsOf(flow)[0]?.id ?? "";
     flow.peer.receive({ id, isWarning: false, problem: "No picture came", type: "pictureFailed" });
     expect(queue.state()).toEqual({
       isWarning: false,
       problem: "No picture came",
       state: "paused",
-      storyId,
+      episodeId,
     });
     expect(startsOf(flow)).toHaveLength(1);
-    expect(await queue.draw(storyId)).toEqual({ ok: true });
+    expect(await queue.draw(episodeId)).toEqual({ ok: true });
   });
 
   it("stays paused after a warning, also after a restart, until the user looked", async () => {
     approveTheScript();
-    await queue.draw(storyId);
+    await queue.draw(episodeId);
     const id = startsOf(flow)[0]?.id ?? "";
     flow.peer.receive({ id, isWarning: true, problem: "Unusual activity", type: "pictureFailed" });
     queue.close();
@@ -255,7 +274,7 @@ describe("picture queue", () => {
       );
 
     expect(queue.state()).toMatchObject({ isWarning: true, state: "paused" });
-    expect(await queue.draw(storyId)).toMatchObject({ ok: false });
+    expect(await queue.draw(episodeId)).toMatchObject({ ok: false });
     expect(await sheet()).toMatchObject({ ok: false });
     queue.clear();
     expect(await sheet()).toEqual({ ok: true });
@@ -263,7 +282,7 @@ describe("picture queue", () => {
 
   it("does not repeat a picture that was being drawn when the app closed", async () => {
     approveTheScript();
-    await queue.draw(storyId);
+    await queue.draw(episodeId);
     queue.close();
     flow = createFakeFlow(folder);
     queue = newQueue();
@@ -274,29 +293,29 @@ describe("picture queue", () => {
 
   it("forgets the queue when the user stops, also from the Flow card", async () => {
     approveTheScript();
-    await queue.draw(storyId);
+    await queue.draw(episodeId);
     flow.pictures.stop();
     expect(queue.state()).toEqual({ state: "idle" });
-    await queue.draw(storyId);
+    await queue.draw(episodeId);
     queue.stop();
     expect(queue.state()).toEqual({ state: "idle" });
     expect(flow.orders.at(-1)?.type).toBe("pictureStop");
   });
 
-  it("pauses without a story when the story is deleted while Flow works", async () => {
+  it("pauses without an episode when the episode is deleted while Flow works", async () => {
     approveTheScript();
-    await queue.draw(storyId);
-    deleteStory(db, storyId);
+    await queue.draw(episodeId);
+    deleteEpisode(db, episodeId);
     await deliver(flow);
     expect(queue.state()).toMatchObject({
-      problem: "This story no longer exists",
-      storyId: null,
+      problem: "This episode no longer exists",
+      episodeId: null,
     });
   });
 
   describe("a place that changed", () => {
     const writeCrash = (): void => {
-      saveScript(db, storyId, {
+      saveScript(db, episodeId, {
         hook: "A fire",
         options: ["Stay", "Run"],
         places: [
@@ -312,7 +331,7 @@ describe("picture queue", () => {
     };
 
     const drawAndApprovePlaces = async (): Promise<void> => {
-      await queue.draw(storyId, { kind: "place" });
+      await queue.draw(episodeId, { kind: "place" });
       await deliver(flow);
       approveAll("places");
     };
@@ -332,7 +351,7 @@ describe("picture queue", () => {
       expect(queue.state()).toEqual({ state: "idle" });
       expect(board().places[1]?.waitingFor).toBeNull();
 
-      await queue.draw(storyId, { kind: "place" });
+      await queue.draw(episodeId, { kind: "place" });
       const order = await nextStart(2);
       expect(order?.references).toHaveLength(1);
       expect(order?.request.prompt).toContain("the same place as Image 1");
@@ -350,7 +369,7 @@ describe("picture queue", () => {
       const [base, changed] = board().places;
       expect(changed?.picture).toBeTruthy();
 
-      await queue.draw(storyId, { itemId: base?.id });
+      await queue.draw(episodeId, { itemId: base?.id });
       await deliver(flow);
       approveAll("places");
       expect(board().places[1]).toMatchObject({ picture: null, waitingFor: null });
@@ -362,12 +381,12 @@ describe("picture queue", () => {
     await drawThePlace();
     const [place] = board().places;
 
-    await queue.draw(storyId, { itemId: place?.id, note: "A round\nwindow" });
+    await queue.draw(episodeId, { itemId: place?.id, note: "A round\nwindow" });
     expect(startsOf(flow)[0]?.request.prompt).toContain("this picture: A round window");
     await deliver(flow);
     expect(board().places[0]?.picture).toBeTruthy();
 
-    await queue.draw(storyId, { itemId: place?.id });
+    await queue.draw(episodeId, { itemId: place?.id });
     expect((await nextStart(2))?.request.prompt).not.toContain("round window");
   });
 });

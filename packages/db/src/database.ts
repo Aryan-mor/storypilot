@@ -11,12 +11,22 @@ const reasonOf = (error: unknown): string => {
   return reason instanceof Error ? reason.message : String(reason);
 };
 
+const checkReferences = (client: DatabaseSync): void => {
+  const broken = client.prepare("PRAGMA foreign_key_check").all().length;
+  if (broken > 0) {
+    throw new Error(`${broken} rows point to something that does not exist`);
+  }
+};
+
 /** Opens the database file, creates it if needed, and brings its tables up to date. */
 export const openDatabase = (file: string, migrationsFolder: string): Database => {
-  const client = new DatabaseSync(file);
+  // Off while tables change: replacing a table would delete every row that points to it.
+  const client = new DatabaseSync(file, { enableForeignKeyConstraints: false });
   try {
     const db = connect(client);
     migrate(db, { migrationsFolder });
+    checkReferences(client);
+    client.exec("PRAGMA foreign_keys = ON");
     return db;
   } catch (error) {
     client.close();

@@ -1,4 +1,4 @@
-import type { StoryId } from "@packages/db/stories/story-id";
+import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { GeminiChatPath } from "@packages/protocol/chat";
 import type { ChatStep } from "@packages/protocol/chat-steps";
 import type { JobReport } from "@packages/protocol/jobs";
@@ -7,18 +7,18 @@ import type { ChromeJob, ChromeJobs } from "../extension-link/chrome-jobs";
 import { toProblem, type Problem } from "../problem";
 
 export type ChatState =
-  | { isWarning: boolean; problem: string; state: "failed"; storyId: StoryId }
-  | { state: "done"; storyId: StoryId }
+  | { episodeId: EpisodeId; isWarning: boolean; problem: string; state: "failed" }
+  | { episodeId: EpisodeId; state: "done" }
   | { state: "idle" }
-  | { isChecking: boolean; state: "working"; step: ChatStep; storyId: StoryId };
+  | { episodeId: EpisodeId; isChecking: boolean; state: "working"; step: ChatStep };
 
 /** The chat in Gemini that a message goes to. */
 export interface ChatTarget {
   /** Empty when the story has no chat yet. */
   chat: GeminiChatPath | null;
+  episodeId: EpisodeId;
   /** Runs with the chat that Gemini really used, which is a new one when the old one is gone. */
   onOpened: (path: GeminiChatPath) => void;
-  storyId: StoryId;
 }
 
 export interface ChatMessage {
@@ -81,8 +81,8 @@ export const createChatWriter = ({ chrome, onChange }: ChatWriterOptions): ChatW
     problem: string,
     isWarning = false,
   ): void => {
-    const { storyId } = target;
-    show({ isWarning, problem: `${failurePrefix}${problem}`, state: "failed", storyId });
+    const { episodeId } = target;
+    show({ episodeId, isWarning, problem: `${failurePrefix}${problem}`, state: "failed" });
   };
 
   const fail = ({ message }: Job, problem: string, isWarning = false): void => {
@@ -91,7 +91,7 @@ export const createChatWriter = ({ chrome, onChange }: ChatWriterOptions): ChatW
   };
 
   const showWorking = ({ isCheck = false, target }: ChatMessage, step: ChatStep): void => {
-    show({ isChecking: isCheck, state: "working", step, storyId: target.storyId });
+    show({ episodeId: target.episodeId, isChecking: isCheck, state: "working", step });
   };
 
   const finish = (finished: Job): void => {
@@ -100,7 +100,7 @@ export const createChatWriter = ({ chrome, onChange }: ChatWriterOptions): ChatW
       const next = onAnswer(finished.answer);
       end();
       if (!next) {
-        show({ state: "done", storyId: target.storyId });
+        show({ episodeId: target.episodeId, state: "done" });
         return;
       }
       const sent = send(next);

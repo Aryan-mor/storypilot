@@ -15,20 +15,20 @@ const workingText = ({ isChecking, step }: Extract<ChatState, { state: "working"
   isChecking ? CHECKING_TEXT : STEP_TEXT[step];
 
 interface ChatProgressProps {
+  episodeId: string;
   state: ChatState;
-  storyId: string;
 }
 
-/** Shows what happened to the message of one story. */
-export const ChatProgress = ({ state, storyId }: ChatProgressProps) => {
+/** Shows what happened to the message of one episode. */
+export const ChatProgress = ({ episodeId, state }: ChatProgressProps) => {
   switch (state.state) {
     case "done":
     case "idle": {
       return null;
     }
     case "failed": {
-      // A warning stops the messages of every story.
-      return state.storyId === storyId || state.isWarning ? (
+      // A warning stops the messages of every episode.
+      return state.episodeId === episodeId || state.isWarning ? (
         <JobFailed
           isWarning={state.isWarning}
           onContinue={() => {
@@ -45,7 +45,9 @@ export const ChatProgress = ({ state, storyId }: ChatProgressProps) => {
           onStop={() => {
             void window.storypilot.chat.stop();
           }}
-          text={state.storyId === storyId ? workingText(state) : "Gemini works on another story."}
+          text={
+            state.episodeId === episodeId ? workingText(state) : "Gemini works on another episode."
+          }
         />
       );
     }

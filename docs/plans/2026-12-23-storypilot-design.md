@@ -16,7 +16,7 @@ Made by the owner:
 - Gemini is the chat and Flow draws the pictures. Each story has its own Gemini chat and its own Flow project.
 - **Flow is used directly, not through its agent.** The extension fills in the prompt, model, shape and reference pictures itself.
 - **Pictures are photorealistic, and characters are made the way `your-story-v2` makes them.** See [Pictures](#pictures).
-- **Characters and places belong to the whole app**, and a story is a series of episodes (2026-12-25, not built). See [Library and episodes](#library-and-episodes).
+- **Characters and places belong to the whole app**, and a story is a series of episodes (2026-12-25, only the episodes are built). See [Library and episodes](#library-and-episodes).
 - Approvals happen in the app, or in Telegram if the user adds a bot.
 - Everything is available through MCP, so a user's agent can run the whole process.
 
@@ -33,7 +33,7 @@ Everything marked **Proposal** below is a suggestion that can still change.
 
 ## Library and episodes
 
-Decided on 2026-12-25 and **not built yet**. The owner chose the shared library, looks for each character, and episodes under a story. The rest of this section is a **proposal**. Today a story has one script, its own characters with one outfit each, and places that are made anew with every version of the script.
+Decided on 2026-12-25. **Only step 1 of the [order](#order), the episodes, is built.** The owner chose the shared library, looks for each character, and episodes under a story. The rest of this section is a **proposal**. Today a story still has its own characters with one outfit each, and places are made anew with every version of a script.
 
 ```
 Library (whole app)
@@ -43,8 +43,8 @@ Library (whole app)
     └── State: what is different, one picture
 
 Project: the characters and places it uses
-└── Story: a series, with its language, Gemini chat and Flow project
-    └── Episode: idea, script, vote
+└── Story: a series, with its Gemini chat and Flow project
+    └── Episode: idea, language, script, vote
         └── Scene: one state of a place, time and light
             └── Shot: its people, each in one look
 ```
@@ -82,7 +82,7 @@ A place works like a character, with these differences:
 
 ### Moving what exists
 
-- The script and idea of each story become its first episode.
+- The script and idea of each story become its first episode (built).
 - Its characters move to the library and are chosen in its project. The outfit becomes the first look. Characters with the same name are not merged.
 - Places of an approved script move to the library, with a changed place as a state. The others stay in their script until it is approved.
 - Place pictures are saved under a hash of their words, which SQLite cannot compute. So moving them needs a step in code, not only a migration.
@@ -91,7 +91,10 @@ A place works like a character, with these differences:
 
 Each step ends with a working app.
 
-1. **Episodes:** the script, idea and shots move from the story to an episode. The story page lists its episodes, and each has the tabs of today.
+1. **Episodes** (built on 2026-12-25): the script, idea and pictures moved from the story to an episode. The story page lists its episodes, and each has the tabs of before. A new episode starts in the language of the last one. Deleting one leaves the numbers of the others. Three things are missing until later steps:
+   - A new outfit sheet still drops the shots of every episode, because rule 1 comes with step 2.
+   - Each episode draws its places itself, even one that an earlier episode has. Step 3 shares them.
+   - Gemini gets the number of the episode, but not what happened before. Until step 4 the idea has to say it.
 2. **Characters:** the library page, looks, the choice in each project, and rule 1. Until step 4, a script uses the first look.
 3. **Places:** the library page, states and their pictures, also with rule 1. Gemini picks from the chosen places and proposes new ones, otherwise every script would add the same places again.
 4. **Looks and endings in the script:** Gemini picks and proposes looks, and gets the end of the episode before.
@@ -136,7 +139,7 @@ Making one picture is built: the extension and the Pictures card on the Connecti
 - **The shape can change by itself** when a reference is added, so the extension sets and checks it last.
 - **Say how close the camera is.** "From the waist up" alone gave a distant full-body picture. Naming the distance brought it closer.
 
-**The pictures of a story.** The places come first, then the shots in the order of the script, one at a time. A shot waits until the script, the outfit sheet of everyone in it and the picture of its place are approved. The queue pauses at the first failure. It never starts a picture again by itself, also not after a restart, and a warning from Flow keeps it paused until the user looked. What is left to draw is read from the saved story, so nothing is lost when the app closes. A saved warning also stops character sheets and test pictures.
+**The pictures of an episode.** The places come first, then the shots in the order of the script, one at a time. A shot waits until the script, the outfit sheet of everyone in it and the picture of its place are approved. The queue pauses at the first failure. It never starts a picture again by itself, also not after a restart, and a warning from Flow keeps it paused until the user looked. What is left to draw is read from the saved story, so nothing is lost when the app closes. A saved warning also stops character sheets and test pictures.
 
 **A place that changed.** On the first real story the cars moved and lost their damage from shot to
 shot, because only words described them. Every shot was drawn from the empty place, which kept the
@@ -149,7 +152,7 @@ reference sheets, which are not built.
 **Make again** asks what should be different. The text goes at the end of the prompt for that one
 drawing. It is not saved and does not change which script part the picture belongs to.
 
-**The page of a story** has the tabs Characters, Script, Places and Shots, and opens at the first step
+**The page of an episode** has the tabs Characters, Script, Places and Shots, and opens at the first step
 that needs the user. What Chrome does or why it stopped is shown above the tabs.
 
 **Which pictures a new script keeps (proposal, built).** A picture is saved under what it was drawn from, not under an id of the script: the name and description of a place, or the picture and time of a shot with its reference pictures. A part that did not change keeps its picture and approval. Two shots with the same words and references share one picture. A changed place is also drawn again when the place before it gets a new picture. So "Make again" on a place or an outfit sheet drops every shot drawn from it, and the app has no way back to the old ones.
@@ -317,11 +320,11 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Next:** [Library and episodes](#library-and-episodes), decided on 2026-12-25. The work on `feat/shot-pictures` should be committed first.
+**Next:** step 2 of [Library and episodes](#order), the shared characters with looks. Step 1, the episodes, was built on 2026-12-25 on `feat/episodes`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
 
 The owner tried the work up to the script step on 2026-12-24 and said it works. Which parts ran on the real pages was not noted.
 
-**Works in the app:** projects, stories, characters with their sheets, the script of a story, the pictures of its places and shots, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+**Works in the app:** projects, stories with episodes, characters with their sheets, the script of an episode, the pictures of its places and shots, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
 
 **Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
 
@@ -329,7 +332,7 @@ The owner tried the work up to the script step on 2026-12-24 and said it works. 
 
 **Limits of characters:** adults only, because the prompts ask for an adult actor, and one outfit for each character.
 
-**Script:** the page of a story asks what happens and in which language. Gemini writes a hook, places, scenes, shots, spoken lines and the vote, and the user approves the version they read or asks for changes. Every new version replaces the old one, gets new ids and needs approval again. The app sends the whole story each time and saves the chat only to go back to it, so a deleted chat is replaced by a new one. A script that cannot be used is explained and the old one stays. An agent can read and write a script, but asking Gemini and approving have no command. A character in the script cannot be deleted. Shot count and speakers per scene are asked for, not enforced.
+**Script:** the page of an episode asks what happens and in which language. Gemini writes a hook, places, scenes, shots, spoken lines and the vote, and the user approves the version they read or asks for changes. Every new version replaces the old one, gets new ids and needs approval again. The app sends the whole story each time and saves the chat only to go back to it, so a deleted chat is replaced by a new one. A script that cannot be used is explained and the old one stays. An agent can read and write a script, but asking Gemini and approving have no command. A character in the script cannot be deleted. Shot count and speakers per scene are asked for, not enforced.
 
 **The check of a script (2026-12-24).** The pictures of the first real story showed problems that
 were in the text already. So the first request now carries checks as a writer, a director and a camera

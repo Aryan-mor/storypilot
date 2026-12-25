@@ -1,49 +1,49 @@
 import { and, eq } from "drizzle-orm";
 import type { Database } from "../database";
+import type { EpisodeId } from "../episodes/episode-id";
 import type { PictureName } from "../pictures/picture-name";
-import type { StoryId } from "../stories/story-id";
-import { pictureQueue, storyPictures, type StoryPicture } from "./table";
+import { episodePictures, pictureQueue, type EpisodePicture } from "./table";
 
 const QUEUE_ROW = 1;
 
 export interface QueueRow {
+  episodeId: EpisodeId | null;
   isWarning: boolean;
   problem: string | null;
-  storyId: StoryId | null;
 }
 
-export const listStoryPictures = (db: Database, storyId: StoryId): StoryPicture[] =>
-  db.select().from(storyPictures).where(eq(storyPictures.storyId, storyId)).all();
+export const listEpisodePictures = (db: Database, episodeId: EpisodeId): EpisodePicture[] =>
+  db.select().from(episodePictures).where(eq(episodePictures.episodeId, episodeId)).all();
 
 /** Replaces the picture under this key. The new picture is not approved yet. */
-export const saveStoryPicture = (
+export const saveEpisodePicture = (
   db: Database,
-  storyId: StoryId,
+  episodeId: EpisodeId,
   key: string,
   picture: PictureName,
 ): void => {
-  const row = { approvedAt: null, key, picture, storyId };
-  db.insert(storyPictures)
+  const row = { approvedAt: null, key, picture, episodeId };
+  db.insert(episodePictures)
     .values(row)
-    .onConflictDoUpdate({ set: row, target: [storyPictures.storyId, storyPictures.key] })
+    .onConflictDoUpdate({ set: row, target: [episodePictures.episodeId, episodePictures.key] })
     .run();
 };
 
 /** False when another picture is shown now than the one that was approved. */
-export const approveStoryPicture = (
+export const approveEpisodePicture = (
   db: Database,
-  storyId: StoryId,
+  episodeId: EpisodeId,
   key: string,
   picture: PictureName,
 ): boolean =>
   db
-    .update(storyPictures)
+    .update(episodePictures)
     .set({ approvedAt: new Date() })
     .where(
       and(
-        eq(storyPictures.storyId, storyId),
-        eq(storyPictures.key, key),
-        eq(storyPictures.picture, picture),
+        eq(episodePictures.episodeId, episodeId),
+        eq(episodePictures.key, key),
+        eq(episodePictures.picture, picture),
       ),
     )
     .returning()
@@ -54,7 +54,7 @@ export const readQueue = (db: Database): QueueRow | undefined =>
     .select({
       isWarning: pictureQueue.isWarning,
       problem: pictureQueue.problem,
-      storyId: pictureQueue.storyId,
+      episodeId: pictureQueue.episodeId,
     })
     .from(pictureQueue)
     .where(eq(pictureQueue.id, QUEUE_ROW))

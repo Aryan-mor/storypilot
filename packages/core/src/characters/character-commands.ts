@@ -58,12 +58,14 @@ export const CHARACTER_COMMANDS = {
   }),
   "characters.delete": defineCommand({
     description:
-      "Delete a character and its sheets for good. This cannot be undone. The picture files are kept. A character that is in the script cannot be deleted.",
+      "Delete a character and its sheets for good. This cannot be undone. The picture files are kept. A character that is in the script of an episode cannot be deleted.",
     effect: "delete",
     input: z.object({ id: characterIdSchema }),
     run: ({ db }, { id }) => {
       if (isInScript(db, id)) {
-        throw new Error("This character is in the script. Take it out of the script first");
+        throw new Error(
+          "This character is in the script of an episode. Take it out of the script first",
+        );
       }
       deleteCharacter(db, id);
     },

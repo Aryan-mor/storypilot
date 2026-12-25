@@ -3,33 +3,33 @@ import { MAX_PICTURE_NOTE_LENGTH } from "@packages/core/pictures/picture-limits"
 import type { Problem } from "@packages/core/problem";
 import type { QueueState } from "@packages/core/storyboard/picture-queue";
 import { ITEM_KINDS } from "@packages/core/storyboard/storyboard";
+import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import { placeIdSchema, shotIdSchema } from "@packages/db/scripts/script-id";
-import { storyIdSchema } from "@packages/db/stories/story-id";
 
 export type { QueueState } from "@packages/core/storyboard/picture-queue";
 
 const itemIdSchema = z.union([placeIdSchema, shotIdSchema]);
 
 export const drawInputSchema = z.object({
+  episodeId: episodeIdSchema,
   /** Draws this picture again. Without it, everything that is missing and ready is drawn. */
   itemId: itemIdSchema.optional(),
   /** Draws what is missing of this kind only. */
   kind: z.enum(ITEM_KINDS).optional(),
   /** What to do differently when `itemId` is drawn again. */
   note: z.string().trim().max(MAX_PICTURE_NOTE_LENGTH).optional(),
-  storyId: storyIdSchema,
 });
 export type DrawInput = z.input<typeof drawInputSchema>;
 
 export const pictureApprovalSchema = z.object({
+  episodeId: episodeIdSchema,
   /** The pictures that the user looked at. */
   pictures: z.array(z.object({ itemId: itemIdSchema, picture: pictureNameSchema })).min(1),
-  storyId: storyIdSchema,
 });
 export type PictureApproval = z.input<typeof pictureApprovalSchema>;
 
-/** What only the user can do. Reading the pictures of a story is a command. */
+/** What only the user can do. Reading the pictures of an episode is a command. */
 export interface StoryboardApi {
   approve: (input: PictureApproval) => Promise<Problem | { ok: true }>;
   /** Forgets why the drawing paused, also a warning from Flow. */

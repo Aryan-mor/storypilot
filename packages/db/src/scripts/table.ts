@@ -2,8 +2,8 @@ import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlit
 import { z } from "zod";
 import { brandedText } from "../branded-text";
 import { characterId, characters } from "../characters/table";
+import { episodeId, episodes } from "../episodes/table";
 import { jsonText } from "../json-text";
-import { stories, storyId } from "../stories/table";
 import { MOTIONS } from "./motions";
 import { placeIdSchema, sceneIdSchema, scriptIdSchema, shotIdSchema } from "./script-id";
 
@@ -13,19 +13,19 @@ const sceneId = brandedText(sceneIdSchema);
 const shotId = brandedText(shotIdSchema);
 const texts = jsonText(z.array(z.string()));
 
-/** The newest script of a story. Each new version gets a new id, and nothing of the old one stays. */
+/** The newest script of an episode. Each new version gets a new id, and nothing of the old one stays. */
 export const scripts = sqliteTable("scripts", {
   /** Empty until the user approves this version. */
   approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  episodeId: episodeId("episode_id")
+    .notNull()
+    .unique()
+    .references(() => episodes.id, { onDelete: "cascade" }),
   hook: text("hook").notNull(),
   id: scriptId("id").primaryKey(),
   options: texts("options").notNull(),
   question: text("question").notNull(),
-  storyId: storyId("story_id")
-    .notNull()
-    .unique()
-    .references(() => stories.id, { onDelete: "cascade" }),
 });
 
 export const scriptPlaces = sqliteTable(

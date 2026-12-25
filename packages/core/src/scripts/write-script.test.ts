@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { deleteCharacter, findCharacter, insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
+import { deleteEpisode, findEpisode, insertEpisode } from "@packages/db/episodes/query";
+import type { Episode } from "@packages/db/episodes/table";
 import { insertProject } from "@packages/db/projects/query";
 import { findScript } from "@packages/db/scripts/query";
-import { deleteStory, findStory, insertStory } from "@packages/db/stories/query";
+import { findStory, insertStory } from "@packages/db/stories/query";
 import type { Story } from "@packages/db/stories/table";
 import { geminiChatPathSchema, splitAnswer } from "@packages/protocol/chat";
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
@@ -14,7 +16,7 @@ import { createChatWriter, type ChatWriter } from "../chat/chat-writer";
 import { runCommand } from "../commands";
 import { createChromeJobs } from "../extension-link/chrome-jobs";
 import type { ScriptWish } from "./keep-script";
-import { approveStoryScript, changeScript, startScript } from "./write-script";
+import { approveEpisodeScript, changeScript, startScript } from "./write-script";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
 const CHAT = geminiChatPathSchema.parse("/app/9b17");
@@ -47,6 +49,7 @@ const ANSWER = {
 
 let chat: ChatWriter;
 let db: Database;
+let episode: Episode;
 let gemini: Peer<JobReport>;
 let mina: Character;
 let orders: JobOrder[];
@@ -75,11 +78,11 @@ const answer = (value: unknown): void => {
 const WISH: ScriptWish = { idea: "A baker finds a letter", language: "fa" };
 
 const start = (wish = WISH): void => {
-  expect(startScript({ chat, db }, story.id, wish)).toEqual({ ok: true });
+  expect(startScript({ chat, db }, episode.id, wish)).toEqual({ ok: true });
 };
 
 const savedScript = () => {
-  const script = findScript(db, story.id);
+  const script = findScript(db, episode.id);
   if (!script) {
     throw new Error("No script was saved");
   }
@@ -89,6 +92,7 @@ const savedScript = () => {
 beforeEach(() => {
   db = openDatabase(":memory:", MIGRATIONS);
   story = insertStory(db, insertProject(db, "Shop").id, "Late letter");
+  episode = insertEpisode(db, story.id);
   mina = insertCharacter(db, story.id, TEXT);
   const chrome = createChromeJobs();
   chat = createChatWriter({ chrome, onChange: () => undefined });
@@ -120,7 +124,8 @@ describe("script from Gemini", () => {
       { characters: [mina.id], lines: [{ speaker: mina.id, style: "quiet", text: "این چیه؟" }] },
       { lines: [{ speaker: null, text: "نامه بود." }] },
     ]);
-    expect(findStory(db, story.id)).toMatchObject({ geminiChatPath: CHAT, language: "fa" });
+    expect(findStory(db, story.id)).toMatchObject({ geminiChatPath: CHAT });
+    expect(findEpisode(db, episode.id)).toMatchObject({ language: "fa" });
   });
 
   it.each([
@@ -162,7 +167,7 @@ describe("script from Gemini", () => {
     start();
     answer({ ...ANSWER, places });
     expect(savedScript().places.map(({ changedFrom }) => changedFrom)).toEqual([null, "bakery"]);
-    expect(changeScript({ chat, db }, story.id, "Make it sad")).toEqual({ ok: true });
+    expect(changeScript({ chat, db }, episode.id, "Make it sad")).toEqual({ ok: true });
     expect(lastPrompt()).toContain('{"changedFrom":"bakery","description":"The window is broken"');
   });
 
@@ -170,28 +175,44 @@ describe("script from Gemini", () => {
     start();
     answer(ANSWER);
     const old = savedScript();
-    approveStoryScript(db, story.id, old.id);
-    expect(changeScript({ chat, db }, story.id, "Make it sad")).toEqual({ ok: true });
+    approveEpisodeScript(db, episode.id, old.id);
+    expect(changeScript({ chat, db }, episode.id, "Make it sad")).toEqual({ ok: true });
     expect(orders.at(-1)).toMatchObject({ chat: CHAT });
     expect(lastPrompt()).toContain("Make it sad");
     expect(lastPrompt()).toContain('"speaker":"narrator","style":"quiet","text":"بیرون رفت."');
     answer({ ...ANSWER, hook: "غم" });
     expect(savedScript()).toMatchObject({ approvedAt: null, hook: "غم" });
     expect(() => {
-      approveStoryScript(db, story.id, old.id);
+      approveEpisodeScript(db, episode.id, old.id);
     }).toThrow("This script was replaced");
   });
 
   it("keeps its idea and language when a new one fails", () => {
     start({ idea: "Only typed", language: "en" });
-    expect(findStory(db, story.id)).toMatchObject({ idea: "Only typed", language: "en" });
+    expect(findEpisode(db, episode.id)).toMatchObject({ idea: "Only typed", language: "en" });
     answer(ANSWER);
     start();
     answer({});
-    expect(findStory(db, story.id)).toMatchObject({ idea: "Only typed", language: "en" });
+    expect(findEpisode(db, episode.id)).toMatchObject({ idea: "Only typed", language: "en" });
     start();
     answer(ANSWER);
-    expect(findStory(db, story.id)).toMatchObject(WISH);
+    expect(findEpisode(db, episode.id)).toMatchObject(WISH);
+  });
+
+  it("leaves the other episodes alone and goes to the chat of the story", () => {
+    start();
+    answer(ANSWER);
+    const first = savedScript();
+    const second = insertEpisode(db, story.id);
+    const wish: ScriptWish = { idea: "She answers the letter", language: "fa" };
+    expect(startScript({ chat, db }, second.id, wish)).toEqual({ ok: true });
+    expect(orders.at(-1)).toMatchObject({ chat: CHAT });
+    expect(lastPrompt()).toContain("Episode: 2");
+    expect(chat.state()).toMatchObject({ episodeId: second.id });
+    answer({ ...ANSWER, hook: "جواب" });
+    expect(findScript(db, second.id)).toMatchObject({ hook: "جواب" });
+    expect(savedScript()).toEqual(first);
+    expect(findEpisode(db, episode.id)).toMatchObject(WISH);
   });
 
   it("explains that one of its characters was deleted meanwhile", () => {
@@ -204,11 +225,14 @@ describe("script from Gemini", () => {
     });
   });
 
-  it("is not saved for a story that was deleted meanwhile", () => {
+  it("is not saved for an episode that was deleted meanwhile", () => {
     start();
-    deleteStory(db, story.id);
+    deleteEpisode(db, episode.id);
     answer(ANSWER);
-    expect(chat.state()).toMatchObject({ problem: "This story no longer exists", state: "failed" });
+    expect(chat.state()).toMatchObject({
+      problem: "This episode no longer exists",
+      state: "failed",
+    });
   });
 });
 
@@ -231,7 +255,7 @@ describe("the check of a script", () => {
   it("knows what the user asked to change", () => {
     start();
     answer(ANSWER);
-    expect(changeScript({ chat, db }, story.id, "Make it sad")).toEqual({ ok: true });
+    expect(changeScript({ chat, db }, episode.id, "Make it sad")).toEqual({ ok: true });
     reply(ANSWER);
     expect(lastPrompt()).toContain("they win over the checks:\nMake it sad");
   });
@@ -279,13 +303,13 @@ describe("script commands", () => {
       { ...shot("", ""), characters: [mina.id], lines: [{ speaker, style: "calm", text: "Hi" }] },
     ];
     const script = { ...rest, scenes: [{ ...scene, shots }] };
-    const input = { idea: "A letter", language: "en", script, storyId: story.id };
+    const input = { idea: "A letter", language: "en", script, episodeId: episode.id };
     return runCommand({ db }, "scripts.save", input);
   };
 
   it("let an agent write a script that still waits for the user", () => {
     expect(save(null)).toMatchObject({ ok: true, value: { script: { approvedAt: null } } });
-    expect(runCommand({ db }, "scripts.get", { storyId: story.id })).toMatchObject({
+    expect(runCommand({ db }, "scripts.get", { episodeId: episode.id })).toMatchObject({
       ok: true,
       value: { idea: "A letter", language: "en" },
     });
@@ -294,7 +318,7 @@ describe("script commands", () => {
   it("refuse a character of another story", () => {
     const other = insertCharacter(db, insertStory(db, story.projectId, "Other").id, TEXT);
     expect(save(other.id)).toMatchObject({ ok: false });
-    expect(findScript(db, story.id)).toBeUndefined();
+    expect(findScript(db, episode.id)).toBeUndefined();
   });
 
   it("keep a character that is in the script, but delete the story with both", () => {
@@ -302,6 +326,6 @@ describe("script commands", () => {
     expect(runCommand({ db }, "characters.delete", { id: mina.id })).toMatchObject({ ok: false });
     expect(runCommand({ db }, "stories.delete", { id: story.id })).toMatchObject({ ok: true });
     expect(findCharacter(db, mina.id)).toBeUndefined();
-    expect(findScript(db, story.id)).toBeUndefined();
+    expect(findScript(db, episode.id)).toBeUndefined();
   });
 });

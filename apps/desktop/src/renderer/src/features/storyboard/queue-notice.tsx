@@ -4,29 +4,31 @@ import type { PictureState } from "../../../../shared/pictures";
 import type { QueueState } from "../../../../shared/storyboard";
 
 interface QueueNoticeProps {
+  episodeId: string;
   picture: PictureState;
   queue: QueueState;
-  storyId: string;
 }
 
-/** What is being drawn, or why the drawing paused. A warning from Flow shows in every story. */
-export const QueueNotice = ({ picture, queue, storyId }: QueueNoticeProps) => {
+/** What is being drawn, or why the drawing paused. A warning from Flow shows in every episode. */
+export const QueueNotice = ({ episodeId, picture, queue }: QueueNoticeProps) => {
   switch (queue.state) {
     case "drawing": {
-      return queue.storyId === storyId ? (
+      return queue.episodeId === episodeId ? (
         <div className="space-y-2">
           <p className="text-sm font-medium">{queue.title}</p>
           {picture.state === "working" ? <PictureProgress state={picture} /> : null}
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Pictures of another story are being drawn.</p>
+        <p className="text-sm text-muted-foreground">
+          Pictures of another episode are being drawn.
+        </p>
       );
     }
     case "idle": {
       return null;
     }
     case "paused": {
-      return queue.isWarning || queue.storyId === storyId ? (
+      return queue.isWarning || queue.episodeId === episodeId ? (
         <JobFailed
           isWarning={queue.isWarning}
           onContinue={() => {

@@ -22,21 +22,21 @@ const NARRATOR_NAME = "Narrator";
 
 interface ScriptCardProps {
   characters: readonly { id: string; name: string }[];
+  episodeId: string;
   isBusy: boolean;
   onChanged: () => Promise<void>;
   savedScript: CommandOutput<"scripts.get">;
-  storyId: string;
 }
 
 export const ScriptCard = ({
   characters,
+  episodeId,
   isBusy,
   onChanged,
   savedScript: { idea, language, script },
-  storyId,
 }: ScriptCardProps) => {
   const [problem, setProblem] = useState("");
-  /** Kept after a failure, because the story keeps the idea of the script that is there. */
+  /** Kept after a failure, because the episode keeps the idea of the script that is there. */
   const [lastWish, setLastWish] = useState<ScriptWishText>();
   const firstWish = lastWish ?? { idea: idea ?? "", language: language ?? "fa" };
 
@@ -45,11 +45,11 @@ export const ScriptCard = ({
 
   const write = async (wish: ScriptWishText): Promise<string> => {
     setLastWish(wish);
-    return problemOf(await window.storypilot.scripts.start({ ...wish, storyId }));
+    return problemOf(await window.storypilot.scripts.start({ ...wish, episodeId }));
   };
 
   const approve = async (scriptId: string): Promise<void> => {
-    setProblem(problemOf(await window.storypilot.scripts.approve({ scriptId, storyId })));
+    setProblem(problemOf(await window.storypilot.scripts.approve({ episodeId, scriptId })));
     await onChanged();
   };
 
@@ -61,7 +61,7 @@ export const ScriptCard = ({
           {script ? <ApprovalBadge approvedAt={script.approvedAt} /> : null}
         </CardTitle>
         <CardDescription>
-          Gemini splits the story into scenes, shots and spoken lines. Add the characters first.
+          Gemini splits the episode into scenes, shots and spoken lines. Add the characters first.
         </CardDescription>
         {script ? (
           <CardAction>
@@ -75,7 +75,7 @@ export const ScriptCard = ({
                 <ChangeForm
                   isBusy={isBusy}
                   onSubmit={async (notes) =>
-                    finish(problemOf(await window.storypilot.scripts.change({ notes, storyId })))
+                    finish(problemOf(await window.storypilot.scripts.change({ episodeId, notes })))
                   }
                 />
               )}

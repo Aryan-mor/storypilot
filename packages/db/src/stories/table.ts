@@ -3,13 +3,13 @@ import { geminiChatPathSchema } from "@packages/protocol/chat";
 import { flowProjectPathSchema } from "@packages/protocol/flow-project";
 import { brandedText } from "../branded-text";
 import { projectId, projects } from "../projects/table";
-import { LANGUAGES } from "./languages";
 import { storyIdSchema } from "./story-id";
 
 export const storyId = brandedText(storyIdSchema);
 const flowProjectPath = brandedText(flowProjectPathSchema);
 const geminiChatPath = brandedText(geminiChatPathSchema);
 
+/** A series. Its characters, chat and Flow project are shared by all of its episodes. */
 export const stories = sqliteTable(
   "stories",
   {
@@ -19,10 +19,6 @@ export const stories = sqliteTable(
     /** Empty until the first message of the story opens a chat in Gemini. */
     geminiChatPath: geminiChatPath("gemini_chat_path"),
     id: storyId("id").primaryKey(),
-    /** What happens in the story, in the words of the user. Empty until a script was asked for. */
-    idea: text("idea"),
-    /** Empty until the story has a script or one was asked for. */
-    language: text("language", { enum: LANGUAGES }),
     projectId: projectId("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "restrict" }),

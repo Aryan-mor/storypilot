@@ -33,7 +33,7 @@ export const StoryActions = ({ onChanged, story: { id, title } }: StoryActionsPr
         title="Rename story"
       />
       <DeleteDialog
-        description="You cannot undo this. Its characters and its script are deleted too. Its project in Google Flow and its chat in Gemini are kept."
+        description="You cannot undo this. Its episodes, their scripts and its characters are deleted too. Its project in Google Flow and its chat in Gemini are kept."
         name={title}
         onDelete={remove}
       />

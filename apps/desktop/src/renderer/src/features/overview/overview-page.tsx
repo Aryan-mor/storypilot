@@ -5,7 +5,7 @@ import { STAGES } from "./stages";
 export const OverviewPage = () => (
   <>
     <PageHeader
-      summary="Every story will go through these steps. You approve each one, or let it run on its own."
+      summary="Every episode will go through these steps. You approve each one, or let it run on its own."
       title="From idea to video"
     />
     <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

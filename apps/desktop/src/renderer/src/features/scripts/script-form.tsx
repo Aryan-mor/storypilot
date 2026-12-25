@@ -4,7 +4,7 @@ import { OptionField } from "@/components/option-field";
 import { ProblemText } from "@/components/problem-text";
 import { useSaving } from "@/lib/use-saving";
 import { MAX_IDEA_LENGTH } from "@packages/core/scripts/script-limits";
-import { LANGUAGES, type Language } from "@packages/db/stories/languages";
+import { LANGUAGES, type Language } from "@packages/db/episodes/languages";
 import { Button } from "@packages/ui/components/button";
 import { Textarea } from "@packages/ui/components/textarea";
 
@@ -34,7 +34,7 @@ export const ScriptForm = ({ firstWish, isBusy, onSubmit }: ScriptFormProps) => 
     <form className="space-y-4" onSubmit={submit}>
       <Field
         hint="The situation, what goes wrong, and where it should stop for the vote. Only the characters of this story can appear in it."
-        label="What happens in the story?"
+        label="What happens in this episode?"
       >
         {({ hintId, id }) => (
           <Textarea

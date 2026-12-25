@@ -1,13 +1,18 @@
 import type { Database } from "@packages/db/database";
-import { findStory } from "@packages/db/stories/query";
-import type { StoryId } from "@packages/db/stories/story-id";
-import { clearQueue, readQueue, saveStoryPicture, writeQueue } from "@packages/db/storyboard/query";
+import type { EpisodeId } from "@packages/db/episodes/episode-id";
+import { findEpisode } from "@packages/db/episodes/query";
+import {
+  clearQueue,
+  readQueue,
+  saveEpisodePicture,
+  writeQueue,
+} from "@packages/db/storyboard/query";
+import { mustFindEpisode } from "../episodes/must-find-episode";
 import { readPicture } from "../pictures/picture-files";
 import type { PictureMaker, PictureOutcome } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
 import { toProblem, type Problem } from "../problem";
 import { storyFlowTarget } from "../stories/flow-target";
-import { mustFindStory } from "../stories/must-find-story";
 import {
   listDrawable,
   mustFindItem,
@@ -17,11 +22,11 @@ import {
 } from "./storyboard";
 
 export type QueueState =
-  | { isWarning: boolean; problem: string; state: "paused"; storyId: StoryId | null }
-  | { itemId: StoryboardItemId; state: "drawing"; storyId: StoryId; title: string }
+  | { episodeId: EpisodeId | null; isWarning: boolean; problem: string; state: "paused" }
+  | { episodeId: EpisodeId; itemId: StoryboardItemId; state: "drawing"; title: string }
   | { state: "idle" };
 
-/** What to draw. Without either, everything of the story that is missing and ready. */
+/** What to draw. Without either, everything of the episode that is missing and ready. */
 export interface DrawTarget {
   /** Draws this one again. */
   itemId?: StoryboardItemId | undefined;
@@ -36,7 +41,7 @@ export interface PictureQueue {
   clear: () => void;
   /** Ignores everything that still comes. For when the app closes. */
   close: () => void;
-  draw: (storyId: StoryId, target?: DrawTarget) => Promise<Problem | { ok: true }>;
+  draw: (episodeId: EpisodeId, target?: DrawTarget) => Promise<Problem | { ok: true }>;
   state: () => QueueState;
   stop: () => void;
 }
@@ -51,12 +56,12 @@ interface PictureQueueOptions {
 
 /** What is being drawn now. */
 interface Run {
+  episodeId: EpisodeId;
   /** Whether Flow already has the order. */
   isStarted: boolean;
   kind: StoryboardItemKind | undefined;
   /** The user asked for this one picture, so nothing follows it. */
   only: boolean;
-  storyId: StoryId;
 }
 
 const CLOSED =
@@ -84,8 +89,8 @@ const savedState = (db: Database): QueueState => {
   if (!row?.problem) {
     return { state: "idle" };
   }
-  const { isWarning, problem, storyId } = row;
-  return { isWarning, problem, state: "paused", storyId };
+  const { episodeId, isWarning, problem } = row;
+  return { episodeId, isWarning, problem, state: "paused" };
 };
 
 /** A row without a problem means that the app closed while it drew. */
@@ -98,8 +103,9 @@ const restore = (db: Database): QueueState => {
 };
 
 /**
- * Draws the pictures of a story one after another. What is left is read from the saved story, so it
- * survives a restart. It pauses at the first failure and never starts a picture again by itself.
+ * Draws the pictures of an episode one after another. What is left is read from the saved episode,
+ * so it survives a restart. It pauses at the first failure and never starts a picture again by
+ * itself.
  */
 export const createPictureQueue = ({
   db,
@@ -121,23 +127,23 @@ export const createPictureQueue = ({
     show({ state: "idle" });
   };
 
-  const pause = (storyId: StoryId, problem: string, isWarning = false): void => {
+  const pause = (episodeId: EpisodeId, problem: string, isWarning = false): void => {
     run = undefined;
-    // The story can be deleted while Flow works.
-    const kept = findStory(db, storyId) ? storyId : null;
-    writeQueue(db, { isWarning, problem, storyId: kept });
-    show({ isWarning, problem, state: "paused", storyId: kept });
+    // The episode can be deleted while Flow works.
+    const kept = findEpisode(db, episodeId) ? episodeId : null;
+    writeQueue(db, { episodeId: kept, isWarning, problem });
+    show({ episodeId: kept, isWarning, problem, state: "paused" });
   };
 
   const start = async (
-    storyId: StoryId,
+    episodeId: EpisodeId,
     { drawing, id, title }: DrawableItem,
     { kind, note, only }: Pick<Run, "kind" | "only"> & Pick<DrawTarget, "note">,
   ): Promise<Problem | { ok: true }> => {
-    const current: Run = { isStarted: false, kind, only, storyId };
+    const current: Run = { episodeId, isStarted: false, kind, only };
     run = current;
-    writeQueue(db, { isWarning: false, problem: null, storyId });
-    show({ itemId: id, state: "drawing", storyId, title });
+    writeQueue(db, { episodeId, isWarning: false, problem: null });
+    show({ episodeId, itemId: id, state: "drawing", title });
     try {
       if (!drawing) {
         throw new Error(NOTHING);
@@ -154,12 +160,12 @@ export const createPictureQueue = ({
           finish(current, outcome);
         },
         onSaved: (picture) => {
-          mustFindStory(db, storyId);
-          saveStoryPicture(db, storyId, drawing.key, picture);
+          mustFindEpisode(db, episodeId);
+          saveEpisodePicture(db, episodeId, drawing.key, picture);
         },
         references,
         request: { prompt: withNote(drawing.prompt, note), shape: "9:16", size: "2k" },
-        target: storyFlowTarget(db, storyId),
+        target: storyFlowTarget(db, mustFindEpisode(db, episodeId).storyId),
       });
       current.isStarted = started.ok;
       return started;
@@ -168,15 +174,15 @@ export const createPictureQueue = ({
     }
   };
 
-  const drawNext = async ({ kind, storyId }: Run): Promise<void> => {
-    const next = ofKind(listDrawable(db, storyId), kind).find(isMissing);
+  const drawNext = async ({ episodeId, kind }: Run): Promise<void> => {
+    const next = ofKind(listDrawable(db, episodeId), kind).find(isMissing);
     if (!next) {
       rest();
       return;
     }
-    const started = await start(storyId, next, { kind, only: false });
+    const started = await start(episodeId, next, { kind, only: false });
     if (!started.ok) {
-      pause(storyId, started.problem);
+      pause(episodeId, started.problem);
     }
   };
 
@@ -194,7 +200,7 @@ export const createPictureQueue = ({
         return;
       }
       case "failed": {
-        pause(current.storyId, outcome.problem, outcome.isWarning);
+        pause(current.episodeId, outcome.problem, outcome.isWarning);
         return;
       }
       case "stopped": {
@@ -213,15 +219,15 @@ export const createPictureQueue = ({
     close: () => {
       run = undefined;
     },
-    draw: async (storyId, { itemId, kind, note } = {}) => {
+    draw: async (episodeId, { itemId, kind, note } = {}) => {
       if (run) {
         return { ok: false, problem: BUSY };
       }
       if (readQueue(db)?.isWarning) {
         return { ok: false, problem: WARNED };
       }
-      mustFindStory(db, storyId);
-      const items = listDrawable(db, storyId);
+      mustFindEpisode(db, episodeId);
+      const items = listDrawable(db, episodeId);
       const item = itemId ? mustFindItem(items, itemId) : ofKind(items, kind).find(isMissing);
       if (!item) {
         return { ok: false, problem: NOTHING };
@@ -230,7 +236,7 @@ export const createPictureQueue = ({
         return { ok: false, problem: item.waitingFor };
       }
       const only = itemId !== undefined;
-      const started = await start(storyId, item, {
+      const started = await start(episodeId, item, {
         kind,
         note: only ? note : undefined,
         only,

@@ -74,6 +74,8 @@ changes.
 - **Database.** SQLite, so ids are `text` columns made with `brandedText`, and the UUID comes from code
   (`gen_random_uuid()` above is for Postgres). After changing a `table.ts`, run
   `pnpm --filter @packages/db db:generate --name <change>`. Never edit a migration that was released.
+  `openDatabase` keeps foreign keys off while it migrates, so take the `PRAGMA foreign_keys` lines out of a
+  generated one, and copy the data of a replaced column by hand.
 - **Extension.** Ask only for permissions that are used now. Register Chrome event listeners at the top
   level of `background.ts`.
 - **Page scripts.** `src/flow-page.ts` and `src/gemini-page.ts` are each built on their own as one plain

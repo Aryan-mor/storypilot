@@ -25,8 +25,6 @@ export const insertStory = (db: Database, projectId: ProjectId, title: string): 
     flowProjectPath: null,
     geminiChatPath: null,
     id: storyIdSchema.parse(randomUUID()),
-    idea: null,
-    language: null,
     projectId,
     title,
   };
@@ -44,14 +42,6 @@ export const setFlowProject = (db: Database, id: StoryId, path: FlowProjectPath)
 
 export const setGeminiChat = (db: Database, id: StoryId, path: GeminiChatPath): void => {
   db.update(stories).set({ geminiChatPath: path }).where(eq(stories.id, id)).run();
-};
-
-export const describeStory = (
-  db: Database,
-  id: StoryId,
-  text: Pick<Story, "idea" | "language">,
-): void => {
-  db.update(stories).set(text).where(eq(stories.id, id)).run();
 };
 
 export const deleteStory = (db: Database, id: StoryId): void => {

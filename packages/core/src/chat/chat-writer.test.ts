@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { storyIdSchema } from "@packages/db/stories/story-id";
+import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { geminiChatPathSchema } from "@packages/protocol/chat";
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
 import { createChromeJobs, type ChromeJobs } from "../extension-link/chrome-jobs";
 import { createChatWriter, type ChatWriter } from "./chat-writer";
 
-const STORY_ID = storyIdSchema.parse("3f0c4b1e-8f3a-4c57-9f0e-2d7b8a6c5e41");
+const EPISODE_ID = episodeIdSchema.parse("3f0c4b1e-8f3a-4c57-9f0e-2d7b8a6c5e41");
 const CHAT = geminiChatPathSchema.parse("/app/9b17");
 
 let chrome: ChromeJobs;
@@ -17,7 +17,7 @@ const onAnswer = vi.fn();
 const onOpened = vi.fn();
 
 const send = (): string => {
-  const target = { chat: null, onOpened, storyId: STORY_ID };
+  const target = { chat: null, onOpened, episodeId: EPISODE_ID };
   expect(writer.send({ onAnswer, prompt: "Write", target })).toEqual({ ok: true });
   return orders.at(-1)?.id ?? "";
 };
@@ -41,7 +41,7 @@ describe("chat writer", () => {
     gemini.receive({ id, isLast: true, text: "two", type: "chatAnswerPart" });
     expect(onOpened).toHaveBeenCalledExactlyOnceWith(CHAT);
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith("one two");
-    expect(writer.state()).toEqual({ state: "done", storyId: STORY_ID });
+    expect(writer.state()).toEqual({ state: "done", episodeId: EPISODE_ID });
   });
 
   it("shows why an answer cannot be used, and sends nothing by itself", () => {
@@ -58,7 +58,7 @@ describe("chat writer", () => {
 
   it("does not work while another job runs in Chrome", () => {
     const other = chrome.start({ onLost: vi.fn(), onReport: vi.fn() });
-    const target = { chat: null, onOpened, storyId: STORY_ID };
+    const target = { chat: null, onOpened, episodeId: EPISODE_ID };
     expect(writer.send({ onAnswer, prompt: "Write", target })).toMatchObject({ ok: false });
     if (other.ok) {
       other.job.end();
@@ -69,7 +69,7 @@ describe("chat writer", () => {
   it("starts nothing after a warning until the user continues", () => {
     const id = send();
     gemini.receive({ id, isWarning: true, problem: "Limit reached", type: "chatFailed" });
-    const target = { chat: null, onOpened, storyId: STORY_ID };
+    const target = { chat: null, onOpened, episodeId: EPISODE_ID };
     expect(writer.send({ onAnswer, prompt: "Write", target })).toMatchObject({ ok: false });
     writer.clear();
     send();

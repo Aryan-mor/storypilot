@@ -82,6 +82,24 @@ describe("runCommand", () => {
     expect(listed()).toEqual({ ok: true, value: [] });
   });
 
+  it("starts a story with its first episode and deletes one without its story", () => {
+    const { id: projectId } = insertProject(context.db, "Shop");
+    runCommand(context, "stories.create", { projectId, title: "Letter" });
+    const [story] = listStories(context.db);
+    const listed = () => runCommand(context, "episodes.list", { storyId: story?.id });
+    expect(listed()).toMatchObject({ value: [{ idea: null, number: 1 }] });
+    const second = runCommand(context, "episodes.create", { storyId: story?.id });
+    expect(second).toMatchObject({ ok: true, value: { number: 2 } });
+    const id = second.ok && second.value && "id" in second.value ? second.value.id : undefined;
+    expect(runCommand(context, "episodes.delete", { id })).toMatchObject({ ok: true });
+    expect(listed()).toMatchObject({ value: [{ number: 1 }] });
+    expect(listStories(context.db)).toHaveLength(1);
+    expect(runCommand(context, "episodes.create", { storyId: MISSING_ID })).toEqual({
+      ok: false,
+      problem: "This story no longer exists",
+    });
+  });
+
   it("explains that the project of a new story is gone", () => {
     expect(runCommand(context, "stories.create", { projectId: MISSING_ID, title: "New" })).toEqual({
       ok: false,

@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@packages/ui/components/tabs";
-import { firstOpenStep, isDone, STEP_IDS, type Step, type StepId } from "./story-steps";
+import { firstOpenStep, isDone, STEP_IDS, type Step, type StepId } from "./episode-steps";
 
 const StepMark = ({ step }: { step: Step }) => {
   if (isDone(step)) {
@@ -14,13 +14,13 @@ const StepMark = ({ step }: { step: Step }) => {
   ) : null;
 };
 
-interface StoryTabsProps {
+interface EpisodeTabsProps {
   contents: Record<StepId, ReactNode>;
   steps: readonly Step[];
 }
 
 /** Opens at the first step that needs the user and then stays where the user is. */
-export const StoryTabs = ({ contents, steps }: StoryTabsProps) => {
+export const EpisodeTabs = ({ contents, steps }: EpisodeTabsProps) => {
   const [first] = useState(() => firstOpenStep(steps));
 
   return (

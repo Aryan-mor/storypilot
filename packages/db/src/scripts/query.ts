@@ -2,7 +2,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { CharacterId } from "../characters/character-id";
 import type { Database } from "../database";
-import type { StoryId } from "../stories/story-id";
+import type { EpisodeId } from "../episodes/episode-id";
 import type { Motion } from "./motions";
 import {
   placeIdSchema,
@@ -78,8 +78,8 @@ const placeIdOf = (places: readonly Omit<SavedPlace, "changedFrom">[], name: str
   return place.id;
 };
 
-/** Replaces the script of a story. The new version is not approved yet. */
-export const saveScript = (db: Database, storyId: StoryId, content: ScriptContent): void => {
+/** Replaces the script of an episode. The new version is not approved yet. */
+export const saveScript = (db: Database, episodeId: EpisodeId, content: ScriptContent): void => {
   const { hook, options, question } = content;
   const scriptId = scriptIdSchema.parse(randomUUID());
   const places = content.places.map((place) => ({
@@ -88,15 +88,15 @@ export const saveScript = (db: Database, storyId: StoryId, content: ScriptConten
   }));
 
   db.transaction((tx) => {
-    tx.delete(scripts).where(eq(scripts.storyId, storyId)).run();
+    tx.delete(scripts).where(eq(scripts.episodeId, episodeId)).run();
     tx.insert(scripts)
       .values({
         createdAt: new Date(),
+        episodeId,
         hook,
         id: scriptId,
         options: [...options],
         question,
-        storyId,
       })
       .run();
     for (const [position, { changedFrom, description, id, name }] of places.entries()) {
@@ -191,8 +191,8 @@ const listScenes = (db: Database, scriptId: ScriptId): SavedScene[] => {
   }));
 };
 
-export const findScript = (db: Database, storyId: StoryId): Script | undefined => {
-  const script = db.select().from(scripts).where(eq(scripts.storyId, storyId)).get();
+export const findScript = (db: Database, episodeId: EpisodeId): Script | undefined => {
+  const script = db.select().from(scripts).where(eq(scripts.episodeId, episodeId)).get();
   if (!script) {
     return undefined;
   }
@@ -208,12 +208,12 @@ export const findScript = (db: Database, storyId: StoryId): Script | undefined =
   };
 };
 
-/** False when the story now has another version than the one that was approved. */
-export const approveScript = (db: Database, storyId: StoryId, id: ScriptId): boolean =>
+/** False when the episode now has another version than the one that was approved. */
+export const approveScript = (db: Database, episodeId: EpisodeId, id: ScriptId): boolean =>
   db
     .update(scripts)
     .set({ approvedAt: new Date() })
-    .where(and(eq(scripts.id, id), eq(scripts.storyId, storyId)))
+    .where(and(eq(scripts.id, id), eq(scripts.episodeId, episodeId)))
     .returning()
     .all().length > 0;
 
