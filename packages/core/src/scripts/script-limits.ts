@@ -1,4 +1,5 @@
 import { MAX_REFERENCES } from "@packages/protocol/limits";
+import { MAX_PLACE_DESCRIPTION_LENGTH, MAX_PLACE_NAME_LENGTH } from "../places/place-limits";
 
 export const MAX_IDEA_LENGTH = 4000;
 export const MAX_NOTES_LENGTH = 2000;
@@ -20,8 +21,8 @@ export const TEXT_LENGTHS = {
   lineText: 400,
   option: 80,
   picture: 1500,
-  placeDescription: 1000,
-  placeName: 60,
+  placeDescription: MAX_PLACE_DESCRIPTION_LENGTH,
+  placeName: MAX_PLACE_NAME_LENGTH,
   question: 150,
   style: 100,
   time: 200,

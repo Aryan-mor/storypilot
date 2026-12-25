@@ -1,12 +1,14 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, notInArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { CharacterId, LookId } from "../characters/character-id";
 import { listCast } from "../characters/query";
 import type { Database } from "../database";
 import type { PictureName } from "../pictures/picture-name";
+import type { PlaceId } from "../places/place-id";
+import { listEpisodePlaces } from "../places/query";
 import type { StoryId } from "../stories/story-id";
 import { episodeIdSchema, type EpisodeId } from "./episode-id";
-import { episodeCharacters, episodeLooks, episodes, type Episode } from "./table";
+import { episodeCharacters, episodeLooks, episodePlaces, episodes, type Episode } from "./table";
 
 /** In the order of their numbers. */
 export const listEpisodes = (db: Database, storyId: StoryId): Episode[] =>
@@ -34,7 +36,34 @@ export const chooseCast = (
   });
 };
 
-/** Adds an episode after the last one, in the same language and with the same characters. */
+export const addEpisodePlace = (db: Database, episodeId: EpisodeId, placeId: PlaceId): void => {
+  db.insert(episodePlaces).values({ episodeId, placeId }).onConflictDoNothing().run();
+};
+
+/** Replaces which places the episode uses. One that stays keeps the picture its shots show. */
+export const chooseEpisodePlaces = (
+  db: Database,
+  episodeId: EpisodeId,
+  placeIds: readonly PlaceId[],
+): void => {
+  db.transaction(() => {
+    db.delete(episodePlaces)
+      .where(
+        and(
+          eq(episodePlaces.episodeId, episodeId),
+          notInArray(episodePlaces.placeId, [...placeIds]),
+        ),
+      )
+      .run();
+    for (const placeId of placeIds) {
+      addEpisodePlace(db, episodeId, placeId);
+    }
+  });
+};
+
+/**
+ * Adds an episode after the last one, in the same language and with the same characters and places.
+ */
 export const insertEpisode = (db: Database, storyId: StoryId): Episode => {
   const last = db
     .select()
@@ -57,6 +86,11 @@ export const insertEpisode = (db: Database, storyId: StoryId): Episode => {
       db,
       episode.id,
       listCast(db, last.id).map(({ id }) => id),
+    );
+    chooseEpisodePlaces(
+      db,
+      episode.id,
+      listEpisodePlaces(db, last.id).map(({ id }) => id),
     );
   }
   return episode;
@@ -105,5 +139,37 @@ export const replaceUsedSheet = (
   db.update(episodeLooks)
     .set({ picture })
     .where(and(eq(episodeLooks.episodeId, episodeId), eq(episodeLooks.lookId, lookId)))
+    .run();
+};
+
+/** Remembers the picture that a shot was drawn from, unless the episode already uses one. */
+export const keepUsedPlace = (
+  db: Database,
+  episodeId: EpisodeId,
+  placeId: PlaceId,
+  picture: PictureName,
+): void => {
+  db.update(episodePlaces)
+    .set({ picture })
+    .where(
+      and(
+        eq(episodePlaces.episodeId, episodeId),
+        eq(episodePlaces.placeId, placeId),
+        isNull(episodePlaces.picture),
+      ),
+    )
+    .run();
+};
+
+/** The shots of this place have to be drawn again afterwards. */
+export const replaceUsedPlace = (
+  db: Database,
+  episodeId: EpisodeId,
+  placeId: PlaceId,
+  picture: PictureName,
+): void => {
+  db.update(episodePlaces)
+    .set({ picture })
+    .where(and(eq(episodePlaces.episodeId, episodeId), eq(episodePlaces.placeId, placeId)))
     .run();
 };

@@ -7,8 +7,9 @@ import {
 } from "../characters/character-limits";
 import { sheetPrompt } from "../characters/sheet-prompt";
 import { withNote } from "../pictures/with-note";
+import { changedPlacePrompt } from "../places/place-prompt";
 import { MAX_PEOPLE, TEXT_LENGTHS } from "../scripts/script-limits";
-import { changedPlacePrompt, shotPrompt } from "./prompts";
+import { shotPrompt } from "./prompts";
 
 const long = (length: number): string => "x".repeat(length);
 

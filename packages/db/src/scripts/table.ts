@@ -4,11 +4,12 @@ import { brandedText } from "../branded-text";
 import { characterId, characters } from "../characters/table";
 import { episodeId, episodes } from "../episodes/table";
 import { jsonText } from "../json-text";
+import { placeId, places } from "../places/table";
 import { MOTIONS } from "./motions";
-import { placeIdSchema, sceneIdSchema, scriptIdSchema, shotIdSchema } from "./script-id";
+import { sceneIdSchema, scriptIdSchema, scriptPlaceIdSchema, shotIdSchema } from "./script-id";
 
 const scriptId = brandedText(scriptIdSchema);
-const placeId = brandedText(placeIdSchema);
+const scriptPlaceId = brandedText(scriptPlaceIdSchema);
 const sceneId = brandedText(sceneIdSchema);
 const shotId = brandedText(shotIdSchema);
 const texts = jsonText(z.array(z.string()));
@@ -28,27 +29,36 @@ export const scripts = sqliteTable("scripts", {
   question: text("question").notNull(),
 });
 
+/**
+ * The places of a script. A new one is only a proposal. It enters the library when the user approves
+ * the script, and from then on its words are those of the library.
+ */
 export const scriptPlaces = sqliteTable(
   "script_places",
   {
-    /** The name of an earlier place that this one shows after something changed there. */
+    /** For a proposal: the name of an earlier place that it shows after something changed there. */
     changedFrom: text("changed_from"),
     description: text("description").notNull(),
-    id: placeId("id").primaryKey(),
+    id: scriptPlaceId("id").primaryKey(),
     name: text("name").notNull(),
+    /** The place in the library, which cannot be deleted while a script uses it. */
+    placeId: placeId("library_place_id").references(() => places.id),
     position: integer("position").notNull(),
     scriptId: scriptId("script_id")
       .notNull()
       .references(() => scripts.id, { onDelete: "cascade" }),
   },
-  (table) => [index("script_places_script_id_idx").on(table.scriptId)],
+  (table) => [
+    index("script_places_script_id_idx").on(table.scriptId),
+    index("script_places_library_place_id_idx").on(table.placeId),
+  ],
 );
 
 export const scriptScenes = sqliteTable(
   "script_scenes",
   {
     id: sceneId("id").primaryKey(),
-    placeId: placeId("place_id")
+    placeId: scriptPlaceId("place_id")
       .notNull()
       .references(() => scriptPlaces.id, { onDelete: "cascade" }),
     position: integer("position").notNull(),

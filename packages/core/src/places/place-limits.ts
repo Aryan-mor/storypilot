@@ -1,0 +1,2 @@
+export const MAX_PLACE_NAME_LENGTH = 60;
+export const MAX_PLACE_DESCRIPTION_LENGTH = 1000;

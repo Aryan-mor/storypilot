@@ -5,6 +5,7 @@ import { listCast, listCharacters, listProjectsOf } from "@packages/db/character
 import { closeDatabase, openDatabase } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import { insertEpisode } from "@packages/db/episodes/query";
+import { listPlaces } from "@packages/db/places/query";
 import { insertProject } from "@packages/db/projects/query";
 import { insertStory, listStories } from "@packages/db/stories/query";
 import { runCommand } from "./commands";
@@ -139,6 +140,77 @@ describe("runCommand", () => {
       expect(runCommand(context, "looks.delete", { id: first?.id })).toMatchObject({ ok: false });
       expect(runCommand(context, "looks.delete", { id: second?.id })).toMatchObject({ ok: true });
       expect(listLooks(context.db, characterId)).toEqual([first]);
+    });
+  });
+
+  describe("places", () => {
+    const run = (name: string, input: object): unknown => runCommand(context, name, input);
+    const addPlace = (name: string, more: object = {}) => {
+      expect(run("places.create", { description: "Small", name, ...more })).toMatchObject({
+        ok: true,
+      });
+      const place = listPlaces(context.db).at(-1);
+      if (!place) {
+        throw new Error("No place was saved");
+      }
+      return place;
+    };
+
+    it("go on to the next episode, and a new one joins the project too", () => {
+      const { id: projectId } = insertProject(context.db, "Shop");
+      const story = insertStory(context.db, projectId, "Letter");
+      const first = insertEpisode(context.db, story.id);
+      const bakery = addPlace("bakery", { episodeId: first.id });
+      const street = addPlace("street");
+      const second = insertEpisode(context.db, story.id);
+      const choice = { id: second.id, placeIds: [street.id] };
+      expect(run("places.list", { episodeId: second.id })).toMatchObject({
+        value: [{ id: bakery.id, projectIds: [projectId] }],
+      });
+      expect(run("episodes.choosePlaces", choice)).toMatchObject({ ok: true });
+      expect(run("places.list", { episodeId: second.id })).toMatchObject({
+        value: [{ id: street.id, projectIds: [projectId] }],
+      });
+      expect(run("projects.choosePlaces", { id: projectId, placeIds: [] })).toMatchObject({
+        ok: true,
+      });
+      expect(run("places.list", {})).toMatchObject({
+        value: [{ projectIds: [] }, { projectIds: [] }],
+      });
+    });
+
+    it("can be deleted while chosen, and a deleted project leaves them", () => {
+      const { id: projectId } = insertProject(context.db, "Shop");
+      const story = insertStory(context.db, projectId, "Letter");
+      const episode = insertEpisode(context.db, story.id);
+      const bakery = addPlace("bakery", { episodeId: episode.id });
+      const street = addPlace("street", { episodeId: episode.id });
+      expect(run("places.delete", { id: bakery.id })).toMatchObject({ ok: true });
+      expect(run("places.list", { episodeId: episode.id })).toMatchObject({
+        value: [{ id: street.id }],
+      });
+      expect(run("stories.delete", { id: story.id })).toMatchObject({ ok: true });
+      expect(run("projects.delete", { id: projectId })).toMatchObject({ ok: true });
+      expect(run("places.list", {})).toMatchObject({ value: [{ id: street.id, projectIds: [] }] });
+    });
+
+    it("have different names, and one that another changed from stays", () => {
+      const bakery = addPlace("bakery");
+      const burnt = addPlace("burnt bakery", { changedFromId: bakery.id });
+      const taken = { ok: false, problem: 'There is already a place with the name "bakery"' };
+      expect(run("places.create", { description: "Big", name: "bakery" })).toEqual(taken);
+      const renamed = { description: "Black", id: burnt.id, name: "bakery" };
+      expect(run("places.update", renamed)).toEqual(taken);
+      expect(run("places.update", { ...renamed, name: "burnt bakery" })).toMatchObject({
+        ok: true,
+        value: {
+          changedFrom: "bakery",
+          waitingFor: 'Approve the picture of the place "bakery" first',
+        },
+      });
+      expect(run("places.delete", { id: bakery.id })).toMatchObject({ ok: false });
+      expect(run("places.delete", { id: burnt.id })).toMatchObject({ ok: true });
+      expect(run("places.delete", { id: bakery.id })).toMatchObject({ ok: true });
     });
   });
 

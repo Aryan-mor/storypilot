@@ -7,6 +7,7 @@ import { createChromeJobs } from "@packages/core/extension-link/chrome-jobs";
 import { openExtensionLink } from "@packages/core/extension-link/extension-link";
 import { pairingSchema } from "@packages/core/extension-link/pairing";
 import { createPictureMaker } from "@packages/core/pictures/picture-maker";
+import { adoptOldPlaces } from "@packages/core/storyboard/adopt-places";
 import { createPictureQueue, savedWarning } from "@packages/core/storyboard/picture-queue";
 import { closeDatabase, openDatabase } from "@packages/db/database";
 import { MCP_PORT } from "@packages/mcp/address";
@@ -22,6 +23,7 @@ import { createEncryptedStore } from "../encrypted-store";
 import { registerExtensionHandlers, showExtensionStatus } from "../extension/extension-handlers";
 import { registerMcpHandlers } from "../mcp/mcp-handlers";
 import { registerPictureHandlers, showPictureState } from "../pictures/picture-handlers";
+import { registerPlaceHandlers } from "../places/place-handlers";
 import { registerScriptHandlers } from "../scripts/script-handlers";
 import { sendToWindows } from "../send-to-windows";
 import { registerStoryboardHandlers, showQueueState } from "../storyboard/storyboard-handlers";
@@ -31,6 +33,7 @@ const MIGRATIONS = path.join(import.meta.dirname, "migrations");
 /** Opens the database and the doors for the extension and for agents. All close when the app quits. */
 export const startCore = async (): Promise<void> => {
   const db = openDatabase(path.join(app.getPath("userData"), "storypilot.db"), MIGRATIONS);
+  adoptOldPlaces(db);
   const context: CoreContext = { db };
   ipcMain.handle(RUN_COMMAND_CHANNEL, (_event, name: unknown, input: unknown) =>
     runCommand(context, name, input),
@@ -47,6 +50,7 @@ export const startCore = async (): Promise<void> => {
   });
   registerPictureHandlers({ db, folder, pictures });
   registerCharacterHandlers({ db, folder, pictures });
+  registerPlaceHandlers({ db, folder, pictures });
   const queue = createPictureQueue({ db, folder, onChange: showQueueState, pictures });
   registerStoryboardHandlers(db, queue);
   const chat = createChatWriter({ chrome, onChange: showChatState });

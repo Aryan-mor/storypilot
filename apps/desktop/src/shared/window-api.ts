@@ -5,6 +5,7 @@ import type { RunCommand } from "./commands";
 import type { ExtensionApi } from "./extension";
 import type { McpApi } from "./mcp";
 import type { PicturesApi } from "./pictures";
+import type { PlacesApi } from "./places";
 import type { ScriptsApi } from "./scripts";
 import type { StoryboardApi } from "./storyboard";
 import type { Theme } from "./theme";
@@ -22,6 +23,7 @@ export interface WindowApi {
   /** Runs after someone else, such as an agent, changed saved data. Returns a function that stops it. */
   onDataChanged: (onChange: () => void) => () => void;
   pictures: PicturesApi;
+  places: PlacesApi;
   platform: NodeJS.Platform;
   run: RunCommand;
   scripts: ScriptsApi;

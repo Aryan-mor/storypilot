@@ -3,8 +3,20 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { deleteCharacter, findCharacter, insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
-import { chooseCast, deleteEpisode, findEpisode, insertEpisode } from "@packages/db/episodes/query";
+import {
+  chooseCast,
+  chooseEpisodePlaces,
+  deleteEpisode,
+  findEpisode,
+  insertEpisode,
+} from "@packages/db/episodes/query";
 import type { Episode } from "@packages/db/episodes/table";
+import {
+  insertPlace,
+  listEpisodePlaces,
+  listPlaces,
+  listProjectsOfPlace,
+} from "@packages/db/places/query";
 import { insertProject } from "@packages/db/projects/query";
 import { findScript } from "@packages/db/scripts/query";
 import { findStory, insertStory } from "@packages/db/stories/query";
@@ -235,6 +247,105 @@ describe("script from Gemini", () => {
     expect(chat.state()).toMatchObject({
       problem: "This episode no longer exists",
       state: "failed",
+    });
+  });
+});
+
+describe("the places of a script", () => {
+  const names = () => listPlaces(db).map(({ name }) => name);
+  const later = (place: string, places: unknown[] = []) => ({
+    ...ANSWER,
+    places,
+    scenes: [{ place, shots: [shot("narrator", "...")], time: "noon" }],
+  });
+
+  beforeEach(() => {
+    start();
+    answer(ANSWER);
+  });
+
+  it("enter the library only when the user approves the script", () => {
+    expect(names()).toEqual([]);
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    expect(names()).toEqual(["bakery", "street"]);
+    const ids = listPlaces(db).map(({ id }) => id);
+    expect(savedScript().places.map(({ placeId }) => placeId)).toEqual(ids);
+    expect(listEpisodePlaces(db, episode.id).map(({ id }) => id)).toEqual(ids);
+    expect(ids.map((id) => listProjectsOfPlace(db, id))).toEqual([
+      [story.projectId],
+      [story.projectId],
+    ]);
+  });
+
+  it("are offered to Gemini by key afterwards, and are not added again", () => {
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    changeScript({ chat, db }, episode.id, "Make it sad");
+    expect(lastPrompt()).toContain("p1: bakery\n  A small bakery with one window");
+    expect(lastPrompt()).toContain('"places":[]');
+    expect(lastPrompt()).toContain('"place":"p2"');
+
+    answer(later("p1"));
+    expect(savedScript().places).toMatchObject([
+      { description: "A small bakery with one window", name: "bakery" },
+    ]);
+    // Gemini lists a place that exists again, with other words.
+    changeScript({ chat, db }, episode.id, "Make it sad");
+    answer(later("street", [{ description: "Another street", name: "street" }]));
+    expect(savedScript().places).toMatchObject([{ description: "A narrow street" }]);
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    expect(names()).toEqual(["bakery", "street"]);
+  });
+
+  it("can change from a place that exists, also when that one is not in the script", () => {
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    const [bakery] = listPlaces(db);
+    const burnt = { changedFrom: "p1", description: "Burnt black", name: "burnt bakery" };
+    start();
+    answer(later("burnt bakery", [burnt]));
+    const input = { description: "A small bakery", id: bakery?.id, name: "old bakery" };
+    expect(runCommand({ db }, "places.update", input)).toMatchObject({ ok: true });
+    expect(savedScript().places.map(({ changedFrom, name }) => [name, changedFrom])).toEqual([
+      ["old bakery", null],
+      ["burnt bakery", "old bakery"],
+    ]);
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    expect(listPlaces(db).at(-1)).toMatchObject({
+      changedFromId: bakery?.id,
+      name: "burnt bakery",
+    });
+  });
+
+  it("get a number when another story has a place with that name", () => {
+    insertPlace(db, { changedFromId: null, description: "Another one", name: "bakery" });
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    expect(names()).toEqual(["bakery", "bakery 2", "street"]);
+    expect(savedScript().scenes.map(({ place }) => place)).toEqual(["bakery 2", "street"]);
+  });
+
+  it("stay the same when an agent saves what it read", () => {
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    const { places, scenes, ...rest } = savedScript();
+    const script = { ...rest, places, scenes };
+    const input = { episodeId: episode.id, idea: "A letter", language: "en", script };
+    expect(runCommand({ db }, "scripts.save", input)).toMatchObject({ ok: true });
+    expect(savedScript().places.map(({ placeId }) => placeId)).toEqual(
+      places.map(({ placeId }) => placeId),
+    );
+  });
+
+  it("cannot be used when a new one has no description, or when one was taken out meanwhile", () => {
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    start();
+    answer(later("yard", [{ name: "yard" }]));
+    expect(chat.state()).toMatchObject({
+      problem: 'The script cannot be used. The new place "yard" has no description',
+    });
+    const second = insertEpisode(db, story.id);
+    startScript({ chat, db }, second.id, WISH);
+    chooseEpisodePlaces(db, second.id, []);
+    reply(later("p1"));
+    expect(chat.state()).toMatchObject({
+      problem: "The script uses a place that is not in this episode",
     });
   });
 });

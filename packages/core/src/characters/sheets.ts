@@ -4,11 +4,11 @@ import { approveIdentity, saveIdentity } from "@packages/db/characters/query";
 import type { Character, Look } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
 import type { PictureName } from "@packages/db/pictures/picture-name";
+import { libraryFlowTarget } from "../library/library-flow-target";
 import { readPicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
-import type { Problem } from "../problem";
-import { libraryFlowTarget } from "./library-flow-target";
+import { REPLACED, type Problem } from "../problem";
 import { mustFindCharacter, mustFindLook } from "./must-find-character";
 import { sheetPrompt } from "./sheet-prompt";
 
@@ -100,6 +100,6 @@ export const approveCharacterSheet = (db: Database, sheet: SheetId, picture: Pic
       ? approveIdentity(db, sheet.characterId, picture)
       : approveLook(db, sheet.lookId, picture);
   if (!isApproved) {
-    throw new Error("This picture was replaced. Look at the new one first");
+    throw new Error(REPLACED);
   }
 };

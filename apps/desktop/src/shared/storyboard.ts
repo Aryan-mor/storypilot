@@ -6,11 +6,11 @@ import { ITEM_KINDS } from "@packages/core/storyboard/storyboard";
 import { lookIdSchema } from "@packages/db/characters/character-id";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
-import { placeIdSchema, shotIdSchema } from "@packages/db/scripts/script-id";
+import { scriptPlaceIdSchema, shotIdSchema } from "@packages/db/scripts/script-id";
 
 export type { QueueState } from "@packages/core/storyboard/picture-queue";
 
-const itemIdSchema = z.union([placeIdSchema, shotIdSchema]);
+const itemIdSchema = z.union([scriptPlaceIdSchema, shotIdSchema]);
 
 export const drawInputSchema = z.object({
   episodeId: episodeIdSchema,
@@ -38,6 +38,15 @@ export const takeSheetSchema = z.object({
 });
 export type TakeSheetInput = z.input<typeof takeSheetSchema>;
 
+export const takePlaceSchema = z.object({
+  episodeId: episodeIdSchema,
+  /** The place in the script. */
+  itemId: scriptPlaceIdSchema,
+  /** The new picture that the user looked at. */
+  picture: pictureNameSchema,
+});
+export type TakePlaceInput = z.input<typeof takePlaceSchema>;
+
 /** What only the user can do. Reading the pictures of an episode is a command. */
 export interface StoryboardApi {
   approve: (input: PictureApproval) => Promise<Problem | { ok: true }>;
@@ -48,6 +57,8 @@ export interface StoryboardApi {
   onState: (onChange: (state: QueueState) => void) => () => void;
   read: () => Promise<QueueState>;
   stop: () => Promise<void>;
+  /** Uses a newer picture of a place from the library, so its shots have to be drawn again. */
+  takePlace: (input: TakePlaceInput) => Promise<Problem | { ok: true }>;
   /** Uses a newer outfit sheet of the library, so its shots have to be drawn again. */
   takeSheet: (input: TakeSheetInput) => Promise<Problem | { ok: true }>;
 }

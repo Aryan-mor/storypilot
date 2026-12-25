@@ -3,6 +3,7 @@ import { CHARACTER_COMMANDS } from "./characters/character-commands";
 import { LOOK_COMMANDS } from "./characters/look-commands";
 import type { CommandEffect, CoreContext } from "./define-command";
 import { EPISODE_COMMANDS } from "./episodes/episode-commands";
+import { PLACE_COMMANDS } from "./places/place-commands";
 import { toProblem, type Problem } from "./problem";
 import { PROJECT_COMMANDS } from "./projects/project-commands";
 import { SCRIPT_COMMANDS } from "./scripts/script-commands";
@@ -15,6 +16,7 @@ const COMMANDS = {
   ...EPISODE_COMMANDS,
   ...CHARACTER_COMMANDS,
   ...LOOK_COMMANDS,
+  ...PLACE_COMMANDS,
   ...SCRIPT_COMMANDS,
   ...STORYBOARD_COMMANDS,
 };

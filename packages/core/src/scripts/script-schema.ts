@@ -56,7 +56,7 @@ export const createScriptSchema = <
   });
 
   const sceneSchema = z.object({
-    place: textSchema(TEXT_LENGTHS.placeName, "The name of one of the places"),
+    place: textSchema(TEXT_LENGTHS.placeName, "The name of a place of the episode or of a new one"),
     shots: z.array(shotSchema).min(1),
     time: textSchema(TEXT_LENGTHS.time, "Time of day, light and weather, in English"),
   });
@@ -68,12 +68,15 @@ export const createScriptSchema = <
       .max(TEXT_LENGTHS.placeName)
       .nullish()
       .describe(
-        "Only for a place that something changed for good: the name of the earlier place it shows afterwards",
+        "Only for a place that something changed for good: the name of the place of the episode, or of the earlier new one, that it shows afterwards",
       ),
-    description: textSchema(
-      TEXT_LENGTHS.placeDescription,
-      "The place without people: its fixed landmarks and what stands there, in English",
-    ),
+    // A place of the library already has one.
+    description: z
+      .string()
+      .trim()
+      .max(TEXT_LENGTHS.placeDescription)
+      .default("")
+      .describe("The place without people: its fixed landmarks and what stands there, in English"),
     name: textSchema(TEXT_LENGTHS.placeName, "A short name, used by the scenes"),
   });
 
@@ -84,39 +87,14 @@ export const createScriptSchema = <
         .array(textSchema(TEXT_LENGTHS.option, "One way the story can go on"))
         .min(OPTION_COUNT.min)
         .max(OPTION_COUNT.max),
-      places: z.array(placeSchema).min(1).max(MAX_PLACES),
+      places: z
+        .array(placeSchema)
+        .max(MAX_PLACES)
+        .describe("Only the new places. Scenes use the places of the episode by name."),
       question: textSchema(TEXT_LENGTHS.question, "What the viewers vote on at the end"),
       scenes: z.array(sceneSchema).min(1),
     })
-    .superRefine(({ places, scenes }, context) => {
-      const names = new Set(places.map(({ name }) => name));
-      if (names.size !== places.length) {
-        context.addIssue({
-          code: "custom",
-          message: "Two places have the same name",
-          path: ["places"],
-        });
-      }
-      const earlier = new Set<string>();
-      for (const [index, { changedFrom, name }] of places.entries()) {
-        if (changedFrom && !earlier.has(changedFrom)) {
-          context.addIssue({
-            code: "custom",
-            message: `"${changedFrom}" is not an earlier place`,
-            path: ["places", index, "changedFrom"],
-          });
-        }
-        earlier.add(name);
-      }
-      for (const [index, { place }] of scenes.entries()) {
-        if (!names.has(place)) {
-          context.addIssue({
-            code: "custom",
-            message: `"${place}" is not one of the places`,
-            path: ["scenes", index, "place"],
-          });
-        }
-      }
+    .superRefine(({ scenes }, context) => {
       if (scenes.reduce((sum, { shots }) => sum + shots.length, 0) > MAX_SHOTS) {
         context.addIssue({
           code: "custom",

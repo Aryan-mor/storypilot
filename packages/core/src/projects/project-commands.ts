@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { characterIdSchema } from "@packages/db/characters/character-id";
+import { placeIdSchema } from "@packages/db/places/place-id";
 import { projectIdSchema } from "@packages/db/projects/project-id";
 import {
   chooseProjectCharacters,
+  chooseProjectPlaces,
   deleteProject,
   findProject,
   insertProject,
@@ -13,6 +15,7 @@ import { listStories } from "@packages/db/stories/query";
 import { mustFindCharacter } from "../characters/must-find-character";
 import { defineCommand } from "../define-command";
 import { nameSchema } from "../name-schema";
+import { mustFindPlace } from "../places/must-find-place";
 import { PROJECT_GONE } from "../problem";
 import { MAX_PROJECT_NAME_LENGTH } from "./project-limits";
 
@@ -32,6 +35,21 @@ export const PROJECT_COMMANDS = {
         mustFindCharacter(db, characterId);
       }
       chooseProjectCharacters(db, id, characterIds);
+    },
+  }),
+  "projects.choosePlaces": defineCommand({
+    description:
+      "Replace which places of the library a project uses. The app offers these for its episodes. An episode that already has a place keeps it.",
+    effect: "write",
+    input: z.object({ id: projectIdSchema, placeIds: z.array(placeIdSchema) }),
+    run: ({ db }, { id, placeIds }) => {
+      if (!findProject(db, id)) {
+        throw new Error(PROJECT_GONE);
+      }
+      for (const placeId of placeIds) {
+        mustFindPlace(db, placeId);
+      }
+      chooseProjectPlaces(db, id, placeIds);
     },
   }),
   "projects.create": defineCommand({

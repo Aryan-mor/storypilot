@@ -11,12 +11,17 @@ import { CastPanel } from "./cast-panel";
 import { episodeSteps, firstOpenStep } from "./episode-steps";
 import { EpisodeTabs } from "./episode-tabs";
 import { episodeTitle } from "./episode-title";
-import { NewSheetNotice } from "./new-sheet-notice";
+import { NewPictureNotice } from "./new-picture-notice";
+import { PlacesPanel } from "./places-panel";
 
 interface EpisodePageProps {
   cast: CommandOutput<"characters.list">;
+  chosenPlaces: CommandOutput<"places.list">;
   episode: CommandOutput<"episodes.create">;
-  library: CommandOutput<"characters.list">;
+  library: {
+    characters: CommandOutput<"characters.list">;
+    places: CommandOutput<"places.list">;
+  };
   savedScript: CommandOutput<"scripts.get">;
   savedWork: ChromeWork;
   story: CommandOutput<"stories.rename">;
@@ -25,6 +30,7 @@ interface EpisodePageProps {
 
 export const EpisodePage = ({
   cast,
+  chosenPlaces,
   episode,
   library,
   savedScript,
@@ -62,13 +68,27 @@ export const EpisodePage = ({
       />
       <div className="space-y-4">
         <ChromeStatus episodeId={episode.id} work={work} />
-        <NewSheetNotice {...shared} people={storyboard.people} />
+        <NewPictureNotice {...shared} storyboard={storyboard} />
         <EpisodeTabs
           contents={{
             characters: (
-              <CastPanel {...shared} cast={cast} library={library} projectId={story.projectId} />
+              <CastPanel
+                {...shared}
+                cast={cast}
+                library={library.characters}
+                projectId={story.projectId}
+              />
             ),
-            places: <StoryboardPanel {...panel} kind="place" />,
+            places: (
+              <PlacesPanel
+                {...shared}
+                chosen={chosenPlaces}
+                library={library.places}
+                projectId={story.projectId}
+              >
+                <StoryboardPanel {...panel} kind="place" />
+              </PlacesPanel>
+            ),
             script: <ScriptCard {...shared} characters={cast} savedScript={savedScript} />,
             shots: <StoryboardPanel {...panel} kind="shot" />,
           }}

@@ -1,7 +1,7 @@
+import { ChooseForm } from "@/components/choose-form";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialogButton } from "@/components/form-dialog-button";
 import { CharacterCard } from "@/features/characters/character-card";
-import { ChooseCharactersForm } from "@/features/characters/choose-characters-form";
 import { NewCharacter } from "@/features/characters/new-character";
 import { problemOf } from "@/lib/command-result";
 import { PROJECTS } from "@/sections";
@@ -48,8 +48,8 @@ export const CastPanel = ({
         variant="outline"
       >
         {(finish) => (
-          <ChooseCharactersForm
-            characters={options}
+          <ChooseForm
+            items={options}
             chosenIds={castIds}
             emptyText="The project has no characters yet. Choose some on the Projects page, or add a new one here."
             onSubmit={async (ids) => finish(await choose(ids))}

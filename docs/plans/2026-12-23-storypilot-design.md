@@ -16,7 +16,7 @@ Made by the owner:
 - Gemini is the chat and Flow draws the pictures. Each story has its own Gemini chat and its own Flow project.
 - **Flow is used directly, not through its agent.** The extension fills in the prompt, model, shape and reference pictures itself.
 - **Pictures are photorealistic, and characters are made the way `your-story-v2` makes them.** See [Pictures](#pictures).
-- **Characters and places belong to the whole app**, and a story is a series of episodes (2026-12-25, episodes and characters are built, places are not). See [Library and episodes](#library-and-episodes).
+- **Characters and places belong to the whole app**, and a story is a series of episodes (2026-12-25, built, except what [the order](#order) still lists). See [Library and episodes](#library-and-episodes).
 - Approvals happen in the app, or in Telegram if the user adds a bot.
 - Everything is available through MCP, so a user's agent can run the whole process.
 
@@ -33,50 +33,52 @@ Everything marked **Proposal** below is a suggestion that can still change.
 
 ## Library and episodes
 
-Decided on 2026-12-25. **Steps 1 and 2 of the [order](#order), the episodes and the characters, are built.** The owner chose the shared library, looks for each character, and episodes under a story. The rest of this section is a **proposal**. Today places are still made anew with every version of a script.
+Decided on 2026-12-25. **Steps 1 to 3 of the [order](#order), the episodes, the characters and the places, are built.** The owner chose the shared library, looks for each character, and episodes under a story. Step 4 is a **proposal**.
 
 ```
 Library (whole app)
 ├── Character: name, description, identity sheet, voice
 │   └── Look: outfit and condition, one sheet
-└── Place: name, description
-    └── State: what is different, one picture
+└── Place: name, description, one picture
+    └── Changed place: a place of its own, drawn from the one before
 
 Project: the characters and places it uses
 └── Story: a series, with its Gemini chat and Flow project
     └── Episode: idea, language, script, vote
-        └── Scene: one state of a place, time and light
+        └── Scene: one place, time and light
             └── Shot: its people, each in one look
 ```
 
 There is no level for sequences, because a scene already is one place at one time.
 
-### Looks and states
+### Looks
 
 - **They are flat lists.** "Coat, arm in a cast" is one look, not a coat with a condition below it. Every look is drawn from the identity sheet, so a face does not drift from look to look.
-- **Each one is general or belongs to one story.** A broken arm or a crashed car stays out of the other stories. A look or a changed state that a script adds starts in its story, and the user can make it general.
+- **Each one is general or belongs to one story.** A broken arm stays out of the other stories. A look that a script adds starts in its story, and the user can make it general.
 - **Looks that change the face** (a scar, another haircut) need new prompts, because the ones now forbid it.
 - **A voice belongs to the character**, not to a look.
 
 ### Places
 
-A place works like a character, with these differences:
+A place works like a character, with these differences (built):
 
-- **The script usually brings it.** When the user approves the script, a new place and its first state become general and are chosen in the project. The user can also add one by hand.
-- **The first state is the place as it normally is.** A lasting change is a new state, drawn from the picture of the state before. This is what `changedFrom` does now, but only inside one script.
-- **Time of day, light and weather belong to the scene.** A night in the café is not a new state.
+- **The script usually brings it.** When the user approves the script, a new place enters the library and is chosen in the project and the episode. The user can also add one by hand.
+- **A lasting change makes a new place**, such as "parking lot after the crash", with `changedFrom`. It is drawn from the picture of the place before. The library has no separate level for states, because a changed place has its own words, picture and approval like any other.
+- **A changed place that a script adds is chosen only in its episode**, and the next episodes take it over. So a crash does not reach the other stories of the project, until the user chooses the place there. Deleting a story leaves its places in the library.
+- **Every name is used once.** When a script adds a second "kitchen", it becomes "kitchen 2".
+- **Time of day, light and weather belong to the scene.** A night in the café is not a new place.
 - **Each room is a place.** A kitchen and a living room are two places, because each needs its own picture.
-- **A place is seen from one side.** Its one picture does not show what is behind the camera, and the script rules keep the camera on that side. More sides would need more pictures for a state, which is left for later.
+- **A place is seen from one side.** Its one picture does not show what is behind the camera, and the script rules keep the camera on that side. More sides would need more pictures for a place, which is left for later.
 - **Things that move between places**, such as a car, are not part of a place. They would be a third kind in the library, also for later.
 
 ### Rules
 
-1. **An episode keeps the pictures it used.** It saves which picture of a look or state it used when the first shot is drawn from it. When the library gets a new picture, the episode offers it and changes only when the user says so. Without this rule, a new sheet for episode 5 would drop the shots of episode 1. A new identity sheet, or a new picture of an earlier state, marks what was drawn from it as outdated and deletes nothing.
+1. **An episode keeps the pictures it used.** It saves which picture of a look or place it used when the first shot is drawn from it. When the library gets a new picture, the episode offers it and changes only when the user says so. Without this rule, a new sheet for episode 5 would drop the shots of episode 1. A new identity sheet, or a new picture of the place before, marks what was drawn from it as outdated and deletes nothing.
 2. **Gemini sees only what was chosen.** A new episode starts with the characters and places of the one before, and the user can add others that the project uses. This keeps the message short, which is already near its limit for long scripts.
-3. **Gemini picks by short keys**, as it does for characters now. It can also propose a new place, state or look, but no new character.
+3. **Gemini picks by short keys**, as it does for characters now. It can also propose a new place or look, but no new character.
 4. **Proposals enter the library when the user approves the script**, so a version that was not approved leaves nothing behind. Their pictures need approval as before.
-5. **The next episode starts where the last one ended.** The request says the last state of each place and the last look of each person.
-6. **What an episode uses can be archived, not deleted.** Deleting a story removes only its own looks and states.
+5. **The next episode starts where the last one ended.** The request says how each place and each person looked at the end.
+6. **What an episode uses can be archived, not deleted.** Deleting a story removes only its own looks.
 7. **The same face in another role** is a copy of the character, made with "Duplicate".
 8. **Library pictures get their own Flow project**, because a character can exist before any story. The extension already uploads a missing reference to the project of the story.
 
@@ -84,22 +86,24 @@ A place works like a character, with these differences:
 
 - The script and idea of each story become its first episode (built).
 - Its characters move to the library and are chosen in its project and episodes. The outfit becomes the first look. Characters with the same name are not merged. An episode with pictures keeps the approved sheets of its people (built).
-- Places of an approved script move to the library, with a changed place as a state. The others stay in their script until it is approved.
-- Place pictures are saved under a hash of their words, which SQLite cannot compute. So moving them needs a step in code, not only a migration.
+- Places of an approved script move to the library with their pictures and approvals. The others stay in their script until it is approved (built).
+- Place pictures were saved under a hash of their words, which SQLite cannot compute. So code moves them when the app starts, not a migration (built, `adopt-places.ts`).
 
 ### Order
 
 Each step ends with a working app.
 
-1. **Episodes** (built on 2026-12-25): the script, idea and pictures moved from the story to an episode. The story page lists its episodes, and each has the tabs of before. A new episode starts in the language of the last one. Deleting one leaves the numbers of the others. Two things are missing until later steps:
-   - Each episode draws its places itself, even one that an earlier episode has. Step 3 shares them.
-   - Gemini gets the number of the episode, but not what happened before. Until step 4 the idea has to say it.
+1. **Episodes** (built on 2026-12-25): the script, idea and pictures moved from the story to an episode. The story page lists its episodes, and each has the tabs of before. A new episode starts in the language of the last one. Deleting one leaves the numbers of the others. Gemini gets the number of the episode, but not what happened before. Until step 4 the idea has to say it.
 2. **Characters** (built on 2026-12-25): the library page, looks, the choice in each project, and rules 1, 2 and 8 for characters. A character that the script of an episode uses cannot be taken out of that episode or deleted. Missing until later:
    - A script uses only the first look, so that one cannot be deleted. Other looks can be drawn, but nothing uses them before step 4.
    - A look that belongs to one story comes with step 4, because only a script can add one.
    - Gemini reads the outfit from the library, also when the episode still uses an older sheet. After a changed outfit, a new script can name clothes that the pictures do not show, until the user takes the new sheet.
    - Archive and "Duplicate" (rules 6 and 7) are not built.
-3. **Places:** the library page, states and their pictures, also with rule 1. Gemini picks from the chosen places and proposes new ones, otherwise every script would add the same places again.
+3. **Places** (built on 2026-12-25): the library page, changed places, the choice in projects and episodes, and rules 1 to 4 and 8 for places. Gemini picks from the chosen places and proposes new ones, otherwise every script would add the same places again. Limits:
+   - The words of a place in the library are changed on the Places page, not with "Ask for changes", because other episodes use it too.
+   - A place that is in a script, or that another place changed from, cannot be deleted. Archive is not built.
+   - A new description reaches the next script at once, also when the episode still uses the older picture.
+   - Not tried on the real pages: whether Gemini uses the keys and adds no similar place.
 4. **Looks and endings in the script:** Gemini picks and proposes looks, and gets the end of the episode before.
 
 ## How an episode is made
@@ -158,7 +162,7 @@ drawing. It is not saved and does not change which script part the picture belon
 **The page of an episode** has the tabs Characters, Script, Places and Shots, and opens at the first step
 that needs the user. What Chrome does or why it stopped is shown above the tabs.
 
-**Which pictures a new script keeps (proposal, built).** A picture is saved under what it was drawn from, not under an id of the script: the name and description of a place, or the picture and time of a shot with its reference pictures. A part that did not change keeps its picture and approval. Two shots with the same words and references share one picture. A changed place is also drawn again when the place before it gets a new picture. So "Make again" on a place or an outfit sheet drops every shot drawn from it, and the app has no way back to the old ones.
+**Which pictures a new script keeps (proposal, built).** A picture is saved under what it was drawn from, not under an id of the script: the picture and time of a shot, with its reference pictures. A shot that did not change keeps its picture and approval. Two shots with the same words and references share one picture. The picture of a place belongs to the library. When a place or an outfit sheet gets a new picture, the episode keeps its shots until the user takes the new one. Then the shots drawn from the old one are gone, and the app has no way back to them.
 
 YS also attaches a cropped close-up of each main character's face. That was not needed here and is not tested.
 
@@ -323,15 +327,17 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Next:** step 3 of [Library and episodes](#order), the shared places. Step 1, the episodes, and step 2, the characters, were built on 2026-12-25 on `feat/episodes` and `feat/character-library`. They ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
+**Next:** step 4 of [Library and episodes](#order), looks and endings in the script. Steps 1 to 3, the episodes, the characters and the places, were built on 2026-12-25 on `feat/episodes`, `feat/character-library` and `feat/place-library`. They ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
 
 The owner tried the work up to the script step on 2026-12-24 and said it works. Which parts ran on the real pages was not noted.
 
-**Works in the app:** projects, stories with episodes, a library of characters with their looks and sheets, the script of an episode, the pictures of its places and shots, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+**Works in the app:** projects, stories with episodes, a library of characters with their looks and sheets, a library of places with their pictures, the script of an episode, the pictures of its places and shots, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
 
 **Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
 
 **Characters:** they are in one library for the whole app. A project chooses from the library, and an episode chooses from its project. Each one has a name, a description and one or more looks. The user has Flow draw the identity sheet, looks at it and approves it. Only then can the outfit sheet of a look be drawn from it. A new identity sheet keeps the outfit sheets, but they have to be made again before they can be approved. A new description or outfit withdraws the approval of the sheets that show it. An episode keeps the outfit sheet of its first shot and offers a newer one, which only the user can accept, because the shots with that character are then drawn again. An agent can write and change characters, but making and approving sheets has no command. Picking a voice comes with the voice step. The prompts are the ones tried by hand on 2026-12-23. From the app they were tested only with a copy of the Flow page.
+
+**Places:** they are in the library too, with one picture each. The Places page adds, changes, draws and approves them. A project and an episode choose from them like characters, also before there is a script. A new description or picture withdraws the approval of the place and of those that changed from it. A changed place has to be drawn again before it can be approved. The Places tab shows the newest picture of the library, while the shots keep the one they were drawn from, and a notice offers the newer one. An agent can write and choose places, but drawing and approving have no command.
 
 **Limits of characters:** adults only, because the prompts ask for an adult actor, and scripts use only the first look.
 

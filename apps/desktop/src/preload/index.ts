@@ -30,6 +30,7 @@ import {
   START_PICTURE_CHANNEL,
   STOP_PICTURE_CHANNEL,
 } from "../shared/picture-channels";
+import { APPROVE_PLACE_CHANNEL, START_PLACE_CHANNEL } from "../shared/place-channels";
 import {
   APPROVE_SCRIPT_CHANNEL,
   CHANGE_SCRIPT_CHANNEL,
@@ -42,6 +43,7 @@ import {
   QUEUE_STATE_CHANNEL,
   READ_QUEUE_CHANNEL,
   STOP_QUEUE_CHANNEL,
+  TAKE_PLACE_CHANNEL,
   TAKE_SHEET_CHANNEL,
 } from "../shared/storyboard-channels";
 import {
@@ -103,6 +105,10 @@ const api: WindowApi = {
     start: (input) => ipcRenderer.invoke(START_PICTURE_CHANNEL, input),
     stop: () => ipcRenderer.invoke(STOP_PICTURE_CHANNEL),
   },
+  places: {
+    approvePicture: (input) => ipcRenderer.invoke(APPROVE_PLACE_CHANNEL, input),
+    startPicture: (input) => ipcRenderer.invoke(START_PLACE_CHANNEL, input),
+  },
   platform: process.platform,
   run: (name, input) => ipcRenderer.invoke(RUN_COMMAND_CHANNEL, name, input),
   scripts: {
@@ -120,6 +126,7 @@ const api: WindowApi = {
     onState: (onChange) => listen(QUEUE_STATE_CHANNEL, onChange),
     read: () => ipcRenderer.invoke(READ_QUEUE_CHANNEL),
     stop: () => ipcRenderer.invoke(STOP_QUEUE_CHANNEL),
+    takePlace: (input) => ipcRenderer.invoke(TAKE_PLACE_CHANNEL, input),
     takeSheet: (input) => ipcRenderer.invoke(TAKE_SHEET_CHANNEL, input),
   },
   voice: {

@@ -3,6 +3,7 @@ import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
 import { describeEpisode } from "@packages/db/episodes/query";
+import { listEpisodePlaces } from "@packages/db/places/query";
 import { saveScript, type ScriptContent } from "@packages/db/scripts/query";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { peopleOf } from "./cast";
@@ -20,6 +21,14 @@ const checkCharacters = (db: Database, episodeId: EpisodeId, script: ScriptConte
   }
 };
 
+/** The user can change the places of the episode while Gemini writes. */
+const checkPlaces = (db: Database, episodeId: EpisodeId, { places }: ScriptContent): void => {
+  const known = new Set(listEpisodePlaces(db, episodeId).map(({ id }) => id));
+  if (places.some(({ placeId }) => placeId && !known.has(placeId))) {
+    throw new Error("The script uses a place that is not in this episode");
+  }
+};
+
 /** Saves a new version together with the idea and the language that it was written from. */
 export const keepScript = (
   db: Database,
@@ -29,6 +38,7 @@ export const keepScript = (
 ): void => {
   mustFindEpisode(db, episodeId);
   checkCharacters(db, episodeId, script);
+  checkPlaces(db, episodeId, script);
   describeEpisode(db, episodeId, wish);
   saveScript(db, episodeId, script);
 };

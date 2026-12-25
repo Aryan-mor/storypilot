@@ -7,6 +7,7 @@ import { findScript } from "@packages/db/scripts/query";
 import { defineCommand } from "../define-command";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { keepScript } from "./keep-script";
+import { readKnownPlaces, resolvePlaces } from "./known-places";
 import { MAX_IDEA_LENGTH } from "./script-limits";
 import { createScriptSchema } from "./script-schema";
 
@@ -25,14 +26,14 @@ const readScript = (db: Database, episodeId: EpisodeId) => {
 export const SCRIPT_COMMANDS = {
   "scripts.get": defineCommand({
     description:
-      "Read the script of an episode: its places, scenes, shots and spoken lines, with the idea and the language. A script without approvedAt still waits for the user.",
+      "Read the script of an episode: its places, scenes, shots and spoken lines, with the idea and the language. A place without placeId is new and enters the library when the user approves the script. A script without approvedAt still waits for the user.",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema }),
     run: ({ db }, { episodeId }) => readScript(db, episodeId),
   }),
   "scripts.save": defineCommand({
     description:
-      "Write the script of an episode. It replaces the whole script, gives every part a new id and withdraws the user's approval, so the user has to read and approve it in the app. A place or shot whose picture would be drawn from the same words keeps its picture.",
+      "Write the script of an episode. It replaces the whole script, gives every part a new id and withdraws the user's approval, so the user has to read and approve it in the app. Use the places of the episode by name and list only new ones in places. A shot whose picture would be drawn from the same words keeps its picture.",
     // The old version is gone for good.
     effect: "delete",
     input: z.object({
@@ -42,7 +43,8 @@ export const SCRIPT_COMMANDS = {
       episodeId: episodeIdSchema,
     }),
     run: ({ db }, { idea, language, script, episodeId }) => {
-      keepScript(db, episodeId, { idea, language }, script);
+      const resolved = resolvePlaces(readKnownPlaces(db, episodeId), script);
+      keepScript(db, episodeId, { idea, language }, resolved);
       return readScript(db, episodeId);
     },
   }),

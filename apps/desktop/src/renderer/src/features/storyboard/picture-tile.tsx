@@ -1,7 +1,7 @@
 import type { MenuAction } from "@/components/action-menu";
 import { RemakeDialog } from "@/components/remake-dialog";
 import { TitledPicture } from "@/components/titled-picture";
-import type { StoryboardItem, StoryboardItemId } from "@packages/core/storyboard/storyboard";
+import type { StoryboardItem } from "@packages/core/storyboard/storyboard";
 import { Button } from "@packages/ui/components/button";
 
 const QUESTIONS = {
@@ -13,16 +13,19 @@ const CHANGED_PLACE_QUESTION =
   "The same place after the change, with everything where it should be and no people? Then you can approve it.";
 
 interface PictureTileProps {
+  /** What the user can do besides making the picture again. */
+  actions?: readonly MenuAction[];
   isBusy: boolean;
   isDrawing: boolean;
-  item: StoryboardItem;
-  onApprove: (id: StoryboardItemId, picture: string) => void;
-  onDraw: (id: StoryboardItemId) => void;
+  item: Omit<StoryboardItem, "id" | "isReady" | "newPicture">;
+  onApprove: (picture: string) => void;
+  onDraw: () => void;
   /** Returns the problem, or an empty text when the drawing started. */
-  onRemake: (id: StoryboardItemId, note: string) => Promise<string>;
+  onRemake: (note: string) => Promise<string>;
 }
 
 export const PictureTile = ({
+  actions = [],
   isBusy,
   isDrawing,
   item,
@@ -30,8 +33,11 @@ export const PictureTile = ({
   onDraw,
   onRemake,
 }: PictureTileProps) => {
-  const { approvedAt, description, id, kind, picture, source, title, waitingFor } = item;
+  const { approvedAt, description, isOutdated, kind, picture, source, title, waitingFor } = item;
   const changedFrom = kind === "place" ? source : null;
+  const note =
+    waitingFor ??
+    (isOutdated ? `This was drawn from an older picture of "${source}". Make it again.` : "");
   const emptyText = isDrawing ? "Drawing now." : (waitingFor ?? "Not made yet.");
 
   const remake: MenuAction = {
@@ -39,7 +45,7 @@ export const PictureTile = ({
       <RemakeDialog
         control={control}
         isBusy={isBusy}
-        onSubmit={(note) => onRemake(id, note)}
+        onSubmit={onRemake}
         title={kind === "shot" ? title.toLowerCase() : `picture of ${title}`}
       />
     ),
@@ -51,7 +57,7 @@ export const PictureTile = ({
     <li aria-label={title} className="flex flex-col gap-2">
       <div>
         <TitledPicture
-          actions={picture ? [remake] : []}
+          actions={picture ? [remake, ...actions] : actions}
           approvedAt={approvedAt}
           emptyText={emptyText}
           name={title}
@@ -70,13 +76,13 @@ export const PictureTile = ({
         </p>
       </div>
       {/* Without a picture, the reason stands in its place. */}
-      {picture && waitingFor ? <p className="text-xs text-pretty">{waitingFor}</p> : null}
+      {picture && note ? <p className="text-xs text-pretty">{note}</p> : null}
       {picture && !approvedAt ? (
         <Button
           className="mt-auto self-start"
-          disabled={waitingFor !== null}
+          disabled={waitingFor !== null || isOutdated}
           onClick={() => {
-            onApprove(id, picture);
+            onApprove(picture);
           }}
           size="sm"
           variant="outline"
@@ -88,9 +94,7 @@ export const PictureTile = ({
         <Button
           className="mt-auto self-start"
           disabled={isBusy || waitingFor !== null}
-          onClick={() => {
-            onDraw(id);
-          }}
+          onClick={onDraw}
           size="sm"
           variant="outline"
         >

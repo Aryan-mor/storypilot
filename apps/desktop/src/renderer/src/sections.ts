@@ -4,6 +4,7 @@ import {
   Clapperboard,
   FolderKanban,
   LayoutDashboard,
+  MapPin,
   MessageCircleReply,
   MessagesSquare,
   Settings,
@@ -27,7 +28,8 @@ export const SETTINGS = { icon: Settings, path: "/settings", title: "Settings" }
 export const PROJECTS = {
   icon: FolderKanban,
   slug: "projects",
-  summary: "A project holds its stories, its characters and the accounts they are posted to.",
+  summary:
+    "A project holds its stories, its characters and places, and the accounts they are posted to.",
   title: "Projects",
 } as const satisfies Section;
 
@@ -36,6 +38,13 @@ export const CHARACTERS = {
   slug: "characters",
   summary: "The people of all your projects, with a sheet for each look.",
   title: "Characters",
+} as const satisfies Section;
+
+export const PLACES = {
+  icon: MapPin,
+  slug: "places",
+  summary: "Where all your stories happen, with one picture of each place.",
+  title: "Places",
 } as const satisfies Section;
 
 export const STORIES = {
@@ -48,6 +57,7 @@ export const STORIES = {
 export const STUDIO_SECTIONS: readonly Section[] = [
   PROJECTS,
   CHARACTERS,
+  PLACES,
   STORIES,
   {
     icon: MessagesSquare,

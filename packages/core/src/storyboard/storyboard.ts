@@ -3,15 +3,23 @@ import type { CharacterId, LookId } from "@packages/db/characters/character-id";
 import { listCast } from "@packages/db/characters/query";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import { keepUsedSheet, listUsedSheets, replaceUsedSheet } from "@packages/db/episodes/query";
+import {
+  keepUsedPlace,
+  keepUsedSheet,
+  listUsedSheets,
+  replaceUsedPlace,
+  replaceUsedSheet,
+} from "@packages/db/episodes/query";
 import type { PictureName } from "@packages/db/pictures/picture-name";
+import type { PlaceId } from "@packages/db/places/place-id";
+import { listEpisodePlaces, type EpisodePlace } from "@packages/db/places/query";
 import {
   findScript,
   type SavedPlace,
   type SavedScene,
   type SavedShot,
 } from "@packages/db/scripts/query";
-import type { PlaceId, ShotId } from "@packages/db/scripts/script-id";
+import type { ScriptPlaceId, ShotId } from "@packages/db/scripts/script-id";
 import {
   approveEpisodePicture,
   listEpisodePictures,
@@ -19,19 +27,33 @@ import {
 } from "@packages/db/storyboard/query";
 import type { EpisodePicture } from "@packages/db/storyboard/table";
 import { firstLook, mustFindLook } from "../characters/must-find-character";
-import { changedPlacePrompt, placePrompt, shotPrompt } from "./prompts";
+import {
+  approvePlaceFirst,
+  approvePlacePicture,
+  keepPlaceDrawing,
+  readPlaceState,
+  type PlaceDrawing,
+} from "../places/place-pictures";
+import { REPLACED } from "../problem";
+import { shotPrompt } from "./prompts";
 
-export type StoryboardItemId = PlaceId | ShotId;
+export type StoryboardItemId = ScriptPlaceId | ShotId;
 export const ITEM_KINDS = ["place", "shot"] as const;
 export type StoryboardItemKind = (typeof ITEM_KINDS)[number];
 
-/** The picture of one place or shot of a script. */
+/** The picture of one place or shot of a script. That of a place is the newest of the library. */
 export interface StoryboardItem {
   approvedAt: Date | null;
   /** What the script says the picture shows. */
   description: string;
   id: StoryboardItemId;
+  /** The picture of a changed place shows an older picture of the place before. */
+  isOutdated: boolean;
+  /** The user approved what the episode uses, which can be an older picture of a place. */
+  isReady: boolean;
   kind: StoryboardItemKind;
+  /** A newer approved picture of a place. The shots use it only when the user says so. */
+  newPicture: PictureName | null;
   picture: PictureName | null;
   /** The place a shot is drawn in, or the place that a changed place is drawn from. */
   source: string | null;
@@ -58,15 +80,26 @@ export interface Storyboard {
   shots: StoryboardItem[];
 }
 
-/** What Flow gets for one picture. */
-interface Drawing {
-  /** The outfit sheets among the references. */
-  looks: readonly { lookId: LookId; picture: PictureName }[];
+/** What Flow gets for the picture of a shot. */
+interface ShotDrawing {
   /** The same for as long as the picture would be drawn from the same words and references. */
   key: string;
+  kind: "shot";
+  /** The outfit sheets among the references. */
+  looks: readonly { lookId: LookId; picture: PictureName }[];
+  /** The place among the references. */
+  place: UsedPlace;
   prompt: string;
   references: readonly PictureName[];
 }
+
+/** What a shot is drawn in. */
+interface UsedPlace {
+  picture: PictureName;
+  placeId: PlaceId;
+}
+
+type Drawing = ShotDrawing | (PlaceDrawing & { kind: "place" });
 
 export interface DrawableItem extends StoryboardItem {
   /** Missing while a reference picture is not there. */
@@ -74,101 +107,74 @@ export interface DrawableItem extends StoryboardItem {
 }
 
 const SCRIPT_FIRST = "Approve the script first";
-const REPLACED = "This picture was replaced. Look at the new one first";
+
+const NOTHING_DRAWN = {
+  approvedAt: null,
+  drawing: null,
+  isOutdated: false,
+  newPicture: null,
+  picture: null,
+} as const;
+
+interface StoryboardPlace {
+  item: DrawableItem;
+  /** Empty while there is no picture to draw a shot in. */
+  used: UsedPlace | null;
+}
 
 interface Context {
+  db: Database;
   isScriptApproved: boolean;
   people: ReadonlyMap<CharacterId, StoryboardPerson>;
+  places: ReadonlyMap<PlaceId, EpisodePlace>;
   saved: ReadonlyMap<string, EpisodePicture>;
 }
 
 // The words of the script and not the whole prompt, so better prompts keep the saved pictures.
-const keyOf = (words: readonly string[], references: readonly PictureName[]): string =>
+export const keyOf = (words: readonly string[], references: readonly PictureName[]): string =>
   createHash("sha256")
     .update(JSON.stringify([words, references]))
     .digest("hex");
 
-type ItemText = Pick<
-  StoryboardItem,
-  "description" | "id" | "kind" | "source" | "title" | "waitingFor"
->;
-
-const toItem = ({ saved }: Context, text: ItemText, drawing: Drawing | null): DrawableItem => {
-  const row = drawing ? saved.get(drawing.key) : undefined;
-  return {
-    ...text,
-    approvedAt: row?.approvedAt ?? null,
-    drawing,
-    picture: row?.picture ?? null,
-  };
-};
-
-const placeBlocker = (place: DrawableItem): string | null =>
-  place.approvedAt ? null : `Approve the picture of the place "${place.title}" first`;
-
-/** A changed place is drawn from the place before, so it has no drawing until that has a picture. */
-const placeDrawing = (
-  { description, name }: SavedPlace,
-  base: DrawableItem | undefined,
-): Drawing | null => {
-  const words = ["place", name, description];
-  if (!base) {
+const readPlace = ({ db, places }: Context, saved: SavedPlace): StoryboardPlace => {
+  const { changedFrom, description, id, name, placeId } = saved;
+  const text = { description, id, kind: "place", source: changedFrom, title: name } as const;
+  // A new place enters the library when the user approves the script.
+  if (!placeId) {
     return {
-      key: keyOf(words, []),
-      looks: [],
-      prompt: placePrompt({ description, name }),
-      references: [],
+      item: { ...text, ...NOTHING_DRAWN, isReady: false, waitingFor: SCRIPT_FIRST },
+      used: null,
     };
   }
-  if (!base.picture) {
-    return null;
+  const place = places.get(placeId);
+  if (!place) {
+    throw new Error("The script uses a place that is not in this episode");
   }
-  const references = [base.picture];
+  const { approvedAt, picture, usedPicture } = place;
+  const { drawing, isOutdated, waitingFor } = readPlaceState(db, place);
+  const isNew = usedPicture !== null && approvedAt !== null && picture !== usedPicture;
+  const shown = usedPicture ?? picture;
   return {
-    key: keyOf(words, references),
-    looks: [],
-    prompt: changedPlacePrompt({ description, name }),
-    references,
+    item: {
+      ...text,
+      approvedAt,
+      drawing: drawing && { ...drawing, kind: "place" },
+      isOutdated,
+      isReady: usedPicture !== null || approvedAt !== null,
+      newPicture: isNew ? picture : null,
+      picture,
+      waitingFor,
+    },
+    used: shown && { picture: shown, placeId },
   };
 };
 
-const placeItem = (
-  context: Context,
-  place: SavedPlace,
-  base: DrawableItem | undefined,
-): DrawableItem => {
-  const { changedFrom, description, id, name } = place;
-  const blocker = base ? placeBlocker(base) : null;
-  return toItem(
-    context,
-    {
-      description,
-      id,
-      kind: "place",
-      source: changedFrom,
-      title: name,
-      waitingFor: context.isScriptApproved ? blocker : SCRIPT_FIRST,
-    },
-    placeDrawing(place, base),
-  );
-};
-
-const findPlaceItem = (places: readonly DrawableItem[], name: string): DrawableItem => {
-  const place = places.find(({ title }) => title === name);
+const findStoryboardPlace = (places: readonly StoryboardPlace[], name: string): StoryboardPlace => {
+  const place = places.find(({ item }) => item.title === name);
   if (!place) {
     throw new Error(`The script has no place "${name}"`);
   }
   return place;
-};
-
-/** In the order of the script, where a place comes before the places that changed from it. */
-const placeItems = (context: Context, places: readonly SavedPlace[]): DrawableItem[] => {
-  const items: DrawableItem[] = [];
-  for (const place of places) {
-    const base = place.changedFrom ? findPlaceItem(items, place.changedFrom) : undefined;
-    items.push(placeItem(context, place, base));
-  }
-  return items;
 };
 
 const personOf = ({ people }: Context, id: CharacterId): StoryboardPerson => {
@@ -191,12 +197,12 @@ const shotBlocker = (
   if (unready) {
     return `Approve the outfit sheet of ${unready.name} first`;
   }
-  return placeBlocker(place);
+  return place.isReady ? null : approvePlaceFirst(place.title);
 };
 
 interface ShotSource {
   number: number;
-  place: DrawableItem;
+  place: StoryboardPlace;
   shot: SavedShot;
   time: string;
 }
@@ -204,36 +210,42 @@ interface ShotSource {
 const shotDrawing = (
   words: readonly string[],
   prompt: string,
-  looks: Drawing["looks"],
-  place: PictureName,
-): Drawing => {
-  const references = [...looks.map(({ picture }) => picture), place];
-  return { key: keyOf(["shot", ...words], references), looks, prompt, references };
+  looks: ShotDrawing["looks"],
+  place: UsedPlace,
+): ShotDrawing => {
+  const references = [...looks.map(({ picture }) => picture), place.picture];
+  const key = keyOf(["shot", ...words], references);
+  return { key, kind: "shot", looks, place, prompt, references };
 };
 
 const shotItem = (context: Context, { number, place, shot, time }: ShotSource): DrawableItem => {
+  const { item, used } = place;
   const people = shot.characters.map((id) => personOf(context, id));
   const looks = people.flatMap(({ lookId, picture }) => (picture ? [{ lookId, picture }] : []));
   const prompt = shotPrompt({
     names: people.map(({ name }) => name),
     picture: shot.picture,
-    place: place.title,
+    place: item.title,
     time,
   });
-  return toItem(
-    context,
-    {
-      description: shot.picture,
-      id: shot.id,
-      kind: "shot",
-      source: place.title,
-      title: `Shot ${number}`,
-      waitingFor: shotBlocker(context, people, place),
-    },
-    place.picture && looks.length === people.length
-      ? shotDrawing([shot.picture, time], prompt, looks, place.picture)
-      : null,
-  );
+  const drawing =
+    used && looks.length === people.length
+      ? shotDrawing([shot.picture, time], prompt, looks, used)
+      : null;
+  const row = drawing ? context.saved.get(drawing.key) : undefined;
+  return {
+    ...NOTHING_DRAWN,
+    approvedAt: row?.approvedAt ?? null,
+    description: shot.picture,
+    drawing,
+    id: shot.id,
+    isReady: row !== undefined && row.approvedAt !== null,
+    kind: "shot",
+    picture: row?.picture ?? null,
+    source: item.title,
+    title: `Shot ${number}`,
+    waitingFor: shotBlocker(context, people, item),
+  };
 };
 
 const readPeople = (db: Database, episodeId: EpisodeId): StoryboardPerson[] => {
@@ -256,14 +268,14 @@ const readPeople = (db: Database, episodeId: EpisodeId): StoryboardPerson[] => {
 const shotItems = (
   context: Context,
   scenes: readonly SavedScene[],
-  places: readonly DrawableItem[],
+  places: readonly StoryboardPlace[],
 ): DrawableItem[] =>
   scenes
     .flatMap(({ place, shots, time }) => shots.map((shot) => ({ place, shot, time })))
     .map(({ place, shot, time }, index) =>
       shotItem(context, {
         number: index + 1,
-        place: findPlaceItem(places, place),
+        place: findStoryboardPlace(places, place),
         shot,
         time,
       }),
@@ -276,12 +288,14 @@ export const listDrawable = (db: Database, episodeId: EpisodeId): DrawableItem[]
     return [];
   }
   const context = {
+    db,
     isScriptApproved: script.approvedAt !== null,
     people: new Map(readPeople(db, episodeId).map((person) => [person.characterId, person])),
+    places: new Map(listEpisodePlaces(db, episodeId).map((place) => [place.id, place])),
     saved: new Map(listEpisodePictures(db, episodeId).map((row) => [row.key, row])),
   };
-  const places = placeItems(context, script.places);
-  return [...places, ...shotItems(context, script.scenes, places)];
+  const places = script.places.map((place) => readPlace(context, place));
+  return [...places.map(({ item }) => item), ...shotItems(context, script.scenes, places)];
 };
 
 export const readStoryboard = (db: Database, episodeId: EpisodeId): Storyboard => {
@@ -304,17 +318,30 @@ export const mustFindItem = (
   return item;
 };
 
-/** The episode goes on using these outfit sheets, also when the library gets newer ones. */
+/** The episode goes on using what this shot was drawn from, also when the library gets newer pictures. */
+export const keepReferences = (
+  db: Database,
+  episodeId: EpisodeId,
+  { looks, place }: ShotDrawing,
+): void => {
+  for (const { lookId, picture } of looks) {
+    keepUsedSheet(db, episodeId, lookId, picture);
+  }
+  keepUsedPlace(db, episodeId, place.placeId, place.picture);
+};
+
 export const keepDrawing = (
   db: Database,
   episodeId: EpisodeId,
-  { key, looks }: Drawing,
+  drawing: Drawing,
   picture: PictureName,
 ): void => {
-  for (const look of looks) {
-    keepUsedSheet(db, episodeId, look.lookId, look.picture);
+  if (drawing.kind === "place") {
+    keepPlaceDrawing(db, drawing, picture);
+    return;
   }
-  saveEpisodePicture(db, episodeId, key, picture);
+  keepReferences(db, episodeId, drawing);
+  saveEpisodePicture(db, episodeId, drawing.key, picture);
 };
 
 /**
@@ -341,6 +368,22 @@ export interface SeenPicture {
 }
 
 /**
+ * Uses the newer picture of a place, so its shots have to be drawn again. Only for the user's own
+ * click. This must never become a command, because an agent could run it.
+ */
+export const takeNewPlace = (
+  db: Database,
+  episodeId: EpisodeId,
+  { itemId, picture }: SeenPicture,
+): void => {
+  const { drawing, newPicture } = mustFindItem(listDrawable(db, episodeId), itemId);
+  if (drawing?.kind !== "place" || newPicture !== picture) {
+    throw new Error(REPLACED);
+  }
+  replaceUsedPlace(db, episodeId, drawing.placeId, picture);
+};
+
+/**
  * Approves all of them, or none when one was replaced meanwhile. Only for the user's own click.
  * This must never become a command, because an agent could run it.
  */
@@ -350,17 +393,20 @@ export const approvePictures = (
   seen: readonly SeenPicture[],
 ): void => {
   const items = listDrawable(db, episodeId);
-  const checked = seen.map(({ itemId, picture }) => {
-    const item = mustFindItem(items, itemId);
-    if (item.waitingFor) {
-      throw new Error(item.waitingFor);
+  db.transaction(() => {
+    for (const { itemId, picture } of seen) {
+      const { drawing, picture: newest, waitingFor } = mustFindItem(items, itemId);
+      if (waitingFor) {
+        throw new Error(waitingFor);
+      }
+      if (!drawing || newest !== picture) {
+        throw new Error(REPLACED);
+      }
+      if (drawing.kind === "place") {
+        approvePlacePicture(db, drawing.placeId, picture);
+      } else {
+        approveEpisodePicture(db, episodeId, drawing.key, picture);
+      }
     }
-    if (!item.drawing || item.picture !== picture) {
-      throw new Error(REPLACED);
-    }
-    return { key: item.drawing.key, picture };
   });
-  for (const { key, picture } of checked) {
-    approveEpisodePicture(db, episodeId, key, picture);
-  }
 };

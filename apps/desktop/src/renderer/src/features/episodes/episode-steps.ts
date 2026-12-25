@@ -16,24 +16,24 @@ interface EpisodeParts {
   storyboard: CommandOutput<"storyboard.get">;
 }
 
-const approved = (items: readonly { approvedAt: Date | null }[]): number =>
-  items.filter(({ approvedAt }) => approvedAt !== null).length;
+const ready = (items: readonly { isReady: boolean }[]): number =>
+  items.filter(({ isReady }) => isReady).length;
 
 export const episodeSteps = ({ script, storyboard }: EpisodeParts): Step[] => [
   {
-    done: storyboard.people.filter(({ isReady }) => isReady).length,
+    done: ready(storyboard.people),
     id: "characters",
     title: "Characters",
     total: storyboard.people.length,
   },
   { done: script?.approvedAt ? 1 : 0, id: "script", title: "Script", total: script ? 1 : 0 },
   {
-    done: approved(storyboard.places),
+    done: ready(storyboard.places),
     id: "places",
     title: "Places",
     total: storyboard.places.length,
   },
-  { done: approved(storyboard.shots), id: "shots", title: "Shots", total: storyboard.shots.length },
+  { done: ready(storyboard.shots), id: "shots", title: "Shots", total: storyboard.shots.length },
 ];
 
 export const isDone = ({ done, total }: Step): boolean => total > 0 && done === total;

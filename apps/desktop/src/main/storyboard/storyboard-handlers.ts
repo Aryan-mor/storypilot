@@ -1,11 +1,12 @@
 import { ipcMain } from "electron";
 import { attempt } from "@packages/core/problem";
 import type { PictureQueue } from "@packages/core/storyboard/picture-queue";
-import { approvePictures, takeNewSheet } from "@packages/core/storyboard/storyboard";
+import { approvePictures, takeNewPlace, takeNewSheet } from "@packages/core/storyboard/storyboard";
 import type { Database } from "@packages/db/database";
 import {
   drawInputSchema,
   pictureApprovalSchema,
+  takePlaceSchema,
   takeSheetSchema,
   type QueueState,
 } from "../../shared/storyboard";
@@ -16,6 +17,7 @@ import {
   QUEUE_STATE_CHANNEL,
   READ_QUEUE_CHANNEL,
   STOP_QUEUE_CHANNEL,
+  TAKE_PLACE_CHANNEL,
   TAKE_SHEET_CHANNEL,
 } from "../../shared/storyboard-channels";
 import { sendToWindows } from "../send-to-windows";
@@ -36,6 +38,13 @@ export const registerStoryboardHandlers = (db: Database, queue: PictureQueue): v
     attempt(() => {
       const { episodeId, itemId, kind, note } = drawInputSchema.parse(input);
       return queue.draw(episodeId, { itemId, kind, note });
+    }),
+  );
+  ipcMain.handle(TAKE_PLACE_CHANNEL, (_event, input: unknown) =>
+    attempt(() => {
+      const { episodeId, ...seen } = takePlaceSchema.parse(input);
+      takeNewPlace(db, episodeId, seen);
+      return { ok: true };
     }),
   );
   ipcMain.handle(TAKE_SHEET_CHANNEL, (_event, input: unknown) =>

@@ -32,7 +32,7 @@ export const EpisodeList = ({ episodes, onChanged, storyId }: EpisodeListProps) 
                     dialog: (control) => (
                       <DeleteDialog
                         control={control}
-                        description="You cannot undo this. Its script is deleted too. The other episodes keep their numbers, and the characters stay in the library."
+                        description="You cannot undo this. Its script is deleted too. The other episodes keep their numbers, and the characters and places stay in the library."
                         name={title}
                         onDelete={() => remove(episode.id)}
                       />

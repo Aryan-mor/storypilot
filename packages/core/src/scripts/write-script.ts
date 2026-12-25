@@ -9,8 +9,10 @@ import type { ChatTarget, ChatWriter } from "../chat/chat-writer";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { mustFindStory } from "../stories/must-find-story";
+import { adoptPlaces } from "../storyboard/adopt-places";
 import { readCast } from "./cast";
 import { keepScript, type ScriptWish } from "./keep-script";
+import { readKnownPlaces, resolvePlaces } from "./known-places";
 import { readScriptAnswer } from "./read-answer";
 import { changePrompt, reviewPrompt, writePrompt, type StoryBrief } from "./script-prompt";
 
@@ -32,6 +34,7 @@ const toBrief = (db: Database, { id, number, storyId }: Episode, wish: ScriptWis
   ...wish,
   cast: readCast(db, id),
   episodeNumber: number,
+  places: readKnownPlaces(db, id),
   title: mustFindStory(db, storyId).title,
 });
 
@@ -48,9 +51,10 @@ const ask = (
   prompt: string,
   notes?: string,
 ): Problem | { ok: true } => {
-  const { cast, idea, language } = brief;
+  const { cast, idea, language, places } = brief;
   const keep = (answer: string): void => {
-    keepScript(db, episode.id, { idea, language }, readScriptAnswer(answer, cast));
+    const script = resolvePlaces(places, readScriptAnswer(answer, cast));
+    keepScript(db, episode.id, { idea, language }, script);
   };
   return chat.send({
     onAnswer: (answer) => {
@@ -110,9 +114,15 @@ export const changeScript = (
   return ask(tools, episode, brief, changePrompt(brief, script, notes), notes);
 };
 
-/** Only for the user's own click. This must never become a command, because an agent could run it. */
+/**
+ * Its new places enter the library too. Only for the user's own click. This must never become a
+ * command, because an agent could run it.
+ */
 export const approveEpisodeScript = (db: Database, episodeId: EpisodeId, id: ScriptId): void => {
-  if (!approveScript(db, episodeId, id)) {
-    throw new Error("This script was replaced. Read the new one first");
-  }
+  db.transaction(() => {
+    if (!approveScript(db, episodeId, id)) {
+      throw new Error("This script was replaced. Read the new one first");
+    }
+    adoptPlaces(db, episodeId);
+  });
 };

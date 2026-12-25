@@ -2,8 +2,9 @@ import { desc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { CharacterId } from "../characters/character-id";
 import type { Database } from "../database";
+import type { PlaceId } from "../places/place-id";
 import { projectIdSchema, type ProjectId } from "./project-id";
-import { projectCharacters, projects, type Project } from "./table";
+import { projectCharacters, projectPlaces, projects, type Project } from "./table";
 
 /** Newest first. */
 export const listProjects = (db: Database): Project[] =>
@@ -46,4 +47,22 @@ export const addToProject = (
   characterId: CharacterId,
 ): void => {
   db.insert(projectCharacters).values({ characterId, projectId }).onConflictDoNothing().run();
+};
+
+/** Replaces which places the project uses. */
+export const chooseProjectPlaces = (
+  db: Database,
+  projectId: ProjectId,
+  placeIds: readonly PlaceId[],
+): void => {
+  db.transaction((tx) => {
+    tx.delete(projectPlaces).where(eq(projectPlaces.projectId, projectId)).run();
+    for (const placeId of new Set(placeIds)) {
+      tx.insert(projectPlaces).values({ placeId, projectId }).run();
+    }
+  });
+};
+
+export const addPlaceToProject = (db: Database, projectId: ProjectId, placeId: PlaceId): void => {
+  db.insert(projectPlaces).values({ placeId, projectId }).onConflictDoNothing().run();
 };

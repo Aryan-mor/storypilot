@@ -20,6 +20,8 @@
     "./pictures/picture-files": "./src/pictures/picture-files.ts",
     "./pictures/picture-limits": "./src/pictures/picture-limits.ts",
     "./pictures/picture-maker": "./src/pictures/picture-maker.ts",
+    "./places/place-limits": "./src/places/place-limits.ts",
+    "./places/place-pictures": "./src/places/place-pictures.ts",
     "./port-problem": "./src/port-problem.ts",
     "./problem": "./src/problem.ts",
     "./projects/project-limits": "./src/projects/project-limits.ts",
@@ -27,6 +29,7 @@
     "./scripts/write-script": "./src/scripts/write-script.ts",
     "./stories/flow-target": "./src/stories/flow-target.ts",
     "./stories/story-limits": "./src/stories/story-limits.ts",
+    "./storyboard/adopt-places": "./src/storyboard/adopt-places.ts",
     "./storyboard/picture-queue": "./src/storyboard/picture-queue.ts",
     "./storyboard/storyboard": "./src/storyboard/storyboard.ts"
   },

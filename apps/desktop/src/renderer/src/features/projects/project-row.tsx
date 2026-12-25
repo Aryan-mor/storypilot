@@ -1,31 +1,47 @@
 import { ActionMenu } from "@/components/action-menu";
+import { ChooseForm } from "@/components/choose-form";
 import { DeleteDialog } from "@/components/delete-dialog";
 import { FormDialog } from "@/components/form-dialog";
 import { ItemRow } from "@/components/item-list";
 import { RenameDialog } from "@/components/rename-dialog";
-import { ChooseCharactersForm } from "@/features/characters/choose-characters-form";
 import { problemOf } from "@/lib/command-result";
-import { CHARACTERS } from "@/sections";
+import { CHARACTERS, PLACES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
 import { MAX_PROJECT_NAME_LENGTH } from "@packages/core/projects/project-limits";
 
-const countText = (count: number): string =>
-  count === 0 ? "No characters yet" : `${count} ${count === 1 ? "character" : "characters"}`;
+const countText = (count: number, noun: "character" | "place"): string =>
+  `${count} ${count === 1 ? noun : `${noun}s`}`;
 
 interface ProjectRowProps {
   /** The whole library. */
   characters: CommandOutput<"characters.list">;
   onChanged: () => Promise<void>;
+  /** The whole library. */
+  places: CommandOutput<"places.list">;
   project: CommandOutput<"projects.rename">;
 }
 
-export const ProjectRow = ({ characters, onChanged, project: { id, name } }: ProjectRowProps) => {
+export const ProjectRow = ({
+  characters,
+  onChanged,
+  places,
+  project: { id, name },
+}: ProjectRowProps) => {
   const chosenIds = characters
     .filter(({ projectIds }) => projectIds.includes(id))
     .map((character) => character.id);
+  const placeIds = places
+    .filter(({ projectIds }) => projectIds.includes(id))
+    .map((place) => place.id);
 
   const choose = async (characterIds: string[]): Promise<string> => {
     const result = await window.storypilot.run("projects.chooseCharacters", { characterIds, id });
+    await onChanged();
+    return problemOf(result);
+  };
+
+  const choosePlaces = async (nextIds: string[]): Promise<string> => {
+    const result = await window.storypilot.run("projects.choosePlaces", { id, placeIds: nextIds });
     await onChanged();
     return problemOf(result);
   };
@@ -55,8 +71,8 @@ export const ProjectRow = ({ characters, onChanged, project: { id, name } }: Pro
                   title="Choose characters"
                 >
                   {(finish) => (
-                    <ChooseCharactersForm
-                      characters={characters}
+                    <ChooseForm
+                      items={characters}
                       chosenIds={chosenIds}
                       emptyText="There are no characters yet. Add them on the Characters page."
                       onSubmit={async (ids) => finish(await choose(ids))}
@@ -66,6 +82,26 @@ export const ProjectRow = ({ characters, onChanged, project: { id, name } }: Pro
                 </FormDialog>
               ),
               label: "Characters",
+            },
+            {
+              dialog: (control) => (
+                <FormDialog
+                  control={control}
+                  description="The episodes of this project can use these. An episode that already has a place keeps it."
+                  title="Choose places"
+                >
+                  {(finish) => (
+                    <ChooseForm
+                      chosenIds={placeIds}
+                      emptyText="There are no places yet. Approve a script, or add them on the Places page."
+                      items={places}
+                      onSubmit={async (ids) => finish(await choosePlaces(ids))}
+                      source={PLACES}
+                    />
+                  )}
+                </FormDialog>
+              ),
+              label: "Places",
             },
             {
               dialog: (control) => (
@@ -97,7 +133,7 @@ export const ProjectRow = ({ characters, onChanged, project: { id, name } }: Pro
           name={name}
         />
       }
-      detail={countText(chosenIds.length)}
+      detail={`${countText(chosenIds.length, "character")}, ${countText(placeIds.length, "place")}`}
       title={name}
     />
   );

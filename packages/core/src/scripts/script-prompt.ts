@@ -2,6 +2,7 @@ import type { Language } from "@packages/db/episodes/languages";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
 import { keyOf, NARRATOR, type Cast } from "./cast";
+import { placeKeyOf, type KnownPlaces } from "./known-places";
 import {
   MAX_LINES,
   MAX_PEOPLE,
@@ -65,8 +66,9 @@ const rules = (language: Language): string => `Rules for the story:
 
 Rules for the pictures:
 - Every picture is drawn alone, by an image model that remembers nothing. It gets only the text of that picture, the reference pictures of its people and the picture of its place.
-- places lists each place once, and a changed place as a place of its own, at most ${MAX_PLACES} together. description shows it without people, and names its fixed landmarks and where they are. Vehicles and other important things that stand there from the start belong in it, each with its colour and kind, where it stands and which way it faces. Each scene uses the exact name of a place.
-- When something happens that changes a place for good, such as a crash, a broken window or a mess, add a new place after it in the list, with "changedFrom": the exact name of the place it changed. Its description says what is there now: every vehicle or important thing with its colour and kind, where it stands, which way it faces, and the damage. Start a new scene where the change happens, and use the newest place from then on. Leave changedFrom out for every other place. An example may show a changed place, but add one only when something really changes.
+- Places that are listed above exist already and have pictures. When a scene fits one, use its key, such as "p1", as the place of the scene or in changedFrom. Leave it out of places, and do not add a similar place. What stands there stays as described.
+- places lists each new place once, and a changed place as a place of its own, at most ${MAX_PLACES} together. description shows it without people, and names its fixed landmarks and where they are. Vehicles and other important things that stand there from the start belong in it, each with its colour and kind, where it stands and which way it faces. Each scene uses the exact name of a new place or the key of an existing one.
+- When something happens that changes a place for good, such as a crash, a broken window or a mess, add a new place after it in the list, with "changedFrom": the exact name or key of the place it changed. Its description says what is there now: every vehicle or important thing with its colour and kind, where it stands, which way it faces, and the damage. Start a new scene where the change happens, and use the newest place from then on. Leave changedFrom out for every other place. An example may show a changed place, but add one only when something really changes.
 - Name each vehicle or important thing with the same colour and words in every description and picture.
 - time locks the time of day, the light and the weather of the scene.
 - picture describes one photorealistic vertical 9:16 still: first the framing and where the camera stands, then who is where, seated or standing, facing which way, what they do and feel, and which landmark is behind them.
@@ -113,18 +115,31 @@ const describeCast = (cast: Cast): string =>
         )
         .join("\n")}`;
 
+const describePlaces = (places: KnownPlaces): string[] =>
+  places.size === 0
+    ? []
+    : [
+        `Places that exist already:\n${[...places]
+          .map(([key, { description, name }]) => `${key}: ${name}\n  ${description}`)
+          .join("\n")}`,
+      ];
+
 export interface StoryBrief {
   cast: Cast;
   episodeNumber: number;
   idea: string;
   language: Language;
+  places: KnownPlaces;
   title: string;
 }
 
-const describeStory = ({ cast, episodeNumber, idea, title }: StoryBrief): string =>
-  [`Title: ${title}\nEpisode: ${episodeNumber}`, `What happens:\n${idea}`, describeCast(cast)].join(
-    "\n\n",
-  );
+const describeStory = ({ cast, episodeNumber, idea, places, title }: StoryBrief): string =>
+  [
+    `Title: ${title}\nEpisode: ${episodeNumber}`,
+    `What happens:\n${idea}`,
+    describeCast(cast),
+    ...describePlaces(places),
+  ].join("\n\n");
 
 /** Asks for a new script. */
 export const writePrompt = (brief: StoryBrief): string =>
@@ -136,18 +151,23 @@ export const writePrompt = (brief: StoryBrief): string =>
     ANSWER_FORM,
   ].join("\n\n");
 
-const toAnswer = (cast: Cast, { hook, options, places, question, scenes }: ScriptContent): string =>
+const toAnswer = (
+  { cast, places: known }: StoryBrief,
+  { hook, options, places, question, scenes }: ScriptContent,
+): string =>
   JSON.stringify({
     hook,
     options,
-    places: places.map(({ changedFrom, description, name }) => ({
-      ...(changedFrom ? { changedFrom } : {}),
-      description,
-      name,
-    })),
+    places: places
+      .filter(({ placeId }) => !placeId)
+      .map(({ changedFrom, description, name }) => ({
+        ...(changedFrom ? { changedFrom: placeKeyOf(known, changedFrom) } : {}),
+        description,
+        name,
+      })),
     question,
     scenes: scenes.map(({ place, shots, time }) => ({
-      place,
+      place: placeKeyOf(known, place),
       shots: shots.map(({ characters, lines, motion, picture }) => ({
         characters: characters.map((id) => keyOf(cast, id)),
         lines: lines.map(({ speaker, style, text }) => ({
@@ -168,7 +188,7 @@ export const changePrompt = (brief: StoryBrief, script: ScriptContent, notes: st
     "Change the script of a short vertical video. It is made of still pictures with spoken lines, and the viewers vote on how it goes on.",
     describeStory(brief),
     rules(brief.language),
-    `The script now:\n${toAnswer(brief.cast, script)}`,
+    `The script now:\n${toAnswer(brief, script)}`,
     `Change this, and keep everything else as it is:\n${notes}`,
     `${ANSWER_START} Use the same form as the script now.`,
   ].join("\n\n");

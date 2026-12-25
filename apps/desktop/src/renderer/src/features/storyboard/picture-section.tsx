@@ -2,6 +2,7 @@ import { StickyActions } from "@/components/sticky-actions";
 import type { StoryboardItem, StoryboardItemId } from "@packages/core/storyboard/storyboard";
 import { Button } from "@packages/ui/components/button";
 import type { QueueState } from "../../../../shared/storyboard";
+import { PictureGrid } from "./picture-grid";
 import { PictureTile } from "./picture-tile";
 
 interface SeenPicture {
@@ -9,8 +10,10 @@ interface SeenPicture {
   picture: string;
 }
 
-const isDrawable = ({ picture, waitingFor }: StoryboardItem): boolean =>
-  picture === null && waitingFor === null;
+const isMissing = ({ isOutdated, picture }: StoryboardItem): boolean =>
+  picture === null || isOutdated;
+
+const isDrawable = (item: StoryboardItem): boolean => isMissing(item) && item.waitingFor === null;
 
 /** What waits for approval, once everything that can be drawn now is there. */
 const toApprove = (items: readonly StoryboardItem[]): SeenPicture[] =>
@@ -64,7 +67,7 @@ export const PictureSection = ({
   queue,
   title,
 }: PictureSectionProps) => {
-  const missing = items.filter(({ picture }) => picture === null);
+  const missing = items.filter(isMissing);
   const canDraw = missing.some(isDrawable);
   const waiting = canDraw ? undefined : missing[0]?.waitingFor;
   const unapproved = toApprove(items);
@@ -94,21 +97,23 @@ export const PictureSection = ({
               <bdi>{group.name}</bdi>
             </h2>
           ) : null}
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-3 gap-y-5">
+          <PictureGrid>
             {group.items.map((item) => (
               <PictureTile
                 isBusy={isBusy}
                 isDrawing={queue.state === "drawing" && queue.itemId === item.id}
                 item={item}
                 key={item.id}
-                onApprove={(itemId, picture) => {
-                  onApprove([{ itemId, picture }]);
+                onApprove={(picture) => {
+                  onApprove([{ itemId: item.id, picture }]);
                 }}
-                onDraw={onDraw}
-                onRemake={onRemake}
+                onDraw={() => {
+                  onDraw(item.id);
+                }}
+                onRemake={(note) => onRemake(item.id, note)}
               />
             ))}
-          </ul>
+          </PictureGrid>
         </div>
       ))}
       {unapproved.length > 0 ? (

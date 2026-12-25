@@ -9,6 +9,7 @@ import {
 import { brandedText } from "../branded-text";
 import { characterId, characters, lookId, looks } from "../characters/table";
 import { pictureNameSchema } from "../pictures/picture-name";
+import { placeId, places } from "../places/table";
 import { stories, storyId } from "../stories/table";
 import { episodeIdSchema } from "./episode-id";
 import { LANGUAGES } from "./languages";
@@ -70,5 +71,27 @@ export const episodeLooks = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.episodeId, table.lookId] }),
     index("episode_looks_look_id_idx").on(table.lookId),
+  ],
+);
+
+/** The places that the script of an episode can use. */
+export const episodePlaces = sqliteTable(
+  "episode_places",
+  {
+    episodeId: episodeId("episode_id")
+      .notNull()
+      .references(() => episodes.id, { onDelete: "cascade" }),
+    /**
+     * What the shots there are drawn from. It is saved with the first one, so a newer picture in the
+     * library does not change the episode by itself.
+     */
+    picture: brandedText(pictureNameSchema)("picture"),
+    placeId: placeId("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.episodeId, table.placeId] }),
+    index("episode_places_place_id_idx").on(table.placeId),
   ],
 );

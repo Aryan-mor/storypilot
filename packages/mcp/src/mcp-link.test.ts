@@ -95,6 +95,7 @@ describe("the tools", () => {
     ]);
     expect(hints).toEqual([
       ["projects_chooseCharacters", false, false],
+      ["projects_choosePlaces", false, false],
       ["projects_create", false, false],
       ["projects_delete", false, true],
       ["projects_list", true, false],
@@ -104,6 +105,7 @@ describe("the tools", () => {
       ["stories_list", true, false],
       ["stories_rename", false, false],
       ["episodes_chooseCharacters", false, false],
+      ["episodes_choosePlaces", false, false],
       ["episodes_create", false, false],
       ["episodes_delete", false, true],
       ["episodes_list", true, false],
@@ -114,6 +116,10 @@ describe("the tools", () => {
       ["looks_create", false, false],
       ["looks_delete", false, true],
       ["looks_update", false, false],
+      ["places_create", false, false],
+      ["places_delete", false, true],
+      ["places_list", true, false],
+      ["places_update", false, false],
       ["scripts_get", true, false],
       ["scripts_save", false, true],
       ["storyboard_get", true, false],

@@ -10,6 +10,7 @@ import { readChromeWork } from "@/features/chrome-work/use-chrome-work";
 import { ConnectionsPage } from "@/features/connections/connections-page";
 import { EpisodePage } from "@/features/episodes/episode-page";
 import { OverviewPage } from "@/features/overview/overview-page";
+import { PlacesPage } from "@/features/places/places-page";
 import { PlannedPage } from "@/features/planned/planned-page";
 import { ProjectsPage } from "@/features/projects/projects-page";
 import { SettingsPage } from "@/features/settings/settings-page";
@@ -23,6 +24,7 @@ import {
   CONNECTIONS,
   findSection,
   OVERVIEW,
+  PLACES,
   PROJECTS,
   SETTINGS,
   STORIES,
@@ -71,11 +73,12 @@ const projectsRoute = createRoute({
   },
   getParentRoute: () => rootRoute,
   loader: async () => {
-    const [characters, projects] = await Promise.all([
+    const [characters, places, projects] = await Promise.all([
       window.storypilot.run("characters.list", {}).then(valueOf),
+      window.storypilot.run("places.list", {}).then(valueOf),
       window.storypilot.run("projects.list", {}).then(valueOf),
     ]);
-    return { characters, projects };
+    return { characters, places, projects };
   },
   path: `/${PROJECTS.slug}`,
 });
@@ -95,6 +98,23 @@ const charactersRoute = createRoute({
     return { characters, savedWork };
   },
   path: `/${CHARACTERS.slug}`,
+});
+
+const placesRoute = createRoute({
+  component: function PlacesRoute() {
+    return <PlacesPage {...placesRoute.useLoaderData()} />;
+  },
+  // The progress starts from this data, so an old copy must not be shown first.
+  gcTime: 0,
+  getParentRoute: () => rootRoute,
+  loader: async () => {
+    const [places, savedWork] = await Promise.all([
+      window.storypilot.run("places.list", {}).then(valueOf),
+      readChromeWork(),
+    ]);
+    return { places, savedWork };
+  },
+  path: `/${PLACES.slug}`,
 });
 
 const storiesRoute = createRoute({
@@ -154,14 +174,18 @@ const episodeRoute = createRoute({
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's way to show the not-found page
       throw notFound();
     }
-    const [cast, library, savedScript, savedWork, storyboard] = await Promise.all([
-      window.storypilot.run("characters.list", { episodeId }).then(valueOf),
-      window.storypilot.run("characters.list", {}).then(valueOf),
-      window.storypilot.run("scripts.get", { episodeId }).then(valueOf),
-      readChromeWork(),
-      window.storypilot.run("storyboard.get", { episodeId }).then(valueOf),
-    ]);
-    return { cast, episode, library, savedScript, savedWork, story, storyboard };
+    const [cast, characters, chosenPlaces, places, savedScript, savedWork, storyboard] =
+      await Promise.all([
+        window.storypilot.run("characters.list", { episodeId }).then(valueOf),
+        window.storypilot.run("characters.list", {}).then(valueOf),
+        window.storypilot.run("places.list", { episodeId }).then(valueOf),
+        window.storypilot.run("places.list", {}).then(valueOf),
+        window.storypilot.run("scripts.get", { episodeId }).then(valueOf),
+        readChromeWork(),
+        window.storypilot.run("storyboard.get", { episodeId }).then(valueOf),
+      ]);
+    const library = { characters, places };
+    return { cast, chosenPlaces, episode, library, savedScript, savedWork, story, storyboard };
   },
   path: "/stories/$storyId/episodes/$episodeId",
 });
@@ -191,6 +215,7 @@ export const router = createRouter({
     connectionsRoute,
     projectsRoute,
     charactersRoute,
+    placesRoute,
     storiesRoute,
     storyRoute,
     episodeRoute,

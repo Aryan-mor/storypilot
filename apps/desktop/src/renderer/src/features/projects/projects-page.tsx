@@ -12,10 +12,11 @@ import { ProjectRow } from "./project-row";
 
 interface ProjectsPageProps {
   characters: CommandOutput<"characters.list">;
+  places: CommandOutput<"places.list">;
   projects: CommandOutput<"projects.list">;
 }
 
-export const ProjectsPage = ({ characters, projects }: ProjectsPageProps) => {
+export const ProjectsPage = ({ characters, places, projects }: ProjectsPageProps) => {
   const router = useRouter();
   const reload = (): Promise<void> => router.invalidate();
   const isEmpty = projects.length === 0;
@@ -29,7 +30,7 @@ export const ProjectsPage = ({ characters, projects }: ProjectsPageProps) => {
   const newProject = (
     <FormDialogButton
       buttonText="New project"
-      description="You can choose its characters afterwards."
+      description="You can choose its characters and places afterwards."
       title="New project"
     >
       {(finish) => (
@@ -59,6 +60,7 @@ export const ProjectsPage = ({ characters, projects }: ProjectsPageProps) => {
               characters={characters}
               key={project.id}
               onChanged={reload}
+              places={places}
               project={project}
             />
           ))}

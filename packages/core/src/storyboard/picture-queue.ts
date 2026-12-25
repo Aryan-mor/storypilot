@@ -3,6 +3,7 @@ import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import { findEpisode } from "@packages/db/episodes/query";
 import { clearQueue, readQueue, writeQueue } from "@packages/db/storyboard/query";
 import { mustFindEpisode } from "../episodes/must-find-episode";
+import { libraryFlowTarget } from "../library/library-flow-target";
 import { readPicture } from "../pictures/picture-files";
 import type { PictureMaker, PictureOutcome } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
@@ -66,8 +67,8 @@ const BUSY = "StoryPilot is already drawing pictures. Wait, or stop it.";
 const WARNED = "Flow showed a warning. Look at it in Flow first, then continue here.";
 const NOTHING = "Nothing can be drawn now. Approve what waits for you first.";
 
-const isMissing = ({ picture, waitingFor }: DrawableItem): boolean =>
-  picture === null && waitingFor === null;
+const isMissing = ({ isOutdated, picture, waitingFor }: DrawableItem): boolean =>
+  (picture === null || isOutdated) && waitingFor === null;
 
 const ofKind = (
   items: readonly DrawableItem[],
@@ -161,7 +162,10 @@ export const createPictureQueue = ({
         },
         references,
         request: { prompt: withNote(drawing.prompt, note), shape: "9:16", size: "2k" },
-        target: storyFlowTarget(db, mustFindEpisode(db, episodeId).storyId),
+        target:
+          drawing.kind === "place"
+            ? libraryFlowTarget(db)
+            : storyFlowTarget(db, mustFindEpisode(db, episodeId).storyId),
       });
       current.isStarted = started.ok;
       return started;
