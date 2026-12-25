@@ -19,6 +19,7 @@
     "@packages/db": "workspace:*",
     "@packages/mcp": "workspace:*",
     "@packages/protocol": "workspace:*",
+    "@packages/services": "workspace:*",
     "@packages/ui": "workspace:*",
     "@packages/voice": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",

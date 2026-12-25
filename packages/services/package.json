@@ -1,0 +1,32 @@
+{
+  "name": "@packages/services",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "exports": {
+    "./fields": "./src/fields.ts",
+    "./make-picture": "./src/make-picture.ts",
+    "./plugin-manifest": "./src/plugin-manifest.ts",
+    "./providers": "./src/providers.ts",
+    "./run-command": "./src/run-command.ts",
+    "./service-types": "./src/service-types.ts",
+    "./settings": "./src/settings.ts",
+    "./write-answer": "./src/write-answer.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^4.0.148",
+    "@ai-sdk/google-vertex": "^5.0.171",
+    "@ai-sdk/openai": "^4.0.143",
+    "@packages/protocol": "workspace:*",
+    "ai": "^7.1.17",
+    "google-auth-library": "^11.4.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

@@ -17,17 +17,17 @@ interface Stage {
 /** The steps of one episode, in order. */
 export const STAGES: readonly Stage[] = [
   {
-    description: "Introduce the characters. Flow draws a reference sheet for each one.",
+    description: "Introduce the characters. A reference sheet is drawn for each one.",
     icon: UsersRound,
     title: "Characters",
   },
   {
-    description: "Write the story with Gemini and approve the script.",
+    description: "Have the script written and approve it.",
     icon: PenLine,
     title: "Script",
   },
   {
-    description: "Flow draws each place and each shot, with the same faces and places.",
+    description: "Each place and each shot is drawn, with the same faces and places.",
     icon: Images,
     title: "Scenes",
   },

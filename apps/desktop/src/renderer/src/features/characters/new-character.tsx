@@ -12,7 +12,7 @@ interface NewCharacterProps {
 export const NewCharacter = ({ episodeId, onChanged }: NewCharacterProps) => (
   <FormDialogButton
     buttonText="New character"
-    description="Flow draws the sheets from these words, and you approve them."
+    description="The sheets are drawn from these words, and you approve them."
     title="New character"
   >
     {(finish) => (

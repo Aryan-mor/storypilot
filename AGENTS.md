@@ -68,7 +68,8 @@ changes.
 - **Packages.** `apps/desktop`: Electron app. `apps/extension`: Chrome extension. `packages/core`:
   commands and the extension server, without Electron. `packages/db`: SQLite tables and queries.
   `packages/mcp`: offers the commands to agents. `packages/protocol`: messages between app and extension. `packages/ui`: shadcn/ui components, the
-  theme and the icon, no app logic. `packages/voice`: speech through the service the user chose. `packages/render`: the finished
+  theme and the icon, no app logic. `packages/voice`: speech through the service the user chose. `packages/services`: the saved
+  services, and pictures and chat answers from the ones that are not Chrome. `packages/render`: the finished
   video from pictures and speech, with ffmpeg. Create a new package only when its first code lands.
 - **Desktop folders.** `src/main` (window, system access), `src/preload` (the small API given to the
   UI), `src/renderer` (React), `src/shared` (types and schemas both sides use). In the renderer, one
@@ -77,6 +78,8 @@ changes.
   `defineCommand`. The UI calls it with `window.storypilot.run`, so it needs no channel of its own.
   Each command is also an MCP tool: write its description for an agent and choose the right `effect`.
   Approving something must never be a command, because an agent could then do it.
+- **Services.** Adding, choosing, installing ([plugins](docs/plugins.md)) and removing them is never a command, because a command line runs
+  programs and a service costs money.
 - **Database.** SQLite, so ids are `text` columns made with `brandedText`, and the UUID comes from code
   (`gen_random_uuid()` above is for Postgres). After changing a `table.ts`, run
   `pnpm --filter @packages/db db:generate --name <change>`. Never edit a migration that was released.

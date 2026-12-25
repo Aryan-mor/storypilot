@@ -3,6 +3,8 @@ import { ExtensionCard } from "@/features/extension/extension-card";
 import { McpCard } from "@/features/mcp/mcp-card";
 import { PictureCard } from "@/features/pictures/picture-card";
 import { PlannedCard } from "@/features/planned/planned-card";
+import { ChoicesCard } from "@/features/services/choices-card";
+import { ServicesCard } from "@/features/services/services-card";
 import { VoiceCard } from "@/features/voice/voice-card";
 import { PageHeader } from "@/layout/page-header";
 import { CONNECTIONS } from "@/sections";
@@ -11,14 +13,15 @@ import type { Accounts } from "../../../../shared/accounts";
 import type { ExtensionStatus } from "../../../../shared/extension";
 import type { McpStatus } from "../../../../shared/mcp";
 import type { PictureState } from "../../../../shared/pictures";
-import type { VoiceDetails } from "../../../../shared/voice";
+import type { ServicesView } from "../../../../shared/services";
 
 interface ConnectionsPageProps {
   accounts: Accounts;
   extensionStatus: ExtensionStatus;
   mcpStatus: McpStatus;
   pictureState: PictureState;
-  savedVoice: undefined | VoiceDetails;
+  onChanged: () => Promise<void>;
+  services: ServicesView;
   stories: CommandOutput<"stories.list">;
 }
 
@@ -26,8 +29,9 @@ export const ConnectionsPage = ({
   accounts,
   extensionStatus,
   mcpStatus,
+  onChanged,
   pictureState,
-  savedVoice,
+  services,
   stories,
 }: ConnectionsPageProps) => (
   <>
@@ -35,8 +39,10 @@ export const ConnectionsPage = ({
     <div className="space-y-6">
       <ExtensionCard savedStatus={extensionStatus} />
       <AccountsCard saved={accounts} />
+      <ServicesCard onChanged={onChanged} view={services} />
+      <ChoicesCard onChanged={onChanged} view={services} />
       <PictureCard savedState={pictureState} stories={stories} />
-      <VoiceCard savedVoice={savedVoice} />
+      {services.choices.voice ? <VoiceCard /> : null}
       <McpCard savedStatus={mcpStatus} />
       <PlannedCard plans={CONNECTIONS.plans} title="Not built yet. You will also be able to:" />
     </div>

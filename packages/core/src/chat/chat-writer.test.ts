@@ -5,6 +5,7 @@ import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
 import { createChromeJobs, type ChromeJobs } from "../extension-link/chrome-jobs";
 import { createChatWriter, type ChatWriter } from "./chat-writer";
+import { createGeminiSource } from "./gemini-source";
 
 const EPISODE_ID = episodeIdSchema.parse("3f0c4b1e-8f3a-4c57-9f0e-2d7b8a6c5e41");
 const CHAT = geminiChatPathSchema.parse("/app/9b17");
@@ -26,7 +27,8 @@ beforeEach(() => {
   onAnswer.mockReset();
   onOpened.mockReset();
   chrome = createChromeJobs();
-  writer = createChatWriter({ chrome, onChange: () => undefined });
+  const source = createGeminiSource(chrome);
+  writer = createChatWriter({ onChange: () => undefined, source: () => source });
   orders = [];
   gemini = chrome.onConnected((order) => {
     orders.push(order);

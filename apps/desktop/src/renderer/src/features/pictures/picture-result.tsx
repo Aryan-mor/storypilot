@@ -8,7 +8,7 @@ interface PictureResultProps {
 
 export const PictureResult = ({ file, path }: PictureResultProps) => (
   <figure className="space-y-3 border-t pt-5">
-    <FilePicture alt="Result from Flow" className="max-h-96 rounded-lg" file={file} />
+    <FilePicture alt="The new picture" className="max-h-96 rounded-lg" file={file} />
     <figcaption className="text-sm break-all text-muted-foreground">Saved as {path}</figcaption>
   </figure>
 );

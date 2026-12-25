@@ -21,7 +21,7 @@ export interface ScriptWishText {
 interface ScriptFormProps {
   firstWish: ScriptWishText;
   isBusy: boolean;
-  /** Returns the problem, or an empty text when Gemini was asked. */
+  /** Returns the problem, or an empty text when the script was asked for. */
   onSubmit: (wish: ScriptWishText) => Promise<string>;
 }
 
@@ -61,7 +61,7 @@ export const ScriptForm = ({ firstWish, isBusy, onSubmit }: ScriptFormProps) => 
       </div>
       <ProblemText problem={problem} />
       <Button disabled={isBusy || isSaving || idea.trim() === ""} type="submit">
-        Write with Gemini
+        Write the script
       </Button>
     </form>
   );

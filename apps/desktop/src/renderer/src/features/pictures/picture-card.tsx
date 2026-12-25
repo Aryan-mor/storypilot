@@ -24,9 +24,9 @@ export const PictureCard = ({ savedState, stories }: PictureCardProps) => {
       <CardHeader>
         <CardTitle>Pictures</CardTitle>
         <CardDescription>
-          StoryPilot fills in everything in Google Flow, you press its button, and the picture is
-          saved here. Flow has its own limits, and Google may restrict an account that uses
-          automation. StoryPilot stops at the first warning.
+          Makes one test picture with whoever is chosen for pictures. With Google Flow, you press
+          its button. Flow has its own limits, and Google may restrict an account that uses
+          automation, so StoryPilot stops at the first warning.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">

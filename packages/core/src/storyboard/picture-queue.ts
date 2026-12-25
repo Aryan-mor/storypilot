@@ -5,7 +5,7 @@ import { clearQueue, readQueue, writeQueue } from "@packages/db/storyboard/query
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { libraryFlowTarget } from "../library/library-flow-target";
 import { readPicture } from "../pictures/picture-files";
-import type { PictureMaker, PictureOutcome } from "../pictures/picture-maker";
+import { BUSY, type PictureMaker, type PictureOutcome } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
 import { toProblem, type Problem } from "../problem";
 import { storyFlowTarget } from "../stories/flow-target";
@@ -62,8 +62,7 @@ interface Run {
 }
 
 const CLOSED =
-  "StoryPilot closed while a picture was being drawn. Look in Flow before you continue, because the picture may be there.";
-const BUSY = "StoryPilot is already drawing pictures. Wait, or stop it.";
+  "StoryPilot closed while a picture was being drawn. It may still have been made, so look in Flow or at your service before you continue.";
 const WARNED = "Flow showed a warning. Look at it in Flow first, then continue here.";
 const NOTHING = "Nothing can be drawn now. Approve what waits for you first.";
 

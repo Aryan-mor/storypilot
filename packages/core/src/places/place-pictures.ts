@@ -11,7 +11,7 @@ import { REPLACED, type Problem } from "../problem";
 import { mustFindPlace } from "./must-find-place";
 import { changedPlacePrompt, placePrompt } from "./place-prompt";
 
-/** What Flow gets for the picture of a place. */
+/** What the picture of a place is made from. */
 export interface PlaceDrawing {
   /** The picture of the place before, for a place that changed. */
   drawnFrom: PictureName | null;
@@ -74,7 +74,7 @@ interface PlaceTools {
   pictures: PictureMaker;
 }
 
-/** Has Flow draw the picture of a place, which then waits for the user's approval. */
+/** Has the picture of a place drawn, which then waits for the user's approval. */
 export const startPlacePicture = async (
   { db, folder, pictures }: PlaceTools,
   id: PlaceId,

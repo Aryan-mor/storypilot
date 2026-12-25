@@ -50,7 +50,7 @@ export const PlacesPage = ({ places, savedWork }: PlacesPageProps) => {
         <ProblemText problem={problem} />
         {isEmpty ? (
           <EmptyState action={newPlace}>
-            No places yet. Gemini adds the ones it needs when you approve a script.
+            No places yet. The ones that a script needs are added when you approve it.
           </EmptyState>
         ) : (
           <PictureGrid>

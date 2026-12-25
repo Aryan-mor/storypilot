@@ -244,6 +244,9 @@ importers:
       '@packages/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@packages/services':
+        specifier: workspace:*
+        version: link:../../packages/services
       '@packages/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -436,6 +439,34 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
+  packages/services:
+    dependencies:
+      '@ai-sdk/google':
+        specifier: ^4.0.148
+        version: 4.0.148(zod@4.6.7)
+      '@ai-sdk/google-vertex':
+        specifier: ^5.0.171
+        version: 5.0.171(supports-color@7.2.0)(zod@4.6.7)
+      '@ai-sdk/openai':
+        specifier: ^4.0.143
+        version: 4.0.143(zod@4.6.7)
+      '@packages/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      ai:
+        specifier: ^7.1.17
+        version: 7.1.17(zod@4.6.7)
+      google-auth-library:
+        specifier: ^11.4.1
+        version: 11.4.1(supports-color@7.2.0)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+
   packages/ui:
     dependencies:
       '@fontsource-variable/inter':
@@ -544,18 +575,12 @@ importers:
       '@ai-sdk/google':
         specifier: ^4.0.148
         version: 4.0.148(zod@4.6.7)
-      '@ai-sdk/google-vertex':
-        specifier: ^5.0.171
-        version: 5.0.171(supports-color@7.2.0)(zod@4.6.7)
-      '@ai-sdk/openai':
-        specifier: ^4.0.143
-        version: 4.0.143(zod@4.6.7)
+      '@packages/services':
+        specifier: workspace:*
+        version: link:../services
       ai:
         specifier: ^7.1.17
         version: 7.1.17(zod@4.6.7)
-      google-auth-library:
-        specifier: ^11.4.1
-        version: 11.4.1(supports-color@7.2.0)
       zod:
         specifier: ^4.6.7
         version: 4.6.7

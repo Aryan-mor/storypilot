@@ -40,7 +40,7 @@ export const placeActions = (
     dialog: (control) => (
       <FormDialog
         control={control}
-        description="The same place after something changed there for good, such as a fire. Flow draws it from the picture of this one."
+        description="The same place after something changed there for good, such as a fire. It is drawn from the picture of this one."
         title={`After a change in ${name}`}
       >
         {(finish) => (

@@ -85,7 +85,7 @@ export const PictureSection = ({
             title={waiting ?? undefined}
             variant="outline"
           >
-            Make all in Flow
+            Make all
           </Button>
         ) : null}
       </div>

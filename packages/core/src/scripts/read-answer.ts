@@ -46,7 +46,7 @@ const parseJson = (answer: string): unknown => {
   try {
     return JSON.parse(answer);
   } catch {
-    throw new Error("Gemini's answer is cut off or not valid JSON. Ask again.");
+    throw new Error("The answer is cut off or not valid JSON. Ask again.");
   }
 };
 
@@ -57,12 +57,12 @@ const parse = <Schema extends z.ZodType>(schema: Schema, value: unknown): z.outp
   const result = schema.safeParse(value);
   if (!result.success) {
     const issues = result.error.issues.slice(0, MAX_SHOWN_ISSUES).map(describeIssue);
-    throw new Error(`Gemini's script cannot be used. ${issues.join(". ")}`);
+    throw new Error(`The script cannot be used. ${issues.join(". ")}`);
   }
   return result.data;
 };
 
-/** Reads the script that Gemini wrote. The error says where it cannot be used. */
+/** Reads the script of an answer. The error says where it cannot be used. */
 export const readScriptAnswer = (answer: string, cast: Cast): ScriptContent => {
   const value = parseJson(answer);
   // The pictures name the new looks, so those are read first.

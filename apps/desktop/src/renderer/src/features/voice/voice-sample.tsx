@@ -7,7 +7,7 @@ import { MAX_SAMPLE_LENGTH } from "../../../../shared/voice-limits";
 
 const FIRST_TEXT = "Hello! This is the voice of your stories.";
 
-/** Speaks a text with the saved service, so the user can hear it before making a story. */
+/** Speaks a text with the chosen service, so the user can hear it before making a story. */
 export const VoiceSample = () => {
   const [text, setText] = useState(FIRST_TEXT);
   const [audioUrl, setAudioUrl] = useState("");
@@ -32,7 +32,7 @@ export const VoiceSample = () => {
   };
 
   return (
-    <div className="space-y-4 border-t pt-5">
+    <div className="space-y-4">
       <Field
         hint="Write in the language of your stories. Each try uses at least one request."
         label="Try it"

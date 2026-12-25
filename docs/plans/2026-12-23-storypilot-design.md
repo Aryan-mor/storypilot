@@ -2,7 +2,7 @@
 
 Date: 2026-12-23. Status: draft, with the decisions below made.
 
-StoryPilot is an open-source desktop app that runs story channels on Instagram and YouTube, from the first idea to answering comments. A Chrome extension works in the user's own Gemini and Google Flow tabs, so text and pictures need no API key. Only the voice uses one, from the service the user chooses.
+StoryPilot is an open-source desktop app that runs story channels on Instagram and YouTube, from the first idea to answering comments. A Chrome extension works in the user's own Gemini and Google Flow tabs, so text and pictures need no API key. The user can instead add services, such as an API key or a command line program, and choose one for chat, pictures and voice.
 
 ## Decisions
 
@@ -12,8 +12,8 @@ Made by the owner:
 - It is a new TypeScript monorepo that follows [ts-clean-starter](https://github.com/Aryan-mor/ts-clean-starter). All docs are in English.
 - It is an Electron app with its own title bar and a "soft key" look. The UI starts from [shadcn-admin](https://github.com/satnaing/shadcn-admin).
 - **Episodes are made of pictures with a voice.** Flow draws the pictures and the app turns them into a video. Flow video was tried and dropped because of its cost.
-- **The user chooses the voice service** and adds its key. The owner's own test version uses Google Vertex AI.
-- Gemini is the chat and Flow draws the pictures. Each story has its own Gemini chat and its own Flow project.
+- **The user chooses who does what.** Services are saved once, with their key, and each of chat, pictures and voice has one choice (2026-12-25, see [services and plugins](2026-12-25-services-and-plugins.md)). The owner's own test version speaks with Google Vertex AI.
+- Unless the user chooses another, Gemini is the chat and Flow draws the pictures. Each story has its own Gemini chat and its own Flow project.
 - **Flow is used directly, not through its agent.** The extension fills in the prompt, model, shape and reference pictures itself.
 - **Pictures are photorealistic, and characters are made the way `your-story-v2` makes them.** See [Pictures](#pictures).
 - **Characters and places belong to the whole app**, and a story is a series of episodes (2026-12-25, built, except what [the order](#order) still lists). See [Library and episodes](#library-and-episodes).
@@ -171,7 +171,7 @@ YS also attaches a cropped close-up of each main character's face. That was not 
 
 ### Voice
 
-Built: `packages/voice` and the Voice card on the Connections page. It uses the [AI SDK](https://ai-sdk.dev), so a new service is a small addition.
+Built: `packages/voice`, the voice choice and the sample on the Connections page. It uses the [AI SDK](https://ai-sdk.dev), so a new service is a small addition.
 
 | Service          | Whole scene in one request | Tested                                 |
 | ---------------- | -------------------------- | -------------------------------------- |
@@ -199,7 +199,7 @@ Limits were read in AI Studio on 2026-12-23, prices on [Google's price page](htt
 | Use of the content   | Google may use it, people may read it | Not used to improve products                                   |
 
 - **Ten requests a day is the main limit.** A scene with up to two speakers is one request. A third speaker starts another. **Proposal:** keep every finished recording, so only changed parts are sent again.
-- **The key is free only in a project without billing.** Limits belong to the project, not the key. The Voice card says so. Still to build: showing how many requests were sent today.
+- **The key is free only in a project without billing.** Limits belong to the project, not the key. The service form says so. Still to build: showing how many requests were sent today.
 - **The free key is for speech only.** It allows no Nano Banana pictures, so pictures stay in Flow.
 - **Europe needs a check before release.** [Google's terms](https://aistudio.google.com/docs/terms) allow only paid use when an app is made available to users in the EEA, Switzerland or the UK. Whether that covers an open-source app where users bring their own key is unclear. In those places, the paid rules on data also apply to free use.
 
@@ -246,6 +246,7 @@ Telegram   ─┘        │                     │
 | `packages/protocol`            | Messages between core and extension | Started |
 | `packages/core`, `packages/db` | Projects, stories, approvals, jobs  | Started |
 | `packages/voice`               | Speech through the chosen service   | Started |
+| `packages/services`            | Saved services, pictures and chat   | Started |
 | `packages/render`              | Moving pictures, subtitles, cards   | Started |
 | `packages/social`              | Publishing and comments             | Planned |
 | `packages/mcp`                 | Lets the user's agent run commands  | Started |
@@ -334,7 +335,7 @@ Written on 2026-12-24. Start here when you continue the work, and keep this sect
 
 The owner tried the work up to the script step on 2026-12-24 and said it works. Which parts ran on the real pages was not noted.
 
-**Works in the app:** projects, stories with episodes, a library of characters with their looks and sheets, a library of places with their pictures, the script of an episode, the pictures of its places and shots, the voice form with a sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+**Works in the app:** projects, stories with episodes, a library of characters with their looks and sheets, a library of places with their pictures, the script of an episode, the pictures of its places and shots, the services and installed [plugins](../plugins.md) with the choice for each work (not yet tried with real keys), a voice sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
 
 **Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
 

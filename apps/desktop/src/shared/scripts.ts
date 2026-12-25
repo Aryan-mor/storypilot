@@ -28,8 +28,8 @@ export type ScriptApproval = z.input<typeof scriptApprovalSchema>;
 /** What only the user can do. Reading and writing a script are commands. */
 export interface ScriptsApi {
   approve: (input: ScriptApproval) => Promise<Problem | { ok: true }>;
-  /** Has Gemini change the script. */
+  /** Has the chat change the script. */
   change: (input: ScriptChange) => Promise<Problem | { ok: true }>;
-  /** Has Gemini write a new script. */
+  /** Has the chat write a new script. */
   start: (input: ScriptWish) => Promise<Problem | { ok: true }>;
 }

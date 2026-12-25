@@ -6,7 +6,8 @@ import { approveScript, findScript } from "@packages/db/scripts/query";
 import type { ScriptId } from "@packages/db/scripts/script-id";
 import { setGeminiChat } from "@packages/db/stories/query";
 import { adoptLooks } from "../characters/adopt-looks";
-import type { ChatTarget, ChatWriter } from "../chat/chat-writer";
+import type { ChatTarget } from "../chat/chat-source";
+import type { ChatWriter } from "../chat/chat-writer";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { mustFindStory } from "../stories/must-find-story";
@@ -44,7 +45,7 @@ const toBrief = (db: Database, { id, number, storyId }: Episode, wish: ScriptWis
 const UNCHECKED = "The script is saved, but it was not checked. ";
 
 /**
- * Sends the request and then has Gemini check what it wrote. The first version is saved at once, so
+ * Sends the request and then has what it wrote checked. The first version is saved at once, so
  * a check that fails or is stopped loses nothing.
  */
 const ask = (
@@ -84,7 +85,7 @@ const ask = (
   });
 };
 
-/** Has Gemini write the script, which then waits for the user's approval. */
+/** Has the chat write the script, which then waits for the user's approval. */
 export const startScript = (
   tools: ScriptTools,
   episodeId: EpisodeId,
@@ -100,7 +101,7 @@ export const startScript = (
   return ask(tools, episode, brief, writePrompt(brief, readEnding(db, episode)));
 };
 
-/** Has Gemini change the script. The new version waits for the user's approval again. */
+/** Has the chat change the script. The new version waits for the user's approval again. */
 export const changeScript = (
   tools: ScriptTools,
   episodeId: EpisodeId,

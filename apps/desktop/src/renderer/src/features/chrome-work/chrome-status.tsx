@@ -12,25 +12,25 @@ interface ChromeStatusProps {
 
 /** What Chrome does now, or why it stopped. Shown above everything that it blocks. */
 export const ChromeStatus = ({ episodeId, work: { chat, picture, queue } }: ChromeStatusProps) => {
-  // The queue notice shows what its own queue does, so the Flow card shows everything else.
+  // The queue notice shows what its own queue does, so the picture card shows everything else.
   const isQueueProblem =
     queue.state === "paused" && picture.state === "failed" && queue.problem === picture.problem;
-  const isFlowShown =
+  const isPictureShown =
     queue.state !== "drawing" &&
     !isQueueProblem &&
     (picture.state === "working" || picture.state === "failed");
 
   return (
     <>
-      {/* Stays in view, because Gemini takes minutes and the buttons are off meanwhile. */}
+      {/* Stays in view, because a script takes minutes and the buttons are off meanwhile. */}
       <div className="sticky top-3 z-10 rounded-lg bg-background empty:hidden">
         <ChatProgress episodeId={episodeId} state={chat} />
       </div>
       <QueueNotice episodeId={episodeId} picture={picture} queue={queue} />
-      {isFlowShown ? (
+      {isPictureShown ? (
         <Card>
           <CardHeader>
-            <CardTitle>Google Flow</CardTitle>
+            <CardTitle>Pictures</CardTitle>
           </CardHeader>
           <CardContent>
             <PictureProgress state={picture} />

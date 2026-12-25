@@ -1,0 +1,7 @@
+{
+  "id": "placeholder",
+  "name": "Placeholder",
+  "version": "1.0.0",
+  "makes": ["picture"],
+  "main": "index.mjs"
+}

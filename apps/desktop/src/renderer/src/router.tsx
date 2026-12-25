@@ -4,6 +4,7 @@ import {
   createRoute,
   createRouter,
   notFound,
+  useRouter,
 } from "@tanstack/react-router";
 import { CharactersPage } from "@/features/characters/characters-page";
 import { readChromeWork } from "@/features/chrome-work/use-chrome-work";
@@ -47,22 +48,28 @@ const settingsRoute = createRoute({
 
 const connectionsRoute = createRoute({
   component: function ConnectionsRoute() {
-    return <ConnectionsPage {...connectionsRoute.useLoaderData()} />;
+    const router = useRouter();
+    return (
+      <ConnectionsPage
+        {...connectionsRoute.useLoaderData()}
+        onChanged={() => router.invalidate()}
+      />
+    );
   },
   // The cards start from this data, so an old copy must not be shown first.
   gcTime: 0,
   getParentRoute: () => rootRoute,
   loader: async () => {
-    const [accounts, extensionStatus, mcpStatus, pictureState, savedVoice, stories] =
+    const [accounts, extensionStatus, mcpStatus, pictureState, services, stories] =
       await Promise.all([
         window.storypilot.accounts.read(),
         window.storypilot.extension.read(),
         window.storypilot.mcp.read(),
         window.storypilot.pictures.read(),
-        window.storypilot.voice.read(),
+        window.storypilot.services.read(),
         window.storypilot.run("stories.list", {}).then(valueOf),
       ]);
-    return { accounts, extensionStatus, mcpStatus, pictureState, savedVoice, stories };
+    return { accounts, extensionStatus, mcpStatus, pictureState, services, stories };
   },
   path: `/${CONNECTIONS.slug}`,
 });

@@ -37,7 +37,7 @@ interface PictureFormProps {
   stories: CommandOutput<"stories.list">;
 }
 
-/** Asks for one picture, so the user can see Flow work before making a story. */
+/** Asks for one picture, so the user can see the chosen service work before making a story. */
 export const PictureForm = ({ isBusy, stories }: PictureFormProps) => {
   const [prompt, setPrompt] = useState("");
   const [shape, setShape] = useState<PictureShape>("9:16");
@@ -107,7 +107,7 @@ export const PictureForm = ({ isBusy, stories }: PictureFormProps) => {
         />
       </div>
       <Field
-        hint={`Optional, up to ${MAX_REFERENCES}. They are added to Flow in this order.`}
+        hint={`Optional, up to ${MAX_REFERENCES}. They are used in this order.`}
         label="Reference pictures"
       >
         {({ hintId, id }) => (
@@ -125,7 +125,7 @@ export const PictureForm = ({ isBusy, stories }: PictureFormProps) => {
       </Field>
       <ProblemText problem={problem} />
       <Button disabled={isBusy || prompt.trim() === ""} type="submit">
-        Prepare in Flow
+        Make picture
       </Button>
     </form>
   );

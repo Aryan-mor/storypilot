@@ -1,5 +1,5 @@
 import { app, safeStorage } from "electron";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { access, copyFile, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { z } from "zod";
 
@@ -15,6 +15,15 @@ export const createEncryptedStore = <Schema extends z.ZodType>(
 ) => {
   const file = (): string => path.join(app.getPath("userData"), fileName);
   return {
+    /** Also true for a file that can no longer be decrypted. */
+    exists: (): Promise<boolean> =>
+      access(file()).then(
+        () => true,
+        () => false,
+      ),
+    /** Keeps a copy under another name, so that the next save does not destroy the only one. */
+    backUp: (name: string): Promise<void> =>
+      copyFile(file(), path.join(app.getPath("userData"), name)),
     /** Undefined when nothing is saved, or when this computer can no longer decrypt it. */
     read: async (): Promise<undefined | z.output<Schema>> => {
       try {

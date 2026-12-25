@@ -2,7 +2,6 @@ import { app, BrowserWindow, dialog } from "electron";
 import { toProblem } from "@packages/core/problem";
 import { startCore } from "./core/start-core";
 import { registerThemeHandler } from "./theme";
-import { registerVoiceHandlers } from "./voice/voice-handlers";
 import { openMainWindow } from "./window";
 
 const openIfNone = (): void => {
@@ -22,7 +21,6 @@ const focusExisting = (): void => {
 const start = async (): Promise<void> => {
   await app.whenReady();
   registerThemeHandler();
-  registerVoiceHandlers();
   await startCore();
   await openMainWindow();
   app.on("activate", openIfNone);

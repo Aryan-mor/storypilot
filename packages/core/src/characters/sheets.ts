@@ -63,7 +63,7 @@ const outfitOrder = (db: Database, id: LookId): SheetOrder => {
   };
 };
 
-/** Has Flow draw a sheet, which then waits for the user's approval. */
+/** Has a sheet drawn, which then waits for the user's approval. */
 export const startSheet = async (
   { db, folder, pictures }: SheetTools,
   sheet: SheetId,

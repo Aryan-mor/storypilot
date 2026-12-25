@@ -8,7 +8,7 @@ import { Textarea } from "@packages/ui/components/textarea";
 
 interface ChangeFormProps {
   isBusy: boolean;
-  /** Returns the problem, or an empty text when Gemini was asked. */
+  /** Returns the problem, or an empty text when the change was asked for. */
   onSubmit: (notes: string) => Promise<string>;
 }
 
@@ -34,7 +34,7 @@ export const ChangeForm = ({ isBusy, onSubmit }: ChangeFormProps) => {
       </Field>
       <ProblemText problem={problem} />
       <Button disabled={isBusy || isSaving || notes.trim() === ""} type="submit">
-        Ask Gemini
+        Send
       </Button>
     </form>
   );

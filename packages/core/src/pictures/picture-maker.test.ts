@@ -8,6 +8,7 @@ import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
 import type { PictureRequest } from "@packages/protocol/pictures";
 import { createChromeJobs, type ChromeJobs } from "../extension-link/chrome-jobs";
+import { createFlowSource } from "./flow-source";
 import { createPictureMaker, type PictureMaker } from "./picture-maker";
 
 const REQUEST: PictureRequest = { prompt: "A red boat", shape: "9:16", size: "2k" };
@@ -42,7 +43,8 @@ const sendPicture = (id: string): void => {
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-pictures-"));
   chrome = createChromeJobs();
-  maker = createPictureMaker({ chrome, folder, onChange: () => undefined });
+  const source = createFlowSource(chrome);
+  maker = createPictureMaker({ folder, onChange: () => undefined, source: () => source });
   orders = [];
   flow = connect();
 });
@@ -111,6 +113,52 @@ describe("picture maker", () => {
     expect(order).toMatchObject({ flowProject: NEW_FLOW_PROJECT });
     flow.receive({ id: order?.id ?? "", path, type: "flowProjectOpened" });
     expect(onOpened).toHaveBeenCalledExactlyOnceWith(path);
+  });
+
+  it("saves a picture that arrived completely before the connection was lost", async () => {
+    sendPicture(start());
+    flow.closed();
+    await vi.waitFor(() => {
+      expect(maker.state().state).toBe("done");
+    });
+  });
+
+  it("gives up when the connection is lost halfway through the picture", () => {
+    const id = start();
+    flow.receive({ file: toFileInfo(PICTURE), id, type: "pictureFile" });
+    flow.receive({ data: splitFile(PICTURE)[0] ?? "", id, type: "filePart" });
+    flow.closed();
+    expect(maker.state()).toMatchObject({ state: "failed" });
+  });
+
+  it("lets the next picture start as soon as one ended", async () => {
+    const next = vi.fn(() => maker.start({ references: [], request: REQUEST }));
+    maker.start({ onEnd: next, references: [], request: REQUEST });
+    sendPicture(orders.at(-1)?.id ?? "");
+    await vi.waitFor(() => {
+      expect(next).toHaveReturnedWith({ ok: true });
+    });
+    maker.stop();
+    maker.start({ onEnd: next, references: [], request: REQUEST });
+    const id = orders.at(-1)?.id ?? "";
+    flow.receive({ id, isWarning: false, problem: "No", type: "pictureFailed" });
+    expect(next).toHaveNthReturnedWith(2, { ok: true });
+  });
+
+  it("saves nothing for the user who stopped while it was saving", async () => {
+    const onSaved = vi.fn();
+    const onEnd = vi.fn();
+    maker.start({ onEnd, onSaved, references: [], request: REQUEST });
+    const id = orders.at(-1)?.id ?? "";
+    sendPicture(id);
+    maker.stop();
+    // The picture saved next proves that the disk had its turn.
+    sendPicture(start());
+    await vi.waitFor(() => {
+      expect(maker.state().state).toBe("done");
+    });
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith({ state: "stopped" });
   });
 
   it("needs the extension", () => {

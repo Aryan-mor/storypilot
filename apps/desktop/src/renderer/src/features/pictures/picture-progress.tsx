@@ -4,7 +4,7 @@ import type { PictureState } from "../../../../shared/pictures";
 import { PictureResult } from "./picture-result";
 
 const STEP_TEXT = {
-  making: "Flow is making the picture.",
+  making: "Making the picture.",
   opening: "Opening Flow in Chrome.",
   preparing: "Filling in the prompt, the pictures and the settings.",
   saving: "Saving the picture.",

@@ -37,6 +37,14 @@ import {
   START_SCRIPT_CHANNEL,
 } from "../shared/script-channels";
 import {
+  CHOOSE_SERVICE_CHANNEL,
+  INSTALL_PLUGIN_CHANNEL,
+  READ_SERVICES_CHANNEL,
+  REMOVE_PLUGIN_CHANNEL,
+  REMOVE_SERVICE_CHANNEL,
+  SAVE_SERVICE_CHANNEL,
+} from "../shared/service-channels";
+import {
   APPROVE_PICTURE_CHANNEL,
   CLEAR_QUEUE_CHANNEL,
   DRAW_PICTURES_CHANNEL,
@@ -46,12 +54,7 @@ import {
   TAKE_PLACE_CHANNEL,
   TAKE_SHEET_CHANNEL,
 } from "../shared/storyboard-channels";
-import {
-  READ_VOICE_CHANNEL,
-  REMOVE_VOICE_CHANNEL,
-  SAVE_VOICE_CHANNEL,
-  SPEAK_SAMPLE_CHANNEL,
-} from "../shared/voice-channels";
+import { SPEAK_SAMPLE_CHANNEL } from "../shared/voice-channels";
 import { SET_THEME_CHANNEL, type WindowApi } from "../shared/window-api";
 
 /** Returns a function that stops listening. */
@@ -116,6 +119,14 @@ const api: WindowApi = {
     change: (input) => ipcRenderer.invoke(CHANGE_SCRIPT_CHANNEL, input),
     start: (input) => ipcRenderer.invoke(START_SCRIPT_CHANNEL, input),
   },
+  services: {
+    choose: (work, choice) => ipcRenderer.invoke(CHOOSE_SERVICE_CHANNEL, work, choice),
+    installPlugin: () => ipcRenderer.invoke(INSTALL_PLUGIN_CHANNEL),
+    read: () => ipcRenderer.invoke(READ_SERVICES_CHANNEL),
+    remove: (id) => ipcRenderer.invoke(REMOVE_SERVICE_CHANNEL, id),
+    removePlugin: (id) => ipcRenderer.invoke(REMOVE_PLUGIN_CHANNEL, id),
+    save: (input) => ipcRenderer.invoke(SAVE_SERVICE_CHANNEL, input),
+  },
   setTheme: async (theme) => {
     await ipcRenderer.invoke(SET_THEME_CHANNEL, theme);
   },
@@ -130,9 +141,6 @@ const api: WindowApi = {
     takeSheet: (input) => ipcRenderer.invoke(TAKE_SHEET_CHANNEL, input),
   },
   voice: {
-    read: () => ipcRenderer.invoke(READ_VOICE_CHANNEL),
-    remove: () => ipcRenderer.invoke(REMOVE_VOICE_CHANNEL),
-    save: (input) => ipcRenderer.invoke(SAVE_VOICE_CHANNEL, input),
     speakSample: (text) => ipcRenderer.invoke(SPEAK_SAMPLE_CHANNEL, text),
   },
 };

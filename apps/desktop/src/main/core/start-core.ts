@@ -1,11 +1,13 @@
 import { app, ipcMain } from "electron";
 import path from "node:path";
 import { createChatWriter } from "@packages/core/chat/chat-writer";
+import { createGeminiSource } from "@packages/core/chat/gemini-source";
 import { runCommand } from "@packages/core/commands";
 import type { CoreContext } from "@packages/core/define-command";
 import { createChromeJobs } from "@packages/core/extension-link/chrome-jobs";
 import { openExtensionLink } from "@packages/core/extension-link/extension-link";
 import { pairingSchema } from "@packages/core/extension-link/pairing";
+import { createFlowSource } from "@packages/core/pictures/flow-source";
 import { createPictureMaker } from "@packages/core/pictures/picture-maker";
 import { adoptOldPlaces } from "@packages/core/storyboard/adopt-places";
 import { createPictureQueue, savedWarning } from "@packages/core/storyboard/picture-queue";
@@ -26,7 +28,13 @@ import { registerPictureHandlers, showPictureState } from "../pictures/picture-h
 import { registerPlaceHandlers } from "../places/place-handlers";
 import { registerScriptHandlers } from "../scripts/script-handlers";
 import { sendToWindows } from "../send-to-windows";
+import { createChosenSources } from "../services/chosen-sources";
+import { createPluginFolder } from "../services/plugin-folder";
+import { registerPluginHandlers } from "../services/plugin-handlers";
+import { registerServiceHandlers } from "../services/service-handlers";
+import { openServiceState } from "../services/service-store";
 import { registerStoryboardHandlers, showQueueState } from "../storyboard/storyboard-handlers";
+import { registerVoiceHandlers } from "../voice/voice-handlers";
 
 const MIGRATIONS = path.join(import.meta.dirname, "migrations");
 
@@ -42,10 +50,26 @@ export const startCore = async (): Promise<void> => {
   const folder = path.join(app.getPath("userData"), "pictures");
   const chrome = createChromeJobs(readAccounts);
   registerAccountHandlers();
+  const services = await openServiceState();
+  const plugins = createPluginFolder(path.join(app.getPath("userData"), "plugins"));
+  await plugins.load();
+  registerServiceHandlers(services, plugins);
+  registerPluginHandlers(services, plugins);
+  registerVoiceHandlers(services.read);
+  const quit = new AbortController();
+  const sources = createChosenSources({
+    flow: createFlowSource(chrome),
+    gemini: createGeminiSource(chrome),
+    plugins: plugins.read,
+    quit: quit.signal,
+    read: services.read,
+    // The Node inside Electron, so that the user needs none.
+    runtime: { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, file: process.execPath },
+  });
   const pictures = createPictureMaker({
-    chrome,
     folder,
     onChange: showPictureState,
+    source: sources.picture,
     warning: savedWarning(db),
   });
   registerPictureHandlers({ db, folder, pictures });
@@ -53,7 +77,7 @@ export const startCore = async (): Promise<void> => {
   registerPlaceHandlers({ db, folder, pictures });
   const queue = createPictureQueue({ db, folder, onChange: showQueueState, pictures });
   registerStoryboardHandlers(db, queue);
-  const chat = createChatWriter({ chrome, onChange: showChatState });
+  const chat = createChatWriter({ onChange: showChatState, source: sources.chat });
   registerChatHandlers(chat);
   registerScriptHandlers({ chat, db });
 
@@ -79,6 +103,7 @@ export const startCore = async (): Promise<void> => {
   app.on("will-quit", () => {
     // First, so closing the connection is not taken for a failed picture.
     queue.close();
+    quit.abort();
     void mcp.close();
     link.close();
     closeDatabase(db);

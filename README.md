@@ -3,13 +3,14 @@
 # StoryPilot
 
 A desktop studio for story channels on Instagram and YouTube: from the first idea to a finished video,
-its publishing and its comments. Text and pictures are made in your own Gemini and Google Flow tabs
-through a Chrome extension, without an API key. Only the voice
-needs one, and you choose the service: Google AI Studio, Google Vertex AI, OpenRouter, OpenAI, or any
-service with an OpenAI-style speech address.
+its publishing and its comments. Without any setup, scripts and pictures are made in your own Gemini
+and Google Flow tabs through a Chrome extension, without an API key. You can add services and choose
+one for chat, pictures and voice: Google AI Studio, Google Vertex AI, OpenRouter, OpenAI, any
+OpenAI-style address, a command line program or an installed [plugin](docs/plugins.md) (the last two
+not for voice). Voice always needs a service.
 
 **Status: early.** You can create projects, let your own agent work with them through MCP, pair the
-Chrome extension, and connect and try a voice service. The extension can make one picture in Flow. The other features are not built. See the [design](docs/plans/2026-12-23-storypilot-design.md) for the plan,
+Chrome extension, add services, install plugins and choose who does what, and try a voice. The extension can make one picture in Flow. The other features are not built. See the [design](docs/plans/2026-12-23-storypilot-design.md) for the plan,
 the open questions and the risks.
 
 ## Run it
@@ -52,6 +53,8 @@ while StoryPilot is open. The copied text contains a key, so keep it private.
 | `packages/protocol` | Messages between the app and the extension                         |
 | `packages/ui`       | shadcn/ui components, the theme and the icon                       |
 | `packages/voice`    | Speech through the voice service the user chose                    |
+| `packages/services` | Saved services and plugins, and pictures and answers from them     |
+| `examples/plugins`  | A small plugin to copy from                                        |
 | `packages/render`   | Vertical video with subtitles and a vote card, made with ffmpeg    |
 | `docs`              | Design and coding rules                                            |
 

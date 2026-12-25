@@ -61,13 +61,14 @@ export const ScriptCard = ({
           {script ? <ApprovalBadge approvedAt={script.approvedAt} /> : null}
         </CardTitle>
         <CardDescription>
-          Gemini splits the episode into scenes, shots and spoken lines. Add the characters first.
+          The script splits the episode into scenes, shots and spoken lines. Add the characters
+          first.
         </CardDescription>
         {script ? (
           <CardAction>
             <FormDialogButton
               buttonText="Ask for changes"
-              description="Gemini writes a new version, which needs your approval again. The words of a place or a look in the library are changed on the Places or Characters page."
+              description="A new version is written, which needs your approval again. The words of a place or a look in the library are changed on the Places or Characters page."
               isDisabled={isBusy}
               title="Change the script"
               variant="ghost"

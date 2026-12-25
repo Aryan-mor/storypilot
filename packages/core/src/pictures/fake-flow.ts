@@ -3,6 +3,7 @@ import { splitFile, toFileInfo, type PictureFile } from "@packages/protocol/file
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
 import { createChromeJobs } from "../extension-link/chrome-jobs";
+import { createFlowSource } from "./flow-source";
 import { createPictureMaker, type PictureMaker } from "./picture-maker";
 
 export const PICTURE: PictureFile = { bytes: Uint8Array.from([1, 2, 3]), mediaType: "image/jpeg" };
@@ -21,7 +22,13 @@ export interface FakeFlow {
 export const createFakeFlow = (folder: string, warning?: string): FakeFlow => {
   const chrome = createChromeJobs();
   const orders: JobOrder[] = [];
-  const pictures = createPictureMaker({ chrome, folder, onChange: () => undefined, warning });
+  const source = createFlowSource(chrome);
+  const pictures = createPictureMaker({
+    folder,
+    onChange: () => undefined,
+    source: () => source,
+    warning,
+  });
   const peer = chrome.onConnected((order) => {
     orders.push(order);
   });

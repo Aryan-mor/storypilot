@@ -7,6 +7,7 @@ import type { McpApi } from "./mcp";
 import type { PicturesApi } from "./pictures";
 import type { PlacesApi } from "./places";
 import type { ScriptsApi } from "./scripts";
+import type { ServicesApi } from "./services";
 import type { StoryboardApi } from "./storyboard";
 import type { Theme } from "./theme";
 import type { VoiceApi } from "./voice";
@@ -27,6 +28,7 @@ export interface WindowApi {
   platform: NodeJS.Platform;
   run: RunCommand;
   scripts: ScriptsApi;
+  services: ServicesApi;
   setTheme: (theme: Theme) => Promise<void>;
   storyboard: StoryboardApi;
   voice: VoiceApi;

@@ -27,6 +27,7 @@ import { geminiChatPathSchema, splitAnswer } from "@packages/protocol/chat";
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
 import { createChatWriter, type ChatWriter } from "../chat/chat-writer";
+import { createGeminiSource } from "../chat/gemini-source";
 import { runCommand } from "../commands";
 import { createChromeJobs } from "../extension-link/chrome-jobs";
 import type { ScriptWish } from "./keep-script";
@@ -112,7 +113,8 @@ beforeEach(() => {
   mina = insertCharacter(db, TEXT, LOOK);
   chooseCast(db, episode.id, [mina.id]);
   const chrome = createChromeJobs();
-  chat = createChatWriter({ chrome, onChange: () => undefined });
+  const source = createGeminiSource(chrome);
+  chat = createChatWriter({ onChange: () => undefined, source: () => source });
   orders = [];
   gemini = chrome.onConnected((order) => {
     orders.push(order);

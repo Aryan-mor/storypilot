@@ -11,12 +11,12 @@ import { PictureSection } from "./picture-section";
 const PANELS = {
   place: {
     description:
-      "Flow draws each place without people. A place that changed is drawn from the picture before it. You approve each picture.",
+      "Each place is drawn without people. A place that changed is drawn from the picture before it. You approve each picture.",
     title: "Places",
   },
   shot: {
     description:
-      "Flow draws each shot from the outfit sheets and the picture of its place. You approve each picture.",
+      "Each shot is drawn from the outfit sheets and the picture of its place. You approve each picture.",
     title: "Shots",
   },
 } as const;

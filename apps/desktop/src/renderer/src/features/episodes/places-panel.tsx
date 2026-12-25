@@ -45,8 +45,8 @@ export const PlacesPanel = ({
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="max-w-xl flex-1 basis-80 space-y-1 text-sm text-pretty text-muted-foreground">
           <p>
-            Gemini can use the chosen places in the script and add new ones. A new one joins the
-            library when you approve the script.
+            The script can use the chosen places and add new ones. A new one joins the library when
+            you approve the script.
           </p>
           {chosen.length > 0 ? (
             <p>

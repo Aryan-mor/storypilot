@@ -98,7 +98,7 @@ export const PictureTile = ({
           size="sm"
           variant="outline"
         >
-          Make in Flow
+          Make picture
         </Button>
       )}
     </li>

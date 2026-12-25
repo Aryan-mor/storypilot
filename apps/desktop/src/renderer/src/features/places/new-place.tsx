@@ -12,7 +12,7 @@ interface NewPlaceProps {
 export const NewPlace = ({ episodeId, onChanged }: NewPlaceProps) => (
   <FormDialogButton
     buttonText="New place"
-    description="Flow draws the place from these words, and you approve the picture."
+    description="The place is drawn from these words, and you approve the picture."
     title="New place"
   >
     {(finish) => (
