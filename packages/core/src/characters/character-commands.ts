@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { characterIdSchema } from "@packages/db/characters/character-id";
-import { listLooks } from "@packages/db/characters/look-query";
+import { findStoryOfLook, listLooks, listStoryLooks } from "@packages/db/characters/look-query";
 import {
   deleteCharacter,
   insertCharacter,
@@ -10,9 +10,10 @@ import {
   updateCharacter,
   withdrawIdentity,
 } from "@packages/db/characters/query";
-import type { Character } from "@packages/db/characters/table";
+import type { Character, Look } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
+import { findEpisode } from "@packages/db/episodes/query";
 import { isInScript } from "@packages/db/scripts/query";
 import { defineCommand } from "../define-command";
 import { addToCast } from "../episodes/choose-cast";
@@ -32,11 +33,16 @@ const TEXT = {
   name: nameSchema("Give the character a name", MAX_CHARACTER_NAME_LENGTH),
 };
 
-const describeCharacter = (db: Database, character: Character) => ({
+const describeCharacter = (
+  db: Database,
+  character: Character,
+  looks: readonly Look[] = listLooks(db, character.id),
+) => ({
   ...character,
-  looks: listLooks(db, character.id).map((look) => ({
+  looks: looks.map((look) => ({
     ...look,
     isOutdated: isOutdated(character, look),
+    onlyIn: findStoryOfLook(db, look.id)?.title ?? null,
   })),
   projectIds: listProjectsOf(db, character.id),
 });
@@ -72,13 +78,21 @@ export const CHARACTER_COMMANDS = {
   }),
   "characters.list": defineCommand({
     description:
-      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. Scripts use the first look.",
+      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. Scripts use the first look of a character when they name no other. onlyIn is the title of the only story that can use a look. An episode lists only the looks that its story can use.",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema.optional() }),
-    run: ({ db }, { episodeId }) =>
-      (episodeId ? listCast(db, episodeId) : listCharacters(db)).map((character) =>
-        describeCharacter(db, character),
-      ),
+    run: ({ db }, { episodeId }) => {
+      if (!episodeId) {
+        return listCharacters(db).map((character) => describeCharacter(db, character));
+      }
+      const episode = findEpisode(db, episodeId);
+      if (!episode) {
+        return [];
+      }
+      return listCast(db, episodeId).map((character) =>
+        describeCharacter(db, character, listStoryLooks(db, character.id, episode.storyId)),
+      );
+    },
   }),
   "characters.update": defineCommand({
     description:

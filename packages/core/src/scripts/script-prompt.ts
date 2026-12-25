@@ -1,10 +1,12 @@
 import type { Language } from "@packages/db/episodes/languages";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
-import { keyOf, NARRATOR, type Cast } from "./cast";
+import { keyOf, lookKey, NARRATOR, personKey, type Cast } from "./cast";
+import { describeEnding, type Ending } from "./ending";
 import { placeKeyOf, type KnownPlaces } from "./known-places";
 import {
   MAX_LINES,
+  MAX_LOOKS,
   MAX_PEOPLE,
   MAX_PLACES,
   OPTION_COUNT,
@@ -20,6 +22,7 @@ const LANGUAGE_RULES = {
 
 const EXAMPLE = {
   hook: "...",
+  looks: [{ characterId: "c1", name: "burnt sleeve", outfit: "..." }],
   options: ["...", "..."],
   places: [
     { description: "...", name: "bakery" },
@@ -43,7 +46,7 @@ const EXAMPLE = {
       place: "bakery after the fire",
       shots: [
         {
-          characters: ["c1"],
+          characters: ["burnt sleeve"],
           lines: [{ speaker: "narrator", style: "low", text: "..." }],
           motion: "static",
           picture: "...",
@@ -66,14 +69,15 @@ const rules = (language: Language): string => `Rules for the story:
 
 Rules for the pictures:
 - Every picture is drawn alone, by an image model that remembers nothing. It gets only the text of that picture, the reference pictures of its people and the picture of its place.
-- Places that are listed above exist already and have pictures. When a scene fits one, use its key, such as "p1", as the place of the scene or in changedFrom. Leave it out of places, and do not add a similar place. What stands there stays as described.
+- Places that are listed above exist already and have pictures. One that is "after a change" shows a place from that moment on: once it was seen, never go back to the place before it. When a scene fits one, use its key, such as "p1", as the place of the scene or in changedFrom. Leave it out of places, and do not add a similar place. What stands there stays as described.
 - places lists each new place once, and a changed place as a place of its own, at most ${MAX_PLACES} together. description shows it without people, and names its fixed landmarks and where they are. Vehicles and other important things that stand there from the start belong in it, each with its colour and kind, where it stands and which way it faces. Each scene uses the exact name of a new place or the key of an existing one.
 - When something happens that changes a place for good, such as a crash, a broken window or a mess, add a new place after it in the list, with "changedFrom": the exact name or key of the place it changed. Its description says what is there now: every vehicle or important thing with its colour and kind, where it stands, which way it faces, and the damage. Start a new scene where the change happens, and use the newest place from then on. Leave changedFrom out for every other place. An example may show a changed place, but add one only when something really changes.
+- When the clothes or the condition of a person change for good, such as other clothes, a torn or wet coat, a bandage or a cast, add a new look to looks, at most ${MAX_LOOKS}. characterId is the key of the person, name is short and used once, and outfit says everything they wear from head to toe and their condition, because it is drawn from these words alone. Use the new look in every picture from then on. Face, hair and body never change. Leave looks empty when nobody changes, and never add one that is like a look above.
 - Name each vehicle or important thing with the same colour and words in every description and picture.
 - time locks the time of day, the light and the weather of the scene.
 - picture describes one photorealistic vertical 9:16 still: first the framing and where the camera stands, then who is where, seated or standing, facing which way, what they do and feel, and which landmark is behind them.
 - In picture, call the characters by their names. Do not describe their face or clothes, because reference pictures show them.
-- characters lists the keys of everyone in the picture, at most ${MAX_PEOPLE}. A speaker can also be heard without being seen.
+- characters lists everyone in the picture once, at most ${MAX_PEOPLE}: the key of a person, such as "c1", when they wear what stands under Wears, the key of another look, such as "c1.2", or the exact name of a new look. A speaker can also be heard without being seen.
 - Keep each person on the same side of the frame during a scene, and say whether they are inside or outside a car or a room.
 - The camera always looks at a place from the same side, never back from the far end. Things stay where the description of the place puts them.
 - No text, captions or watermarks in a picture.
@@ -90,7 +94,7 @@ As the writer:
 
 As the director:
 - Every event that the story depends on is visible in a picture, not only told in a line.
-- Whatever stands in a place from the start is in the description of that place. Every lasting change has its own changed place, used from then on.
+- Whatever stands in a place from the start is in the description of that place. Every lasting change has its own changed place, and every lasting change of a person its own look, used from then on.
 - Read the pictures of each scene in order: people, doors, things in hands and damage stay as the shot before left them, unless something visibly changes them.
 - Every picture says where each important thing that it shows is, which way it faces and its damage, in the same words as the place. This also counts for what is seen through a window.
 
@@ -110,19 +114,26 @@ const describeCast = (cast: Cast): string =>
   cast.size === 0
     ? `There are no characters. Tell the story with the narrator only.`
     : `Characters:\n${[...cast]
-        .map(([key, { description, name, outfit }]) =>
-          [`${key}: ${name}`, `Looks: ${description}`, `Wears: ${outfit}`].join("\n  "),
+        .map(([key, { description, looks, name }]) =>
+          [
+            `${key}: ${name}`,
+            `Appearance: ${description}`,
+            ...looks.map((look, index) =>
+              index === 0
+                ? `Wears: ${look.outfit}`
+                : `${lookKey(key, index)}, ${look.name}: ${look.outfit}`,
+            ),
+          ].join("\n  "),
         )
         .join("\n")}`;
 
-const describePlaces = (places: KnownPlaces): string[] =>
-  places.size === 0
-    ? []
-    : [
-        `Places that exist already:\n${[...places]
-          .map(([key, { description, name }]) => `${key}: ${name}\n  ${description}`)
-          .join("\n")}`,
-      ];
+const describePlaces = (places: KnownPlaces): string[] => {
+  const lines = [...places].map(([key, { changedFromId, description, name }]) => {
+    const before = [...places].find(([, { id }]) => id === changedFromId)?.[0];
+    return `${key}: ${name}${before ? ` (${before} after a change)` : ""}\n  ${description}`;
+  });
+  return lines.length === 0 ? [] : [`Places that exist already:\n${lines.join("\n")}`];
+};
 
 export interface StoryBrief {
   cast: Cast;
@@ -142,10 +153,11 @@ const describeStory = ({ cast, episodeNumber, idea, places, title }: StoryBrief)
   ].join("\n\n");
 
 /** Asks for a new script. */
-export const writePrompt = (brief: StoryBrief): string =>
+export const writePrompt = (brief: StoryBrief, before: Ending | null): string =>
   [
     "Write the script of a short vertical video. It is made of still pictures with spoken lines, and the viewers vote on how it goes on.",
     describeStory(brief),
+    ...(before ? [describeEnding(brief.cast, brief.places, before)] : []),
     rules(brief.language),
     CHECKS,
     ANSWER_FORM,
@@ -153,10 +165,17 @@ export const writePrompt = (brief: StoryBrief): string =>
 
 const toAnswer = (
   { cast, places: known }: StoryBrief,
-  { hook, options, places, question, scenes }: ScriptContent,
+  { hook, looks, options, places, question, scenes }: ScriptContent,
 ): string =>
   JSON.stringify({
     hook,
+    looks: looks
+      .filter(({ lookId }) => !lookId)
+      .map(({ characterId, name, outfit }) => ({
+        characterId: keyOf(cast, characterId),
+        name,
+        outfit,
+      })),
     options,
     places: places
       .filter(({ placeId }) => !placeId)
@@ -169,7 +188,7 @@ const toAnswer = (
     scenes: scenes.map(({ place, shots, time }) => ({
       place: placeKeyOf(known, place),
       shots: shots.map(({ characters, lines, motion, picture }) => ({
-        characters: characters.map((id) => keyOf(cast, id)),
+        characters: characters.map((person) => personKey(cast, person)),
         lines: lines.map(({ speaker, style, text }) => ({
           speaker: keyOf(cast, speaker),
           style,
@@ -182,7 +201,13 @@ const toAnswer = (
     })),
   });
 
-/** Asks for changes. It repeats everything, because the old chat can be gone. */
+const NEW_PARTS =
+  'A new place is written as {"changedFrom":"...","description":"...","name":"..."}, and a new look as {"characterId":"c1","name":"...","outfit":"..."}.';
+
+/**
+ * Asks for changes. It repeats the story and the rules, because the old chat can be gone. The episode
+ * before is left out, because the script already goes on from there and a long one fills the message.
+ */
 export const changePrompt = (brief: StoryBrief, script: ScriptContent, notes: string): string =>
   [
     "Change the script of a short vertical video. It is made of still pictures with spoken lines, and the viewers vote on how it goes on.",
@@ -190,7 +215,7 @@ export const changePrompt = (brief: StoryBrief, script: ScriptContent, notes: st
     rules(brief.language),
     `The script now:\n${toAnswer(brief, script)}`,
     `Change this, and keep everything else as it is:\n${notes}`,
-    `${ANSWER_START} Use the same form as the script now.`,
+    `${ANSWER_START} Use the same form as the script now. ${NEW_PARTS}`,
   ].join("\n\n");
 
 /**

@@ -87,7 +87,11 @@ it("moves the script, the pictures and the queue of a story to its first episode
   expect(findScript(db, episode.id)).toMatchObject({
     approvedAt: new Date(7),
     places: [{ name: "bakery" }],
-    scenes: [{ shots: [{ characters: [MINA], lines: [{ speaker: MINA, text: "Hi" }] }] }],
+    scenes: [
+      {
+        shots: [{ characters: [{ id: MINA, look: null }], lines: [{ speaker: MINA, text: "Hi" }] }],
+      },
+    ],
   });
   expect(listEpisodePictures(db, episode.id)).toMatchObject([
     { approvedAt: new Date(8), key: "k", picture: "place.png" },

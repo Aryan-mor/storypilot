@@ -29,6 +29,13 @@ const ShotItem = ({ nameOf, number, shot }: ShotItemProps) => (
         </div>
       ))}
       <p className="text-sm text-pretty text-muted-foreground">{shot.picture}</p>
+      {shot.characters.map(({ id, look }) =>
+        look === null ? null : (
+          <p className="text-xs text-muted-foreground" key={id}>
+            Look of <bdi>{nameOf(id)}</bdi>: <bdi className="font-medium">{look}</bdi>
+          </p>
+        ),
+      )}
     </div>
   </li>
 );
@@ -39,7 +46,7 @@ interface ScriptViewProps extends NameOf {
 
 /** The whole script to read before approving it. */
 export const ScriptView = ({ nameOf, script }: ScriptViewProps) => {
-  const { hook, options, places, question, scenes } = script;
+  const { hook, looks, options, places, question, scenes } = script;
   const firstNumbers = scenes.map(
     (_scene, index) =>
       1 + scenes.slice(0, index).reduce((count, { shots }) => count + shots.length, 0),
@@ -71,6 +78,20 @@ export const ScriptView = ({ nameOf, script }: ScriptViewProps) => {
           ))}
         </ul>
       </section>
+      {looks.length > 0 ? (
+        <section className="space-y-2">
+          <h3 className="text-sm font-medium">Looks</h3>
+          <ul className="space-y-2 text-sm">
+            {looks.map(({ characterId, id, lookId, name, outfit }) => (
+              <li key={id}>
+                <bdi className="font-medium">{nameOf(characterId)}</bdi>: <bdi>{name}</bdi>
+                {lookId ? null : <span className="text-muted-foreground"> (new)</span>}
+                <p className="text-pretty text-muted-foreground">{outfit}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {scenes.map(({ id, place, shots, time }, sceneIndex) => (
         <section className="space-y-1" key={id}>
           <h3 className="text-sm font-medium">

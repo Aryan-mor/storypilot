@@ -6,7 +6,10 @@ import type { ScriptContent } from "@packages/db/scripts/query";
 import { MAX_PLACES } from "./script-limits";
 
 /** The places of the episode under short keys, because Gemini does not copy a name exactly every time. */
-export type KnownPlaces = ReadonlyMap<string, Pick<Place, "description" | "id" | "name">>;
+export type KnownPlaces = ReadonlyMap<
+  string,
+  Pick<Place, "changedFromId" | "description" | "id" | "name">
+>;
 
 export const readKnownPlaces = (db: Database, episodeId: EpisodeId): KnownPlaces =>
   new Map(listEpisodePlaces(db, episodeId).map((place, index) => [`p${index + 1}`, place]));

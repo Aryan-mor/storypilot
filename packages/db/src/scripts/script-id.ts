@@ -11,3 +11,6 @@ export type SceneId = z.infer<typeof sceneIdSchema>;
 
 export const shotIdSchema = z.uuid().brand<"ShotId">();
 export type ShotId = z.infer<typeof shotIdSchema>;
+
+export const scriptLookIdSchema = z.uuid().brand<"ScriptLookId">();
+export type ScriptLookId = z.infer<typeof scriptLookIdSchema>;

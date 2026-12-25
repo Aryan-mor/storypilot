@@ -45,7 +45,7 @@ export const listProjectsOf = (db: Database, id: CharacterId): ProjectId[] =>
 export const findCharacter = (db: Database, id: CharacterId): Character | undefined =>
   db.select().from(characters).where(eq(characters.id, id)).get();
 
-/** A character always has a look, because scripts use the first one. */
+/** A character always has a look, which scripts use when they name no other. */
 export const insertCharacter = (
   db: Database,
   text: CharacterText,

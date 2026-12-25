@@ -44,7 +44,7 @@ export const StoryActions = ({ onChanged, story: { id, title } }: StoryActionsPr
           dialog: (control) => (
             <DeleteDialog
               control={control}
-              description="You cannot undo this. Its episodes and their scripts are deleted too. Its characters and places stay in the library. Its project in Google Flow and its chat in Gemini are kept."
+              description="You cannot undo this. Its episodes and their scripts are deleted too. Its characters and places stay in the library, but looks that only this story uses are deleted. Its project in Google Flow and its chat in Gemini are kept."
               name={title}
               onDelete={remove}
             />

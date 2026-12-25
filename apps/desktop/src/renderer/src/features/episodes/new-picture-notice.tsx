@@ -1,11 +1,9 @@
+import { ConfirmForm } from "@/components/confirm-form";
 import { FormDialogButton } from "@/components/form-dialog-button";
-import { ProblemText } from "@/components/problem-text";
 import { SavedPicture } from "@/components/saved-picture";
 import { problemOf } from "@/lib/command-result";
-import { useSaving } from "@/lib/use-saving";
 import type { CommandOutput } from "@packages/core/commands";
 import type { Problem } from "@packages/core/problem";
-import { Button } from "@packages/ui/components/button";
 import { Card, CardContent } from "@packages/ui/components/card";
 
 interface Offer {
@@ -21,14 +19,14 @@ interface Offer {
 type Storyboard = CommandOutput<"storyboard.get">;
 
 const listOffers = (episodeId: string, { people, places }: Storyboard): Offer[] => [
-  ...people.flatMap(({ lookId, name, newPicture: picture }) =>
+  ...people.flatMap(({ lookId, newPicture: picture, title }) =>
     picture
       ? [
           {
             id: lookId,
-            name,
+            name: title,
             picture,
-            shots: `with ${name}`,
+            shots: `with ${title}`,
             take: () => window.storypilot.storyboard.takeSheet({ episodeId, lookId, picture }),
             what: "outfit sheet" as const,
           },
@@ -50,24 +48,6 @@ const listOffers = (episodeId: string, { people, places }: Storyboard): Offer[] 
       : [],
   ),
 ];
-
-interface TakeFormProps {
-  buttonText: string;
-  /** Returns the problem, or an empty text when it worked. */
-  onSubmit: () => Promise<string>;
-}
-
-const TakeForm = ({ buttonText, onSubmit }: TakeFormProps) => {
-  const { isSaving, problem, submit } = useSaving(onSubmit);
-  return (
-    <form className="space-y-4" onSubmit={submit}>
-      <ProblemText problem={problem} />
-      <Button disabled={isSaving} type="submit">
-        {buttonText}
-      </Button>
-    </form>
-  );
-};
 
 interface NewPictureNoticeProps {
   episodeId: string;
@@ -106,7 +86,7 @@ export const NewPictureNotice = ({
                   className="max-h-[50vh] w-full object-contain"
                   name={picture}
                 />
-                <TakeForm
+                <ConfirmForm
                   buttonText={buttonText}
                   onSubmit={async () => {
                     const result = await take();

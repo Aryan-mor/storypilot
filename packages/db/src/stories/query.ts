@@ -1,11 +1,12 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { GeminiChatPath } from "@packages/protocol/chat";
 import type { FlowProjectPath } from "@packages/protocol/flow-project";
+import { looks } from "../characters/table";
 import type { Database } from "../database";
 import type { ProjectId } from "../projects/project-id";
 import { storyIdSchema, type StoryId } from "./story-id";
-import { stories, type Story } from "./table";
+import { stories, storyLooks, type Story } from "./table";
 
 /** Newest first. All stories when no project is given. */
 export const listStories = (db: Database, projectId?: ProjectId): Story[] =>
@@ -44,6 +45,13 @@ export const setGeminiChat = (db: Database, id: StoryId, path: GeminiChatPath): 
   db.update(stories).set({ geminiChatPath: path }).where(eq(stories.id, id)).run();
 };
 
+/** The looks that belong only to this story are deleted too. */
 export const deleteStory = (db: Database, id: StoryId): void => {
-  db.delete(stories).where(eq(stories.id, id)).run();
+  db.transaction((tx) => {
+    const own = tx.select().from(storyLooks).where(eq(storyLooks.storyId, id)).all();
+    // The scripts go first, because a look in a script cannot be deleted.
+    tx.delete(stories).where(eq(stories.id, id)).run();
+    const lookIds = own.map(({ lookId }) => lookId);
+    tx.delete(looks).where(inArray(looks.id, lookIds)).run();
+  });
 };

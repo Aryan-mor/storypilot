@@ -25,7 +25,7 @@ const CharacterActions = ({
         dialog: (control) => (
           <FormDialog
             control={control}
-            description="Another outfit or condition of the same person. Scripts use only the first look for now."
+            description="Another outfit or condition of the same person. Scripts can use it when the story calls for it."
             title={`New look of ${name}`}
           >
             {(finish) => (

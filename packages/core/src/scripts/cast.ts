@@ -1,34 +1,73 @@
 import type { CharacterId } from "@packages/db/characters/character-id";
+import { listStoryLooks } from "@packages/db/characters/look-query";
 import { listCast } from "@packages/db/characters/query";
-import type { Character } from "@packages/db/characters/table";
+import type { Character, Look } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import type { ScriptContent } from "@packages/db/scripts/query";
-import { firstLook } from "../characters/must-find-character";
+import type { PersonContent, ScriptContent } from "@packages/db/scripts/query";
+import { mustFindEpisode } from "../episodes/must-find-episode";
 
 export const NARRATOR = "narrator";
 
-/** The characters under short keys, because Gemini does not copy a name exactly every time. */
-export type Cast = ReadonlyMap<string, Character & { outfit: string }>;
+export interface CastMember extends Character {
+  /** Those that the story can use. The first one needs no name in a script. */
+  looks: readonly Look[];
+}
 
-export const readCast = (db: Database, episodeId: EpisodeId): Cast =>
-  new Map(
+/** The characters under short keys, because Gemini does not copy a name exactly every time. */
+export type Cast = ReadonlyMap<string, CastMember>;
+
+export const readCast = (db: Database, episodeId: EpisodeId): Cast => {
+  const { storyId } = mustFindEpisode(db, episodeId);
+  return new Map(
     listCast(db, episodeId).map((character, index) => [
       `c${index + 1}`,
-      { ...character, outfit: firstLook(db, character.id).outfit },
+      { ...character, looks: listStoryLooks(db, character.id, storyId) },
     ]),
   );
+};
 
 /** Everyone who is seen or heard in a script. */
 export const peopleOf = ({ scenes }: ScriptContent): ReadonlySet<CharacterId> =>
   new Set(
     scenes
       .flatMap(({ shots }) => shots)
-      .flatMap(({ characters, lines }) => [...characters, ...lines.map(({ speaker }) => speaker)])
+      .flatMap(({ characters, lines }) => [
+        ...characters.map(({ id }) => id),
+        ...lines.map(({ speaker }) => speaker),
+      ])
       .filter((id) => id !== null),
   );
 
 export const keyOf = (cast: Cast, id: CharacterId | null): string => {
   const entry = [...cast].find(([, character]) => character.id === id);
   return entry?.[0] ?? NARRATOR;
+};
+
+/** The key of a look besides the first one, such as "c1.2". */
+export const lookKey = (characterKey: string, index: number): string =>
+  `${characterKey}.${index + 1}`;
+
+/** The key of a character in the first look, the key of another look, or the name of a new one. */
+export const personKey = (cast: Cast, { id, look: name }: PersonContent): string => {
+  const key = keyOf(cast, id);
+  const index = cast.get(key)?.looks.findIndex((look) => look.name === name) ?? -1;
+  if (name === null || index === 0) {
+    return key;
+  }
+  return index === -1 ? name : lookKey(key, index);
+};
+
+/** Reads the key of a character or of one of their looks. */
+export const findPerson = (cast: Cast, key: string): PersonContent | undefined => {
+  for (const [characterKey, { id, looks }] of cast) {
+    if (key === characterKey) {
+      return { id, look: null };
+    }
+    const look = looks.find((_look, index) => key === lookKey(characterKey, index));
+    if (look) {
+      return { id, look: look.name };
+    }
+  }
+  return undefined;
 };

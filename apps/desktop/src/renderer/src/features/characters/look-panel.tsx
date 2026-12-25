@@ -1,4 +1,5 @@
 import type { MenuAction } from "@/components/action-menu";
+import { ConfirmForm } from "@/components/confirm-form";
 import { DeleteDialog } from "@/components/delete-dialog";
 import { FormDialog } from "@/components/form-dialog";
 import { TextForm } from "@/components/text-form";
@@ -20,7 +21,7 @@ interface LookPanelProps {
 
 /** One look of a character with its outfit sheet. */
 export const LookPanel = ({ character, isBusy, isFirst, look, onChanged }: LookPanelProps) => {
-  const { id, isOutdated, name, outfit } = look;
+  const { id, isOutdated, name, onlyIn, outfit } = look;
 
   const edit: MenuAction = {
     dialog: (control) => (
@@ -46,6 +47,28 @@ export const LookPanel = ({ character, isBusy, isFirst, look, onChanged }: LookP
     label: "Edit",
   };
 
+  const share: MenuAction = {
+    dialog: (control) => (
+      <FormDialog
+        control={control}
+        description="Now only its own story can use this look. Afterwards all stories can, and it stays when that story is deleted."
+        title={`Use ${name} in all stories`}
+      >
+        {(finish) => (
+          <ConfirmForm
+            buttonText="Use in all stories"
+            onSubmit={async () => {
+              const result = await window.storypilot.run("looks.share", { id });
+              await onChanged();
+              return finish(problemOf(result));
+            }}
+          />
+        )}
+      </FormDialog>
+    ),
+    label: "Use in all stories",
+  };
+
   const remove: MenuAction = {
     dialog: (control) => (
       <DeleteDialog
@@ -65,10 +88,11 @@ export const LookPanel = ({ character, isBusy, isFirst, look, onChanged }: LookP
 
   return (
     <SheetPanel
-      actions={isFirst ? [edit] : [edit, remove]}
+      actions={[edit, ...(onlyIn ? [share] : []), ...(isFirst ? [] : [remove])]}
       description={outfit}
       isBusy={isBusy}
       onChanged={onChanged}
+      onlyIn={onlyIn}
       outdated={
         isOutdated
           ? "This shows the person from before the new identity sheet. Approve that sheet, then make this one again."

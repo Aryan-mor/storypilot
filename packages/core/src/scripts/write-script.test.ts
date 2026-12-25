@@ -1,5 +1,6 @@
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { insertLook, listLooks, listStoryLooks } from "@packages/db/characters/look-query";
 import { deleteCharacter, findCharacter, insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
@@ -10,7 +11,8 @@ import {
   findEpisode,
   insertEpisode,
 } from "@packages/db/episodes/query";
-import type { Episode } from "@packages/db/episodes/table";
+import { episodeLooks, type Episode } from "@packages/db/episodes/table";
+import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import {
   insertPlace,
   listEpisodePlaces,
@@ -31,12 +33,13 @@ import type { ScriptWish } from "./keep-script";
 import { approveEpisodeScript, changeScript, startScript } from "./write-script";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
+const PICTURE = pictureNameSchema.parse("00000000-0000-4000-8000-000000000001.jpg");
 const CHAT = geminiChatPathSchema.parse("/app/9b17");
 const TEXT = { description: "A tall woman, 40", name: "مینا" };
 const LOOK = { name: "Main", outfit: "A green coat" };
 
-const shot = (speaker: string, text: string) => ({
-  characters: ["c1"],
+const shot = (speaker: string, text: string, person = "c1") => ({
+  characters: [person],
   lines: [{ speaker, style: "quiet", text }],
   motion: "push_in",
   picture: "Medium shot of مینا at the counter",
@@ -136,7 +139,10 @@ describe("script from Gemini", () => {
       ["street", 1],
     ]);
     expect(script.scenes[0]?.shots).toMatchObject([
-      { characters: [mina.id], lines: [{ speaker: mina.id, style: "quiet", text: "این چیه؟" }] },
+      {
+        characters: [{ id: mina.id, look: null }],
+        lines: [{ speaker: mina.id, style: "quiet", text: "این چیه؟" }],
+      },
       { lines: [{ speaker: null, text: "نامه بود." }] },
     ]);
     expect(findStory(db, story.id)).toMatchObject({ geminiChatPath: CHAT });
@@ -350,6 +356,160 @@ describe("the places of a script", () => {
   });
 });
 
+describe("the looks of a script", () => {
+  const HURT = { characterId: "c1", name: "hurt", outfit: "A green coat, one arm in a cast" };
+  const withLook = (person: string, looks: unknown[] = []) => ({
+    ...ANSWER,
+    looks,
+    scenes: [
+      ANSWER.scenes[0],
+      { place: "street", shots: [shot("narrator", "...", person)], time: "noon" },
+    ],
+  });
+  const names = (id = episode.id) =>
+    findScript(db, id)?.scenes.flatMap(({ shots }) =>
+      shots.flatMap(({ characters }) => characters.map(({ look }) => look)),
+    );
+  const lookNames = () => listLooks(db, mina.id).map(({ name }) => name);
+
+  it("enter the library with the approval, only for their story", () => {
+    start();
+    answer(withLook("hurt", [HURT, { ...HURT, name: "never shown" }]));
+    expect(savedScript().looks).toMatchObject([{ lookId: null, name: "hurt" }]);
+    expect(names()).toEqual([null, null, "hurt"]);
+    expect(lookNames()).toEqual(["Main"]);
+
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    expect(lookNames()).toEqual(["Main", "hurt"]);
+    const [, hurt] = listLooks(db, mina.id);
+    expect(savedScript().looks).toMatchObject([{ lookId: hurt?.id }]);
+    const other = insertStory(db, story.projectId, "Another");
+    expect(listStoryLooks(db, mina.id, story.id)).toHaveLength(2);
+    expect(listStoryLooks(db, mina.id, other.id)).toHaveLength(1);
+    expect(runCommand({ db }, "looks.delete", { id: hurt?.id })).toMatchObject({ ok: false });
+
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    expect(lookNames()).toEqual(["Main", "hurt"]);
+    expect(runCommand({ db }, "stories.delete", { id: story.id })).toMatchObject({ ok: true });
+    expect(lookNames()).toEqual(["Main"]);
+  });
+
+  it("stay when their story is deleted after the user shared them", () => {
+    start();
+    answer(withLook("hurt", [HURT]));
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    const [, hurt] = listLooks(db, mina.id);
+    expect(runCommand({ db }, "looks.share", { id: hurt?.id })).toMatchObject({ ok: true });
+    expect(runCommand({ db }, "stories.delete", { id: story.id })).toMatchObject({ ok: true });
+    expect(lookNames()).toEqual(["Main", "hurt"]);
+  });
+
+  it("can be deleted once no script uses them, also after a shot was drawn from them", () => {
+    const { id } = insertLook(db, mina.id, HURT);
+    start();
+    answer(withLook("c1.2"));
+    db.insert(episodeLooks).values({ episodeId: episode.id, lookId: id, picture: PICTURE }).run();
+    expect(runCommand({ db }, "looks.delete", { id })).toMatchObject({ ok: false });
+    chat.stop();
+    start();
+    answer(ANSWER);
+    expect(runCommand({ db }, "looks.delete", { id })).toMatchObject({ ok: true });
+    expect(lookNames()).toEqual(["Main"]);
+  });
+
+  it("are offered by key, and are not added again", () => {
+    insertLook(db, mina.id, HURT);
+    start();
+    expect(lastPrompt()).toContain("c1.2, hurt: A green coat, one arm in a cast");
+    answer(withLook("c1.2"));
+    expect(names()).toEqual([null, null, "hurt"]);
+    const { id: _id, approvedAt: _approvedAt, ...script } = savedScript();
+    const input = { episodeId: episode.id, idea: "A letter", language: "en", script };
+    expect(runCommand({ db }, "scripts.save", input)).toMatchObject({ ok: true });
+    expect(names()).toEqual([null, null, "hurt"]);
+
+    changeScript({ chat, db }, episode.id, "Make it sad");
+    expect(lastPrompt()).toContain('"characters":["c1.2"]');
+    expect(lastPrompt()).toContain('"looks":[]');
+    answer(withLook("hurt", [{ ...HURT, outfit: "Something else" }]));
+    expect(savedScript().looks).toMatchObject([{ outfit: HURT.outfit }]);
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    expect(lookNames()).toEqual(["Main", "hurt"]);
+  });
+
+  it.each([
+    ["a look that nobody has", withLook("torn"), '"torn" is not one of the characters'],
+    [
+      "a new look without an outfit",
+      withLook("hurt", [{ ...HURT, outfit: "" }]),
+      'The new look "hurt" has no outfit',
+    ],
+    [
+      "one name for two new looks",
+      withLook("hurt", [HURT, HURT]),
+      '"hurt" is the name of two new looks',
+    ],
+    [
+      "one person twice in a picture",
+      {
+        ...withLook("c1", [HURT]),
+        scenes: [
+          {
+            place: "bakery",
+            shots: [{ ...shot("c1", "..."), characters: ["c1", "c1.1"] }],
+            time: "noon",
+          },
+        ],
+      },
+      "The same character is listed twice",
+    ],
+  ])("cannot be used with %s", (_name, value, problem) => {
+    start();
+    answer(value);
+    const state = chat.state();
+    expect(state.state === "failed" && state.problem).toContain(problem);
+  });
+});
+
+describe("the episode before", () => {
+  const HURT = { characterId: "c1", name: "hurt", outfit: "One arm in a cast" };
+  const BURNT = { changedFrom: "bakery", description: "Black walls", name: "burnt bakery" };
+  const FIRE = {
+    ...ANSWER,
+    looks: [HURT],
+    places: [ANSWER.places[0], BURNT],
+    scenes: [
+      ANSWER.scenes[0],
+      { place: "burnt bakery", shots: [shot("c1", "تموم شد", "hurt")], time: "smoky noon" },
+    ],
+  };
+
+  it("tells Gemini where the next one starts, once its script is approved", () => {
+    const later = insertEpisode(db, story.id);
+    start();
+    answer(FIRE);
+    startScript({ chat, db }, later.id, WISH);
+    expect(lastPrompt()).not.toContain("came before this one");
+    chat.stop();
+
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    startScript({ chat, db }, later.id, { idea: "She rebuilds it", language: "fa" });
+    const prompt = lastPrompt();
+    expect(prompt).toContain("Episode 1 came before this one");
+    expect(prompt).toContain(WISH.idea);
+    expect(prompt).toContain("It ended in p2, smoky noon.");
+    expect(prompt).toContain("Everyone's last look: c1 as c1.2.");
+    expect(prompt).toContain("مینا: تموم شد");
+    expect(prompt).toContain("مینا چه کند؟ (بخواند / بسوزاند)");
+    expect(prompt).toContain("p2: burnt bakery (p1 after a change)");
+  });
+
+  it("is not sent for the first episode", () => {
+    start();
+    expect(lastPrompt()).not.toContain("came before this one");
+  });
+});
+
 describe("the check of a script", () => {
   const CHECKED = { ...ANSWER, hook: "بهتر" };
 
@@ -414,7 +574,11 @@ describe("script commands", () => {
     const { scenes: _scenes, ...rest } = ANSWER;
     const scene = { place: "bakery", time: "dawn" };
     const shots = [
-      { ...shot("", ""), characters: [mina.id], lines: [{ speaker, style: "calm", text: "Hi" }] },
+      {
+        ...shot("", ""),
+        characters: [{ id: mina.id }],
+        lines: [{ speaker, style: "calm", text: "Hi" }],
+      },
     ];
     const script = { ...rest, scenes: [{ ...scene, shots }] };
     const input = { idea: "A letter", language: "en", script, episodeId: episode.id };

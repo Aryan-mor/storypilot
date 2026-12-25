@@ -21,7 +21,7 @@ export const mustFindLook = (db: Database, id: LookId): Look => {
   return look;
 };
 
-/** The look that scripts use. */
+/** The look that scripts use when they name no other. */
 export const firstLook = (db: Database, id: CharacterId): Look => {
   const [look] = listLooks(db, id);
   if (!look) {

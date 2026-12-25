@@ -19,6 +19,8 @@ interface SheetPanelProps {
   description?: string;
   isBusy: boolean;
   onChanged: () => Promise<void>;
+  /** The title of the only story that can use the look. */
+  onlyIn?: string | null;
   /** Why it has to be made again before it can be approved, or an empty text. */
   outdated?: string;
   saved: { approvedAt: Date | null; picture: string | null };
@@ -35,6 +37,7 @@ export const SheetPanel = ({
   description,
   isBusy,
   onChanged,
+  onlyIn,
   outdated = "",
   saved: { approvedAt, picture },
   sheet,
@@ -92,6 +95,11 @@ export const SheetPanel = ({
             title={description}
           >
             {description}
+          </p>
+        ) : null}
+        {onlyIn ? (
+          <p className="truncate text-left text-xs text-muted-foreground" title={onlyIn}>
+            Only in <bdi>{onlyIn}</bdi>
           </p>
         ) : null}
       </div>

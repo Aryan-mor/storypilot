@@ -1,15 +1,22 @@
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import { brandedText } from "../branded-text";
-import { characterId, characters } from "../characters/table";
+import { characterId, characters, lookId, looks } from "../characters/table";
 import { episodeId, episodes } from "../episodes/table";
 import { jsonText } from "../json-text";
 import { placeId, places } from "../places/table";
 import { MOTIONS } from "./motions";
-import { sceneIdSchema, scriptIdSchema, scriptPlaceIdSchema, shotIdSchema } from "./script-id";
+import {
+  sceneIdSchema,
+  scriptIdSchema,
+  scriptLookIdSchema,
+  scriptPlaceIdSchema,
+  shotIdSchema,
+} from "./script-id";
 
 const scriptId = brandedText(scriptIdSchema);
 const scriptPlaceId = brandedText(scriptPlaceIdSchema);
+const scriptLookId = brandedText(scriptLookIdSchema);
 const sceneId = brandedText(sceneIdSchema);
 const shotId = brandedText(shotIdSchema);
 const texts = jsonText(z.array(z.string()));
@@ -51,6 +58,33 @@ export const scriptPlaces = sqliteTable(
   (table) => [
     index("script_places_script_id_idx").on(table.scriptId),
     index("script_places_library_place_id_idx").on(table.placeId),
+  ],
+);
+
+/**
+ * The looks that a script uses besides the first one of a character. Like a place, a new one is only
+ * a proposal until the user approves the script.
+ */
+export const scriptLooks = sqliteTable(
+  "script_looks",
+  {
+    characterId: characterId("character_id")
+      .notNull()
+      .references(() => characters.id),
+    id: scriptLookId("id").primaryKey(),
+    /** The look in the library, which cannot be deleted while a script uses it. */
+    lookId: lookId("library_look_id").references(() => looks.id),
+    name: text("name").notNull(),
+    outfit: text("outfit").notNull(),
+    position: integer("position").notNull(),
+    scriptId: scriptId("script_id")
+      .notNull()
+      .references(() => scripts.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    index("script_looks_script_id_idx").on(table.scriptId),
+    index("script_looks_character_id_idx").on(table.characterId),
+    index("script_looks_library_look_id_idx").on(table.lookId),
   ],
 );
 
@@ -98,6 +132,10 @@ export const shotCharacters = sqliteTable(
     characterId: characterId("character_id")
       .notNull()
       .references(() => characters.id),
+    /** Empty for the first look of the character. */
+    lookId: scriptLookId("script_look_id").references(() => scriptLooks.id, {
+      onDelete: "cascade",
+    }),
     position: integer("position").notNull(),
     shotId: shotId("shot_id")
       .notNull()
@@ -106,6 +144,7 @@ export const shotCharacters = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.shotId, table.characterId] }),
     index("shot_characters_character_id_idx").on(table.characterId),
+    index("shot_characters_script_look_id_idx").on(table.lookId),
   ],
 );
 

@@ -1,4 +1,5 @@
 import { MAX_REFERENCES } from "@packages/protocol/limits";
+import { MAX_LOOK_NAME_LENGTH, MAX_OUTFIT_LENGTH } from "../characters/character-limits";
 import { MAX_PLACE_DESCRIPTION_LENGTH, MAX_PLACE_NAME_LENGTH } from "../places/place-limits";
 
 export const MAX_IDEA_LENGTH = 4000;
@@ -10,6 +11,8 @@ export const WANTED_SECONDS = { max: 120, min: 60 } as const;
 
 export const MAX_SHOTS = 60;
 export const MAX_PLACES = 10;
+/** Besides the first look of each character. */
+export const MAX_LOOKS = 10;
 /** Flow gets the outfit sheet of each person and the place as reference pictures. */
 export const MAX_PEOPLE = MAX_REFERENCES - 1;
 export const MAX_LINES = 8;
@@ -19,7 +22,9 @@ export const OPTION_COUNT = { max: 3, min: 2 } as const;
 export const TEXT_LENGTHS = {
   hook: 100,
   lineText: 400,
+  lookName: MAX_LOOK_NAME_LENGTH,
   option: 80,
+  outfit: MAX_OUTFIT_LENGTH,
   picture: 1500,
   placeDescription: MAX_PLACE_DESCRIPTION_LENGTH,
   placeName: MAX_PLACE_NAME_LENGTH,

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { CharacterId, LookId } from "@packages/db/characters/character-id";
+import { listStoryLooks } from "@packages/db/characters/look-query";
 import { listCast } from "@packages/db/characters/query";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
@@ -14,10 +15,14 @@ import type { PictureName } from "@packages/db/pictures/picture-name";
 import type { PlaceId } from "@packages/db/places/place-id";
 import { listEpisodePlaces, type EpisodePlace } from "@packages/db/places/query";
 import {
+  findPersonLook,
   findScript,
+  type PersonContent,
+  type SavedLook,
   type SavedPlace,
   type SavedScene,
   type SavedShot,
+  type Script,
 } from "@packages/db/scripts/query";
 import type { ScriptPlaceId, ShotId } from "@packages/db/scripts/script-id";
 import {
@@ -26,7 +31,8 @@ import {
   saveEpisodePicture,
 } from "@packages/db/storyboard/query";
 import type { EpisodePicture } from "@packages/db/storyboard/table";
-import { firstLook, mustFindLook } from "../characters/must-find-character";
+import { mustFindLook } from "../characters/must-find-character";
+import { mustFindEpisode } from "../episodes/must-find-episode";
 import {
   approvePlaceFirst,
   approvePlacePicture,
@@ -62,9 +68,10 @@ export interface StoryboardItem {
   waitingFor: string | null;
 }
 
-/** A character of the episode, with the outfit sheet that its shots are drawn from. */
+/** A character of the episode in one look, with the outfit sheet that its shots are drawn from. */
 export interface StoryboardPerson {
   characterId: CharacterId;
+  isFirstLook: boolean;
   /** The user approved the sheet, so shots can be drawn from it. */
   isReady: boolean;
   lookId: LookId;
@@ -72,6 +79,8 @@ export interface StoryboardPerson {
   /** A newer approved sheet of the library. The episode uses it only when the user says so. */
   newPicture: PictureName | null;
   picture: PictureName | null;
+  /** The name, with that of the look when it is not the first one. */
+  title: string;
 }
 
 export interface Storyboard {
@@ -125,7 +134,8 @@ interface StoryboardPlace {
 interface Context {
   db: Database;
   isScriptApproved: boolean;
-  people: ReadonlyMap<CharacterId, StoryboardPerson>;
+  looks: readonly SavedLook[];
+  people: readonly StoryboardPerson[];
   places: ReadonlyMap<PlaceId, EpisodePlace>;
   saved: ReadonlyMap<string, EpisodePicture>;
 }
@@ -177,8 +187,20 @@ const findStoryboardPlace = (places: readonly StoryboardPlace[], name: string): 
   return place;
 };
 
-const personOf = ({ people }: Context, id: CharacterId): StoryboardPerson => {
-  const person = people.get(id);
+/** Undefined for a new look, which enters the library when the user approves the script. */
+const personOf = (
+  { looks, people }: Context,
+  content: PersonContent,
+): StoryboardPerson | undefined => {
+  const lookId = content.look === null ? null : findPersonLook(looks, content).lookId;
+  if (content.look !== null && !lookId) {
+    return undefined;
+  }
+  const person = people.find((candidate) =>
+    lookId
+      ? candidate.lookId === lookId
+      : candidate.characterId === content.id && candidate.isFirstLook,
+  );
   if (!person) {
     throw new Error("The script uses a character that is not in this episode");
   }
@@ -195,7 +217,7 @@ const shotBlocker = (
   }
   const unready = people.find(({ isReady }) => !isReady);
   if (unready) {
-    return `Approve the outfit sheet of ${unready.name} first`;
+    return `Approve the outfit sheet of ${unready.title} first`;
   }
   return place.isReady ? null : approvePlaceFirst(place.title);
 };
@@ -220,7 +242,9 @@ const shotDrawing = (
 
 const shotItem = (context: Context, { number, place, shot, time }: ShotSource): DrawableItem => {
   const { item, used } = place;
-  const people = shot.characters.map((id) => personOf(context, id));
+  const people = shot.characters
+    .map((person) => personOf(context, person))
+    .filter((person) => person !== undefined);
   const looks = people.flatMap(({ lookId, picture }) => (picture ? [{ lookId, picture }] : []));
   const prompt = shotPrompt({
     names: people.map(({ name }) => name),
@@ -229,7 +253,7 @@ const shotItem = (context: Context, { number, place, shot, time }: ShotSource): 
     time,
   });
   const drawing =
-    used && looks.length === people.length
+    used && looks.length === shot.characters.length
       ? shotDrawing([shot.picture, time], prompt, looks, used)
       : null;
   const row = drawing ? context.saved.get(drawing.key) : undefined;
@@ -248,20 +272,42 @@ const shotItem = (context: Context, { number, place, shot, time }: ShotSource): 
   };
 };
 
-const readPeople = (db: Database, episodeId: EpisodeId): StoryboardPerson[] => {
+/** Every character in the looks that the script shows, or in the first look while it shows none. */
+const readPeople = (
+  db: Database,
+  episodeId: EpisodeId,
+  script: Script | undefined,
+): StoryboardPerson[] => {
+  const { storyId } = mustFindEpisode(db, episodeId);
   const usedSheets = listUsedSheets(db, episodeId);
-  return listCast(db, episodeId).map(({ id, name }) => {
-    const look = firstLook(db, id);
-    const used = usedSheets.get(look.id);
-    const isNew = used !== undefined && look.approvedAt !== null && look.picture !== used;
-    return {
-      characterId: id,
-      isReady: used !== undefined || look.approvedAt !== null,
-      lookId: look.id,
-      name,
-      newPicture: isNew ? look.picture : null,
-      picture: used ?? look.picture,
-    };
+  const shown = script?.scenes.flatMap(({ shots }) => shots.flatMap((shot) => shot.characters));
+
+  return listCast(db, episodeId).flatMap(({ id: characterId, name }) => {
+    const pictures = shown?.filter(({ id }) => id === characterId) ?? [];
+    const showsFirstLook = pictures.length === 0 || pictures.some(({ look }) => look === null);
+    return listStoryLooks(db, characterId, storyId).flatMap((look, index) => {
+      const isFirstLook = index === 0;
+      const isShown = isFirstLook
+        ? showsFirstLook
+        : script?.looks.some(({ lookId }) => lookId === look.id);
+      if (!isShown) {
+        return [];
+      }
+      const used = usedSheets.get(look.id);
+      const isNew = used !== undefined && look.approvedAt !== null && look.picture !== used;
+      return [
+        {
+          characterId,
+          isFirstLook,
+          isReady: used !== undefined || look.approvedAt !== null,
+          lookId: look.id,
+          name,
+          newPicture: isNew ? look.picture : null,
+          picture: used ?? look.picture,
+          title: isFirstLook ? name : `${name} (${look.name})`,
+        },
+      ];
+    });
   });
 };
 
@@ -290,7 +336,8 @@ export const listDrawable = (db: Database, episodeId: EpisodeId): DrawableItem[]
   const context = {
     db,
     isScriptApproved: script.approvedAt !== null,
-    people: new Map(readPeople(db, episodeId).map((person) => [person.characterId, person])),
+    looks: script.looks,
+    people: readPeople(db, episodeId, script),
     places: new Map(listEpisodePlaces(db, episodeId).map((place) => [place.id, place])),
     saved: new Map(listEpisodePictures(db, episodeId).map((row) => [row.key, row])),
   };
@@ -301,7 +348,7 @@ export const listDrawable = (db: Database, episodeId: EpisodeId): DrawableItem[]
 export const readStoryboard = (db: Database, episodeId: EpisodeId): Storyboard => {
   const items = listDrawable(db, episodeId).map(({ drawing: _drawing, ...item }) => item);
   return {
-    people: readPeople(db, episodeId),
+    people: readPeople(db, episodeId, findScript(db, episodeId)),
     places: items.filter(({ kind }) => kind === "place"),
     shots: items.filter(({ kind }) => kind === "shot"),
   };

@@ -17,11 +17,19 @@ import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow
 import { firstLook, mustFindCharacter } from "../characters/must-find-character";
 import { approveCharacterSheet, startSheet, type SheetId } from "../characters/sheets";
 import { createFakeFlow, deliver, PATIENCE, startsOf, type FakeFlow } from "../pictures/fake-flow";
+import { readCast } from "../scripts/cast";
 import { keepScript } from "../scripts/keep-script";
+import { resolveLooks } from "../scripts/known-looks";
 import { readKnownPlaces, resolvePlaces } from "../scripts/known-places";
 import { approveEpisodeScript } from "../scripts/write-script";
 import { createPictureQueue, savedWarning, type PictureQueue } from "./picture-queue";
-import { approvePictures, readStoryboard, takeNewPlace, takeNewSheet } from "./storyboard";
+import {
+  approvePictures,
+  listDrawable,
+  readStoryboard,
+  takeNewPlace,
+  takeNewSheet,
+} from "./storyboard";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
 
@@ -36,15 +44,18 @@ let storyId: StoryId;
 const newQueue = (): PictureQueue =>
   createPictureQueue({ db, folder, onChange: () => undefined, pictures: flow.pictures });
 
-const shot = (picture: string) => ({
-  characters: [mina.id],
+const shot = (picture: string, lookName: string | null = null) => ({
+  characters: [{ id: mina.id, look: lookName }],
   lines: [{ speaker: null, style: "calm", text: "..." }],
   motion: "static" as const,
   picture,
 });
 
 const save = (script: ScriptContent): void => {
-  const resolved = resolvePlaces(readKnownPlaces(db, episodeId), script);
+  const resolved = resolveLooks(
+    readCast(db, episodeId),
+    resolvePlaces(readKnownPlaces(db, episodeId), script),
+  );
   keepScript(db, episodeId, { idea: "A letter", language: "en" }, resolved);
 };
 
@@ -52,6 +63,7 @@ const save = (script: ScriptContent): void => {
 const writeScript = (second = "Mina reads it"): void => {
   save({
     hook: "A letter",
+    looks: [],
     options: ["Open it", "Burn it"],
     places: [{ description: "A small bakery with a red door", name: "bakery" }],
     question: "What now?",
@@ -319,6 +331,52 @@ describe("picture queue", () => {
     ]);
   });
 
+  it("draws a shot from the sheet of the look that the script names", async () => {
+    await approveOutfit();
+    const script = {
+      hook: "A fall",
+      looks: [{ characterId: mina.id, name: "Hurt", outfit: "A green coat, one arm in a cast" }],
+      options: ["Stay", "Run"],
+      places: [{ description: "A small bakery", name: "bakery" }],
+      question: "What now?",
+      scenes: [
+        { place: "bakery", shots: [shot("Mina falls"), shot("Mina sits", "Hurt")], time: "dawn" },
+      ],
+    };
+    save(script);
+    expect(board().people).toMatchObject([{ isReady: true, title: "Mina" }]);
+    expect(board().shots[1]).toMatchObject({ waitingFor: "Approve the script first" });
+
+    approveTheScript();
+    await drawThePlace();
+    const [first, hurt] = board().people;
+    expect(hurt).toMatchObject({ isReady: false, title: "Mina (Hurt)" });
+    expect(board().shots).toMatchObject([
+      { waitingFor: null },
+      { waitingFor: "Approve the outfit sheet of Mina (Hurt) first" },
+    ]);
+
+    if (!hurt) {
+      throw new Error("The look is not in the library");
+    }
+    const sheet: SheetId = { kind: "outfit", lookId: hurt.lookId };
+    await startSheet({ db, folder, pictures: flow.pictures }, sheet);
+    await deliver(flow);
+    const picture = board().people[1]?.picture;
+    if (picture) {
+      approveCharacterSheet(db, sheet, picture);
+    }
+    const [bakery] = board().places;
+    expect(
+      listDrawable(db, episodeId)
+        .filter(({ kind }) => kind === "shot")
+        .map(({ drawing }) => drawing?.references),
+    ).toEqual([
+      [first?.picture, bakery?.picture],
+      [picture, bakery?.picture],
+    ]);
+  });
+
   it("draws only the kind that was asked for", async () => {
     approveTheScript();
     await approveOutfit();
@@ -444,6 +502,7 @@ describe("picture queue", () => {
     const writeCrash = (): void => {
       save({
         hook: "A fire",
+        looks: [],
         options: ["Stay", "Run"],
         places: [
           { description: "A small bakery with a red door", name: "bakery" },
@@ -531,6 +590,7 @@ describe("picture queue", () => {
       episodeId = insertEpisode(db, storyId).id;
       save({
         hook: "Later",
+        looks: [],
         options: ["Stay", "Run"],
         places: [],
         question: "What now?",

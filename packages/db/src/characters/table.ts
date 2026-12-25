@@ -21,7 +21,10 @@ export const characters = sqliteTable("characters", {
 
 export type Character = typeof characters.$inferSelect;
 
-/** What a character wears and in which condition. Scripts use the first one of each character. */
+/**
+ * What a character wears and in which condition. The first one of each character is what a script
+ * uses when it names no other.
+ */
 export const looks = sqliteTable(
   "looks",
   {

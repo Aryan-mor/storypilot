@@ -1,11 +1,16 @@
 import { z } from "zod";
 import { characterIdSchema, lookIdSchema } from "@packages/db/characters/character-id";
+import type { CharacterId, LookId } from "@packages/db/characters/character-id";
 import {
   deleteLook,
   insertLook,
+  listLooks,
+  shareLook,
   updateLook,
   withdrawLook,
 } from "@packages/db/characters/look-query";
+import type { Database } from "@packages/db/database";
+import { isLookInScript } from "@packages/db/scripts/query";
 import { defineCommand } from "../define-command";
 import { nameSchema } from "../name-schema";
 import { MAX_LOOK_NAME_LENGTH, MAX_OUTFIT_LENGTH } from "./character-limits";
@@ -21,27 +26,50 @@ const TEXT = {
   outfit: outfitSchema,
 };
 
+/** Scripts name a look of a character. */
+const checkName = (db: Database, characterId: CharacterId, name: string, id?: LookId): void => {
+  if (listLooks(db, characterId).some((look) => look.name === name && look.id !== id)) {
+    throw new Error(`This character already has a look with the name "${name}"`);
+  }
+};
+
 export const LOOK_COMMANDS = {
   "looks.create": defineCommand({
     description:
-      "Add a look to a character: another outfit or condition of the same person. Scripts use only the first look for now. The user makes and approves its sheet in the app.",
+      "Add a look to a character: another outfit or condition of the same person. Face, hair and body stay the same. All stories can use it. The user makes and approves its sheet in the app.",
     effect: "write",
     input: z.object({ ...TEXT, characterId: characterIdSchema }),
     run: ({ db }, { characterId, ...text }) => {
       mustFindCharacter(db, characterId);
+      checkName(db, characterId, text.name);
       return insertLook(db, characterId, text);
     },
   }),
   "looks.delete": defineCommand({
     description:
-      "Delete a look for good. This cannot be undone. The picture file is kept. The first look of a character cannot be deleted, because scripts use it.",
+      "Delete a look for good. This cannot be undone. The picture file is kept. The first look of a character and one that is in a script cannot be deleted.",
     effect: "delete",
     input: z.object({ id: lookIdSchema }),
     run: ({ db }, { id }) => {
       if (firstLook(db, mustFindLook(db, id).characterId).id === id) {
         throw new Error("Scripts use the first look, so it cannot be deleted. Change it instead");
       }
+      if (isLookInScript(db, id)) {
+        throw new Error(
+          "This look is in the script of an episode. Take it out of the script first",
+        );
+      }
       deleteLook(db, id);
+    },
+  }),
+  "looks.share": defineCommand({
+    description:
+      "Let all stories use a look that a script added. Until then only its own story can, and deleting that story deletes the look.",
+    effect: "write",
+    input: z.object({ id: lookIdSchema }),
+    run: ({ db }, { id }) => {
+      mustFindLook(db, id);
+      shareLook(db, id);
     },
   }),
   "looks.update": defineCommand({
@@ -50,7 +78,9 @@ export const LOOK_COMMANDS = {
     effect: "write",
     input: z.object({ ...TEXT, id: lookIdSchema }),
     run: ({ db }, { id, ...text }) => {
-      if (mustFindLook(db, id).outfit !== text.outfit) {
+      const { characterId, outfit } = mustFindLook(db, id);
+      checkName(db, characterId, text.name, id);
+      if (outfit !== text.outfit) {
         withdrawLook(db, id);
       }
       updateLook(db, id, text);

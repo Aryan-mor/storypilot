@@ -28,7 +28,7 @@ export const STORY_COMMANDS = {
   }),
   "stories.delete": defineCommand({
     description:
-      "Delete a story with its episodes and scripts for good. This cannot be undone. Its characters and places stay in the library. Its project in Google Flow, its chat in Gemini and the picture files are kept.",
+      "Delete a story with its episodes and scripts for good. This cannot be undone. Its characters and places stay in the library, but looks that only this story can use are deleted. Its project in Google Flow, its chat in Gemini and the picture files are kept.",
     effect: "delete",
     input: z.object({ id: storyIdSchema }),
     run: ({ db }, { id }) => {

@@ -67,7 +67,7 @@ export const ScriptCard = ({
           <CardAction>
             <FormDialogButton
               buttonText="Ask for changes"
-              description="Gemini writes a new version, which needs your approval again. The words of a place in the library are changed on the Places page."
+              description="Gemini writes a new version, which needs your approval again. The words of a place or a look in the library are changed on the Places or Characters page."
               isDisabled={isBusy}
               title="Change the script"
               variant="ghost"

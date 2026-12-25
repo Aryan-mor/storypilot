@@ -1,8 +1,10 @@
 import { z } from "zod";
 import type { CharacterId } from "@packages/db/characters/character-id";
 import { MOTIONS } from "@packages/db/scripts/motions";
+import type { PersonContent } from "@packages/db/scripts/query";
 import {
   MAX_LINES,
+  MAX_LOOKS,
   MAX_PEOPLE,
   MAX_PLACES,
   MAX_SHOTS,
@@ -13,12 +15,44 @@ import {
 const textSchema = (length: number, description: string) =>
   z.string().trim().min(1).max(length).describe(description);
 
+/** The looks that a script adds. `character` reads whose look it is. */
+export const createLooksSchema = <Character extends z.core.$ZodType<CharacterId>>(
+  character: Character,
+) =>
+  z
+    .array(
+      z.object({
+        characterId: character,
+        name: textSchema(
+          TEXT_LENGTHS.lookName,
+          "A short name that no other look of the character has",
+        ),
+        // A look of the library already has one.
+        outfit: z
+          .string()
+          .trim()
+          .max(TEXT_LENGTHS.outfit)
+          .default("")
+          .describe(
+            "Everything the character wears from head to toe and their condition, in English",
+          ),
+      }),
+    )
+    .max(MAX_LOOKS)
+    .default([])
+    .describe(
+      "Only the new looks: other clothes or another condition of a character. Face, hair and body stay the same.",
+    );
+
 interface PeopleSchemas<
   Character extends z.core.$ZodType<CharacterId>,
+  Person extends z.core.$ZodType<PersonContent>,
   Speaker extends z.core.$ZodType<CharacterId | null>,
 > {
   /** Reads one character of the story. */
   character: Character;
+  /** Reads one character in a look. */
+  person: Person;
   /** Reads a character or the narrator, who is empty in the result. */
   speaker: Speaker;
 }
@@ -26,11 +60,13 @@ interface PeopleSchemas<
 /** A script from Gemini or from an agent. They differ only in how they name the characters. */
 export const createScriptSchema = <
   Character extends z.core.$ZodType<CharacterId>,
+  Person extends z.core.$ZodType<PersonContent>,
   Speaker extends z.core.$ZodType<CharacterId | null>,
 >({
   character,
+  person,
   speaker,
-}: PeopleSchemas<Character, Speaker>) => {
+}: PeopleSchemas<Character, Person, Speaker>) => {
   const lineSchema = z.object({
     speaker,
     style: textSchema(
@@ -42,9 +78,12 @@ export const createScriptSchema = <
 
   const shotSchema = z.object({
     characters: z
-      .array(character)
+      .array(person)
       .max(MAX_PEOPLE)
-      .refine((ids) => new Set(ids).size === ids.length, "The same character is listed twice")
+      .refine(
+        (people) => new Set(people.map(({ id }) => id)).size === people.length,
+        "The same character is listed twice",
+      )
       .describe("Who is in the picture"),
     lines: z
       .array(lineSchema)
@@ -83,6 +122,7 @@ export const createScriptSchema = <
   return z
     .object({
       hook: textSchema(TEXT_LENGTHS.hook, "A few words shown over the first picture"),
+      looks: createLooksSchema(character),
       options: z
         .array(textSchema(TEXT_LENGTHS.option, "One way the story can go on"))
         .min(OPTION_COUNT.min)

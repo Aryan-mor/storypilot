@@ -136,6 +136,7 @@ describe("runCommand", () => {
       const { id: characterId } = addCharacter();
       const look = { characterId, name: "Hurt", outfit: "An arm in a cast" };
       expect(runCommand(context, "looks.create", look)).toMatchObject({ ok: true, value: look });
+      expect(runCommand(context, "looks.create", look)).toMatchObject({ ok: false });
       const [first, second] = listLooks(context.db, characterId);
       expect(runCommand(context, "looks.delete", { id: first?.id })).toMatchObject({ ok: false });
       expect(runCommand(context, "looks.delete", { id: second?.id })).toMatchObject({ ok: true });

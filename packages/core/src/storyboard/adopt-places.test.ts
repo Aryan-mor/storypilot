@@ -50,6 +50,7 @@ beforeEach(() => {
   episodeId = insertEpisode(db, insertStory(db, insertProject(db, "Shop").id, "Letter").id).id;
   saveScript(db, episodeId, {
     hook: "A fire",
+    looks: [],
     options: ["Stay", "Run"],
     places: [
       { description: "A red door", name: "bakery" },

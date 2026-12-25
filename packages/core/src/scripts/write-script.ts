@@ -5,13 +5,16 @@ import type { Episode } from "@packages/db/episodes/table";
 import { approveScript, findScript } from "@packages/db/scripts/query";
 import type { ScriptId } from "@packages/db/scripts/script-id";
 import { setGeminiChat } from "@packages/db/stories/query";
+import { adoptLooks } from "../characters/adopt-looks";
 import type { ChatTarget, ChatWriter } from "../chat/chat-writer";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { mustFindStory } from "../stories/must-find-story";
 import { adoptPlaces } from "../storyboard/adopt-places";
 import { readCast } from "./cast";
+import { readEnding } from "./ending";
 import { keepScript, type ScriptWish } from "./keep-script";
+import { resolveLooks } from "./known-looks";
 import { readKnownPlaces, resolvePlaces } from "./known-places";
 import { readScriptAnswer } from "./read-answer";
 import { changePrompt, reviewPrompt, writePrompt, type StoryBrief } from "./script-prompt";
@@ -53,7 +56,7 @@ const ask = (
 ): Problem | { ok: true } => {
   const { cast, idea, language, places } = brief;
   const keep = (answer: string): void => {
-    const script = resolvePlaces(places, readScriptAnswer(answer, cast));
+    const script = resolveLooks(cast, resolvePlaces(places, readScriptAnswer(answer, cast)));
     keepScript(db, episode.id, { idea, language }, script);
   };
   return chat.send({
@@ -94,7 +97,7 @@ export const startScript = (
     describeEpisode(db, episodeId, wish);
   }
   const brief = toBrief(db, episode, wish);
-  return ask(tools, episode, brief, writePrompt(brief));
+  return ask(tools, episode, brief, writePrompt(brief, readEnding(db, episode)));
 };
 
 /** Has Gemini change the script. The new version waits for the user's approval again. */
@@ -115,7 +118,7 @@ export const changeScript = (
 };
 
 /**
- * Its new places enter the library too. Only for the user's own click. This must never become a
+ * Its new looks and places enter the library too. Only for the user's own click. This must never become a
  * command, because an agent could run it.
  */
 export const approveEpisodeScript = (db: Database, episodeId: EpisodeId, id: ScriptId): void => {
@@ -123,6 +126,7 @@ export const approveEpisodeScript = (db: Database, episodeId: EpisodeId, id: Scr
     if (!approveScript(db, episodeId, id)) {
       throw new Error("This script was replaced. Read the new one first");
     }
+    adoptLooks(db, episodeId);
     adoptPlaces(db, episodeId);
   });
 };

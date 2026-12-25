@@ -2,6 +2,7 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { geminiChatPathSchema } from "@packages/protocol/chat";
 import { flowProjectPathSchema } from "@packages/protocol/flow-project";
 import { brandedText } from "../branded-text";
+import { lookId, looks } from "../characters/table";
 import { projectId, projects } from "../projects/table";
 import { storyIdSchema } from "./story-id";
 
@@ -28,3 +29,17 @@ export const stories = sqliteTable(
 );
 
 export type Story = typeof stories.$inferSelect;
+
+/** The looks that belong to one story, because its script added them. All others are for every story. */
+export const storyLooks = sqliteTable(
+  "story_looks",
+  {
+    lookId: lookId("look_id")
+      .primaryKey()
+      .references(() => looks.id, { onDelete: "cascade" }),
+    storyId: storyId("story_id")
+      .notNull()
+      .references(() => stories.id, { onDelete: "cascade" }),
+  },
+  (table) => [index("story_looks_story_id_idx").on(table.storyId)],
+);

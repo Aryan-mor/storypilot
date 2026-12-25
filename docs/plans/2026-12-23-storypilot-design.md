@@ -33,7 +33,7 @@ Everything marked **Proposal** below is a suggestion that can still change.
 
 ## Library and episodes
 
-Decided on 2026-12-25. **Steps 1 to 3 of the [order](#order), the episodes, the characters and the places, are built.** The owner chose the shared library, looks for each character, and episodes under a story. Step 4 is a **proposal**.
+Decided on 2026-12-25. **All four steps of the [order](#order) are built.** The owner chose the shared library, looks for each character, and episodes under a story.
 
 ```
 Library (whole app)
@@ -54,8 +54,8 @@ There is no level for sequences, because a scene already is one place at one tim
 ### Looks
 
 - **They are flat lists.** "Coat, arm in a cast" is one look, not a coat with a condition below it. Every look is drawn from the identity sheet, so a face does not drift from look to look.
-- **Each one is general or belongs to one story.** A broken arm stays out of the other stories. A look that a script adds starts in its story, and the user can make it general.
-- **Looks that change the face** (a scar, another haircut) need new prompts, because the ones now forbid it.
+- **Each one is general or belongs to one story.** A broken arm stays out of the other stories. A look that a script adds starts in its story, and the user can let all stories use it (built, table `story_looks`).
+- **Looks that change the face** (a scar, another haircut) need new prompts, because the ones now forbid it. The script rules tell Gemini not to add them.
 - **A voice belongs to the character**, not to a look.
 
 ### Places
@@ -77,8 +77,8 @@ A place works like a character, with these differences (built):
 2. **Gemini sees only what was chosen.** A new episode starts with the characters and places of the one before, and the user can add others that the project uses. This keeps the message short, which is already near its limit for long scripts.
 3. **Gemini picks by short keys**, as it does for characters now. It can also propose a new place or look, but no new character.
 4. **Proposals enter the library when the user approves the script**, so a version that was not approved leaves nothing behind. Their pictures need approval as before.
-5. **The next episode starts where the last one ended.** The request says how each place and each person looked at the end.
-6. **What an episode uses can be archived, not deleted.** Deleting a story removes only its own looks.
+5. **The next episode starts where the last one ended.** The request says what happened in the episode before, where it ended, its last three shots, its vote, and the last look of each person. A place that changed is marked, so the story does not go back to the one before the change. Only the episode directly before counts, and only with an approved script.
+6. **What an episode uses can be archived, not deleted.** Deleting a story removes only its own looks. Until archive is built, what a script uses simply cannot be deleted.
 7. **The same face in another role** is a copy of the character, made with "Duplicate".
 8. **Library pictures get their own Flow project**, because a character can exist before any story. The extension already uploads a missing reference to the project of the story.
 
@@ -93,10 +93,9 @@ A place works like a character, with these differences (built):
 
 Each step ends with a working app.
 
-1. **Episodes** (built on 2026-12-25): the script, idea and pictures moved from the story to an episode. The story page lists its episodes, and each has the tabs of before. A new episode starts in the language of the last one. Deleting one leaves the numbers of the others. Gemini gets the number of the episode, but not what happened before. Until step 4 the idea has to say it.
+1. **Episodes** (built on 2026-12-25): the script, idea and pictures moved from the story to an episode. The story page lists its episodes, and each has the tabs of before. A new episode starts in the language of the last one. Deleting one leaves the numbers of the others.
 2. **Characters** (built on 2026-12-25): the library page, looks, the choice in each project, and rules 1, 2 and 8 for characters. A character that the script of an episode uses cannot be taken out of that episode or deleted. Missing until later:
-   - A script uses only the first look, so that one cannot be deleted. Other looks can be drawn, but nothing uses them before step 4.
-   - A look that belongs to one story comes with step 4, because only a script can add one.
+   - The first look cannot be deleted, because a script means that one when it names no other.
    - Gemini reads the outfit from the library, also when the episode still uses an older sheet. After a changed outfit, a new script can name clothes that the pictures do not show, until the user takes the new sheet.
    - Archive and "Duplicate" (rules 6 and 7) are not built.
 3. **Places** (built on 2026-12-25): the library page, changed places, the choice in projects and episodes, and rules 1 to 4 and 8 for places. Gemini picks from the chosen places and proposes new ones, otherwise every script would add the same places again. Limits:
@@ -104,7 +103,11 @@ Each step ends with a working app.
    - A place that is in a script, or that another place changed from, cannot be deleted. Archive is not built.
    - A new description reaches the next script at once, also when the episode still uses the older picture.
    - Not tried on the real pages: whether Gemini uses the keys and adds no similar place.
-4. **Looks and endings in the script:** Gemini picks and proposes looks, and gets the end of the episode before.
+4. **Looks and endings in the script** (built on 2026-12-25): Gemini picks a look for each person in each shot, proposes new ones, and gets the end of the episode before. A new look enters the library when the user approves the script, and its shots wait until its sheet is approved. New places also reach the later episodes that have no script yet. Limits:
+   - The app does not know which option won the vote, so the idea of the next episode has to say it.
+   - Gemini hears only about the episode directly before, not the older ones. Their looks and places are still in its lists.
+   - "Ask for changes" does not repeat the end of the episode before, because a long script nearly fills the message. The owner's script of 18 shots with a note of 2,000 characters takes about 28,700 of 31,000.
+   - Not tried on the real pages: whether Gemini adds looks only when something changes.
 
 ## How an episode is made
 
@@ -327,7 +330,7 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Next:** step 4 of [Library and episodes](#order), looks and endings in the script. Steps 1 to 3, the episodes, the characters and the places, were built on 2026-12-25 on `feat/episodes`, `feat/character-library` and `feat/place-library`. They ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
+**Next:** the voice step of [Order of work](#order-of-work). [Library and episodes](#order) was built on 2026-12-25 and is in `main`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
 
 The owner tried the work up to the script step on 2026-12-24 and said it works. Which parts ran on the real pages was not noted.
 
@@ -339,9 +342,9 @@ The owner tried the work up to the script step on 2026-12-24 and said it works. 
 
 **Places:** they are in the library too, with one picture each. The Places page adds, changes, draws and approves them. A project and an episode choose from them like characters, also before there is a script. A new description or picture withdraws the approval of the place and of those that changed from it. A changed place has to be drawn again before it can be approved. The Places tab shows the newest picture of the library, while the shots keep the one they were drawn from, and a notice offers the newer one. An agent can write and choose places, but drawing and approving have no command.
 
-**Limits of characters:** adults only, because the prompts ask for an adult actor, and scripts use only the first look.
+**Limits of characters:** adults only, because the prompts ask for an adult actor, and a look cannot change the face or hair.
 
-**Script:** the page of an episode asks what happens and in which language. Gemini writes a hook, places, scenes, shots, spoken lines and the vote, and the user approves the version they read or asks for changes. Every new version replaces the old one, gets new ids and needs approval again. The app sends the whole story each time and saves the chat only to go back to it, so a deleted chat is replaced by a new one. A script that cannot be used is explained and the old one stays. An agent can read and write a script, but asking Gemini and approving have no command. A character in the script cannot be deleted. Shot count and speakers per scene are asked for, not enforced.
+**Script:** the page of an episode asks what happens and in which language. Gemini writes a hook, places, looks, scenes, shots, spoken lines and the vote, and the user approves the version they read or asks for changes. Every new version replaces the old one, gets new ids and needs approval again. The app sends the whole story each time and saves the chat only to go back to it, so a deleted chat is replaced by a new one. A script that cannot be used is explained and the old one stays. An agent can read and write a script, but asking Gemini and approving have no command. A character or a look in the script cannot be deleted. Shot count and speakers per scene are asked for, not enforced.
 
 **The check of a script (2026-12-24).** The pictures of the first real story showed problems that
 were in the text already. So the first request now carries checks as a writer, a director and a camera

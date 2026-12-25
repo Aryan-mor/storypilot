@@ -1,6 +1,7 @@
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import { addEpisodePlace } from "@packages/db/episodes/query";
+import { addEpisodePlace, listEpisodes } from "@packages/db/episodes/query";
+import type { Episode } from "@packages/db/episodes/table";
 import type { PictureName } from "@packages/db/pictures/picture-name";
 import { findPlaceByName, insertPlace, type PlaceText } from "@packages/db/places/query";
 import type { Place } from "@packages/db/places/table";
@@ -14,18 +15,10 @@ import {
 import { listEpisodePictures } from "@packages/db/storyboard/query";
 import type { EpisodePicture } from "@packages/db/storyboard/table";
 import { mustFindEpisode } from "../episodes/must-find-episode";
+import { freeName } from "../library/free-name";
 import { mustFindPlace } from "../places/must-find-place";
 import { mustFindStory } from "../stories/must-find-story";
 import { keepReferences, keyOf, listDrawable } from "./storyboard";
-
-/** Another story can have a place with the same name, such as "kitchen". */
-const freeName = (db: Database, name: string): string => {
-  let next = name;
-  for (let number = 2; findPlaceByName(db, next); number += 1) {
-    next = `${name} ${number}`;
-  }
-  return next;
-};
 
 /**
  * What the episode drew of this place before there was a library. The picture was saved under a hash
@@ -45,12 +38,22 @@ const findOldPicture = (
   return row && { approvedAt: row.approvedAt, drawnFrom, picture: row.picture };
 };
 
+/** The episode, and the later ones without a script, which would have started with its places. */
+const listUsers = (db: Database, { id, number, storyId }: Episode): EpisodeId[] => [
+  id,
+  ...listEpisodes(db, storyId)
+    .filter((later) => later.number > number && !findScript(db, later.id))
+    .map((later) => later.id),
+];
+
 /**
  * Moves the new places of an approved script to the library. A new place joins the project too. A
  * changed one stays with its episodes, because what happened there belongs to their story.
  */
 export const adoptPlaces = (db: Database, episodeId: EpisodeId): void => {
-  const { projectId } = mustFindStory(db, mustFindEpisode(db, episodeId).storyId);
+  const episode = mustFindEpisode(db, episodeId);
+  const { projectId } = mustFindStory(db, episode.storyId);
+  const users = listUsers(db, episode);
   const saved = listEpisodePictures(db, episodeId);
   const adopted = new Map<string, Place>();
 
@@ -58,11 +61,18 @@ export const adoptPlaces = (db: Database, episodeId: EpisodeId): void => {
     const before = changedFrom ? adopted.get(changedFrom) : undefined;
     const place = insertPlace(
       db,
-      { changedFromId: before?.id ?? null, description, name: freeName(db, name) },
+      {
+        changedFromId: before?.id ?? null,
+        description,
+        // Another story can have a place with the same name, such as "kitchen".
+        name: freeName(name, (candidate) => findPlaceByName(db, candidate) !== undefined),
+      },
       findOldPicture(saved, { description, name }, before),
     );
     linkScriptPlace(db, id, place.id);
-    addEpisodePlace(db, episodeId, place.id);
+    for (const user of users) {
+      addEpisodePlace(db, user, place.id);
+    }
     if (!before) {
       addPlaceToProject(db, projectId, place.id);
     }
