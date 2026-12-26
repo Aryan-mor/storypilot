@@ -65,7 +65,8 @@ export const VideoPanel = ({ episodeId, onChanged, saved }: VideoPanelProps) => 
       {video && !video.isCurrent ? (
         <p className="text-sm font-medium">Something changed since this video was made.</p>
       ) : null}
-      {video ? <VideoPlayer episodeId={episodeId} key={video.key} /> : null}
+      {/* A video that was made again has the same key, so the time starts a new player. */}
+      {video ? <VideoPlayer episodeId={episodeId} key={video.madeAt} /> : null}
       <div className="flex flex-wrap gap-3">
         {video ? (
           <Button

@@ -30,7 +30,7 @@ export interface VideoState {
   /** What is still missing to make it. */
   missing: string[];
   /** `isCurrent` is false when something changed since the video was made. */
-  video: { isCurrent: boolean; key: string } | null;
+  video: { isCurrent: boolean; key: string; madeAt: number } | null;
 }
 
 export interface VideoMaker {
@@ -183,7 +183,9 @@ export const createVideoMaker = ({
     read: async (episodeId) => {
       const { missing, ready } = collect(episodeId);
       const file = await findVideo(folders.videos, episodeId, ready?.key);
-      const video = file ? { isCurrent: file.key === ready?.key, key: file.key } : null;
+      const video = file
+        ? { isCurrent: file.key === ready?.key, key: file.key, madeAt: file.madeAt }
+        : null;
       return { job, missing, video };
     },
     removeLeftovers: () => removeLeftovers(folders.videos),

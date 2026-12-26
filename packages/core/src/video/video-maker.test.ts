@@ -187,7 +187,7 @@ it("keeps the old video, as not current, until a new one replaces it", async () 
 
   writeScript("And then?");
   await record();
-  expect((await maker.read(episodeId)).video).toEqual({ isCurrent: false, key: before?.key });
+  expect((await maker.read(episodeId)).video).toEqual({ ...before, isCurrent: false });
 
   await makeVideo();
   const after = (await maker.read(episodeId)).video;

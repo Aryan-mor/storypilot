@@ -6,9 +6,10 @@ import type { EpisodeId } from "@packages/db/episodes/episode-id";
 const WORK_PREFIX = "work-";
 const EXTENSION = ".mp4";
 
-/** A finished video: its file, and the key of what it was made from. */
+/** A finished video: its file, when it was made, and the key of what it was made from. */
 export interface VideoFile {
   key: string;
+  madeAt: number;
   path: string;
 }
 
@@ -47,10 +48,10 @@ export const findVideo = async (
     names.map(async (name) => {
       const file = path.join(folder, name);
       const { mtimeMs } = await stat(file);
-      return { key: path.basename(name, EXTENSION), mtimeMs, path: file };
+      return { key: path.basename(name, EXTENSION), madeAt: mtimeMs, path: file };
     }),
   );
-  const [newest] = [...files].sort((a, b) => b.mtimeMs - a.mtimeMs);
+  const [newest] = [...files].sort((a, b) => b.madeAt - a.madeAt);
   return files.find(({ key }) => key === wanted) ?? newest;
 };
 
