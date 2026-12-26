@@ -7,8 +7,13 @@ import { MAX_SAMPLE_LENGTH } from "../../../../shared/voice-limits";
 
 const FIRST_TEXT = "Hello! This is the voice of your stories.";
 
+interface VoiceSampleProps {
+  /** Without it, the voice that is chosen for the app speaks. Nothing is spoken while it is empty. */
+  voice?: string;
+}
+
 /** Speaks a text with the chosen service, so the user can hear it before making a story. */
-export const VoiceSample = () => {
+export const VoiceSample = ({ voice }: VoiceSampleProps) => {
   const [text, setText] = useState(FIRST_TEXT);
   const [audioUrl, setAudioUrl] = useState("");
   const [problem, setProblem] = useState("");
@@ -23,7 +28,7 @@ export const VoiceSample = () => {
 
   const speak = async (): Promise<void> => {
     setIsSpeaking(true);
-    const result = await window.storypilot.voice.speakSample(text);
+    const result = await window.storypilot.voice.speakSample({ text, voice });
     setIsSpeaking(false);
     setProblem(result.ok ? "" : result.problem);
     setAudioUrl(
@@ -53,7 +58,7 @@ export const VoiceSample = () => {
       <ProblemText problem={problem} />
       <div className="flex flex-wrap items-center gap-4">
         <Button
-          disabled={isSpeaking || text.trim() === ""}
+          disabled={isSpeaking || text.trim() === "" || voice === ""}
           onClick={() => {
             void speak();
           }}

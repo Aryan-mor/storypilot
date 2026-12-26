@@ -181,18 +181,40 @@ const episodeRoute = createRoute({
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's way to show the not-found page
       throw notFound();
     }
-    const [cast, characters, chosenPlaces, places, savedScript, savedWork, storyboard] =
-      await Promise.all([
-        window.storypilot.run("characters.list", { episodeId }).then(valueOf),
-        window.storypilot.run("characters.list", {}).then(valueOf),
-        window.storypilot.run("places.list", { episodeId }).then(valueOf),
-        window.storypilot.run("places.list", {}).then(valueOf),
-        window.storypilot.run("scripts.get", { episodeId }).then(valueOf),
-        readChromeWork(),
-        window.storypilot.run("storyboard.get", { episodeId }).then(valueOf),
-      ]);
+    const [
+      cast,
+      characters,
+      chosenPlaces,
+      places,
+      savedRecorder,
+      savedScript,
+      savedWork,
+      storyboard,
+      voiceParts,
+    ] = await Promise.all([
+      window.storypilot.run("characters.list", { episodeId }).then(valueOf),
+      window.storypilot.run("characters.list", {}).then(valueOf),
+      window.storypilot.run("places.list", { episodeId }).then(valueOf),
+      window.storypilot.run("places.list", {}).then(valueOf),
+      window.storypilot.voice.read(),
+      window.storypilot.run("scripts.get", { episodeId }).then(valueOf),
+      readChromeWork(),
+      window.storypilot.run("storyboard.get", { episodeId }).then(valueOf),
+      window.storypilot.run("voice.get", { episodeId }).then(valueOf),
+    ]);
     const library = { characters, places };
-    return { cast, chosenPlaces, episode, library, savedScript, savedWork, story, storyboard };
+    return {
+      cast,
+      chosenPlaces,
+      episode,
+      library,
+      savedRecorder,
+      savedScript,
+      savedWork,
+      story,
+      storyboard,
+      voiceParts,
+    };
   },
   path: "/stories/$storyId/episodes/$episodeId",
 });

@@ -99,7 +99,7 @@ Its script runs with the Node inside Electron, so the user does not need Node. I
 
 ## Later, not in this step
 
-- **Voice from a command or plugin.** The voice step of the app is not built yet, so what it needs is not known.
+- **Voice from a command or plugin.** The voice step is built (2026-12-26). A program would need to get the lines with their voices and styles, and write one sound file or more.
 - **A choice for each project.** The choice is for the whole app.
 - **A form for a plugin's own settings.** A plugin can read its own file or an environment variable.
 - **A list of plugins to download**, updates and signatures.

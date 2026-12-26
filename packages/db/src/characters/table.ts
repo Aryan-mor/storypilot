@@ -17,6 +17,8 @@ export const characters = sqliteTable("characters", {
   name: text("name").notNull(),
   /** The newest identity sheet. An older one stays only as a file. */
   picture: pictureName("picture"),
+  /** The name of a voice of the service that speaks. Empty until one is chosen. */
+  voice: text("voice"),
 });
 
 export type Character = typeof characters.$inferSelect;

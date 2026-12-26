@@ -8,6 +8,7 @@
     "test": "vitest run"
   },
   "exports": {
+    "./scene": "./src/scene.ts",
     "./settings": "./src/settings.ts",
     "./speak-scene": "./src/speak-scene.ts"
   },

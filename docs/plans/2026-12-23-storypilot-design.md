@@ -162,7 +162,7 @@ reference sheets, which are not built.
 **Make again** asks what should be different. The text goes at the end of the prompt for that one
 drawing. It is not saved and does not change which script part the picture belongs to.
 
-**The page of an episode** has the tabs Characters, Script, Places and Shots, and opens at the first step
+**The page of an episode** has the tabs Characters, Script, Places, Shots and Voice, and opens at the first step
 that needs the user. What Chrome does or why it stopped is shown above the tabs.
 
 **Which pictures a new script keeps (proposal, built).** A picture is saved under what it was drawn from, not under an id of the script: the picture and time of a shot, with its reference pictures. A shot that did not change keeps its picture and approval. Two shots with the same words and references share one picture. The picture of a place belongs to the library. When a place or an outfit sheet gets a new picture, the episode keeps its shots until the user takes the new one. Then the shots drawn from the old one are gone, and the app has no way back to them.
@@ -171,7 +171,7 @@ YS also attaches a cropped close-up of each main character's face. That was not 
 
 ### Voice
 
-Built: `packages/voice`, the voice choice and the sample on the Connections page. It uses the [AI SDK](https://ai-sdk.dev), so a new service is a small addition.
+Built: `packages/voice`, the voice choice and the sample on the Connections page, a voice for each character, and the Voice tab of an episode. It uses the [AI SDK](https://ai-sdk.dev), so a new service is a small addition.
 
 | Service          | Whole scene in one request | Tested                                 |
 | ---------------- | -------------------------- | -------------------------------------- |
@@ -184,6 +184,15 @@ Built: `packages/voice`, the voice choice and the sample on the Connections page
 "Other" is any service with an OpenAI-style speech address, including one on the user's computer. OpenRouter also [offers ElevenLabs and more](https://openrouter.ai/docs/guides/overview/multimodal/tts).
 
 **Persian test, 2026-12-23.** Five lines for two speakers went to `gemini-3.8-flash-tts` on Vertex AI in one request and came back as 16.8 seconds. A local speech-to-text model read back every word correctly. How natural it sounds needs a person's ear.
+
+**The recordings of an episode (built on 2026-12-26).** Each scene is one part, or several when more than two people speak in it, because one request speaks at most two. The parts are the same for every service. "Record all" records what is missing, one part after another, and saves each one at once. It stops at the first failure and never asks again by itself. The user listens to each part, can record it again, and approves it. A part needs an approved script and a voice for each character in it. The narrator has the voice chosen under Connections. An agent can choose voices and read the parts, but recording and approving have no command. Tried in the running app with a local stand-in for a service, not with a real key.
+
+- **What is kept.** A recording is saved under its words, styles, language and voices, so a part that a new script did not change keeps its recording and approval. The recordings of an old voice come back when it is chosen again.
+- **What is not noticed.** Another service, model or narrator voice under Connections does not change what is recorded already. Record those parts again by hand.
+- **A failure or Stop inside a part loses that part.** With a service that speaks line by line, the lines before it were already paid for and are asked for again.
+- **One speaker with several lines** goes to Gemini as one request with a single voice, because Google's pages disagree on whether the setting for two speakers takes one. This was checked against the documentation and the AI SDK, not with a real key.
+- **Voice names belong to the service.** After a change of service, a name it does not know fails with the message of that service.
+- **The vote card is not recorded yet.** Its text says how to vote for each option, such as a like or a comment, and the script does not say which one belongs to which option. That is decided in the video step.
 
 **Keys.** A key is encrypted with the operating system's key storage and never sent back to the UI. A saved key goes only to the service and address it was saved for. Plain http is allowed only on the same computer.
 
@@ -198,7 +207,7 @@ Limits were read in AI Studio on 2026-12-23, prices on [Google's price page](htt
 | One minute of speech | None                                  | About $0.014, then $0.027, at 25 tokens a second (an estimate) |
 | Use of the content   | Google may use it, people may read it | Not used to improve products                                   |
 
-- **Ten requests a day is the main limit.** A scene with up to two speakers is one request. A third speaker starts another. **Proposal:** keep every finished recording, so only changed parts are sent again.
+- **Ten requests a day is the main limit.** A scene with up to two speakers is one request. A third speaker starts another. Every finished recording is kept, so only changed parts are sent again.
 - **The key is free only in a project without billing.** Limits belong to the project, not the key. The service form says so. Still to build: showing how many requests were sent today.
 - **The free key is for speech only.** It allows no Nano Banana pictures, so pictures stay in Flow.
 - **Europe needs a check before release.** [Google's terms](https://aistudio.google.com/docs/terms) allow only paid use when an app is made available to users in the EEA, Switzerland or the UK. Whether that covers an open-source app where users bring their own key is unclear. In those places, the paid rules on data also apply to free use.
@@ -215,7 +224,7 @@ Built: `packages/render`. It turns pictures, speech and a vote card into a 1080x
 - **Sound.** About -14 LUFS, the level SA uses for Instagram and YouTube. Music is optional, and the repo has none, because the license of SA's themes was not checked.
 - **Speed.** The 25-second sample took between 21 and 42 seconds on the owner's computer.
 
-Still to build: recording line by line when the lines cannot be found, the cover picture, cached recordings, and progress in the app.
+Still to build: recording line by line when the lines cannot be found, the narration of the vote card, the cover picture, and progress in the app. Each saved recording says how many lines are in each of its files.
 
 ### Why not video clips
 
@@ -331,15 +340,15 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Next:** the voice step of [Order of work](#order-of-work). [Library and episodes](#order) was built on 2026-12-25 and is in `main`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
+**Next:** the video step of [Order of work](#order-of-work): the app makes the finished video with `packages/render`. The voice step was built on 2026-12-26, see [Voice](#voice). [Library and episodes](#order) was built on 2026-12-25 and is in `main`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
 
 The owner tried the work up to the script step on 2026-12-24 and said it works. Which parts ran on the real pages was not noted.
 
-**Works in the app:** projects, stories with episodes, a library of characters with their looks and sheets, a library of places with their pictures, the script of an episode, the pictures of its places and shots, the services and installed [plugins](../plugins.md) with the choice for each work (not yet tried with real keys), a voice sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+**Works in the app:** projects, stories with episodes, a library of characters with their looks and sheets, a library of places with their pictures, the script of an episode, the pictures of its places and shots, the services and installed [plugins](../plugins.md) with the choice for each work (not yet tried with real keys), the recordings of an episode and a voice sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
 
 **Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
 
-**Characters:** they are in one library for the whole app. A project chooses from the library, and an episode chooses from its project. Each one has a name, a description and one or more looks. The user has Flow draw the identity sheet, looks at it and approves it. Only then can the outfit sheet of a look be drawn from it. A new identity sheet keeps the outfit sheets, but they have to be made again before they can be approved. A new description or outfit withdraws the approval of the sheets that show it. An episode keeps the outfit sheet of its first shot and offers a newer one, which only the user can accept, because the shots with that character are then drawn again. An agent can write and change characters, but making and approving sheets has no command. Picking a voice comes with the voice step. The prompts are the ones tried by hand on 2026-12-23. From the app they were tested only with a copy of the Flow page.
+**Characters:** they are in one library for the whole app. A project chooses from the library, and an episode chooses from its project. Each one has a name, a description and one or more looks. The user has Flow draw the identity sheet, looks at it and approves it. Only then can the outfit sheet of a look be drawn from it. A new identity sheet keeps the outfit sheets, but they have to be made again before they can be approved. A new description or outfit withdraws the approval of the sheets that show it. An episode keeps the outfit sheet of its first shot and offers a newer one, which only the user can accept, because the shots with that character are then drawn again. An agent can write and change characters, but making and approving sheets has no command. Each one has a voice, which the user names and can hear first. The prompts are the ones tried by hand on 2026-12-23. From the app they were tested only with a copy of the Flow page.
 
 **Places:** they are in the library too, with one picture each. The Places page adds, changes, draws and approves them. A project and an episode choose from them like characters, also before there is a script. A new description or picture withdraws the approval of the place and of those that changed from it. A changed place has to be drawn again before it can be approved. The Places tab shows the newest picture of the library, while the shots keep the one they were drawn from, and a notice offers the newer one. An agent can write and choose places, but drawing and approving have no command.
 
@@ -395,7 +404,7 @@ Places and Shots each have "Make all in Flow" and "Approve all".
 2. **Tests:** Persian speech in one request (done, on Vertex AI), cutting it into lines (done for one five-line scene, a longer one is next), and a long structured Gemini chat (built, not yet tried on the real page).
 3. **Foundation:** core, database, extension pairing, and the MCP server with the project commands (done).
 4. **Create:** project, characters, script, pictures, approvals. Then the shared library and episodes, in [this order](#order).
-5. **Finish:** voice, video, publishing, votes, next episode.
+5. **Finish:** voice (done), video, publishing, votes, next episode.
 6. **Reach:** Telegram, comments, and the rest of the MCP tools.
 7. **After v1:** the items marked so above.
 

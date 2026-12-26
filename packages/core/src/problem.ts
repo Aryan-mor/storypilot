@@ -10,6 +10,8 @@ export const STORY_GONE = "This story no longer exists";
 /** The user approved something else than what is there now. */
 export const REPLACED = "This picture was replaced. Look at the new one first";
 
+export const RECORDING_REPLACED = "This recording was replaced. Listen to the new one first";
+
 /** A failure the user can read. */
 export interface Problem {
   ok: false;

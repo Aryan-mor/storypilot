@@ -37,11 +37,15 @@
     "./stories/story-limits": "./src/stories/story-limits.ts",
     "./storyboard/adopt-places": "./src/storyboard/adopt-places.ts",
     "./storyboard/picture-queue": "./src/storyboard/picture-queue.ts",
-    "./storyboard/storyboard": "./src/storyboard/storyboard.ts"
+    "./storyboard/storyboard": "./src/storyboard/storyboard.ts",
+    "./voice/recorder": "./src/voice/recorder.ts",
+    "./voice/recording-files": "./src/voice/recording-files.ts",
+    "./voice/voice-parts": "./src/voice/voice-parts.ts"
   },
   "dependencies": {
     "@packages/db": "workspace:*",
     "@packages/protocol": "workspace:*",
+    "@packages/voice": "workspace:*",
     "ws": "^8.23.4",
     "zod": "^4.6.7"
   },

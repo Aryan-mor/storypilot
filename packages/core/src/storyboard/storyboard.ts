@@ -115,7 +115,7 @@ export interface DrawableItem extends StoryboardItem {
   drawing: Drawing | null;
 }
 
-const SCRIPT_FIRST = "Approve the script first";
+export const SCRIPT_FIRST = "Approve the script first";
 
 const NOTHING_DRAWN = {
   approvedAt: null,

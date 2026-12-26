@@ -109,6 +109,7 @@ describe("the tools", () => {
       ["episodes_create", false, false],
       ["episodes_delete", false, true],
       ["episodes_list", true, false],
+      ["characters_chooseVoice", false, false],
       ["characters_create", false, false],
       ["characters_delete", false, true],
       ["characters_list", true, false],
@@ -124,6 +125,7 @@ describe("the tools", () => {
       ["scripts_get", true, false],
       ["scripts_save", false, true],
       ["storyboard_get", true, false],
+      ["voice_get", true, false],
     ]);
   });
 

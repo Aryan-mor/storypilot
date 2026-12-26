@@ -5,8 +5,10 @@ import { ChromeStatus } from "@/features/chrome-work/chrome-status";
 import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
 import { ScriptCard } from "@/features/scripts/script-card";
 import { StoryboardPanel } from "@/features/storyboard/storyboard-panel";
+import { VoicePanel } from "@/features/voice/voice-panel";
 import { PageHeader } from "@/layout/page-header";
 import type { CommandOutput } from "@packages/core/commands";
+import type { RecorderState } from "../../../../shared/voice";
 import { CastPanel } from "./cast-panel";
 import { episodeSteps, firstOpenStep } from "./episode-steps";
 import { EpisodeTabs } from "./episode-tabs";
@@ -22,10 +24,12 @@ interface EpisodePageProps {
     characters: CommandOutput<"characters.list">;
     places: CommandOutput<"places.list">;
   };
+  savedRecorder: RecorderState;
   savedScript: CommandOutput<"scripts.get">;
   savedWork: ChromeWork;
   story: CommandOutput<"stories.rename">;
   storyboard: CommandOutput<"storyboard.get">;
+  voiceParts: CommandOutput<"voice.get">;
 }
 
 export const EpisodePage = ({
@@ -33,10 +37,12 @@ export const EpisodePage = ({
   chosenPlaces,
   episode,
   library,
+  savedRecorder,
   savedScript,
   savedWork,
   story,
   storyboard,
+  voiceParts,
 }: EpisodePageProps) => {
   const router = useRouter();
   const { isBusy, work } = useChromeWork(savedWork);
@@ -45,14 +51,15 @@ export const EpisodePage = ({
     isBusy,
     onChanged: (): Promise<void> => router.invalidate(),
   };
-  const steps = episodeSteps({ script: savedScript.script, storyboard });
+  const steps = episodeSteps({ script: savedScript.script, storyboard, voiceParts });
   // Opens at the first step that needs the user and then stays where the user is.
   const [step, setStep] = useState(() => firstOpenStep(steps));
+  const openScript = (): void => {
+    setStep("script");
+  };
   const panel = {
     ...shared,
-    onOpenScript: (): void => {
-      setStep("script");
-    },
+    onOpenScript: openScript,
     queue: work.queue,
     storyboard,
   };
@@ -63,7 +70,7 @@ export const EpisodePage = ({
         <bdi>{story.title}</bdi>
       </BackLink>
       <PageHeader
-        summary="Characters come first, then the script, then a picture of each place and shot. You approve every step."
+        summary="Characters come first, then the script, then a picture of each place and shot, and the voice. You approve every step."
         title={episodeTitle(episode)}
       />
       <div className="space-y-4">
@@ -91,6 +98,15 @@ export const EpisodePage = ({
             ),
             script: <ScriptCard {...shared} characters={cast} savedScript={savedScript} />,
             shots: <StoryboardPanel {...panel} kind="shot" />,
+            voice: (
+              <VoicePanel
+                episodeId={episode.id}
+                onChanged={shared.onChanged}
+                onOpenScript={openScript}
+                parts={voiceParts}
+                savedRecorder={savedRecorder}
+              />
+            ),
           }}
           current={step}
           onChange={setStep}

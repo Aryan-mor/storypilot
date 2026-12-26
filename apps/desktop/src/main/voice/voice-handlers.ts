@@ -1,31 +1,91 @@
 import { ipcMain } from "electron";
-import { toProblem } from "@packages/core/problem";
+import { attempt } from "@packages/core/problem";
+import type { VoiceRecorder } from "@packages/core/voice/recorder";
+import { readRecording } from "@packages/core/voice/recording-files";
+import { approveRecordings } from "@packages/core/voice/voice-parts";
+import type { Database } from "@packages/db/database";
+import { recordingNameSchema } from "@packages/db/recordings/recording-file";
 import type { ServiceStore } from "@packages/services/settings";
-import { speakScene } from "@packages/voice/speak-scene";
-import { sampleTextSchema, type SampleResult } from "../../shared/voice";
-import { SPEAK_SAMPLE_CHANNEL } from "../../shared/voice-channels";
+import { speakScene, type Recording, type Scene } from "@packages/voice/speak-scene";
+import {
+  recordingApprovalSchema,
+  recordInputSchema,
+  sampleInputSchema,
+  type RecorderState,
+  type SampleResult,
+} from "../../shared/voice";
+import {
+  APPROVE_RECORDING_CHANNEL,
+  OPEN_RECORDING_CHANNEL,
+  READ_RECORDER_CHANNEL,
+  RECORD_VOICE_CHANNEL,
+  RECORDER_STATE_CHANNEL,
+  SPEAK_SAMPLE_CHANNEL,
+  STOP_RECORDER_CHANNEL,
+} from "../../shared/voice-channels";
+import { sendToWindows } from "../send-to-windows";
 import { chosenVoice } from "../services/service-settings";
 
-const speakSample = async (store: ServiceStore, text: unknown): Promise<SampleResult> => {
-  const sample = sampleTextSchema.parse(text);
-  const voice = chosenVoice(store);
-  if (!voice.ok) {
-    return voice;
-  }
-  try {
-    const [recording] = await speakScene(voice.settings, {
-      lines: [{ speaker: "", text: sample }],
-    });
-    return recording
-      ? { audio: new Uint8Array(recording.audio), mediaType: recording.mediaType, ok: true }
-      : toProblem(new Error("The service sent no sound"));
-  } catch (error) {
-    return toProblem(error);
-  }
+type Speak = (scene: Scene, signal?: AbortSignal) => Promise<Recording[]>;
+
+export const showRecorderState = (state: RecorderState): void => {
+  sendToWindows(RECORDER_STATE_CHANNEL, state);
 };
 
-export const registerVoiceHandlers = (readServices: () => ServiceStore): void => {
-  ipcMain.handle(SPEAK_SAMPLE_CHANNEL, (_event, text: unknown) =>
-    speakSample(readServices(), text),
+/** Speaks with the service that is chosen at the time of asking. */
+export const createChosenSpeaker =
+  (readServices: () => ServiceStore): Speak =>
+  async (scene, signal) => {
+    const voice = chosenVoice(readServices());
+    if (!voice.ok) {
+      throw new Error(voice.problem);
+    }
+    return speakScene(voice.settings, scene, signal);
+  };
+
+const speakSample = async (speak: Speak, input: unknown): Promise<SampleResult> => {
+  const { text, voice } = sampleInputSchema.parse(input);
+  const speaker = "sample";
+  const [recording] = await speak({
+    lines: [{ speaker, text }],
+    voices: voice ? { [speaker]: voice } : {},
+  });
+  if (!recording) {
+    throw new Error("The service sent no sound");
+  }
+  return { audio: new Uint8Array(recording.audio), mediaType: recording.mediaType, ok: true };
+};
+
+interface VoiceTools {
+  db: Database;
+  folder: string;
+  recorder: VoiceRecorder;
+  speak: Speak;
+}
+
+export const registerVoiceHandlers = ({ db, folder, recorder, speak }: VoiceTools): void => {
+  ipcMain.handle(APPROVE_RECORDING_CHANNEL, (_event, input: unknown) =>
+    attempt(() => {
+      const { episodeId, recordings } = recordingApprovalSchema.parse(input);
+      approveRecordings(db, episodeId, recordings);
+      return { ok: true };
+    }),
   );
+  ipcMain.handle(OPEN_RECORDING_CHANNEL, (_event, name: unknown) =>
+    attempt(async () => ({
+      audio: await readRecording(folder, recordingNameSchema.parse(name)),
+      ok: true,
+    })),
+  );
+  ipcMain.handle(RECORD_VOICE_CHANNEL, (_event, input: unknown) =>
+    attempt(() => {
+      const { episodeId, key } = recordInputSchema.parse(input);
+      return recorder.record(episodeId, key);
+    }),
+  );
+  ipcMain.handle(SPEAK_SAMPLE_CHANNEL, (_event, input: unknown) =>
+    attempt(() => speakSample(speak, input)),
+  );
+  ipcMain.handle(READ_RECORDER_CHANNEL, recorder.state);
+  ipcMain.handle(STOP_RECORDER_CHANNEL, recorder.stop);
 };

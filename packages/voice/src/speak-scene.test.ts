@@ -46,6 +46,29 @@ describe("speakScene", () => {
     expect(requests()[0]?.body).toContain("Kore");
   });
 
+  it("speaks several lines of one person in one Gemini request with a single voice", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(geminiAnswer()));
+    const settings: VoiceSettings = {
+      ...choice,
+      modelId: "gemini-3.8-flash-tts",
+      service: "google",
+    };
+    const lines = LINES.filter(({ speaker }) => speaker === "Mina");
+    const recordings = await speakScene(settings, { lines, voices: { Mina: "Puck" } });
+
+    expect(recordings.map((recording) => recording.lines.length)).toEqual([2]);
+    expect(requests()).toHaveLength(1);
+    expect(JSON.parse(requests()[0]?.body ?? "")).toMatchObject({
+      contents: [
+        { parts: [{ speechMetadata: { style: "calm" }, text: "One" }, { text: "Three" }] },
+      ],
+      generationConfig: {
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } } },
+      },
+    });
+    expect(requests()[0]?.body).not.toContain("multiSpeakerVoiceConfig");
+  });
+
   it("speaks line by line through OpenRouter, as WAV for Gemini", async () => {
     fetchMock.mockImplementation(() => Promise.resolve(new Response(WAV)));
     const settings: VoiceSettings = {
@@ -58,5 +81,13 @@ describe("speakScene", () => {
     expect(recordings.map(({ lines }) => lines[0]?.text)).toEqual(["One", "Two", "Three"]);
     expect(requests()[0]?.url).toBe("https://openrouter.ai/api/v1/audio/speech");
     expect(requests()[0]?.body).toContain('"response_format":"wav"');
+  });
+
+  it("does not ask again after a failure, because each try can cost money", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(new Response("busy", { status: 500 })));
+    const settings: VoiceSettings = { ...choice, modelId: "tts", service: "openai" };
+
+    await expect(speakScene(settings, { lines: LINES })).rejects.toThrow();
+    expect(requests()).toHaveLength(1);
   });
 });

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { characterIdSchema } from "@packages/db/characters/character-id";
 import { findStoryOfLook, listLooks, listStoryLooks } from "@packages/db/characters/look-query";
 import {
+  chooseVoice,
   deleteCharacter,
   insertCharacter,
   listCast,
@@ -19,7 +20,11 @@ import { defineCommand } from "../define-command";
 import { addToCast } from "../episodes/choose-cast";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { nameSchema } from "../name-schema";
-import { MAX_CHARACTER_NAME_LENGTH, MAX_DESCRIPTION_LENGTH } from "./character-limits";
+import {
+  MAX_CHARACTER_NAME_LENGTH,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_VOICE_LENGTH,
+} from "./character-limits";
 import { outfitSchema } from "./look-commands";
 import { mustFindCharacter } from "./must-find-character";
 import { isOutdated } from "./sheets";
@@ -48,6 +53,20 @@ const describeCharacter = (
 });
 
 export const CHARACTER_COMMANDS = {
+  "characters.chooseVoice": defineCommand({
+    description:
+      "Choose the voice of a character, by the name that the user's voice service gives it. In every episode, what the character says then has to be recorded again. The recordings of the old voice come back when it is chosen again.",
+    effect: "write",
+    input: z.object({
+      id: characterIdSchema,
+      voice: nameSchema("Enter a voice", MAX_VOICE_LENGTH),
+    }),
+    run: ({ db }, { id, voice }) => {
+      mustFindCharacter(db, id);
+      chooseVoice(db, id, voice);
+      return describeCharacter(db, mustFindCharacter(db, id));
+    },
+  }),
   "characters.create": defineCommand({
     description:
       "Add a character with its first look to the library, which all projects share. With episodeId, that episode and its project use it too. The user makes and approves the pictures in the app.",
@@ -78,7 +97,7 @@ export const CHARACTER_COMMANDS = {
   }),
   "characters.list": defineCommand({
     description:
-      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. Scripts use the first look of a character when they name no other. onlyIn is the title of the only story that can use a look. An episode lists only the looks that its story can use.",
+      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. Scripts use the first look of a character when they name no other. onlyIn is the title of the only story that can use a look. An episode lists only the looks that its story can use. voice is the name of its voice, and a character without one cannot be recorded yet.",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema.optional() }),
     run: ({ db }, { episodeId }) => {

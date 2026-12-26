@@ -57,6 +57,7 @@ export const insertCharacter = (
     createdAt: new Date(),
     id: characterIdSchema.parse(randomUUID()),
     picture: null,
+    voice: null,
   };
   db.transaction((tx) => {
     tx.insert(characters).values(character).run();
@@ -67,6 +68,10 @@ export const insertCharacter = (
 
 export const updateCharacter = (db: Database, id: CharacterId, text: CharacterText): void => {
   db.update(characters).set(text).where(eq(characters.id, id)).run();
+};
+
+export const chooseVoice = (db: Database, id: CharacterId, voice: string): void => {
+  db.update(characters).set({ voice }).where(eq(characters.id, id)).run();
 };
 
 export const deleteCharacter = (db: Database, id: CharacterId): void => {

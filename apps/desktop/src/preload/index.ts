@@ -54,7 +54,15 @@ import {
   TAKE_PLACE_CHANNEL,
   TAKE_SHEET_CHANNEL,
 } from "../shared/storyboard-channels";
-import { SPEAK_SAMPLE_CHANNEL } from "../shared/voice-channels";
+import {
+  APPROVE_RECORDING_CHANNEL,
+  OPEN_RECORDING_CHANNEL,
+  READ_RECORDER_CHANNEL,
+  RECORD_VOICE_CHANNEL,
+  RECORDER_STATE_CHANNEL,
+  SPEAK_SAMPLE_CHANNEL,
+  STOP_RECORDER_CHANNEL,
+} from "../shared/voice-channels";
 import { SET_THEME_CHANNEL, type WindowApi } from "../shared/window-api";
 
 /** Returns a function that stops listening. */
@@ -141,7 +149,13 @@ const api: WindowApi = {
     takeSheet: (input) => ipcRenderer.invoke(TAKE_SHEET_CHANNEL, input),
   },
   voice: {
-    speakSample: (text) => ipcRenderer.invoke(SPEAK_SAMPLE_CHANNEL, text),
+    approve: (input) => ipcRenderer.invoke(APPROVE_RECORDING_CHANNEL, input),
+    onState: (onChange) => listen(RECORDER_STATE_CHANNEL, onChange),
+    open: (name) => ipcRenderer.invoke(OPEN_RECORDING_CHANNEL, name),
+    read: () => ipcRenderer.invoke(READ_RECORDER_CHANNEL),
+    record: (input) => ipcRenderer.invoke(RECORD_VOICE_CHANNEL, input),
+    speakSample: (input) => ipcRenderer.invoke(SPEAK_SAMPLE_CHANNEL, input),
+    stop: () => ipcRenderer.invoke(STOP_RECORDER_CHANNEL),
   },
 };
 

@@ -1,6 +1,6 @@
 import type { CommandOutput } from "@packages/core/commands";
 
-export const STEP_IDS = ["characters", "script", "places", "shots"] as const;
+export const STEP_IDS = ["characters", "script", "places", "shots", "voice"] as const;
 export type StepId = (typeof STEP_IDS)[number];
 
 /** How far one step of an episode is. Done counts what the user approved. */
@@ -14,12 +14,13 @@ export interface Step {
 interface EpisodeParts {
   script: CommandOutput<"scripts.get">["script"];
   storyboard: CommandOutput<"storyboard.get">;
+  voiceParts: CommandOutput<"voice.get">;
 }
 
 const ready = (items: readonly { isReady: boolean }[]): number =>
   items.filter(({ isReady }) => isReady).length;
 
-export const episodeSteps = ({ script, storyboard }: EpisodeParts): Step[] => [
+export const episodeSteps = ({ script, storyboard, voiceParts }: EpisodeParts): Step[] => [
   {
     done: ready(storyboard.people),
     id: "characters",
@@ -34,6 +35,12 @@ export const episodeSteps = ({ script, storyboard }: EpisodeParts): Step[] => [
     total: storyboard.places.length,
   },
   { done: ready(storyboard.shots), id: "shots", title: "Shots", total: storyboard.shots.length },
+  {
+    done: voiceParts.filter(({ recording }) => recording?.approvedAt).length,
+    id: "voice",
+    title: "Voice",
+    total: voiceParts.length,
+  },
 ];
 
 export const isDone = ({ done, total }: Step): boolean => total > 0 && done === total;
@@ -42,5 +49,5 @@ export const isDone = ({ done, total }: Step): boolean => total > 0 && done === 
 export const firstOpenStep = (steps: readonly Step[]): StepId => {
   const hasScript = steps.some(({ id, total }) => id === "script" && total > 0);
   const open = steps.find((step) => !isDone(step) && !(step.total === 0 && hasScript));
-  return open?.id ?? "shots";
+  return open?.id ?? "voice";
 };

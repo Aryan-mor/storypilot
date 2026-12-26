@@ -8,6 +8,7 @@ import { Card, CardContent } from "@packages/ui/components/card";
 import { CHARACTER_FIELDS, LOOK_FIELDS } from "./character-fields";
 import { LookPanel } from "./look-panel";
 import { SheetPanel } from "./sheet-panel";
+import { VoiceForm } from "./voice-form";
 
 interface CharacterCardProps {
   character: CommandOutput<"characters.create">;
@@ -16,7 +17,7 @@ interface CharacterCardProps {
 }
 
 const CharacterActions = ({
-  character: { description, id, name },
+  character: { description, id, name, voice },
   onChanged,
 }: Omit<CharacterCardProps, "isBusy">) => (
   <ActionMenu
@@ -70,6 +71,28 @@ const CharacterActions = ({
       },
       {
         dialog: (control) => (
+          <FormDialog
+            control={control}
+            description="With another voice, what the character says has to be recorded again in every episode."
+            title={`Voice of ${name}`}
+          >
+            {(finish) => (
+              <VoiceForm
+                onSubmit={async (nextVoice) => {
+                  const input = { id, voice: nextVoice };
+                  const result = await window.storypilot.run("characters.chooseVoice", input);
+                  await onChanged();
+                  return finish(problemOf(result));
+                }}
+                savedVoice={voice}
+              />
+            )}
+          </FormDialog>
+        ),
+        label: "Voice",
+      },
+      {
+        dialog: (control) => (
           <DeleteDialog
             control={control}
             description="You cannot undo this. The character is deleted from the library and from every project. The picture files stay on this computer."
@@ -90,7 +113,7 @@ const CharacterActions = ({
 );
 
 export const CharacterCard = ({ character, isBusy, onChanged }: CharacterCardProps) => {
-  const { description, id, looks, name } = character;
+  const { description, id, looks, name, voice } = character;
 
   return (
     <Card className="gap-3 py-4">
@@ -105,6 +128,15 @@ export const CharacterCard = ({ character, isBusy, onChanged }: CharacterCardPro
             title={description}
           >
             {description}
+          </p>
+          <p className="truncate text-left text-xs text-muted-foreground">
+            {voice ? (
+              <>
+                Voice: <bdi>{voice}</bdi>
+              </>
+            ) : (
+              "No voice yet"
+            )}
           </p>
         </div>
         <CharacterActions character={character} onChanged={onChanged} />

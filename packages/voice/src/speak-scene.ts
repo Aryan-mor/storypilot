@@ -1,6 +1,6 @@
 import type { GoogleSpeechModelOptions } from "@ai-sdk/google";
 import { generateSpeech, type SpeechModel } from "ai";
-import { groupBySpeakers, type Line } from "./scene";
+import { groupBySpeakers, MAX_CONVERSATION_SPEAKERS, type Line } from "./scene";
 import type { VoiceSettings } from "./settings";
 import { createSpeechModel } from "./speech-model";
 
@@ -9,11 +9,10 @@ const CONVERSATION_MODELS: readonly string[] = [
   "gemini-3.8-flash-tts",
   "gemini-3.8-flash-lite-tts",
 ];
-const MAX_CONVERSATION_SPEAKERS = 2;
 
 export interface Scene {
   /** A language tag such as `fa-IR`. Without it, the service detects the language from the text. */
-  language?: string;
+  language?: string | undefined;
   lines: readonly Line[];
   /** The voice of each speaker. Others use the voice from the settings. */
   voices?: Readonly<Record<string, string>>;
@@ -37,6 +36,10 @@ const conversationOptions = (
   voiceOf: (speaker: string) => string,
 ): GoogleSpeechModelOptions => {
   const speakers = [...new Set(lines.map(({ speaker }) => speaker))];
+  // Google takes names and a voice for each speaker only when there are two.
+  if (speakers.length === 1) {
+    return { turns: lines.map(({ style, text }) => ({ speechMetadata: { style }, text })) };
+  }
   const label = (speaker: string): string => `Speaker${String(speakers.indexOf(speaker) + 1)}`;
   return {
     multiSpeakerVoiceConfig: {
@@ -56,10 +59,18 @@ const conversationOptions = (
 export const speakScene = async (
   settings: VoiceSettings,
   { language, lines, voices = {} }: Scene,
+  abortSignal?: AbortSignal,
 ): Promise<Recording[]> => {
   const model: SpeechModel = createSpeechModel(settings);
   const voiceOf = (speaker: string): string => voices[speaker] ?? settings.voice;
-  const common = { language, model, outputFormat: outputFormat(settings) };
+  const common = {
+    abortSignal,
+    language,
+    // Each try can cost money, so only the user starts another one.
+    maxRetries: 0,
+    model,
+    outputFormat: outputFormat(settings),
+  };
 
   const speakLine = async (line: Line): Promise<Recording> => {
     const { audio } = await generateSpeech({
@@ -71,12 +82,13 @@ export const speakScene = async (
     return { audio: audio.uint8Array, lines: [line], mediaType: audio.mediaType };
   };
 
-  const speakConversation = async (group: readonly Line[]): Promise<Recording> => {
+  const speakTogether = async (first: Line, group: readonly Line[]): Promise<Recording> => {
     const options = conversationOptions(group, voiceOf);
     const { audio } = await generateSpeech({
       ...common,
       providerOptions: { google: options },
       text: "",
+      voice: voiceOf(first.speaker),
     });
     return { audio: audio.uint8Array, lines: group, mediaType: audio.mediaType };
   };
@@ -89,7 +101,9 @@ export const speakScene = async (
   for (const group of groups) {
     const [first, ...others] = group;
     if (first) {
-      recordings.push(others.length > 0 ? await speakConversation(group) : await speakLine(first));
+      recordings.push(
+        others.length > 0 ? await speakTogether(first, group) : await speakLine(first),
+      );
     }
   }
   return recordings;

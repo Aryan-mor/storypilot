@@ -9,6 +9,7 @@ import { PROJECT_COMMANDS } from "./projects/project-commands";
 import { SCRIPT_COMMANDS } from "./scripts/script-commands";
 import { STORY_COMMANDS } from "./stories/story-commands";
 import { STORYBOARD_COMMANDS } from "./storyboard/storyboard-commands";
+import { VOICE_COMMANDS } from "./voice/voice-commands";
 
 const COMMANDS = {
   ...PROJECT_COMMANDS,
@@ -19,6 +20,7 @@ const COMMANDS = {
   ...PLACE_COMMANDS,
   ...SCRIPT_COMMANDS,
   ...STORYBOARD_COMMANDS,
+  ...VOICE_COMMANDS,
 };
 
 type Commands = typeof COMMANDS;
