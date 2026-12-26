@@ -192,7 +192,7 @@ Built: `packages/voice`, the voice choice and the sample on the Connections page
 - **A failure or Stop inside a part loses that part.** With a service that speaks line by line, the lines before it were already paid for and are asked for again.
 - **One speaker with several lines** goes to Gemini as one request with a single voice, because Google's pages disagree on whether the setting for two speakers takes one. This was checked against the documentation and the AI SDK, not with a real key.
 - **Voice names belong to the service.** After a change of service, a name it does not know fails with the message of that service.
-- **The vote card is not recorded yet.** Its text says how to vote for each option, such as a like or a comment, and the script does not say which one belongs to which option. That is decided in the video step.
+- **The vote card** is recorded as its own part, in a fixed order: like, comment, share.
 
 **Keys.** A key is encrypted with the operating system's key storage and never sent back to the UI. A saved key goes only to the service and address it was saved for. Plain http is allowed only on the same computer.
 
@@ -214,7 +214,7 @@ Limits were read in AI Studio on 2026-12-23, prices on [Google's price page](htt
 
 ### Video
 
-Built: `packages/render`. It turns pictures, speech and a vote card into a 1080x1920 video at 30 frames a second. The app does not use it yet.
+Built on 2026-12-26, as [the video step](2026-12-26-video.md) describes. `packages/render` turns pictures, speech and a vote card into a 1080x1920 video at 30 frames a second, and the Video tab of an episode makes it with the ffmpeg on the user's computer.
 
 - **Finding the lines.** One recording holds a whole scene, and its longest pause can be inside a line. The script is known, so each line must end at the pause nearest to its share of the letters. When two pauses fit about as well, or none is near, the package does not guess and reports it, and the scene has to be recorded line by line. Tested on one real scene of five lines. Longer scenes have more pauses that fit about as well.
 - **Pauses.** Silence around a line is cut, and pauses inside it are at most 0.35 seconds.
@@ -224,7 +224,9 @@ Built: `packages/render`. It turns pictures, speech and a vote card into a 1080x
 - **Sound.** About -14 LUFS, the level SA uses for Instagram and YouTube. Music is optional, and the repo has none, because the license of SA's themes was not checked.
 - **Speed.** The 25-second sample took between 21 and 42 seconds on the owner's computer.
 
-Still to build: recording line by line when the lines cannot be found, the narration of the vote card, the cover picture, and progress in the app. Each saved recording says how many lines are in each of its files.
+The vote card is one more part to record, and option 1 is a like, option 2 a comment and option 3 a share. Each recorded line is saved as it arrives, and a recording whose lines cannot be told apart is recorded line by line. The cover picture moved to publishing.
+
+Tried with stand-in services, also in a packaged app. **Not tried:** real recordings (`cutRecording` has only seen one real scene of five lines), a video from real pictures, and the installer itself on a computer.
 
 ### Why not video clips
 
@@ -340,7 +342,7 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Next:** the video step of [Order of work](#order-of-work): the app makes the finished video with `packages/render`, as [the video step](2026-12-26-video.md) describes. The voice step was built on 2026-12-26, see [Voice](#voice). [Library and episodes](#order) was built on 2026-12-25 and is in `main`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
+**Next:** try the video step with a real voice service, then publishing. The video step was built on 2026-12-26 on `feat/video`, see [Video](#video). The voice step was built on 2026-12-26, see [Voice](#voice). [Library and episodes](#order) was built on 2026-12-25 and is in `main`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
 
 The owner tried the work up to the script step on 2026-12-24 and said it works. Which parts ran on the real pages was not noted.
 

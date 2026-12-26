@@ -10,12 +10,13 @@ OpenAI-style address, a command line program or an installed [plugin](docs/plugi
 not for voice). Voice always needs a service.
 
 **Status: early.** You can create projects, let your own agent work with them through MCP, pair the
-Chrome extension, add services, install plugins and choose who does what, and take an episode from its characters and script to its pictures and recorded voice. The finished video, publishing and comments are not built. See the [design](docs/plans/2026-12-23-storypilot-design.md) for the plan,
+Chrome extension, add services, install plugins and choose who does what, and take an episode from its characters and script to its pictures and recorded voice, and make the finished video. Publishing and comments are not built. See the [design](docs/plans/2026-12-23-storypilot-design.md) for the plan,
 the open questions and the risks.
 
 ## Run it
 
-Needs Node 24+ and pnpm.
+Needs Node 24+ and pnpm. To make videos, [ffmpeg](https://ffmpeg.org/download.html) has to be on the
+`PATH`, also for the installed app.
 
 ```sh
 pnpm install
