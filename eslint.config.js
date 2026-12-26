@@ -15,7 +15,16 @@ const REACT_CODE = [
  */
 export default [
   ...base,
-  { ignores: ["**/.turbo/**", "**/dist/**", "**/out/**", "**/release/**", "**/coverage/**"] },
+  {
+    ignores: [
+      "**/.claude/**",
+      "**/.turbo/**",
+      "**/dist/**",
+      "**/out/**",
+      "**/release/**",
+      "**/coverage/**",
+    ],
+  },
   {
     files: REACT_CODE,
     languageOptions: { globals: { ...globals.browser } },
