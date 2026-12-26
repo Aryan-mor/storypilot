@@ -13,9 +13,9 @@ export interface Clip {
 const EDGE = 0.04 * SAMPLE_RATE;
 const MAX_PAUSE = 0.35 * SAMPLE_RATE;
 
-const decodeAudio = async (audio: Uint8Array): Promise<Int16Array> => {
+const decodeAudio = async (audio: Uint8Array, signal?: AbortSignal): Promise<Int16Array> => {
   const format = ["-f", "s16le", "-ac", "1", "-ar", String(SAMPLE_RATE)];
-  const bytes = await runFfmpeg(["-i", "pipe:0", ...format, "pipe:1"], { input: audio });
+  const bytes = await runFfmpeg(["-i", "pipe:0", ...format, "pipe:1"], { input: audio, signal });
   return new Int16Array(new Uint8Array(bytes).buffer);
 };
 
@@ -68,8 +68,9 @@ export const cutClip = (samples: Int16Array, spans: readonly Span[], text: strin
 export const cutRecording = async (
   audio: Uint8Array,
   lines: readonly string[],
+  signal?: AbortSignal,
 ): Promise<Clip[] | undefined> => {
-  const samples = await decodeAudio(audio);
+  const samples = await decodeAudio(audio, signal);
   const groups = matchSpeech(findSpeech(samples), lines);
   return groups?.map((spans, index) => cutClip(samples, spans, lines[index] ?? ""));
 };

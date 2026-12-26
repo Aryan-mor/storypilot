@@ -30,6 +30,26 @@ describe("the vote card", () => {
   });
 });
 
+describe("a long vote card", () => {
+  const long = "a letter that came late ".repeat(6).trim();
+
+  it("gets smaller text, so that every line stays in its box", () => {
+    const options = (["like", "comment", "share"] as const).map((action) => ({
+      action,
+      text: long.slice(0, 80),
+    }));
+    const events = cardDocument({ options, question: long }, "en", { end: 5, start: 0 })
+      .split("\n")
+      .filter((line) => line.startsWith("Dialogue:"));
+    const linesAndSize = (event = "") => {
+      const [, size = "0", wrapped = ""] = /\\fs(\d+)\}([^{]*)$/.exec(event) ?? [];
+      return Number(size) * wrapped.split(String.raw`\N`).length;
+    };
+    expect(linesAndSize(events[0])).toBeLessThanOrEqual(300);
+    expect(linesAndSize(events[4])).toBeLessThanOrEqual(170);
+  });
+});
+
 describe("ASS text", () => {
   it("writes colors with blue first", () => {
     expect(assColor("#FF4D6D")).toBe("&H006D4DFF");

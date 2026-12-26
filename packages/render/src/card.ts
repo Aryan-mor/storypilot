@@ -11,25 +11,32 @@ import { badgeText } from "./card-words";
 import { WIDTH } from "./format";
 import type { Action, Card, CardOption, Language } from "./reel";
 
+/** The largest a text may be: its size, the letters in a line at that size, and its height. */
+interface TextBox {
+  maxLetters: number;
+  size: number;
+  textHeight: number;
+}
+
 interface Layout {
   badge: { height: number; offset: number; size: number; width: number };
-  option: { height: number; maxLetters: number; offset: number; size: number };
-  question: { size: number; y: number };
+  option: TextBox & { height: number; offset: number };
+  question: TextBox & { y: number };
   step: number;
   top: number;
 }
 
 const TWO_OPTIONS: Layout = {
   badge: { height: 100, offset: -96, size: 68, width: 460 },
-  option: { height: 310, maxLetters: 26, offset: 52, size: 68 },
-  question: { size: 96, y: 440 },
+  option: { height: 310, maxLetters: 26, offset: 52, size: 68, textHeight: 200 },
+  question: { maxLetters: 22, size: 96, textHeight: 400, y: 440 },
   step: 360,
   top: 820,
 };
 const THREE_OPTIONS: Layout = {
   badge: { height: 88, offset: -84, size: 60, width: 430 },
-  option: { height: 270, maxLetters: 28, offset: 46, size: 60 },
-  question: { size: 88, y: 340 },
+  option: { height: 270, maxLetters: 28, offset: 46, size: 60, textHeight: 170 },
+  question: { maxLetters: 22, size: 88, textHeight: 300, y: 340 },
   step: 305,
   top: 640,
 };
@@ -41,7 +48,8 @@ const ACTION_COLORS: Record<Action, string> = {
   share: "#2ECC71",
 };
 const FADE_IN_MS = 300;
-const QUESTION_MAX_LETTERS = 22;
+const SIZE_STEP = 4;
+const MIN_SIZE = 32;
 const PANEL = { alpha: 0x24, border: 6, color: "#120E1A", radius: 42, width: 900 };
 
 const place = (y: number): string =>
@@ -58,6 +66,18 @@ const pill = (width: number, height: number, radius: number): string => {
   ]
     .flat()
     .join(" ");
+};
+
+/** A long text gets smaller, with more letters in a line, until it fits its box. */
+const fitText = (text: string, { maxLetters, size, textHeight }: TextBox): string => {
+  const lineBreak = String.raw`\N`;
+  let fitted = size;
+  let wrapped = wrapText(text, maxLetters);
+  while (wrapped.split(lineBreak).length * fitted > textHeight && fitted > MIN_SIZE) {
+    fitted -= SIZE_STEP;
+    wrapped = wrapText(text, Math.floor((maxLetters * size) / fitted));
+  }
+  return `{\\fs${String(fitted)}}${wrapped}`;
 };
 
 const drawing = (y: number, look: string, shape: string): string =>
@@ -80,7 +100,7 @@ const optionTexts = (
       pill(badge.width, badge.height, badge.height / 2),
     ),
     `{${place(y + badge.offset)}\\fs${String(badge.size)}\\bord3\\shad0}${badgeText(action, position, language)}`,
-    `{${place(y + option.offset)}\\fs${String(option.size)}}${wrapText(text, option.maxLetters)}`,
+    `{${place(y + option.offset)}}${fitText(text, option)}`,
   ];
 };
 
@@ -91,9 +111,8 @@ export const cardDocument = (
   window: Pick<TextEvent, "end" | "start">,
 ): string => {
   const layout = options.length > 2 ? THREE_OPTIONS : TWO_OPTIONS;
-  const { size, y } = layout.question;
   const texts = [
-    `{${place(y)}\\fs${String(size)}}${wrapText(question, QUESTION_MAX_LETTERS)}`,
+    `{${place(layout.question.y)}}${fitText(question, layout.question)}`,
     ...options.flatMap((option, position) => optionTexts(option, position, language, layout)),
   ];
   return assDocument(

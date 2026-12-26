@@ -1,4 +1,4 @@
-import { cp, mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { cardFilter, shotFilter } from "./camera";
 import { cardDocument } from "./card";
@@ -23,6 +23,13 @@ export interface RenderPaths {
   output: string;
   /** Holds the pieces of the video while it is made. */
   workDir: string;
+}
+
+export interface RenderOptions {
+  /** Ends every ffmpeg process of this video. */
+  signal?: AbortSignal | undefined;
+  /** Called after each picture and after the vote card is made. */
+  onPiece?: (done: number, total: number) => void;
 }
 
 interface Piece {
@@ -69,20 +76,52 @@ const listPieces = ({ shots }: Reel, timeline: Timeline): Piece[] => {
   return [...pieces, { file: "card.mp4", filter, frames, image: path.resolve(last.image) }];
 };
 
-const renderPiece = ({ file, filter, frames, image }: Piece, cwd: string): Promise<Buffer> =>
+const renderPiece = (
+  { file, filter, frames, image }: Piece,
+  cwd: string,
+  signal: AbortSignal,
+): Promise<Buffer> =>
   runFfmpeg(
     ["-i", image, "-vf", filter, "-frames:v", String(frames), ...VIDEO, ...PIECE_QUALITY, file],
-    { cwd },
+    { cwd, signal },
   );
 
-const renderPieces = async (pieces: readonly Piece[], cwd: string): Promise<void> => {
+/** One failed piece stops the others. Ends only when no piece is being made. */
+const renderPieces = async (
+  pieces: readonly Piece[],
+  cwd: string,
+  { onPiece, signal }: RenderOptions,
+): Promise<void> => {
+  const failures: unknown[] = [];
+  const stopOthers = new AbortController();
+  const either = AbortSignal.any([stopOthers.signal, ...(signal ? [signal] : [])]);
   const waiting = [...pieces];
+  let done = 0;
   const work = async (): Promise<void> => {
-    for (let piece = waiting.shift(); piece; piece = waiting.shift()) {
-      await renderPiece(piece, cwd);
+    try {
+      for (let piece = waiting.shift(); piece; piece = waiting.shift()) {
+        await renderPiece(piece, cwd, either);
+        done += 1;
+        onPiece?.(done, pieces.length);
+      }
+    } catch (error) {
+      failures.push(error);
+      stopOthers.abort();
     }
   };
   await Promise.all(Array.from({ length: PIECES_AT_ONCE }, work));
+  signal?.throwIfAborted();
+  if (failures.length > 0) {
+    throw failures[0];
+  }
+};
+
+/** File by file, because `cp` cannot copy from inside a packed app. */
+const copyFonts = async (from: string, to: string): Promise<void> => {
+  await mkdir(to, { recursive: true });
+  for (const name of await readdir(from)) {
+    await writeFile(path.join(to, name), await readFile(path.join(from, name)));
+  }
 };
 
 const writeTexts = async (
@@ -119,6 +158,7 @@ const finish = async (
   seconds: number,
   music: string | undefined,
   { output, workDir }: RenderPaths,
+  signal: AbortSignal | undefined,
 ): Promise<void> => {
   const list = pieces.map(({ file }) => `file '${file}'`).join("\n");
   await writeFile(path.join(workDir, "pieces.txt"), list);
@@ -140,7 +180,7 @@ const finish = async (
       ...encoding,
       path.resolve(output),
     ],
-    { cwd: workDir },
+    { cwd: workDir, signal },
   );
 };
 
@@ -149,12 +189,13 @@ export const renderReel = async (
   reel: Reel,
   voice: ReelVoice,
   paths: RenderPaths,
+  options: RenderOptions = {},
 ): Promise<void> => {
   const { fontsDir, output, workDir } = paths;
   await mkdir(workDir, { recursive: true });
   await mkdir(path.dirname(path.resolve(output)), { recursive: true });
   // ffmpeg runs inside the work folder, so no filter holds a Windows path that needs escaping.
-  await cp(fontsDir, path.join(workDir, "fonts"), { recursive: true });
+  await copyFonts(fontsDir, path.join(workDir, "fonts"));
 
   const timeline = buildTimeline(
     voice.shots.map((clips) => clips.map(clipSeconds)),
@@ -164,7 +205,8 @@ export const renderReel = async (
   await Promise.all([
     writeTexts(reel, voice, timeline, workDir),
     writeVoice(voice, timeline, workDir),
-    renderPieces(pieces, workDir),
   ]);
-  await finish(pieces, toSeconds(timeline.totalFrames), reel.music, paths);
+  await renderPieces(pieces, workDir, options);
+  const seconds = toSeconds(timeline.totalFrames);
+  await finish(pieces, seconds, reel.music, paths, options.signal);
 };
