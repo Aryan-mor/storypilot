@@ -15,8 +15,9 @@ export interface VideoFile {
 
 const list = (folder: string): Promise<string[]> => readdir(folder).catch(() => []);
 
+// A file that another program holds stays: the app must still start, and a made video stays made.
 const remove = (target: string): Promise<void> =>
-  rm(target, { force: true, maxRetries: 3, recursive: true });
+  rm(target, { force: true, maxRetries: 3, recursive: true }).catch(() => undefined);
 
 export const newWorkFolder = async (videos: string): Promise<string> => {
   const folder = path.join(videos, `${WORK_PREFIX}${randomUUID()}`);
@@ -65,7 +66,10 @@ export const keepVideo = async (
   const folder = path.join(videos, episodeId);
   await mkdir(folder, { recursive: true });
   const name = `${key}${EXTENSION}`;
-  await rename(finished, path.join(folder, name));
+  await rename(finished, path.join(folder, name)).catch((cause: unknown) => {
+    const problem = "The old video could not be replaced. Close the program that plays it.";
+    throw new Error(problem, { cause });
+  });
   const older = (await list(folder)).filter((other) => other !== name);
   await Promise.all(older.map((other) => remove(path.join(folder, other))));
 };

@@ -406,7 +406,7 @@ Places and Shots each have "Make all in Flow" and "Approve all".
 2. **Tests:** Persian speech in one request (done, on Vertex AI), cutting it into lines (done for one five-line scene, a longer one is next), and a long structured Gemini chat (built, not yet tried on the real page).
 3. **Foundation:** core, database, extension pairing, and the MCP server with the project commands (done).
 4. **Create:** project, characters, script, pictures, approvals. Then the shared library and episodes, in [this order](#order).
-5. **Finish:** voice (done), video, publishing, votes, next episode.
+5. **Finish:** voice (done), video (built), publishing, votes, next episode.
 6. **Reach:** Telegram, comments, and the rest of the MCP tools.
 7. **After v1:** the items marked so above.
 
