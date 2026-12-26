@@ -42,9 +42,13 @@ interface Piece {
 /** Each piece already uses several cores and a lot of memory. */
 const PIECES_AT_ONCE = 3;
 const VIDEO = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", String(FPS)];
+/** The same quality for every frame, or a slow camera flickers and each keyframe flashes. */
+const EVEN_QUALITY = "ipratio=1:pbratio=1:mbtree=0:keyint=1200";
 /** Nearly lossless, because the pieces are encoded once more at the end. */
-const PIECE_QUALITY = ["-crf", "12", "-preset", "veryfast"];
-const FINAL_QUALITY = ["-crf", "18", "-preset", "medium", "-movflags", "+faststart"];
+const PIECE_QUALITY = ["-crf", "12", "-preset", "veryfast", "-x264-params", EVEN_QUALITY];
+/** Without B-frames, which come out softer than the frames around them. */
+const FINAL_PARAMS = ["-x264-params", `${EVEN_QUALITY}:bframes=0`, "-movflags", "+faststart"];
+const FINAL_QUALITY = ["-crf", "18", "-preset", "medium", ...FINAL_PARAMS];
 const FINAL_AUDIO = ["-c:a", "aac", "-b:a", "192k", "-ar", String(SAMPLE_RATE)];
 
 const clipSeconds = ({ samples }: Clip): number => samples.length / SAMPLE_RATE;
@@ -72,7 +76,7 @@ const listPieces = ({ shots }: Reel, timeline: Timeline): Piece[] => {
     throw new Error("A video needs at least one picture");
   }
   const { frames } = timeline.card;
-  const filter = cardFilter(last.motion, frames);
+  const filter = cardFilter(last.motion);
   return [...pieces, { file: "card.mp4", filter, frames, image: path.resolve(last.image) }];
 };
 
@@ -82,7 +86,10 @@ const renderPiece = (
   signal: AbortSignal,
 ): Promise<Buffer> =>
   runFfmpeg(
-    ["-i", image, "-vf", filter, "-frames:v", String(frames), ...VIDEO, ...PIECE_QUALITY, file],
+    [
+      ...["-framerate", String(FPS), "-i", image, "-vf", filter, "-frames:v", String(frames)],
+      ...[...VIDEO, ...PIECE_QUALITY, file],
+    ],
     { cwd, signal },
   );
 

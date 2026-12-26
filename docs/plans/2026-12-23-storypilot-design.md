@@ -185,7 +185,7 @@ Built: `packages/voice`, the voice choice and the sample on the Connections page
 
 **Persian test, 2026-12-23.** Five lines for two speakers went to `gemini-3.8-flash-tts` on Vertex AI in one request and came back as 16.8 seconds. A local speech-to-text model read back every word correctly. How natural it sounds needs a person's ear.
 
-**The recordings of an episode (built on 2026-12-26).** Each scene is one part, or several when more than two people speak in it, because one request speaks at most two. The parts are the same for every service. "Record all" records what is missing, one part after another, and saves each one at once. It stops at the first failure and never asks again by itself. The user listens to each part, can record it again, and approves it. A part needs an approved script and a voice for each character in it. The narrator has the voice chosen under Connections. An agent can choose voices and read the parts, but recording and approving have no command. Tried in the running app with a local stand-in for a service, not with a real key.
+**The recordings of an episode (built on 2026-12-26).** Each scene is one part, or several when more than two people speak in it, because one request speaks at most two. The parts are the same for every service. "Record all" records what is missing, one part after another, and saves each one at once. It stops at the first failure and never asks again by itself. The user listens to each part, can record it again, and approves it. A part needs an approved script and a voice for each character in it. The narrator has the voice chosen under Connections. An agent can choose voices and read the parts, but recording and approving have no command. Tried in the running app with a local stand-in for a service, and later with [a real one](#video).
 
 - **What is kept.** A recording is saved under its words, styles, language and voices, so a part that a new script did not change keeps its recording and approval. The recordings of an old voice come back when it is chosen again.
 - **What is not noticed.** Another service, model or narrator voice under Connections does not change what is recorded already. Record those parts again by hand.
@@ -216,9 +216,9 @@ Limits were read in AI Studio on 2026-12-23, prices on [Google's price page](htt
 
 Built on 2026-12-26, as [the video step](2026-12-26-video.md) describes. `packages/render` turns pictures, speech and a vote card into a 1080x1920 video at 30 frames a second, and the Video tab of an episode makes it with the ffmpeg on the user's computer.
 
-- **Finding the lines.** One recording holds a whole scene, and its longest pause can be inside a line. The script is known, so each line must end at the pause nearest to its share of the letters. When two pauses fit about as well, or none is near, the package does not guess and reports it, and the scene has to be recorded line by line. Tested on one real scene of five lines. Longer scenes have more pauses that fit about as well.
+- **Finding the lines.** One recording holds a whole scene, and its longest pause can be inside a line. The script is known, so each line must end at the pause nearest to its share of the letters. When two pauses fit about as well, or none is near, the package does not guess and reports it, and the scene has to be recorded line by line. See the real voice test below: this often fails.
 - **Pauses.** Silence around a line is cut, and pauses inside it are at most 0.35 seconds.
-- **Pictures.** A picture stays for all its lines and moves without a jump between them.
+- **Pictures.** A picture stays for all its lines and moves without a jump between them. The camera moves in parts of a pixel, and every frame has the same quality, because the first real video stuttered and flashed.
 - **Subtitles.** Up to four words at a time. Each sentence starts when it is spoken.
 - **Vote card.** The question with two or three options, read aloud, over the last picture blurred.
 - **Sound.** About -14 LUFS, the level SA uses for Instagram and YouTube. Music is optional, and the repo has none, because the license of SA's themes was not checked.
@@ -226,7 +226,9 @@ Built on 2026-12-26, as [the video step](2026-12-26-video.md) describes. `packag
 
 The vote card is one more part to record, and option 1 is a like, option 2 a comment and option 3 a share. Each recorded line is saved as it arrives, and a recording whose lines cannot be told apart is recorded line by line. The cover picture moved to publishing.
 
-Tried with stand-in services, also in a packaged app. **Not tried:** real recordings (`cutRecording` has only seen one real scene of five lines), a video from real pictures, and the installer itself on a computer.
+Tried with stand-in services, also in a packaged app. **Not tried:** the installer itself on a computer.
+
+**Real voice test, 2026-12-26.** One English episode with real pictures, on Vertex AI with `gemini-3.8-flash-tts`. Recorded as whole scenes, the lines could be told apart in 1 of 3 scenes, and in none of 5 groups of four lines. The length of the pauses cannot decide it, because most of these recordings had no clear gap between lines and pauses. Recorded line by line, it took 22 requests and gave a video of 117 seconds.
 
 ### Why not video clips
 
@@ -342,11 +344,11 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Next:** try the video step with a real voice service, then publishing. The video step was built on 2026-12-26 on `feat/video`, see [Video](#video). The voice step was built on 2026-12-26, see [Voice](#voice). [Library and episodes](#order) was built on 2026-12-25 and is in `main`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
+**Next:** decide whether episodes are recorded line by line from the start, then publishing. The video step was built on 2026-12-26 and tried with a real voice service the same day, see [Video](#video). The voice step was built on 2026-12-26, see [Voice](#voice). [Library and episodes](#order) was built on 2026-12-25 and is in `main`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
 
 The owner tried the work up to the script step on 2026-12-24 and said it works. Which parts ran on the real pages was not noted.
 
-**Works in the app:** projects, stories with episodes, a library of characters with their looks and sheets, a library of places with their pictures, the script of an episode, the pictures of its places and shots, the services and installed [plugins](../plugins.md) with the choice for each work (not yet tried with real keys), the recordings of an episode and a voice sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. `packages/render` makes a finished video, but the app does not use it yet.
+**Works in the app:** projects, stories with episodes, a library of characters with their looks and sheets, a library of places with their pictures, the script of an episode, the pictures of its places and shots, the services and installed [plugins](../plugins.md) with the choice for each work (only Vertex AI for voice was tried with a real key), the recordings of an episode and a voice sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. The Video tab of an episode makes the finished video.
 
 **Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
 
@@ -403,7 +405,7 @@ Places and Shots each have "Make all in Flow" and "Approve all".
 ## Order of work
 
 1. **Shell** (done): monorepo, desktop window, theme and navigation.
-2. **Tests:** Persian speech in one request (done, on Vertex AI), cutting it into lines (done for one five-line scene, a longer one is next), and a long structured Gemini chat (built, not yet tried on the real page).
+2. **Tests:** Persian speech in one request (done, on Vertex AI), cutting it into lines (works for some scenes only, see [Video](#video)), and a long structured Gemini chat (built, not yet tried on the real page).
 3. **Foundation:** core, database, extension pairing, and the MCP server with the project commands (done).
 4. **Create:** project, characters, script, pictures, approvals. Then the shared library and episodes, in [this order](#order).
 5. **Finish:** voice (done), video (built), publishing, votes, next episode.

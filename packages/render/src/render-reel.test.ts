@@ -8,6 +8,7 @@ import { runFfmpeg } from "./ffmpeg";
 import { SAMPLE_RATE } from "./format";
 import type { Reel } from "./reel";
 import { renderReel } from "./render-reel";
+import { buildTimeline } from "./timeline";
 
 const FONTS = path.resolve(import.meta.dirname, "../assets/fonts");
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
@@ -70,5 +71,17 @@ describe.skipIf(!hasFfmpeg)("renderReel", () => {
 
     expect(pieces).toEqual(["1 of 5", "2 of 5", "3 of 5", "4 of 5", "5 of 5"]);
     expect((await stat(path.join(folder, "video.mp4"))).size).toBeGreaterThan(0);
+    const show = ["-v", "error", "-select_streams", "v", "-show_entries", "frame=pict_type"];
+    const probe = [...show, "-of", "csv=p=0", path.join(folder, "video.mp4")];
+    const types = spawnSync("ffprobe", probe, { encoding: "utf8" }).stdout.match(/[IPB]/g);
+    // Every frame of every piece is there.
+    expect(types).toHaveLength(
+      buildTimeline(
+        reel.shots.map(() => [1]),
+        1,
+      ).totalFrames,
+    );
+    // A B-frame is softer than its neighbours, which shows as flicker.
+    expect(types).not.toContain("B");
   }, 120_000);
 });
