@@ -28,6 +28,7 @@ const speak = vi.fn<(scene: Scene, signal: AbortSignal) => Promise<readonly Reco
 let db: Database;
 let episodeId: EpisodeId;
 let folder: string;
+let options: string[];
 let people: Character[];
 let recorder: VoiceRecorder;
 
@@ -49,7 +50,7 @@ const writeScript = (...scenes: LineContent[][]): void => {
   saveScript(db, episodeId, {
     hook: "A letter",
     looks: [],
-    options: ["Open it", "Burn it"],
+    options,
     places: [{ description: "A bakery", name: "bakery" }],
     question: "What now?",
     scenes: scenes.map((lines) => ({
@@ -65,7 +66,9 @@ const writeScript = (...scenes: LineContent[][]): void => {
 };
 
 const parts = () => listVoiceParts(db, episodeId);
-const recorded = () => parts().map(({ recording }) => recording !== null);
+/** The parts of the scenes, without the vote card. */
+const sceneParts = () => parts().slice(0, -1);
+const recorded = () => sceneParts().map(({ recording }) => recording !== null);
 
 const ended = async (): Promise<void> => {
   await vi.waitFor(() => {
@@ -86,6 +89,7 @@ const approveAll = (): void => {
 };
 
 beforeEach(async () => {
+  options = ["Open it", "Burn it"];
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-voice-"));
   db = openDatabase(":memory:", MIGRATIONS);
   const project = insertProject(db, "Bakery");
@@ -115,10 +119,11 @@ it("records every part with the voices of its speakers and saves the files", asy
   writeScript([line("One"), line("Two", mina), line("Three", kaveh)]);
   await recordAll();
 
-  expect(parts().map(({ title }) => title)).toEqual(["Scene 1, part 1", "Scene 1, part 2"]);
+  expect(sceneParts().map(({ title }) => title)).toEqual(["Scene 1, part 1", "Scene 1, part 2"]);
   expect(speak.mock.calls.map(([{ voices }]) => voices)).toEqual([
     { [mina?.id ?? ""]: "Kore" },
     { [kaveh?.id ?? ""]: "Kore" },
+    {},
   ]);
   const file = parts()[0]?.recording?.files[0];
   expect(file).toMatchObject({ lineCount: 2, mediaType: "audio/wav" });
@@ -138,12 +143,30 @@ it("keeps the approved recording of a part that a new script did not change", as
   expect(speak).toHaveBeenCalledTimes(1);
 });
 
+it("records the vote card last, and again when an option changes", () => {
+  writeScript([line("One")]);
+  const vote = parts().at(-1);
+  expect(vote).toMatchObject({ language: "en", title: "Vote" });
+  expect(vote?.lines).toMatchObject([
+    {
+      name: null,
+      text: "What now? For option one, like: Open it. For option two, comment 2: Burn it.",
+    },
+  ]);
+
+  writeScript([line("One")]);
+  expect(parts().at(-1)?.key).toBe(vote?.key);
+  options = ["Open it", "Hide it"];
+  writeScript([line("One")]);
+  expect(parts().at(-1)?.key).not.toBe(vote?.key);
+});
+
 it("waits for an approved script and for a voice", () => {
   const nobody = addPerson("Sara");
   chooseCast(db, episodeId, [nobody.id]);
   writeScript([line("One", nobody)]);
   expect(parts()[0]?.waitingFor).toContain("Choose a voice for Sara");
-  expect(recorder.record(episodeId)).toMatchObject({ ok: false });
+  expect(recorder.record(episodeId, parts()[0]?.key)).toMatchObject({ ok: false });
   expect(speak).not.toHaveBeenCalled();
 });
 

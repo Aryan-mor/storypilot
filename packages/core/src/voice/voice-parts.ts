@@ -4,12 +4,21 @@ import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
 import { approveEpisodeRecording, listEpisodeRecordings } from "@packages/db/recordings/query";
 import type { RecordingFile, RecordingId } from "@packages/db/recordings/recording-file";
-import { findScript, type LineContent, type SavedScene } from "@packages/db/scripts/query";
+import {
+  findScript,
+  type LineContent,
+  type SavedScene,
+  type Script,
+} from "@packages/db/scripts/query";
+import { cardNarration } from "@packages/render/card-words";
 import { groupBySpeakers, MAX_CONVERSATION_SPEAKERS } from "@packages/voice/scene";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { RECORDING_REPLACED } from "../problem";
 import { NARRATOR } from "../scripts/cast";
 import { keyOf, SCRIPT_FIRST } from "../storyboard/storyboard";
+import { storyLanguage, voteCard } from "../video/vote-card";
+
+const VOTE_STYLE = "friendly and lively, inviting viewers to vote";
 
 interface VoiceLine {
   /** Empty for the narrator. */
@@ -22,7 +31,7 @@ interface VoiceLine {
   voice: string | null;
 }
 
-/** Lines of one scene that are recorded together. */
+/** Lines of one scene, or the vote card, that are recorded together. */
 export interface VoicePart {
   /** The same for as long as the same words are said in the same voices. */
   key: string;
@@ -69,8 +78,16 @@ const createLineReader = (
   };
 };
 
+const voteLine = (script: Script, language: Language): VoiceLine => ({
+  name: null,
+  speaker: NARRATOR,
+  style: VOTE_STYLE,
+  text: cardNarration(voteCard(script), language),
+  voice: null,
+});
+
 /**
- * The spoken parts of an episode in order. No part has more speakers than one request can speak, so
+ * The spoken parts of an episode in order, the vote card last. No part has more speakers than one request can speak, so
  * the parts are the same for every service.
  */
 export const listVoiceParts = (db: Database, episodeId: EpisodeId): VoicePart[] => {
@@ -82,25 +99,36 @@ export const listVoiceParts = (db: Database, episodeId: EpisodeId): VoicePart[] 
   const readLine = createLineReader(db, episodeId);
   const saved = new Map(listEpisodeRecordings(db, episodeId).map((row) => [row.key, row]));
 
+  const toPart = (
+    title: string,
+    partLanguage: Language | null,
+    lines: readonly VoiceLine[],
+  ): VoicePart => {
+    const key = partKey(partLanguage, lines);
+    const row = saved.get(key);
+    return {
+      key,
+      language: partLanguage,
+      lines,
+      recording: row ? { approvedAt: row.approvedAt, files: row.files, id: row.id } : null,
+      title,
+      waitingFor: partBlocker(script.approvedAt !== null, lines),
+    };
+  };
+
   const readScene = ({ shots }: SavedScene, sceneIndex: number): VoicePart[] => {
     const lines = shots.flatMap((shot) => shot.lines).map(readLine);
     const groups = groupBySpeakers(lines, MAX_CONVERSATION_SPEAKERS);
     return groups.map((group, index) => {
-      const key = partKey(language, group);
-      const row = saved.get(key);
       const scene = `Scene ${sceneIndex + 1}`;
-      return {
-        key,
-        language,
-        lines: group,
-        recording: row ? { approvedAt: row.approvedAt, files: row.files, id: row.id } : null,
-        title: groups.length > 1 ? `${scene}, part ${index + 1}` : scene,
-        waitingFor: partBlocker(script.approvedAt !== null, group),
-      };
+      const title = groups.length > 1 ? `${scene}, part ${index + 1}` : scene;
+      return toPart(title, language, group);
     });
   };
 
-  return script.scenes.flatMap(readScene);
+  const spokenIn = storyLanguage(language, script.question);
+  const vote = toPart("Vote", spokenIn, [voteLine(script, spokenIn)]);
+  return [...script.scenes.flatMap(readScene), vote];
 };
 
 export const mustFindPart = (parts: readonly VoicePart[], key: string): VoicePart => {

@@ -45,6 +45,7 @@
   "dependencies": {
     "@packages/db": "workspace:*",
     "@packages/protocol": "workspace:*",
+    "@packages/render": "workspace:*",
     "@packages/voice": "workspace:*",
     "ws": "^8.23.4",
     "zod": "^4.6.7"

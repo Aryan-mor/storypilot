@@ -359,6 +359,9 @@ importers:
       '@packages/protocol':
         specifier: workspace:*
         version: link:../protocol
+      '@packages/render':
+        specifier: workspace:*
+        version: link:../render
       '@packages/voice':
         specifier: workspace:*
         version: link:../voice
