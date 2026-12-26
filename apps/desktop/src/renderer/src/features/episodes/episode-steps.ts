@@ -1,4 +1,5 @@
 import type { CommandOutput } from "@packages/core/commands";
+import { isPartReady } from "@packages/core/voice/part-ready";
 
 export const STEP_IDS = ["characters", "script", "places", "shots", "voice"] as const;
 export type StepId = (typeof STEP_IDS)[number];
@@ -36,7 +37,7 @@ export const episodeSteps = ({ script, storyboard, voiceParts }: EpisodeParts): 
   },
   { done: ready(storyboard.shots), id: "shots", title: "Shots", total: storyboard.shots.length },
   {
-    done: voiceParts.filter(({ recording }) => recording?.approvedAt).length,
+    done: voiceParts.filter(isPartReady).length,
     id: "voice",
     title: "Voice",
     total: voiceParts.length,

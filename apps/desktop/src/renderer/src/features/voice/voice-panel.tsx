@@ -23,7 +23,7 @@ const toApprove = (parts: Parts): HeardRecording[] =>
   parts.some(({ recording, waitingFor }) => !recording && !waitingFor)
     ? []
     : parts.flatMap(({ key, recording, waitingFor }) =>
-        recording && !recording.approvedAt && !waitingFor
+        recording && !recording.approvedAt && !recording.isUnclear && !waitingFor
           ? [{ key, recordingId: recording.id }]
           : [],
       );
@@ -129,9 +129,7 @@ export const VoicePanel = ({
               onContinue={() => {
                 void finish(window.storypilot.voice.record({ episodeId, key, mode: "continue" }));
               }}
-              onRecordAgain={() =>
-                run(window.storypilot.voice.record({ episodeId, key, mode: "again" }))
-              }
+              onRecord={(mode) => run(window.storypilot.voice.record({ episodeId, key, mode }))}
               part={part}
             />
           );

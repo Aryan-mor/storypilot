@@ -8,6 +8,7 @@ import { closeDatabase, openDatabase, type Database } from "@packages/db/databas
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import { chooseCast, deleteEpisode, insertEpisode } from "@packages/db/episodes/query";
 import { insertProject } from "@packages/db/projects/query";
+import { saveRecordingFiles } from "@packages/db/recordings/query";
 import {
   approveScript,
   findScript,
@@ -16,6 +17,8 @@ import {
 } from "@packages/db/scripts/query";
 import { insertStory } from "@packages/db/stories/query";
 import type { Recording, Scene } from "@packages/voice/speak-scene";
+import type { CutRecording } from "./check-recording";
+import { isPartReady } from "./part-ready";
 import { createVoiceRecorder, type VoiceRecorder } from "./recorder";
 import { readRecording } from "./recording-files";
 import { approveRecordings, listVoiceParts } from "./voice-parts";
@@ -27,6 +30,8 @@ type OnRecording = (recording: Recording) => Promise<void>;
 
 const speak =
   vi.fn<(scene: Scene, signal: AbortSignal, onRecording: OnRecording) => Promise<void>>();
+
+const cut = vi.fn<CutRecording>();
 
 let db: Database;
 let episodeId: EpisodeId;
@@ -142,7 +147,8 @@ beforeEach(async () => {
     people.map(({ id }) => id),
   );
   speak.mockReset().mockImplementation(speakWell);
-  recorder = createVoiceRecorder({ db, folder, onChange: () => undefined, speak });
+  cut.mockReset().mockResolvedValue([]);
+  recorder = createVoiceRecorder({ cut, db, folder, onChange: () => undefined, speak });
 });
 
 afterEach(async () => {
@@ -310,4 +316,52 @@ it("does not approve a recording that was replaced", async () => {
   expect(parts()[0]?.recording?.approvedAt).toBeNull();
   approveAll();
   expect(parts()[0]?.recording?.approvedAt).toBeInstanceOf(Date);
+});
+
+it("marks a recording whose lines cannot be told apart, and goes on", async () => {
+  writeScript([line("One"), line("Two")], [line("Three")]);
+  cut.mockResolvedValueOnce(undefined);
+  await recordAll();
+
+  expect(recorded()).toEqual([true, true]);
+  expect(parts()[0]?.recording?.isUnclear).toBe(true);
+  expect(parts()[1]?.recording?.isUnclear).toBe(false);
+  expect(cut.mock.calls[0]?.[1]).toEqual(["One", "Two"]);
+  expect(() => {
+    approveAll();
+  }).toThrow("told apart");
+});
+
+it("keeps an approval of an unclear recording, but the part is not ready", async () => {
+  writeScript([line("One"), line("Two")]);
+  cut.mockRejectedValueOnce(new Error("ffmpeg could not start"));
+  await recordAll();
+  expect(parts()[0]?.recording?.isUnclear).toBe(false);
+  approveAll();
+  expect(parts().slice(0, 1).every(isPartReady)).toBe(true);
+
+  const recording = parts()[0]?.recording;
+  if (recording) {
+    saveRecordingFiles(
+      db,
+      episodeId,
+      recording.id,
+      recording.files.map((file) => ({ ...file, isUnclear: true })),
+    );
+  }
+  expect(parts()[0]?.recording?.approvedAt).toBeInstanceOf(Date);
+  expect(parts().slice(0, 1).some(isPartReady)).toBe(false);
+});
+
+it("records a part line by line in place of its recording", async () => {
+  writeScript([line("One"), line("Two")]);
+  cut.mockResolvedValueOnce(undefined);
+  await recordAll();
+
+  speak.mockImplementationOnce(failingAt(0));
+  recorder.record(episodeId, parts()[0]?.key, "lineByLine");
+  await ended();
+  expect(speak.mock.lastCall?.[0]).toMatchObject({ lineByLine: true });
+  expect(parts()[0]?.recording).toMatchObject({ approvedAt: null, isUnclear: false });
+  expect(parts()[0]?.recording?.files).toHaveLength(2);
 });

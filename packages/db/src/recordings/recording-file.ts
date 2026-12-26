@@ -12,6 +12,8 @@ export type RecordingName = z.infer<typeof recordingNameSchema>;
 
 /** The sound of one request. A service that speaks line by line makes several for one part. */
 export const recordingFileSchema = z.object({
+  /** Its lines could not be told apart, so it cannot be used in a video. */
+  isUnclear: z.boolean().optional(),
   /** How many lines of the part it speaks, after those of the files before it. */
   lineCount: z.int().positive(),
   mediaType: z.string(),

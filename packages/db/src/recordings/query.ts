@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Database } from "../database";
 import type { EpisodeId } from "../episodes/episode-id";
-import type { RecordingId } from "./recording-file";
+import type { RecordingFile, RecordingId } from "./recording-file";
 import { episodeRecordings, type EpisodeRecording } from "./table";
 
 export const listEpisodeRecordings = (db: Database, episodeId: EpisodeId): EpisodeRecording[] =>
@@ -39,13 +39,23 @@ export const saveEpisodeRecording = (
     .run();
 };
 
+const byId = (episodeId: EpisodeId, id: RecordingId) =>
+  and(eq(episodeRecordings.episodeId, episodeId), eq(episodeRecordings.id, id));
+
+/** Changes only what is known about the files. The approval stays. */
+export const saveRecordingFiles = (
+  db: Database,
+  episodeId: EpisodeId,
+  id: RecordingId,
+  files: RecordingFile[],
+): void => {
+  db.update(episodeRecordings).set({ files }).where(byId(episodeId, id)).run();
+};
+
 export const approveEpisodeRecording = (
   db: Database,
   episodeId: EpisodeId,
   id: RecordingId,
 ): void => {
-  db.update(episodeRecordings)
-    .set({ approvedAt: new Date() })
-    .where(and(eq(episodeRecordings.episodeId, episodeId), eq(episodeRecordings.id, id)))
-    .run();
+  db.update(episodeRecordings).set({ approvedAt: new Date() }).where(byId(episodeId, id)).run();
 };

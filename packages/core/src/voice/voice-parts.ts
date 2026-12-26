@@ -22,6 +22,7 @@ import { NARRATOR } from "../scripts/cast";
 import { keyOf, SCRIPT_FIRST } from "../storyboard/storyboard";
 import { storyLanguage, voteCard } from "../video/vote-card";
 
+const UNCLEAR = "The lines in this recording cannot be told apart. Record it line by line.";
 const VOTE_STYLE = "friendly and lively, inviting viewers to vote";
 
 interface VoiceLine {
@@ -45,7 +46,13 @@ export interface VoicePart {
   key: string;
   language: Language | null;
   lines: readonly VoiceLine[];
-  recording: { approvedAt: Date | null; files: readonly RecordingFile[]; id: RecordingId } | null;
+  recording: {
+    approvedAt: Date | null;
+    files: readonly RecordingFile[];
+    id: RecordingId;
+    /** Its lines cannot be told apart, so it has to be recorded line by line. */
+    isUnclear: boolean;
+  } | null;
   title: string;
   /** Why it cannot be recorded or approved yet. */
   waitingFor: string | null;
@@ -124,7 +131,14 @@ export const listVoiceParts = (db: Database, episodeId: EpisodeId): VoicePart[] 
       key,
       language: partLanguage,
       lines,
-      recording: row ? { approvedAt: row.approvedAt, files: row.files, id: row.id } : null,
+      recording: row
+        ? {
+            approvedAt: row.approvedAt,
+            files: row.files,
+            id: row.id,
+            isUnclear: row.files.some(({ isUnclear }) => isUnclear),
+          }
+        : null,
       title,
       waitingFor: partBlocker(script.approvedAt !== null, lines),
     };
@@ -177,6 +191,9 @@ export const approveRecordings = (
       }
       if (recording?.id !== recordingId) {
         throw new Error(RECORDING_REPLACED);
+      }
+      if (recording.isUnclear) {
+        throw new Error(UNCLEAR);
       }
       approveEpisodeRecording(db, episodeId, recordingId);
     }

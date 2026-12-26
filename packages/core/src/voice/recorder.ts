@@ -3,10 +3,12 @@ import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import { draftKey, finishDraft, saveEpisodeRecording } from "@packages/db/recordings/query";
 import { recordingIdSchema } from "@packages/db/recordings/recording-file";
+import { cutRecording } from "@packages/render/clip";
 import type { Recording, Scene } from "@packages/voice/speak-scene";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { runAbortable } from "../run-abortable";
+import { checkRecording, type CutRecording } from "./check-recording";
 import { saveRecordingFile } from "./recording-files";
 import { countSpokenLines, listVoiceParts, mustFindPart, type VoicePart } from "./voice-parts";
 
@@ -15,8 +17,11 @@ export type RecorderState =
   | { episodeId: EpisodeId; problem: string; state: "failed" }
   | { state: "idle" };
 
-/** `continue` records what the draft of a part is missing. `again` starts over. */
-export const RECORD_MODES = ["again", "continue"] as const;
+/**
+ * `continue` records what the draft of a part is missing. `again` starts over, and `lineByLine` does
+ * so with one request for each line.
+ */
+export const RECORD_MODES = ["again", "continue", "lineByLine"] as const;
 export type RecordMode = (typeof RECORD_MODES)[number];
 
 export interface VoiceRecorder {
@@ -27,6 +32,8 @@ export interface VoiceRecorder {
 }
 
 interface VoiceRecorderOptions {
+  /** Tells the lines of a recording apart, with ffmpeg. */
+  cut?: CutRecording;
   db: Database;
   /** Where the recordings are saved. */
   folder: string;
@@ -58,7 +65,8 @@ const planRecording = (part: VoicePart, mode: RecordMode) => {
   const files = [...(draft?.files ?? [])];
   const lines = part.lines.slice(countSpokenLines(files));
   // A part that was recorded line by line stays so.
-  const lineByLine = draft !== null || (before?.every(({ lineCount }) => lineCount === 1) ?? false);
+  const wasLineByLine = before?.every(({ lineCount }) => lineCount === 1) ?? false;
+  const lineByLine = mode === "lineByLine" || draft !== null || wasLineByLine;
   return {
     files,
     id: draft?.id ?? recordingIdSchema.parse(randomUUID()),
@@ -71,6 +79,7 @@ const planRecording = (part: VoicePart, mode: RecordMode) => {
  * or a restart loses at most the one that was being spoken. It never tries again by itself.
  */
 export const createVoiceRecorder = ({
+  cut = cutRecording,
   db,
   folder,
   onChange,
@@ -103,9 +112,11 @@ export const createVoiceRecorder = ({
     const { key, title } = part;
     const { files, id, scene } = planRecording(part, mode);
     const isComplete = (): boolean => countSpokenLines(files) >= part.lines.length;
-    const finishWhenComplete = (): void => {
+    const finishWhenComplete = async (): Promise<void> => {
       if (isComplete()) {
         finishDraft(db, episodeId, key);
+        const texts = part.lines.map(({ text }) => text);
+        await checkRecording({ cut, db, folder }, { episodeId, files, id }, texts);
       }
     };
     // Also after a stop: the file was paid for.
@@ -115,12 +126,12 @@ export const createVoiceRecorder = ({
       mustFindEpisode(db, episodeId);
       files.push(file);
       saveEpisodeRecording(db, { episodeId, files, id, key: draftKey(key) });
-      finishWhenComplete();
+      await finishWhenComplete();
     };
 
     show({ episodeId, key, state: "recording", title });
     if (scene.lines.length === 0) {
-      finishWhenComplete();
+      await finishWhenComplete();
       return;
     }
     await speak(scene, signal, keep);
