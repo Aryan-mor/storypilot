@@ -29,7 +29,7 @@ export const VideoPlayer = ({ episodeId }: { episodeId: string }) => {
       <video
         aria-label="The video of this episode"
         autoPlay
-        className="aspect-[9/16] w-full max-w-72 rounded-xl border bg-black shadow-panel"
+        className="aspect-[9/16] h-[min(28rem,55vh)] rounded-xl border bg-black shadow-panel"
         controls
         src={url}
       />
