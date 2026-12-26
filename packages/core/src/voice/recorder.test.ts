@@ -286,7 +286,6 @@ it("keeps the approved recording when recording it again fails", async () => {
   speak.mockClear();
   recorder.record(episodeId, before?.key, "again");
   await ended();
-  expect(speak.mock.calls[0]?.[0]).toMatchObject({ lineByLine: true });
   expect(speak.mock.calls[0]?.[0].lines).toHaveLength(2);
   expect(parts()[0]?.recording?.approvedAt).toBeNull();
 });
@@ -353,13 +352,19 @@ it("keeps an approval of an unclear recording, but the part is not ready", async
   expect(parts().slice(0, 1).some(isPartReady)).toBe(false);
 });
 
-it("records a part line by line in place of its recording", async () => {
+it("speaks a part together only when asked, and line by line again after that", async () => {
   writeScript([line("One"), line("Two")]);
-  cut.mockResolvedValueOnce(undefined);
   await recordAll();
+  expect(speak.mock.calls[0]?.[0]).toMatchObject({ lineByLine: true });
+
+  cut.mockResolvedValueOnce(undefined);
+  recorder.record(episodeId, parts()[0]?.key, "together");
+  await ended();
+  expect(speak.mock.lastCall?.[0]).toMatchObject({ lineByLine: false });
+  expect(parts()[0]?.recording?.isUnclear).toBe(true);
 
   speak.mockImplementationOnce(failingAt(0));
-  recorder.record(episodeId, parts()[0]?.key, "lineByLine");
+  recorder.record(episodeId, parts()[0]?.key, "again");
   await ended();
   expect(speak.mock.lastCall?.[0]).toMatchObject({ lineByLine: true });
   expect(parts()[0]?.recording).toMatchObject({ approvedAt: null, isUnclear: false });

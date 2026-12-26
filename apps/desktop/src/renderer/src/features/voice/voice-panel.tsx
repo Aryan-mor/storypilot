@@ -84,9 +84,9 @@ export const VoicePanel = ({
     <section aria-label="Voice" className="space-y-4">
       <div className="flex min-h-8 items-center justify-between gap-6">
         <p className="text-sm text-pretty text-muted-foreground">
-          The service that you chose for voice speaks the lines, and each part uses at least one
-          request. The narrator has the voice that you chose under Connections. Listen to each part
-          before you approve it.
+          The service that you chose for voice speaks the lines, with one request for each line. The
+          narrator has the voice that you chose under Connections. Listen to each part before you
+          approve it.
         </p>
         {missing.length > 0 ? (
           <Button

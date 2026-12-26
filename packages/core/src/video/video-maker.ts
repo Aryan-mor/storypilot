@@ -103,7 +103,7 @@ export const createVideoMaker = ({
         other.name === file.name ? { ...other, isUnclear: true } : other,
       );
       saveRecordingFiles(db, episodeId, recording.id, files);
-      throw new Error(`The lines of ${title} cannot be told apart. Record it line by line.`);
+      throw new Error(`The lines of ${title} cannot be told apart. Record it again.`);
     }
     return clips;
   };

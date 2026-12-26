@@ -22,7 +22,7 @@ import { NARRATOR } from "../scripts/cast";
 import { keyOf, SCRIPT_FIRST } from "../storyboard/storyboard";
 import { storyLanguage, voteCard } from "../video/vote-card";
 
-const UNCLEAR = "The lines in this recording cannot be told apart. Record it line by line.";
+const UNCLEAR = "The lines in this recording cannot be told apart. Record it again.";
 const VOTE_STYLE = "friendly and lively, inviting viewers to vote";
 
 interface VoiceLine {
@@ -50,7 +50,7 @@ export interface VoicePart {
     approvedAt: Date | null;
     files: readonly RecordingFile[];
     id: RecordingId;
-    /** Its lines cannot be told apart, so it has to be recorded line by line. */
+    /** Its lines cannot be told apart, so it has to be recorded again. */
     isUnclear: boolean;
   } | null;
   title: string;

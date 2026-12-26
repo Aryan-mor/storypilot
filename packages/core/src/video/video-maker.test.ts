@@ -241,7 +241,7 @@ it("marks a recording that turns out unclear, and names the part", async () => {
   await makeVideo();
 
   expect((await maker.read(episodeId)).job).toMatchObject({
-    problem: "The lines of Scene 1 cannot be told apart. Record it line by line.",
+    problem: "The lines of Scene 1 cannot be told apart. Record it again.",
   });
   expect(listVoiceParts(db, episodeId)[0]?.recording?.isUnclear).toBe(true);
 });

@@ -9,7 +9,8 @@ import { RecordingPlayer } from "./recording-player";
 
 const REPLACES =
   "The new recording replaces the old one once every line is there, and needs your approval.";
-const AGAIN = `This uses at least one request and starts over. ${REPLACES}`;
+const TOGETHER =
+  "Gemini speech from Google can speak all these lines in one request. The app often cannot tell such lines apart, and then the part has to be recorded again. Other services still use one request for each line.";
 
 interface VoicePartProps {
   isBusy: boolean;
@@ -18,7 +19,7 @@ interface VoicePartProps {
   /** Records the lines that the draft is missing. */
   onContinue: () => void;
   /** Returns the problem, or an empty text when the recording started. */
-  onRecord: (mode: "again" | "lineByLine") => Promise<string>;
+  onRecord: (mode: "again" | "together") => Promise<string>;
   part: CommandOutput<"voice.get">[number];
 }
 
@@ -37,14 +38,14 @@ export const VoicePart = ({
 
   const recordAction = (
     label: string,
-    mode: "again" | "lineByLine",
+    mode: "again" | "together",
     description: string,
   ): MenuAction => ({
     dialog: (control) => (
       <FormDialog
         control={control}
-        description={description}
-        title={`Record ${title.toLowerCase()} ${mode === "again" ? "again" : "line by line"}`}
+        description={recording ? `${description} ${REPLACES}` : description}
+        title={`Record ${title.toLowerCase()} ${mode === "again" ? "again" : "in one go"}`}
       >
         {(finish) => (
           <ConfirmForm buttonText={label} onSubmit={async () => finish(await onRecord(mode))} />
@@ -54,11 +55,14 @@ export const VoicePart = ({
     isDisabled: isLocked,
     label,
   });
-  const actions = [recordAction("Record again", "again", AGAIN)];
-  if (recording?.files.some(({ lineCount }) => lineCount > 1)) {
-    const requests = `This uses one request for each of the ${String(lines.length)} lines.`;
-    actions.push(recordAction("Record line by line", "lineByLine", `${requests} ${REPLACES}`));
-  }
+  const again = `This starts over, with one request for each line (${String(lines.length)}).`;
+  const together = draft
+    ? `${TOGETHER} The new lines that are already there are not kept.`
+    : TOGETHER;
+  const actions = [
+    ...(recording || draft ? [recordAction("Record again", "again", again)] : []),
+    ...(lines.length > 1 ? [recordAction("Record in one go", "together", together)] : []),
+  ];
 
   return (
     <li aria-label={title} className="space-y-3 p-4">
@@ -67,7 +71,7 @@ export const VoicePart = ({
         {recording && !recording.isUnclear ? (
           <ApprovalBadge approvedAt={recording.approvedAt} />
         ) : null}
-        {recording || draft ? <ActionMenu actions={actions} name={title} /> : null}
+        {actions.length > 0 ? <ActionMenu actions={actions} name={title} /> : null}
       </div>
       <div className="space-y-2">
         {lines.map(({ name, style, text, voice }, index) => (
@@ -103,7 +107,7 @@ export const VoicePart = ({
         </div>
       ) : null}
       {recording?.isUnclear ? (
-        <ProblemText problem="The lines in this recording cannot be told apart, so the video cannot use it. Record it line by line, from the menu." />
+        <ProblemText problem="The lines in this recording cannot be told apart, so the video cannot use it. Record it again, from the menu." />
       ) : null}
       {draft ? (
         <div className="flex flex-wrap items-center gap-3">

@@ -189,7 +189,8 @@ Built: `packages/voice`, the voice choice and the sample on the Connections page
 
 - **What is kept.** A recording is saved under its words, styles, language and voices, so a part that a new script did not change keeps its recording and approval. The recordings of an old voice come back when it is chosen again.
 - **What is not noticed.** Another service, model or narrator voice under Connections does not change what is recorded already. Record those parts again by hand.
-- **A failure or Stop inside a part loses that part.** With a service that speaks line by line, the lines before it were already paid for and are asked for again.
+- **One request for each line**, also with Gemini speech, because the lines of one long recording often cannot be told apart, see [the real voice test](#video). "Record in one go" in the menu of a part still asks Gemini for all its lines at once.
+- **A failure or Stop keeps the lines that arrived.** Continue, or "Record all", asks only for the missing ones.
 - **One speaker with several lines** goes to Gemini as one request with a single voice, because Google's pages disagree on whether the setting for two speakers takes one. This was checked against the documentation and the AI SDK, not with a real key.
 - **Voice names belong to the service.** After a change of service, a name it does not know fails with the message of that service.
 - **The vote card** is recorded as its own part, in a fixed order: like, comment, share.
@@ -207,7 +208,7 @@ Limits were read in AI Studio on 2026-12-23, prices on [Google's price page](htt
 | One minute of speech | None                                  | About $0.014, then $0.027, at 25 tokens a second (an estimate) |
 | Use of the content   | Google may use it, people may read it | Not used to improve products                                   |
 
-- **Ten requests a day is the main limit.** A scene with up to two speakers is one request. A third speaker starts another. Every finished recording is kept, so only changed parts are sent again.
+- **Ten requests a day is the main limit.** Each line is one request, so the test episode with its 27 lines would take three days, and "Record all" also stops after three lines in a minute until the user presses it again. "Record in one go" needs one request for a part. Every finished line is kept, so only missing lines and changed parts are sent.
 - **The key is free only in a project without billing.** Limits belong to the project, not the key. The service form says so. Still to build: showing how many requests were sent today.
 - **The free key is for speech only.** It allows no Nano Banana pictures, so pictures stay in Flow.
 - **Europe needs a check before release.** [Google's terms](https://aistudio.google.com/docs/terms) allow only paid use when an app is made available to users in the EEA, Switzerland or the UK. Whether that covers an open-source app where users bring their own key is unclear. In those places, the paid rules on data also apply to free use.
@@ -216,7 +217,7 @@ Limits were read in AI Studio on 2026-12-23, prices on [Google's price page](htt
 
 Built on 2026-12-26, as [the video step](2026-12-26-video.md) describes. `packages/render` turns pictures, speech and a vote card into a 1080x1920 video at 30 frames a second, and the Video tab of an episode makes it with the ffmpeg on the user's computer.
 
-- **Finding the lines.** One recording holds a whole scene, and its longest pause can be inside a line. The script is known, so each line must end at the pause nearest to its share of the letters. When two pauses fit about as well, or none is near, the package does not guess and reports it, and the scene has to be recorded line by line. See the real voice test below: this often fails.
+- **Finding the lines.** One recording holds a whole scene, and its longest pause can be inside a line. The script is known, so each line must end at the pause nearest to its share of the letters. When two pauses fit about as well, or none is near, the package does not guess and reports it, and the part has to be recorded again. This often fails, see the real voice test below, so it matters only for a part that was recorded in one go.
 - **Pauses.** Silence around a line is cut, and pauses inside it are at most 0.35 seconds.
 - **Pictures.** A picture stays for all its lines and moves without a jump between them. The camera moves in parts of a pixel, and every frame has the same quality, because the first real video stuttered and flashed.
 - **Subtitles.** Up to four words at a time. Each sentence starts when it is spoken.
@@ -224,11 +225,11 @@ Built on 2026-12-26, as [the video step](2026-12-26-video.md) describes. `packag
 - **Sound.** About -14 LUFS, the level SA uses for Instagram and YouTube. Music is optional, and the repo has none, because the license of SA's themes was not checked.
 - **Speed.** The 25-second sample took between 21 and 42 seconds on the owner's computer.
 
-The vote card is one more part to record, and option 1 is a like, option 2 a comment and option 3 a share. Each recorded line is saved as it arrives, and a recording whose lines cannot be told apart is recorded line by line. The cover picture moved to publishing.
+The vote card is one more part to record, and option 1 is a like, option 2 a comment and option 3 a share. Each recorded line is saved as it arrives, and a recording whose lines cannot be told apart has to be made again. The cover picture moved to publishing.
 
 Tried with stand-in services, also in a packaged app. **Not tried:** the installer itself on a computer.
 
-**Real voice test, 2026-12-26.** One English episode with real pictures, on Vertex AI with `gemini-3.8-flash-tts`. Recorded as whole scenes, the lines could be told apart in 1 of 3 scenes, and in none of 5 groups of four lines. The length of the pauses cannot decide it, because most of these recordings had no clear gap between lines and pauses. Recorded line by line, it took 22 requests and gave a video of 117 seconds.
+**Real voice test, 2026-12-26.** One English episode with real pictures, on Vertex AI with `gemini-3.8-flash-tts`. Recorded as whole scenes, the lines could be told apart in 1 of 3 scenes, and in none of 5 groups of four lines. The length of the pauses cannot decide it, because most of these recordings had no clear gap between lines and pauses. The two scenes that failed were then recorded line by line, with 22 requests, and the episode gave a video of 117 seconds.
 
 ### Why not video clips
 
@@ -344,7 +345,7 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Next:** decide whether episodes are recorded line by line from the start, then publishing. The video step was built on 2026-12-26 and tried with a real voice service the same day, see [Video](#video). The voice step was built on 2026-12-26, see [Voice](#voice). [Library and episodes](#order) was built on 2026-12-25 and is in `main`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
+**Next:** publishing. Since 2026-12-26 an episode is recorded line by line from the start. The video step was built on 2026-12-26 and tried with a real voice service the same day, see [Video](#video). The voice step was built on 2026-12-26, see [Voice](#voice). [Library and episodes](#order) was built on 2026-12-25 and is in `main`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
 
 The owner tried the work up to the script step on 2026-12-24 and said it works. Which parts ran on the real pages was not noted.
 

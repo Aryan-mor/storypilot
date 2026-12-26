@@ -18,10 +18,11 @@ export type RecorderState =
   | { state: "idle" };
 
 /**
- * `continue` records what the draft of a part is missing. `again` starts over, and `lineByLine` does
- * so with one request for each line.
+ * `continue` records what the draft of a part is missing, and `again` starts over. Both ask for one
+ * line at a time, because the lines of one long recording often cannot be told apart. `together`
+ * starts over with as few requests as the service allows.
  */
-export const RECORD_MODES = ["again", "continue", "lineByLine"] as const;
+export const RECORD_MODES = ["again", "continue", "together"] as const;
 export type RecordMode = (typeof RECORD_MODES)[number];
 
 export interface VoiceRecorder {
@@ -61,16 +62,12 @@ const toScene = ({ language, lines }: VoicePart): Scene => ({
 /** What one request has to speak, and the draft that its files add to. */
 const planRecording = (part: VoicePart, mode: RecordMode) => {
   const draft = mode === "continue" ? part.draft : null;
-  const before = (part.draft ?? part.recording)?.files;
   const files = [...(draft?.files ?? [])];
   const lines = part.lines.slice(countSpokenLines(files));
-  // A part that was recorded line by line stays so.
-  const wasLineByLine = before?.every(({ lineCount }) => lineCount === 1) ?? false;
-  const lineByLine = mode === "lineByLine" || draft !== null || wasLineByLine;
   return {
     files,
     id: draft?.id ?? recordingIdSchema.parse(randomUUID()),
-    scene: { ...toScene({ ...part, lines }), lineByLine },
+    scene: { ...toScene({ ...part, lines }), lineByLine: mode !== "together" },
   };
 };
 
