@@ -26,7 +26,11 @@ import {
 import { sendToWindows } from "../send-to-windows";
 import { chosenVoice } from "../services/service-settings";
 
-type Speak = (scene: Scene, signal?: AbortSignal) => Promise<Recording[]>;
+type Speak = (
+  scene: Scene,
+  signal?: AbortSignal,
+  onRecording?: (recording: Recording) => Promise<void>,
+) => Promise<Recording[]>;
 
 export const showRecorderState = (state: RecorderState): void => {
   sendToWindows(RECORDER_STATE_CHANNEL, state);
@@ -35,12 +39,12 @@ export const showRecorderState = (state: RecorderState): void => {
 /** Speaks with the service that is chosen at the time of asking. */
 export const createChosenSpeaker =
   (readServices: () => ServiceStore): Speak =>
-  async (scene, signal) => {
+  async (scene, signal, onRecording) => {
     const voice = chosenVoice(readServices());
     if (!voice.ok) {
       throw new Error(voice.problem);
     }
-    return speakScene(voice.settings, scene, signal);
+    return speakScene(voice.settings, scene, signal, onRecording);
   };
 
 const speakSample = async (speak: Speak, input: unknown): Promise<SampleResult> => {
@@ -79,8 +83,8 @@ export const registerVoiceHandlers = ({ db, folder, recorder, speak }: VoiceTool
   );
   ipcMain.handle(RECORD_VOICE_CHANNEL, (_event, input: unknown) =>
     attempt(() => {
-      const { episodeId, key } = recordInputSchema.parse(input);
-      return recorder.record(episodeId, key);
+      const { episodeId, key, mode } = recordInputSchema.parse(input);
+      return recorder.record(episodeId, key, mode);
     }),
   );
   ipcMain.handle(SPEAK_SAMPLE_CHANNEL, (_event, input: unknown) =>

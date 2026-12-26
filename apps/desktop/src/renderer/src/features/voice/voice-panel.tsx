@@ -126,7 +126,12 @@ export const VoicePanel = ({
                   approve([{ key, recordingId: recording.id }]);
                 }
               }}
-              onRecord={() => run(window.storypilot.voice.record({ episodeId, key }))}
+              onContinue={() => {
+                void finish(window.storypilot.voice.record({ episodeId, key, mode: "continue" }));
+              }}
+              onRecordAgain={() =>
+                run(window.storypilot.voice.record({ episodeId, key, mode: "again" }))
+              }
               part={part}
             />
           );

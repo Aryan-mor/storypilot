@@ -13,6 +13,8 @@ const CONVERSATION_MODELS: readonly string[] = [
 export interface Scene {
   /** A language tag such as `fa-IR`. Without it, the service detects the language from the text. */
   language?: string | undefined;
+  /** One request for each line, also for a model that speaks conversations. */
+  lineByLine?: boolean;
   lines: readonly Line[];
   /** The voice of each speaker. Others use the voice from the settings. */
   voices?: Readonly<Record<string, string>>;
@@ -55,11 +57,15 @@ const conversationOptions = (
   };
 };
 
-/** Speaks a scene in as few requests as the chosen service allows, in the order of its lines. */
+/**
+ * Speaks a scene in as few requests as the chosen service allows, in the order of its lines.
+ * `onRecording` gets each file as soon as it arrives, so a later failure does not lose it.
+ */
 export const speakScene = async (
   settings: VoiceSettings,
-  { language, lines, voices = {} }: Scene,
+  { language, lineByLine = false, lines, voices = {} }: Scene,
   abortSignal?: AbortSignal,
+  onRecording?: (recording: Recording) => Promise<void>,
 ): Promise<Recording[]> => {
   const model: SpeechModel = createSpeechModel(settings);
   const voiceOf = (speaker: string): string => voices[speaker] ?? settings.voice;
@@ -93,17 +99,19 @@ export const speakScene = async (
     return { audio: audio.uint8Array, lines: group, mediaType: audio.mediaType };
   };
 
-  const groups = speaksConversations(settings)
-    ? groupBySpeakers(lines, MAX_CONVERSATION_SPEAKERS)
-    : lines.map((line) => [line]);
+  const groups =
+    !lineByLine && speaksConversations(settings)
+      ? groupBySpeakers(lines, MAX_CONVERSATION_SPEAKERS)
+      : lines.map((line) => [line]);
 
   const recordings: Recording[] = [];
   for (const group of groups) {
     const [first, ...others] = group;
     if (first) {
-      recordings.push(
-        others.length > 0 ? await speakTogether(first, group) : await speakLine(first),
-      );
+      const recording =
+        others.length > 0 ? await speakTogether(first, group) : await speakLine(first);
+      await onRecording?.(recording);
+      recordings.push(recording);
     }
   }
   return recordings;

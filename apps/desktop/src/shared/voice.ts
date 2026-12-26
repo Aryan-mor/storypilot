@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MAX_VOICE_LENGTH } from "@packages/core/characters/character-limits";
 import type { Problem } from "@packages/core/problem";
-import type { RecorderState } from "@packages/core/voice/recorder";
+import { RECORD_MODES, type RecorderState } from "@packages/core/voice/recorder";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { recordingIdSchema } from "@packages/db/recordings/recording-file";
 import { MAX_SAMPLE_LENGTH } from "./voice-limits";
@@ -20,8 +20,9 @@ export type SampleResult =
 
 export const recordInputSchema = z.object({
   episodeId: episodeIdSchema,
-  /** Records this part again. Without it, everything that is missing and ready is recorded. */
+  /** Records this part. Without it, everything that is missing and ready is recorded. */
   key: z.string().optional(),
+  mode: z.enum(RECORD_MODES).optional(),
 });
 export type RecordInput = z.input<typeof recordInputSchema>;
 

@@ -12,20 +12,18 @@ const EXTENSIONS: Partial<Record<string, string>> = { "audio/mpeg": "mp3", "audi
 /** For any other sound, which was paid for too. Players look at the content, not at the name. */
 const OTHER_EXTENSION = "audio";
 
-export const saveRecording = async (
+/** `number` is the place of the file in its recording, from 1. */
+export const saveRecordingFile = async (
   folder: string,
   id: RecordingId,
-  recordings: readonly Recording[],
-): Promise<RecordingFile[]> => {
+  number: number,
+  { audio, lines, mediaType }: Recording,
+): Promise<RecordingFile> => {
   await mkdir(folder, { recursive: true });
-  return Promise.all(
-    recordings.map(async ({ audio, lines, mediaType }, index) => {
-      const extension = EXTENSIONS[mediaType] ?? OTHER_EXTENSION;
-      const name = recordingNameSchema.parse(`${id}-${index + 1}.${extension}`);
-      await writeFile(path.join(folder, name), audio);
-      return { lineCount: lines.length, mediaType, name };
-    }),
-  );
+  const extension = EXTENSIONS[mediaType] ?? OTHER_EXTENSION;
+  const name = recordingNameSchema.parse(`${id}-${number}.${extension}`);
+  await writeFile(path.join(folder, name), audio);
+  return { lineCount: lines.length, mediaType, name };
 };
 
 export const readRecording = async (

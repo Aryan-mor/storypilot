@@ -1,23 +1,27 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import { saveEpisodeRecording } from "@packages/db/recordings/query";
+import { draftKey, finishDraft, saveEpisodeRecording } from "@packages/db/recordings/query";
 import { recordingIdSchema } from "@packages/db/recordings/recording-file";
 import type { Recording, Scene } from "@packages/voice/speak-scene";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { runAbortable } from "../run-abortable";
-import { saveRecording } from "./recording-files";
-import { listVoiceParts, mustFindPart, type VoicePart } from "./voice-parts";
+import { saveRecordingFile } from "./recording-files";
+import { countSpokenLines, listVoiceParts, mustFindPart, type VoicePart } from "./voice-parts";
 
 export type RecorderState =
   | { episodeId: EpisodeId; key: string; state: "recording"; title: string }
   | { episodeId: EpisodeId; problem: string; state: "failed" }
   | { state: "idle" };
 
+/** `continue` records what the draft of a part is missing. `again` starts over. */
+export const RECORD_MODES = ["again", "continue"] as const;
+export type RecordMode = (typeof RECORD_MODES)[number];
+
 export interface VoiceRecorder {
-  /** Records one part again. Without a key, everything of the episode that is missing and ready. */
-  record: (episodeId: EpisodeId, key?: string) => Problem | { ok: true };
+  /** Records one part. Without a key, everything of the episode that is missing and ready. */
+  record: (episodeId: EpisodeId, key?: string, mode?: RecordMode) => Problem | { ok: true };
   state: () => RecorderState;
   stop: () => void;
 }
@@ -27,11 +31,16 @@ interface VoiceRecorderOptions {
   /** Where the recordings are saved. */
   folder: string;
   onChange: (state: RecorderState) => void;
-  speak: (scene: Scene, signal: AbortSignal) => Promise<readonly Recording[]>;
+  speak: (
+    scene: Scene,
+    signal: AbortSignal,
+    onRecording: (recording: Recording) => Promise<void>,
+  ) => Promise<unknown>;
 }
 
 const BUSY = "StoryPilot is already recording. Wait, or stop it.";
 const NOTHING = "Nothing can be recorded now.";
+const INCOMPLETE = "The service did not send every line. Look at the part and try again.";
 const LANGUAGE_TAGS = { en: "en-US", fa: "fa-IR" } as const;
 
 const toScene = ({ language, lines }: VoicePart): Scene => ({
@@ -42,9 +51,24 @@ const toScene = ({ language, lines }: VoicePart): Scene => ({
   ),
 });
 
+/** What one request has to speak, and the draft that its files add to. */
+const planRecording = (part: VoicePart, mode: RecordMode) => {
+  const draft = mode === "continue" ? part.draft : null;
+  const before = (part.draft ?? part.recording)?.files;
+  const files = [...(draft?.files ?? [])];
+  const lines = part.lines.slice(countSpokenLines(files));
+  // A part that was recorded line by line stays so.
+  const lineByLine = draft !== null || (before?.every(({ lineCount }) => lineCount === 1) ?? false);
+  return {
+    files,
+    id: draft?.id ?? recordingIdSchema.parse(randomUUID()),
+    scene: { ...toScene({ ...part, lines }), lineByLine },
+  };
+};
+
 /**
- * Records the parts of an episode one after another. Each one is saved at once, so a failure or a
- * restart loses only the part that was being recorded. It never tries again by itself.
+ * Records the parts of an episode one after another. Each file is saved as it arrives, so a failure
+ * or a restart loses at most the one that was being spoken. It never tries again by itself.
  */
 export const createVoiceRecorder = ({
   db,
@@ -73,28 +97,48 @@ export const createVoiceRecorder = ({
   const recordPart = async (
     episodeId: EpisodeId,
     part: VoicePart,
+    mode: RecordMode,
     signal: AbortSignal,
   ): Promise<void> => {
     const { key, title } = part;
+    const { files, id, scene } = planRecording(part, mode);
+    const isComplete = (): boolean => countSpokenLines(files) >= part.lines.length;
+    const finishWhenComplete = (): void => {
+      if (isComplete()) {
+        finishDraft(db, episodeId, key);
+      }
+    };
+    // Also after a stop: the file was paid for.
+    const keep = async (recording: Recording): Promise<void> => {
+      const file = await saveRecordingFile(folder, id, files.length + 1, recording);
+      // The episode can be deleted while the service speaks.
+      mustFindEpisode(db, episodeId);
+      files.push(file);
+      saveEpisodeRecording(db, { episodeId, files, id, key: draftKey(key) });
+      finishWhenComplete();
+    };
+
     show({ episodeId, key, state: "recording", title });
-    const recordings = await speak(toScene(part), signal);
+    if (scene.lines.length === 0) {
+      finishWhenComplete();
+      return;
+    }
+    await speak(scene, signal, keep);
     signal.throwIfAborted();
-    const id = recordingIdSchema.parse(randomUUID());
-    const files = await saveRecording(folder, id, recordings);
-    signal.throwIfAborted();
-    // The episode can be deleted while the service speaks.
-    mustFindEpisode(db, episodeId);
-    saveEpisodeRecording(db, { episodeId, files, id, key });
+    // Without this, "Record all" would ask for the same part for ever.
+    if (!isComplete()) {
+      throw new Error(INCOMPLETE);
+    }
   };
 
   const recordMissing = async (episodeId: EpisodeId, signal: AbortSignal): Promise<void> => {
     for (let part = findMissing(episodeId); part; part = findMissing(episodeId)) {
-      await recordPart(episodeId, part, signal);
+      await recordPart(episodeId, part, "continue", signal);
     }
   };
 
   return {
-    record: (episodeId, key) => {
+    record: (episodeId, key, mode = "again") => {
       if (cancel) {
         return { ok: false, problem: BUSY };
       }
@@ -110,7 +154,7 @@ export const createVoiceRecorder = ({
         (signal) =>
           key === undefined
             ? recordMissing(episodeId, signal)
-            : recordPart(episodeId, part, signal),
+            : recordPart(episodeId, part, mode, signal),
         () => {
           end({ state: "idle" });
         },

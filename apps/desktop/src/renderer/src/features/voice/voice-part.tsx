@@ -10,46 +10,54 @@ interface VoicePartProps {
   isBusy: boolean;
   isRecording: boolean;
   onApprove: () => void;
+  /** Records the lines that the draft is missing. */
+  onContinue: () => void;
   /** Returns the problem, or an empty text when the recording started. */
-  onRecord: () => Promise<string>;
+  onRecordAgain: () => Promise<string>;
   part: CommandOutput<"voice.get">[number];
 }
 
 /** The lines of one part, with their recording to listen to and approve. */
-export const VoicePart = ({ isBusy, isRecording, onApprove, onRecord, part }: VoicePartProps) => {
-  const { lines, recording, title, waitingFor } = part;
+export const VoicePart = ({
+  isBusy,
+  isRecording,
+  onApprove,
+  onContinue,
+  onRecordAgain,
+  part,
+}: VoicePartProps) => {
+  const { draft, draftLines, lines, recording, title, waitingFor } = part;
+  const missing = waitingFor ?? "Not recorded yet.";
 
   return (
     <li aria-label={title} className="space-y-3 p-4">
       <div className="flex min-h-8 items-center gap-3">
         <h2 className="mr-auto text-sm font-medium">{title}</h2>
-        {recording ? (
-          <>
-            <ApprovalBadge approvedAt={recording.approvedAt} />
-            <ActionMenu
-              actions={[
-                {
-                  dialog: (control) => (
-                    <FormDialog
-                      control={control}
-                      description="This uses at least one request. The new recording replaces this one and needs your approval."
-                      title={`Record ${title.toLowerCase()} again`}
-                    >
-                      {(finish) => (
-                        <ConfirmForm
-                          buttonText="Record again"
-                          onSubmit={async () => finish(await onRecord())}
-                        />
-                      )}
-                    </FormDialog>
-                  ),
-                  isDisabled: isBusy || waitingFor !== null,
-                  label: "Record again",
-                },
-              ]}
-              name={title}
-            />
-          </>
+        {recording ? <ApprovalBadge approvedAt={recording.approvedAt} /> : null}
+        {recording || draft ? (
+          <ActionMenu
+            actions={[
+              {
+                dialog: (control) => (
+                  <FormDialog
+                    control={control}
+                    description="This uses at least one request and starts over. The new recording replaces the old one once every line is there, and needs your approval."
+                    title={`Record ${title.toLowerCase()} again`}
+                  >
+                    {(finish) => (
+                      <ConfirmForm
+                        buttonText="Record again"
+                        onSubmit={async () => finish(await onRecordAgain())}
+                      />
+                    )}
+                  </FormDialog>
+                ),
+                isDisabled: isBusy || waitingFor !== null,
+                label: "Record again",
+              },
+            ]}
+            name={title}
+          />
         ) : null}
       </div>
       <div className="space-y-2">
@@ -79,11 +87,25 @@ export const VoicePart = ({ isBusy, isRecording, onApprove, onRecord, part }: Vo
             </Button>
           )}
         </div>
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          {isRecording ? "Recording now." : (waitingFor ?? "Not recorded yet.")}
-        </p>
-      )}
+      ) : null}
+      {draft ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-xs text-muted-foreground">
+            {draftLines} of {lines.length} lines of a new recording are there.
+          </p>
+          <Button
+            disabled={isBusy || waitingFor !== null}
+            onClick={onContinue}
+            size="sm"
+            variant="outline"
+          >
+            Continue
+          </Button>
+        </div>
+      ) : null}
+      {isRecording || (!recording && !draft) ? (
+        <p className="text-xs text-muted-foreground">{isRecording ? "Recording now." : missing}</p>
+      ) : null}
     </li>
   );
 };

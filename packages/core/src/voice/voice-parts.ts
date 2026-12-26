@@ -2,7 +2,11 @@ import { listCast } from "@packages/db/characters/query";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
-import { approveEpisodeRecording, listEpisodeRecordings } from "@packages/db/recordings/query";
+import {
+  approveEpisodeRecording,
+  draftKey,
+  listEpisodeRecordings,
+} from "@packages/db/recordings/query";
 import type { RecordingFile, RecordingId } from "@packages/db/recordings/recording-file";
 import {
   findScript,
@@ -33,6 +37,10 @@ interface VoiceLine {
 
 /** Lines of one scene, or the vote card, that are recorded together. */
 export interface VoicePart {
+  /** A new recording that does not speak every line yet. */
+  draft: { files: readonly RecordingFile[]; id: RecordingId } | null;
+  /** How many of the lines the draft speaks. */
+  draftLines: number;
   /** The same for as long as the same words are said in the same voices. */
   key: string;
   language: Language | null;
@@ -42,6 +50,9 @@ export interface VoicePart {
   /** Why it cannot be recorded or approved yet. */
   waitingFor: string | null;
 }
+
+export const countSpokenLines = (files: readonly RecordingFile[]): number =>
+  files.reduce((count, { lineCount }) => count + lineCount, 0);
 
 const partKey = (language: Language | null, lines: readonly VoiceLine[]): string =>
   keyOf(
@@ -106,7 +117,10 @@ export const listVoiceParts = (db: Database, episodeId: EpisodeId): VoicePart[] 
   ): VoicePart => {
     const key = partKey(partLanguage, lines);
     const row = saved.get(key);
+    const draft = saved.get(draftKey(key));
     return {
+      draft: draft ? { files: draft.files, id: draft.id } : null,
+      draftLines: countSpokenLines(draft?.files ?? []),
       key,
       language: partLanguage,
       lines,

@@ -23,7 +23,10 @@ import { approveRecordings, listVoiceParts } from "./voice-parts";
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
 const SOUND = new Uint8Array([1, 2, 3]);
 
-const speak = vi.fn<(scene: Scene, signal: AbortSignal) => Promise<readonly Recording[]>>();
+type OnRecording = (recording: Recording) => Promise<void>;
+
+const speak =
+  vi.fn<(scene: Scene, signal: AbortSignal, onRecording: OnRecording) => Promise<void>>();
 
 let db: Database;
 let episodeId: EpisodeId;
@@ -33,8 +36,42 @@ let people: Character[];
 let recorder: VoiceRecorder;
 
 /** One file for the whole part, as a service that speaks conversations sends it. */
-const speakWell = ({ lines }: Scene): Promise<readonly Recording[]> =>
-  Promise.resolve([{ audio: SOUND, lines, mediaType: "audio/wav" }]);
+const speakWell = (
+  { lines }: Scene,
+  _signal: AbortSignal,
+  onRecording: OnRecording,
+): Promise<void> => onRecording({ audio: SOUND, lines, mediaType: "audio/wav" });
+
+const oneFileFor = (text: string): Recording => ({
+  audio: SOUND,
+  lines: [{ speaker: "", text }],
+  mediaType: "audio/wav",
+});
+
+/** Speaks line by line, and fails at the line with this number. */
+const failingAt =
+  (number: number) =>
+  async ({ lines }: Scene, _signal: AbortSignal, onRecording: OnRecording): Promise<void> => {
+    for (const [index, { text }] of lines.entries()) {
+      if (index + 1 === number) {
+        throw new Error("No more requests");
+      }
+      await onRecording(oneFileFor(text));
+    }
+  };
+
+/** Speaks only when the test says so. */
+const speakLater = () => {
+  const gate = Promise.withResolvers<null>();
+  speak.mockImplementationOnce(async (scene, signal, onRecording) => {
+    await gate.promise;
+    await speakWell(scene, signal, onRecording);
+  });
+  return async (): Promise<void> => {
+    gate.resolve(null);
+    await gate.promise;
+  };
+};
 
 const addPerson = (name: string): Character =>
   insertCharacter(db, { description: "Tall", name }, { name: "Main", outfit: "A coat" });
@@ -190,36 +227,70 @@ it("pauses at a failure and keeps what is finished", async () => {
   expect(speak).toHaveBeenCalledTimes(2);
 });
 
-it("ignores what comes after a stop", async () => {
+it("keeps what arrives after a stop, because it was paid for", async () => {
   writeScript([line("One")]);
-  const late = Promise.withResolvers<readonly Recording[]>();
-  speak.mockReturnValueOnce(late.promise);
+  const answer = speakLater();
   recorder.record(episodeId);
   expect(recorder.record(episodeId)).toMatchObject({ ok: false });
   recorder.stop();
   expect(speak.mock.calls[0]?.[1].aborted).toBe(true);
 
-  late.resolve([{ audio: SOUND, lines: [], mediaType: "audio/wav" }]);
-  await late.promise;
+  await answer();
+  await vi.waitFor(() => {
+    expect(recorded()).toEqual([true]);
+  });
   expect(recorder.state()).toEqual({ state: "idle" });
-  expect(recorded()).toEqual([false]);
 });
 
 it("says so when the episode is deleted meanwhile", async () => {
   writeScript([line("One")]);
-  const late = Promise.withResolvers<readonly Recording[]>();
-  speak.mockReturnValueOnce(late.promise);
+  const answer = speakLater();
   recorder.record(episodeId);
   deleteEpisode(db, episodeId);
-  late.resolve([
-    {
-      audio: SOUND,
-      lines: [line("One")].map(({ text }) => ({ speaker: "", text })),
-      mediaType: "audio/wav",
-    },
-  ]);
+  await answer();
   await ended();
   expect(recorder.state()).toMatchObject({ state: "failed" });
+});
+
+it("keeps each line that arrived and continues with the rest", async () => {
+  writeScript([line("One"), line("Two"), line("Three")]);
+  speak.mockImplementationOnce(failingAt(3));
+  await recordAll();
+  expect(parts()[0]).toMatchObject({ draftLines: 2, recording: null });
+
+  speak.mockClear();
+  await recordAll();
+  expect(speak.mock.calls[0]?.[0]).toMatchObject({ lineByLine: true, lines: [{ text: "Three" }] });
+  expect(parts()[0]?.draftLines).toBe(0);
+  expect(parts()[0]?.recording?.files.map(({ lineCount }) => lineCount)).toEqual([1, 1, 1]);
+});
+
+it("keeps the approved recording when recording it again fails", async () => {
+  writeScript([line("One"), line("Two")]);
+  await recordAll();
+  approveAll();
+  const [before] = parts();
+
+  speak.mockImplementationOnce(failingAt(2));
+  recorder.record(episodeId, before?.key, "again");
+  await ended();
+  expect(parts()[0]?.recording).toEqual(before?.recording);
+  expect(parts()[0]?.draftLines).toBe(1);
+
+  speak.mockClear();
+  recorder.record(episodeId, before?.key, "again");
+  await ended();
+  expect(speak.mock.calls[0]?.[0]).toMatchObject({ lineByLine: true });
+  expect(speak.mock.calls[0]?.[0].lines).toHaveLength(2);
+  expect(parts()[0]?.recording?.approvedAt).toBeNull();
+});
+
+it("stops when a service sends nothing, instead of asking again and again", async () => {
+  writeScript([line("One")]);
+  speak.mockResolvedValue();
+  await recordAll();
+  expect(recorder.state()).toMatchObject({ state: "failed" });
+  expect(speak).toHaveBeenCalledTimes(1);
 });
 
 it("does not approve a recording that was replaced", async () => {

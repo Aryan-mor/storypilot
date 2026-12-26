@@ -69,6 +69,31 @@ describe("speakScene", () => {
     expect(requests()[0]?.body).not.toContain("multiSpeakerVoiceConfig");
   });
 
+  it("hands over each file at once, line by line when asked", async () => {
+    fetchMock.mockImplementationOnce(() => Promise.resolve(geminiAnswer()));
+    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response("", { status: 429 })));
+    const settings: VoiceSettings = {
+      ...choice,
+      modelId: "gemini-3.8-flash-tts",
+      service: "google",
+    };
+    const arrived: string[] = [];
+
+    const spoken = speakScene(
+      settings,
+      { lineByLine: true, lines: LINES },
+      undefined,
+      ({ lines }) => {
+        arrived.push(...lines.map(({ text }) => text));
+        return Promise.resolve();
+      },
+    );
+
+    await expect(spoken).rejects.toThrow();
+    expect(arrived).toEqual(["One"]);
+    expect(requests()).toHaveLength(2);
+  });
+
   it("speaks line by line through OpenRouter, as WAV for Gemini", async () => {
     fetchMock.mockImplementation(() => Promise.resolve(new Response(WAV)));
     const settings: VoiceSettings = {
