@@ -11,6 +11,7 @@ import { createFlowSource } from "@packages/core/pictures/flow-source";
 import { createPictureMaker } from "@packages/core/pictures/picture-maker";
 import { adoptOldPlaces } from "@packages/core/storyboard/adopt-places";
 import { createPictureQueue, savedWarning } from "@packages/core/storyboard/picture-queue";
+import { createVideoMaker } from "@packages/core/video/video-maker";
 import { createVoiceRecorder } from "@packages/core/voice/recorder";
 import { closeDatabase, openDatabase } from "@packages/db/database";
 import { MCP_PORT } from "@packages/mcp/address";
@@ -35,6 +36,7 @@ import { registerPluginHandlers } from "../services/plugin-handlers";
 import { registerServiceHandlers } from "../services/service-handlers";
 import { openServiceState } from "../services/service-store";
 import { registerStoryboardHandlers, showQueueState } from "../storyboard/storyboard-handlers";
+import { registerVideoHandlers, showVideoState } from "../video/video-handlers";
 import {
   createChosenSpeaker,
   registerVoiceHandlers,
@@ -42,6 +44,7 @@ import {
 } from "../voice/voice-handlers";
 
 const MIGRATIONS = path.join(import.meta.dirname, "migrations");
+const FONTS = path.join(import.meta.dirname, "fonts");
 
 /** Opens the database and the doors for the extension and for agents. All close when the app quits. */
 export const startCore = async (): Promise<void> => {
@@ -69,6 +72,14 @@ export const startCore = async (): Promise<void> => {
     speak,
   });
   registerVoiceHandlers({ db, folder: recordings, recorder, speak });
+  const videos = path.join(app.getPath("userData"), "videos");
+  const video = createVideoMaker({
+    db,
+    folders: { fonts: FONTS, pictures: folder, recordings, videos },
+    onChange: showVideoState,
+  });
+  await video.removeLeftovers();
+  registerVideoHandlers(video);
   const quit = new AbortController();
   const sources = createChosenSources({
     flow: createFlowSource(chrome),
@@ -117,6 +128,7 @@ export const startCore = async (): Promise<void> => {
     // First, so closing the connection is not taken for a failed picture.
     queue.close();
     recorder.stop();
+    video.stop();
     quit.abort();
     void mcp.close();
     link.close();

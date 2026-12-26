@@ -55,6 +55,14 @@ import {
   TAKE_SHEET_CHANNEL,
 } from "../shared/storyboard-channels";
 import {
+  MAKE_VIDEO_CHANNEL,
+  OPEN_VIDEO_CHANNEL,
+  READ_VIDEO_CHANNEL,
+  SHOW_VIDEO_CHANNEL,
+  STOP_VIDEO_CHANNEL,
+  VIDEO_STATE_CHANNEL,
+} from "../shared/video-channels";
+import {
   APPROVE_RECORDING_CHANNEL,
   OPEN_RECORDING_CHANNEL,
   READ_RECORDER_CHANNEL,
@@ -147,6 +155,14 @@ const api: WindowApi = {
     stop: () => ipcRenderer.invoke(STOP_QUEUE_CHANNEL),
     takePlace: (input) => ipcRenderer.invoke(TAKE_PLACE_CHANNEL, input),
     takeSheet: (input) => ipcRenderer.invoke(TAKE_SHEET_CHANNEL, input),
+  },
+  video: {
+    make: (episodeId) => ipcRenderer.invoke(MAKE_VIDEO_CHANNEL, episodeId),
+    onState: (onChange) => listen(VIDEO_STATE_CHANNEL, onChange),
+    open: (episodeId) => ipcRenderer.invoke(OPEN_VIDEO_CHANNEL, episodeId),
+    read: (episodeId) => ipcRenderer.invoke(READ_VIDEO_CHANNEL, episodeId),
+    show: (episodeId) => ipcRenderer.invoke(SHOW_VIDEO_CHANNEL, episodeId),
+    stop: () => ipcRenderer.invoke(STOP_VIDEO_CHANNEL),
   },
   voice: {
     approve: (input) => ipcRenderer.invoke(APPROVE_RECORDING_CHANNEL, input),

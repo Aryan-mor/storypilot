@@ -38,6 +38,8 @@
     "./storyboard/adopt-places": "./src/storyboard/adopt-places.ts",
     "./storyboard/picture-queue": "./src/storyboard/picture-queue.ts",
     "./storyboard/storyboard": "./src/storyboard/storyboard.ts",
+    "./video/video-files": "./src/video/video-files.ts",
+    "./video/video-maker": "./src/video/video-maker.ts",
     "./voice/check-recording": "./src/voice/check-recording.ts",
     "./voice/part-ready": "./src/voice/part-ready.ts",
     "./voice/recorder": "./src/voice/recorder.ts",

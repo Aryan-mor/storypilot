@@ -28,16 +28,19 @@ const contentSecurityPolicy = (): Plugin => ({
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../packages/db/migrations");
 
-/** The app reads its database migrations from a folder next to the main bundle. */
-const copyMigrations = (): Plugin => ({
-  name: "copy-migrations",
+const FONTS = path.resolve(import.meta.dirname, "../../packages/render/assets/fonts");
+
+/** The app reads its database migrations and the font of its videos next to the main bundle. */
+const copyFiles = (): Plugin => ({
+  name: "copy-files",
   writeBundle: ({ dir = "" }) => {
     cpSync(MIGRATIONS, path.join(dir, "migrations"), { recursive: true });
+    cpSync(FONTS, path.join(dir, "fonts"), { recursive: true });
   },
 });
 
 export default defineConfig({
-  main: { plugins: [copyMigrations()] },
+  main: { plugins: [copyFiles()] },
   preload: {
     build: {
       // A sandboxed preload must be one CommonJS file with its dependencies inside.

@@ -7,6 +7,8 @@ import type { PICTURE_STATE_CHANNEL } from "./picture-channels";
 import type { PictureState } from "./pictures";
 import type { QueueState } from "./storyboard";
 import type { QUEUE_STATE_CHANNEL } from "./storyboard-channels";
+import type { VideoJob } from "./video";
+import type { VIDEO_STATE_CHANNEL } from "./video-channels";
 import type { RecorderState } from "./voice";
 import type { RECORDER_STATE_CHANNEL } from "./voice-channels";
 
@@ -18,4 +20,5 @@ export interface Broadcasts {
   [PICTURE_STATE_CHANNEL]: PictureState;
   [QUEUE_STATE_CHANNEL]: QueueState;
   [RECORDER_STATE_CHANNEL]: RecorderState;
+  [VIDEO_STATE_CHANNEL]: VideoJob;
 }
