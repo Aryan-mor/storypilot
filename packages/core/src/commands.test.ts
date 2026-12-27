@@ -132,6 +132,13 @@ describe("runCommand", () => {
       });
     });
 
+    it("get a first look in basic clothes when no outfit is given", () => {
+      expect(runCommand(context, "characters.create", text)).toMatchObject({
+        ok: true,
+        value: { looks: [{ name: "Main", outfit: expect.stringContaining("T-shirt") as string }] },
+      });
+    });
+
     it("can lose every look but the first one", () => {
       const { id: characterId } = addCharacter();
       const look = { characterId, name: "Hurt", outfit: "An arm in a cast" };

@@ -25,8 +25,6 @@ export const CHARACTER_FIELDS: readonly TextField<"description" | "name">[] = [
   },
 ];
 
-export const NEW_CHARACTER_FIELDS = [...CHARACTER_FIELDS, OUTFIT];
-
 export const LOOK_FIELDS: readonly TextField<"name" | "outfit">[] = [
   {
     hint: "For example: winter coat, or after the accident.",

@@ -30,6 +30,8 @@ import { mustFindCharacter } from "./must-find-character";
 import { isOutdated } from "./sheets";
 
 const FIRST_LOOK_NAME = "Main";
+/** Named head to toe, because a script writes new looks from these words. */
+const FIRST_LOOK_OUTFIT = "A plain white T-shirt, dark blue jeans and white sneakers";
 
 const TEXT = {
   description: nameSchema("Describe how the character looks", MAX_DESCRIPTION_LENGTH).describe(
@@ -69,10 +71,14 @@ export const CHARACTER_COMMANDS = {
   }),
   "characters.create": defineCommand({
     description:
-      "Add a character with its first look to the library, which all projects share. With episodeId, that episode and its project use it too. The user makes and approves the pictures in the app.",
+      "Add a character with its first look to the library, which all projects share. Without outfit, that look wears plain basic clothes. With episodeId, that episode and its project use it too. The user makes and approves the pictures in the app.",
     effect: "write",
-    input: z.object({ ...TEXT, episodeId: episodeIdSchema.optional(), outfit: outfitSchema }),
-    run: ({ db }, { episodeId, outfit, ...text }) => {
+    input: z.object({
+      ...TEXT,
+      episodeId: episodeIdSchema.optional(),
+      outfit: outfitSchema.optional(),
+    }),
+    run: ({ db }, { episodeId, outfit = FIRST_LOOK_OUTFIT, ...text }) => {
       const episode = episodeId && mustFindEpisode(db, episodeId);
       const character = insertCharacter(db, text, { name: FIRST_LOOK_NAME, outfit });
       if (episode) {
