@@ -1,4 +1,4 @@
-import { isTrueSoon, wait } from "./dom";
+import { isTrueSoon, pause, wait } from "./dom";
 
 /** The editor notices a selection a moment later. Text written before that is added or lost. */
 const SELECTION_MS = 300;
@@ -28,6 +28,7 @@ const replaceText = async (
   { findBox, insert, isWritten }: Writing,
   signal: AbortSignal,
 ): Promise<boolean> => {
+  await pause(signal);
   const box = findBox();
   box.focus();
   getSelection()?.selectAllChildren(box);

@@ -1,9 +1,16 @@
 const POLL_MS = 200;
+export const PAUSE_MS = { max: 2500, min: 1000 } as const;
 
 export const wait = (ms: number): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
+
+/** Waits a random moment before an action, so that the site does not get them all at once. */
+export const pause = async (signal: AbortSignal): Promise<void> => {
+  await wait(PAUSE_MS.min + Math.random() * (PAUSE_MS.max - PAUSE_MS.min));
+  signal.throwIfAborted();
+};
 
 export const findOne = (selector: string, root: ParentNode = document): HTMLElement | null =>
   root.querySelector<HTMLElement>(selector);

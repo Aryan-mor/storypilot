@@ -1,5 +1,5 @@
 import type { PictureStep } from "@packages/protocol/picture-options";
-import { isTrueSoon, textOf, wait } from "../../page/dom";
+import { isTrueSoon, pause, textOf, wait } from "../../page/dom";
 import { readNoticeWarning } from "../../page/notice-warning";
 import { PageProblem } from "../../page/page-problem";
 import { findWarning } from "../../page/warnings";
@@ -191,6 +191,12 @@ export const waitForPicture = async (
       return;
     }
     progress.needsRetry = false;
+    const before = countStarts();
+    await pause(signal);
+    // The user pressed Retry during the pause, so a second press would start another picture.
+    if (countStarts() > before) {
+      return;
+    }
     onStep("making");
     const isPressed = await pressUntilSeen({ countStarts, press: pressRetry, signal });
     if (!isPressed && progress.makingSince === undefined) {

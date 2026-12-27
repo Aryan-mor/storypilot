@@ -1,7 +1,7 @@
 import type { PictureFile } from "@packages/protocol/files";
 import type { PictureStep } from "@packages/protocol/picture-options";
 import type { PictureRequest } from "@packages/protocol/pictures";
-import { isTrueSoon } from "../../page/dom";
+import { isTrueSoon, pause } from "../../page/dom";
 import { addReferences, checkComposer, clearComposer, turnAgentOff, writePrompt } from "./composer";
 import { downloadPicture } from "./download-picture";
 import { applySettings } from "./settings";
@@ -48,6 +48,8 @@ export const makePicture = async ({
   await settleGrid(before, uploaded, signal);
   await writePrompt(request.prompt, signal);
   await applySettings(request, signal);
+  // Before the check, so that the check and the press stay together.
+  await pause(signal);
   await checkComposer(request.prompt, references.length, signal);
 
   commit();

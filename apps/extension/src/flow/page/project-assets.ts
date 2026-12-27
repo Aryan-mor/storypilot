@@ -1,22 +1,22 @@
-import { findAll, findOne, isTrueSoon, textOf, wait, waitFor } from "../../page/dom";
+import { findAll, findOne, isTrueSoon, pause, textOf, waitFor } from "../../page/dom";
 import { pictureId } from "./picture-url";
 import { SELECTORS, TEXTS } from "./selectors";
 
 const TIMEOUT_MS = 5000;
-/** Before this, "no assets" can still be about the list from before the search. */
-const SEARCH_SETTLE_MS = 1000;
 
 const isOpen = (): boolean => findOne(SELECTORS.assetSearch) !== null;
 
-const setOpen = (shouldBeOpen: boolean, signal: AbortSignal): Promise<boolean> => {
+const setOpen = async (shouldBeOpen: boolean, signal: AbortSignal): Promise<boolean> => {
   if (isOpen() !== shouldBeOpen) {
+    await pause(signal);
     findOne(SELECTORS.addIngredients)?.click();
   }
   return isTrueSoon(() => isOpen() === shouldBeOpen, TIMEOUT_MS, signal);
 };
 
 /** Flow can reopen the list on another kind, such as Characters. */
-const showAllKinds = (): void => {
+const showAllKinds = async (signal: AbortSignal): Promise<void> => {
+  await pause(signal);
   const all = findAll(SELECTORS.assetKind).find((kind) => textOf(kind) === TEXTS.allAssets);
   all?.closest<HTMLElement>('[role="tab"]')?.click();
 };
@@ -42,14 +42,16 @@ const isPreviewed = (asset: HTMLElement): boolean => {
 };
 
 const search = async (name: string, signal: AbortSignal): Promise<HTMLElement | undefined> => {
-  showAllKinds();
+  await showAllKinds(signal);
+  await pause(signal);
   const box = findOne(SELECTORS.assetSearch);
   if (!(box instanceof HTMLInputElement)) {
     return undefined;
   }
   box.value = name;
   box.dispatchEvent(new Event("input", { bubbles: true }));
-  await wait(SEARCH_SETTLE_MS);
+  // Sooner, "no assets" can still be about the list from before. The shortest pause is long enough.
+  await pause(signal);
   const isEmpty = (): boolean =>
     findOne(SELECTORS.assetList)?.textContent.includes(TEXTS.noAssets) === true;
   const found = await waitFor(
@@ -62,7 +64,10 @@ const search = async (name: string, signal: AbortSignal): Promise<HTMLElement | 
 
 /** Returns which picture it added. */
 const addAsset = async (asset: HTMLElement, signal: AbortSignal): Promise<string | undefined> => {
+  await pause(signal);
   asset.closest("button")?.click();
+  // Before the check, so that the checked preview is the one that gets added.
+  await pause(signal);
   if (!(await isTrueSoon(() => isPreviewed(asset), TIMEOUT_MS, signal))) {
     return undefined;
   }

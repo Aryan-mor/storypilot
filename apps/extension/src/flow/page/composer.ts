@@ -1,5 +1,5 @@
 import type { PictureFile } from "@packages/protocol/files";
-import { findAll, findOne, isTrueSoon } from "../../page/dom";
+import { findAll, findOne, isTrueSoon, pause } from "../../page/dom";
 import { PageProblem } from "../../page/page-problem";
 import { paste, withoutSpaces, writeText } from "../../page/write-text";
 import { missing, need } from "./flow-site";
@@ -23,6 +23,7 @@ export const turnAgentOff = async (signal: AbortSignal): Promise<void> => {
   if (!isOn()) {
     return;
   }
+  await pause(signal);
   need(SELECTORS.flowAgent, "the Flow Agent switch").click();
   if (!(await isTrueSoon(() => !isOn(), CHANGE_TIMEOUT_MS, signal))) {
     throw new PageProblem("Turn off Flow Agent in the StoryPilot tab, then try again.");
@@ -31,7 +32,10 @@ export const turnAgentOff = async (signal: AbortSignal): Promise<void> => {
 
 /** Removes the text and the reference pictures that an earlier picture left. */
 export const clearComposer = async (signal: AbortSignal): Promise<void> => {
-  findOne(SELECTORS.clearPrompt)?.click();
+  if (findOne(SELECTORS.clearPrompt)) {
+    await pause(signal);
+    findOne(SELECTORS.clearPrompt)?.click();
+  }
   const isEmpty = (): boolean =>
     withoutSpaces(promptBox().textContent) === "" && findAll(SELECTORS.reference).length === 0;
   if (!(await isTrueSoon(isEmpty, CHANGE_TIMEOUT_MS, signal))) {
@@ -62,6 +66,7 @@ export const addReferences = async (
     // Flow may not take the same picture from the project twice.
     const picked = added.has(name) ? undefined : await addFromProject(name, signal);
     if (picked === undefined) {
+      await pause(signal);
       pasteFile(file, name);
       uploaded += 1;
     }

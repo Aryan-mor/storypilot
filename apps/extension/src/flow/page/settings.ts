@@ -1,6 +1,6 @@
 import type { PictureShape } from "@packages/protocol/picture-options";
 import type { PictureRequest } from "@packages/protocol/pictures";
-import { findAll, findOne, isTrueSoon, isVisible, textOf, waitFor } from "../../page/dom";
+import { findAll, findOne, isTrueSoon, isVisible, pause, textOf, waitFor } from "../../page/dom";
 import { PageProblem } from "../../page/page-problem";
 import { missing, need } from "./flow-site";
 import { SELECTORS, TEXTS } from "./selectors";
@@ -13,6 +13,7 @@ const toggleSettings = async (shouldBeOpen: boolean, signal: AbortSignal): Promi
   if (isOpen() === shouldBeOpen) {
     return;
   }
+  await pause(signal);
   need(SELECTORS.settings, "the picture settings").click();
   if (!(await isTrueSoon(() => isOpen() === shouldBeOpen, TIMEOUT_MS, signal))) {
     throw missing("the picture settings");
@@ -33,7 +34,8 @@ const choose = async (
     throw missing(`the setting ${what}`);
   }
   if (!isChosen()) {
-    choice.click();
+    await pause(signal);
+    findChoice(matches)?.click();
   }
   if (!(await isTrueSoon(isChosen, TIMEOUT_MS, signal))) {
     throw missing(`the setting ${what}`);
@@ -47,11 +49,13 @@ const chooseShape = async (shape: PictureShape, signal: AbortSignal): Promise<vo
   if (isShape(shape)) {
     return;
   }
+  await pause(signal);
   need(SELECTORS.aspectRatio, "the shape").click();
   const findOption = (): HTMLElement | undefined =>
     findAll(SELECTORS.ratioOption).find((option) => textOf(option).startsWith(`${shape} `));
-  const option = await waitFor(findOption, TIMEOUT_MS, signal);
-  option?.click();
+  await waitFor(findOption, TIMEOUT_MS, signal);
+  await pause(signal);
+  findOption()?.click();
   if (!(await isTrueSoon(() => isShape(shape), TIMEOUT_MS, signal))) {
     throw missing(`the shape ${shape}`);
   }

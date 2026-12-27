@@ -1,5 +1,5 @@
 import { flowProjectPathSchema, type FlowProjectPath } from "@packages/protocol/flow-project";
-import { findAll, findOne, isTrueSoon, textOf, waitFor } from "../../page/dom";
+import { findAll, findOne, isTrueSoon, pause, textOf, waitFor } from "../../page/dom";
 import { toSitePath } from "../../page/site-path";
 import { missing } from "./flow-site";
 import { SELECTORS, TEXTS } from "./selectors";
@@ -28,13 +28,17 @@ const findWayIn = (): "ready" | HTMLElement | undefined => {
 /** Waits for the open project. Makes one on Flow's home page, or when the project is gone. */
 export const openProject = async (signal: AbortSignal): Promise<FlowProjectPath> => {
   await waitFor(() => findWayBack() ?? findWayIn(), TIMEOUT_MS, signal);
-  findWayBack()?.click();
+  if (findWayBack()) {
+    await pause(signal);
+    findWayBack()?.click();
+  }
   const wayIn = await waitFor(findWayIn, TIMEOUT_MS, signal);
   if (!wayIn) {
     throw missing(isInProject() ? "the prompt box" : "the New project button");
   }
   if (wayIn !== "ready") {
-    wayIn.click();
+    await pause(signal);
+    findNewProject()?.click();
     if (!(await isTrueSoon(isComposerReady, TIMEOUT_MS, signal))) {
       throw missing("the prompt box");
     }

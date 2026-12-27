@@ -1,4 +1,4 @@
-import { findAll, findOne, textOf, waitFor } from "../../page/dom";
+import { findAll, findOne, pause, textOf, waitFor } from "../../page/dom";
 import { PageProblem } from "../../page/page-problem";
 import { findWarning } from "../../page/warnings";
 import { SELECTORS, TEXTS } from "./selectors";
@@ -9,9 +9,10 @@ const EXCERPT_LENGTH = 300;
 const longest = (texts: readonly string[]): string =>
   texts.reduce((best, text) => (text.length > best.length ? text : best), "");
 
-const showCode = (answer: Element): void => {
+const showCode = async (answer: Element, signal: AbortSignal): Promise<void> => {
   for (const tab of findAll(SELECTORS.tab, answer)) {
     if (textOf(tab) === TEXTS.codeTab) {
+      await pause(signal);
       tab.click();
     }
   }
@@ -41,7 +42,7 @@ export const readAnswer = async (answer: Element, signal: AbortSignal): Promise<
   if (!findOne(SELECTORS.code, answer)) {
     throw toProblem(answer);
   }
-  showCode(answer);
+  await showCode(answer, signal);
   const findCode = (): string | undefined =>
     longest(findAll(SELECTORS.code, answer).map(textOf)) || undefined;
   const code = await waitFor(findCode, CODE_TIMEOUT_MS, signal);

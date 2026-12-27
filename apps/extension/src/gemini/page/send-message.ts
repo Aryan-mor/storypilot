@@ -1,4 +1,4 @@
-import { findAll, findOne, isTrueSoon, waitFor } from "../../page/dom";
+import { findAll, findOne, isTrueSoon, pause, waitFor } from "../../page/dom";
 import { PageProblem } from "../../page/page-problem";
 import { hasSameLines, pasteText } from "../../page/write-text";
 import { missing, need } from "./gemini-site";
@@ -30,6 +30,7 @@ export const sendMessage = async (
   if (!(await pasteText(promptBox, message, signal))) {
     throw missing("a prompt box that takes the whole message");
   }
+  await pause(signal);
   const isReady = (): boolean =>
     sendButton() !== undefined && hasSameLines(promptBox().innerText, message);
   if (!(await isTrueSoon(isReady, READY_TIMEOUT_MS, signal))) {
