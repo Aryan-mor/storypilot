@@ -4,6 +4,7 @@ import { DeleteDialog } from "@/components/delete-dialog";
 import { FormDialog } from "@/components/form-dialog";
 import { ItemRow } from "@/components/item-list";
 import { RenameDialog } from "@/components/rename-dialog";
+import { ProjectChannelsForm } from "@/features/publish/project-channels-form";
 import { problemOf } from "@/lib/command-result";
 import { CHARACTERS, PLACES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
@@ -102,6 +103,18 @@ export const ProjectRow = ({
                 </FormDialog>
               ),
               label: "Places",
+            },
+            {
+              dialog: (control) => (
+                <FormDialog
+                  control={control}
+                  description="The videos of the stories of this project are posted to these."
+                  title="Choose channels"
+                >
+                  {(finish) => <ProjectChannelsForm finish={finish} projectId={id} />}
+                </FormDialog>
+              ),
+              label: "Channels",
             },
             {
               dialog: (control) => (

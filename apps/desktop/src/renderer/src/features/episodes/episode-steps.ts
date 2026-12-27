@@ -1,8 +1,17 @@
 import type { CommandOutput } from "@packages/core/commands";
 import { isPartReady } from "@packages/core/voice/part-ready";
+import type { PostState } from "../../../../shared/publish";
 import type { VideoState } from "../../../../shared/video";
 
-export const STEP_IDS = ["characters", "script", "places", "shots", "voice", "video"] as const;
+export const STEP_IDS = [
+  "characters",
+  "script",
+  "places",
+  "shots",
+  "voice",
+  "video",
+  "publish",
+] as const;
 export type StepId = (typeof STEP_IDS)[number];
 
 /** How far one step of an episode is. Done counts what the user approved. */
@@ -14,6 +23,7 @@ export interface Step {
 }
 
 interface EpisodeParts {
+  posts: readonly { state: PostState }[];
   script: CommandOutput<"scripts.get">["script"];
   storyboard: CommandOutput<"storyboard.get">;
   video: VideoState["video"];
@@ -23,7 +33,13 @@ interface EpisodeParts {
 const ready = (items: readonly { isReady: boolean }[]): number =>
   items.filter(({ isReady }) => isReady).length;
 
-export const episodeSteps = ({ script, storyboard, video, voiceParts }: EpisodeParts): Step[] => [
+export const episodeSteps = ({
+  posts,
+  script,
+  storyboard,
+  video,
+  voiceParts,
+}: EpisodeParts): Step[] => [
   {
     done: ready(storyboard.people),
     id: "characters",
@@ -45,6 +61,12 @@ export const episodeSteps = ({ script, storyboard, video, voiceParts }: EpisodeP
     total: voiceParts.length,
   },
   { done: video?.isCurrent ? 1 : 0, id: "video", title: "Video", total: 1 },
+  {
+    done: posts.some(({ state }) => state === "waiting" || state === "posted") ? 1 : 0,
+    id: "publish",
+    title: "Publish",
+    total: 1,
+  },
 ];
 
 export const isDone = ({ done, total }: Step): boolean => total > 0 && done === total;
@@ -53,5 +75,5 @@ export const isDone = ({ done, total }: Step): boolean => total > 0 && done === 
 export const firstOpenStep = (steps: readonly Step[]): StepId => {
   const hasScript = steps.some(({ id, total }) => id === "script" && total > 0);
   const open = steps.find((step) => !isDone(step) && !(step.total === 0 && hasScript));
-  return open?.id ?? "video";
+  return open?.id ?? "publish";
 };

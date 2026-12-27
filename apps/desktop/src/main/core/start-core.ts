@@ -9,11 +9,13 @@ import { openExtensionLink } from "@packages/core/extension-link/extension-link"
 import { pairingSchema } from "@packages/core/extension-link/pairing";
 import { createFlowSource } from "@packages/core/pictures/flow-source";
 import { createPictureMaker } from "@packages/core/pictures/picture-maker";
+import { createPublisher } from "@packages/core/publish/publisher";
 import { adoptOldPlaces } from "@packages/core/storyboard/adopt-places";
 import { createPictureQueue, savedWarning } from "@packages/core/storyboard/picture-queue";
 import { createVideoMaker } from "@packages/core/video/video-maker";
 import { createVoiceRecorder } from "@packages/core/voice/recorder";
 import { closeDatabase, openDatabase } from "@packages/db/database";
+import { listPosts } from "@packages/db/posts/query";
 import { MCP_PORT } from "@packages/mcp/address";
 import { openMcpLink } from "@packages/mcp/mcp-link";
 import { tokenSchema } from "@packages/mcp/token";
@@ -28,6 +30,8 @@ import { registerExtensionHandlers, showExtensionStatus } from "../extension/ext
 import { registerMcpHandlers } from "../mcp/mcp-handlers";
 import { registerPictureHandlers, showPictureState } from "../pictures/picture-handlers";
 import { registerPlaceHandlers } from "../places/place-handlers";
+import { openPostizLink } from "../publish/postiz-connection";
+import { registerPublishHandlers, showPublishState } from "../publish/publish-handlers";
 import { registerScriptHandlers } from "../scripts/script-handlers";
 import { sendToWindows } from "../send-to-windows";
 import { createChosenSources } from "../services/chosen-sources";
@@ -104,6 +108,24 @@ export const startCore = async (): Promise<void> => {
   const chat = createChatWriter({ onChange: showChatState, source: sources.chat });
   registerChatHandlers(chat);
   registerScriptHandlers({ chat, db });
+  const postiz = await openPostizLink(db);
+  const publisher = createPublisher({
+    client: postiz.client,
+    db,
+    onChange: showPublishState,
+    video: async (episodeId) => {
+      const state = await video.read(episodeId);
+      const file = await video.find(episodeId);
+      return state.video && file
+        ? { isCurrent: state.video.isCurrent, key: file.key, path: file.path }
+        : undefined;
+    },
+  });
+  registerPublishHandlers({ chat, db, postiz, publisher });
+  // A request that the app did not see the end of is checked now.
+  if (listPosts(db).some(({ state }) => state === "sending")) {
+    void publisher.refresh().catch(() => undefined);
+  }
 
   const link = await openExtensionLink({
     onConnected: chrome.onConnected,
@@ -129,6 +151,7 @@ export const startCore = async (): Promise<void> => {
     queue.close();
     recorder.stop();
     video.stop();
+    publisher.stop();
     quit.abort();
     void mcp.close();
     link.close();

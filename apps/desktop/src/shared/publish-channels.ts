@@ -1,0 +1,16 @@
+export const CHOOSE_CHANNELS_CHANNEL = "publish:choose-channels";
+export const CONNECT_POSTIZ_CHANNEL = "publish:connect";
+export const DISCONNECT_POSTIZ_CHANNEL = "publish:disconnect";
+export const FORGET_POST_CHANNEL = "publish:forget";
+export const OPEN_POST_CHANNEL = "publish:open-post";
+export const OPEN_POSTIZ_CHANNEL = "publish:open-postiz";
+export const PUBLISH_STATE_CHANNEL = "publish:state";
+export const READ_POSTIZ_CHANNEL = "publish:read-postiz";
+export const READ_PROJECT_CHANNELS_CHANNEL = "publish:read-channels";
+export const READ_PUBLISH_CHANNEL = "publish:read";
+export const READ_SCHEDULE_CHANNEL = "publish:read-schedule";
+export const REFRESH_POSTS_CHANNEL = "publish:refresh";
+export const SCHEDULE_POSTS_CHANNEL = "publish:schedule";
+export const STOP_PUBLISH_CHANNEL = "publish:stop";
+export const TAKE_BACK_POST_CHANNEL = "publish:take-back";
+export const WRITE_TEXT_CHANNEL = "publish:write-text";

@@ -5,6 +5,8 @@ import type { ExtensionStatus } from "./extension";
 import type { EXTENSION_STATUS_CHANNEL } from "./extension-channels";
 import type { PICTURE_STATE_CHANNEL } from "./picture-channels";
 import type { PictureState } from "./pictures";
+import type { PublishJob } from "./publish";
+import type { PUBLISH_STATE_CHANNEL } from "./publish-channels";
 import type { QueueState } from "./storyboard";
 import type { QUEUE_STATE_CHANNEL } from "./storyboard-channels";
 import type { VideoJob } from "./video";
@@ -18,6 +20,7 @@ export interface Broadcasts {
   [DATA_CHANGED_CHANNEL]: undefined;
   [EXTENSION_STATUS_CHANNEL]: ExtensionStatus;
   [PICTURE_STATE_CHANNEL]: PictureState;
+  [PUBLISH_STATE_CHANNEL]: PublishJob;
   [QUEUE_STATE_CHANNEL]: QueueState;
   [RECORDER_STATE_CHANNEL]: RecorderState;
   [VIDEO_STATE_CHANNEL]: VideoJob;

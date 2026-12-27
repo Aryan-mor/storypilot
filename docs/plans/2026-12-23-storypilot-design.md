@@ -262,7 +262,7 @@ Telegram   ─┘        │                     │
 | `packages/voice`               | Speech through the chosen service   | Started |
 | `packages/services`            | Saved services, pictures and chat   | Started |
 | `packages/render`              | Moving pictures, subtitles, cards   | Started |
-| `packages/social`              | Publishing and comments             | Planned |
+| `packages/social`              | Publishing and comments             | Started |
 | `packages/mcp`                 | Lets the user's agent run commands  | Started |
 | `packages/telegram`            | Adapter of the core                 | Planned |
 
@@ -345,7 +345,7 @@ Built: the server and the project tools.
 
 Written on 2026-12-24. Start here when you continue the work, and keep this section current.
 
-**Next:** publishing. Since 2026-12-26 an episode is recorded line by line from the start. The video step was built on 2026-12-26 and tried with a real voice service the same day, see [Video](#video). The voice step was built on 2026-12-26, see [Voice](#voice). [Library and episodes](#order) was built on 2026-12-25 and is in `main`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
+**Next:** a real test post. Publishing through Postiz was built on 2026-12-26 and tried only against a stand-in Postiz, see [Publishing](2026-12-26-publishing.md). Since 2026-12-26 an episode is recorded line by line from the start. The video step was built on 2026-12-26 and tried with a real voice service the same day, see [Video](#video). The voice step was built on 2026-12-26, see [Voice](#voice). [Library and episodes](#order) was built on 2026-12-25 and is in `main`. It ran with copies of the Flow and Gemini pages, not on the real ones. Moving the data was tried on a copy of the owner's database, and nothing was lost.
 
 The owner tried the work up to the script step on 2026-12-24 and said it works. Which parts ran on the real pages was not noted.
 

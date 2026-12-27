@@ -8,7 +8,16 @@ export type ChatState =
   | { episodeId: EpisodeId; isWarning: boolean; problem: string; state: "failed" }
   | { episodeId: EpisodeId; state: "done" }
   | { state: "idle" }
-  | { episodeId: EpisodeId; isChecking: boolean; state: "working"; step: ChatStep };
+  | {
+      episodeId: EpisodeId;
+      isChecking: boolean;
+      state: "working";
+      step: ChatStep;
+      subject: ChatSubject;
+    };
+
+/** What is being written. */
+export type ChatSubject = "script" | "text";
 
 export interface ChatMessage {
   /** Put before the problem when this message fails, to say what is there despite it. */
@@ -25,6 +34,8 @@ export interface ChatMessage {
    * must drop its answer when the chat changed.
    */
   prompt: string;
+  /** A script unless said otherwise. */
+  subject?: ChatSubject;
   target: ChatTarget;
 }
 
@@ -80,8 +91,11 @@ export const createChatWriter = ({ onChange, source }: ChatWriterOptions): ChatW
     showFailure(message, problem, isWarning);
   };
 
-  const showWorking = ({ isCheck = false, target }: ChatMessage, step: ChatStep): void => {
-    show({ episodeId: target.episodeId, isChecking: isCheck, state: "working", step });
+  const showWorking = (
+    { isCheck = false, subject = "script", target }: ChatMessage,
+    step: ChatStep,
+  ): void => {
+    show({ episodeId: target.episodeId, isChecking: isCheck, state: "working", step, subject });
   };
 
   const finish = (id: string, answer: string): void => {

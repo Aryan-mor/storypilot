@@ -1,0 +1,23 @@
+{
+  "name": "@packages/social",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "real-post": "tsx scripts/real-post.ts",
+    "test": "vitest run --passWithNoTests"
+  },
+  "exports": {
+    "./channel": "./src/channel.ts",
+    "./fake-postiz": "./src/fake-postiz.ts",
+    "./postiz": "./src/postiz.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
+  }
+}

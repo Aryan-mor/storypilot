@@ -14,6 +14,8 @@ import { OverviewPage } from "@/features/overview/overview-page";
 import { PlacesPage } from "@/features/places/places-page";
 import { PlannedPage } from "@/features/planned/planned-page";
 import { ProjectsPage } from "@/features/projects/projects-page";
+import { ChannelsPage } from "@/features/publish/channels-page";
+import { SchedulePage } from "@/features/publish/schedule-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { StoriesPage } from "@/features/stories/stories-page";
 import { StoryPage } from "@/features/stories/story-page";
@@ -21,12 +23,14 @@ import { AppLayout } from "@/layout/app-layout";
 import { NotFoundPage } from "@/layout/not-found-page";
 import { valueOf } from "@/lib/command-result";
 import {
+  ACCOUNTS,
   CHARACTERS,
   CONNECTIONS,
   findSection,
   OVERVIEW,
   PLACES,
   PROJECTS,
+  SCHEDULE,
   SETTINGS,
   STORIES,
 } from "@/sections";
@@ -186,8 +190,10 @@ const episodeRoute = createRoute({
       characters,
       chosenPlaces,
       places,
+      savedPublish,
       savedRecorder,
       savedScript,
+      savedText,
       savedVideo,
       savedWork,
       storyboard,
@@ -197,8 +203,10 @@ const episodeRoute = createRoute({
       window.storypilot.run("characters.list", {}).then(valueOf),
       window.storypilot.run("places.list", { episodeId }).then(valueOf),
       window.storypilot.run("places.list", {}).then(valueOf),
+      window.storypilot.publish.read(episodeId),
       window.storypilot.voice.read(),
       window.storypilot.run("scripts.get", { episodeId }).then(valueOf),
+      window.storypilot.run("publish.getText", { episodeId }).then(valueOf),
       window.storypilot.video.read(episodeId),
       readChromeWork(),
       window.storypilot.run("storyboard.get", { episodeId }).then(valueOf),
@@ -210,8 +218,10 @@ const episodeRoute = createRoute({
       chosenPlaces,
       episode,
       library,
+      savedPublish,
       savedRecorder,
       savedScript,
+      savedText,
       savedVideo,
       savedWork,
       story,
@@ -220,6 +230,27 @@ const episodeRoute = createRoute({
     };
   },
   path: "/stories/$storyId/episodes/$episodeId",
+});
+
+const accountsRoute = createRoute({
+  component: function AccountsRoute() {
+    return <ChannelsPage saved={accountsRoute.useLoaderData()} />;
+  },
+  // Channels are connected in Postiz meanwhile, so an old copy must not be shown.
+  gcTime: 0,
+  getParentRoute: () => rootRoute,
+  loader: () => window.storypilot.publish.readPostiz(),
+  path: `/${ACCOUNTS.slug}`,
+});
+
+const scheduleRoute = createRoute({
+  component: function ScheduleRoute() {
+    return <SchedulePage saved={scheduleRoute.useLoaderData()} />;
+  },
+  gcTime: 0,
+  getParentRoute: () => rootRoute,
+  loader: () => window.storypilot.publish.readSchedule(),
+  path: `/${SCHEDULE.slug}`,
 });
 
 const plannedRoute = createRoute({
@@ -251,6 +282,8 @@ export const router = createRouter({
     storiesRoute,
     storyRoute,
     episodeRoute,
+    accountsRoute,
+    scheduleRoute,
     plannedRoute,
   ]),
 });

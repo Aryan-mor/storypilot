@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { insertEpisode } from "@packages/db/episodes/query";
+import { insertEpisode, listEpisodes } from "@packages/db/episodes/query";
 import { projectIdSchema } from "@packages/db/projects/project-id";
 import { findProject } from "@packages/db/projects/query";
 import { deleteStory, insertStory, listStories, renameStory } from "@packages/db/stories/query";
@@ -7,6 +7,7 @@ import { storyIdSchema } from "@packages/db/stories/story-id";
 import { defineCommand } from "../define-command";
 import { nameSchema } from "../name-schema";
 import { PROJECT_GONE, STORY_GONE } from "../problem";
+import { mustHaveNoPendingPost } from "../publish/delete-guard";
 import { MAX_STORY_TITLE_LENGTH } from "./story-limits";
 
 const titleSchema = nameSchema("Give the story a title", MAX_STORY_TITLE_LENGTH);
@@ -28,10 +29,14 @@ export const STORY_COMMANDS = {
   }),
   "stories.delete": defineCommand({
     description:
-      "Delete a story with its episodes and scripts for good. This cannot be undone. Its characters and places stay in the library, but looks that only this story can use are deleted. Its project in Google Flow, its chat in Gemini and the picture files are kept.",
+      "Delete a story with its episodes and scripts for good. This cannot be undone. A story with a post that still waits cannot be deleted. Its characters and places stay in the library, but looks that only this story can use are deleted. Its project in Google Flow, its chat in Gemini and the picture files are kept.",
     effect: "delete",
     input: z.object({ id: storyIdSchema }),
     run: ({ db }, { id }) => {
+      mustHaveNoPendingPost(
+        db,
+        listEpisodes(db, id).map((episode) => episode.id),
+      );
       deleteStory(db, id);
     },
   }),

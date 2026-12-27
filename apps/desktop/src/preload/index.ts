@@ -32,6 +32,24 @@ import {
 } from "../shared/picture-channels";
 import { APPROVE_PLACE_CHANNEL, START_PLACE_CHANNEL } from "../shared/place-channels";
 import {
+  CHOOSE_CHANNELS_CHANNEL,
+  CONNECT_POSTIZ_CHANNEL,
+  DISCONNECT_POSTIZ_CHANNEL,
+  FORGET_POST_CHANNEL,
+  OPEN_POST_CHANNEL,
+  OPEN_POSTIZ_CHANNEL,
+  PUBLISH_STATE_CHANNEL,
+  READ_POSTIZ_CHANNEL,
+  READ_PROJECT_CHANNELS_CHANNEL,
+  READ_PUBLISH_CHANNEL,
+  READ_SCHEDULE_CHANNEL,
+  REFRESH_POSTS_CHANNEL,
+  SCHEDULE_POSTS_CHANNEL,
+  STOP_PUBLISH_CHANNEL,
+  TAKE_BACK_POST_CHANNEL,
+  WRITE_TEXT_CHANNEL,
+} from "../shared/publish-channels";
+import {
   APPROVE_SCRIPT_CHANNEL,
   CHANGE_SCRIPT_CHANNEL,
   START_SCRIPT_CHANNEL,
@@ -129,6 +147,25 @@ const api: WindowApi = {
     startPicture: (input) => ipcRenderer.invoke(START_PLACE_CHANNEL, input),
   },
   platform: process.platform,
+  publish: {
+    chooseChannels: (input) => ipcRenderer.invoke(CHOOSE_CHANNELS_CHANNEL, input),
+    connect: (input) => ipcRenderer.invoke(CONNECT_POSTIZ_CHANNEL, input),
+    disconnect: (isForced) => ipcRenderer.invoke(DISCONNECT_POSTIZ_CHANNEL, isForced),
+    forget: (key) => ipcRenderer.invoke(FORGET_POST_CHANNEL, key),
+    onState: (onChange) => listen(PUBLISH_STATE_CHANNEL, onChange),
+    openPost: (input) => ipcRenderer.invoke(OPEN_POST_CHANNEL, input),
+    openPostiz: () => ipcRenderer.invoke(OPEN_POSTIZ_CHANNEL),
+    read: (episodeId) => ipcRenderer.invoke(READ_PUBLISH_CHANNEL, episodeId),
+    readPostiz: () => ipcRenderer.invoke(READ_POSTIZ_CHANNEL),
+    readProjectChannels: (projectId) =>
+      ipcRenderer.invoke(READ_PROJECT_CHANNELS_CHANNEL, projectId),
+    readSchedule: () => ipcRenderer.invoke(READ_SCHEDULE_CHANNEL),
+    refresh: (episodeId) => ipcRenderer.invoke(REFRESH_POSTS_CHANNEL, episodeId),
+    schedule: (input) => ipcRenderer.invoke(SCHEDULE_POSTS_CHANNEL, input),
+    stop: () => ipcRenderer.invoke(STOP_PUBLISH_CHANNEL),
+    takeBack: (key) => ipcRenderer.invoke(TAKE_BACK_POST_CHANNEL, key),
+    writeText: (input) => ipcRenderer.invoke(WRITE_TEXT_CHANNEL, input),
+  },
   run: (name, input) => ipcRenderer.invoke(RUN_COMMAND_CHANNEL, name, input),
   scripts: {
     approve: (input) => ipcRenderer.invoke(APPROVE_SCRIPT_CHANNEL, input),

@@ -6,6 +6,7 @@ import type { ExtensionApi } from "./extension";
 import type { McpApi } from "./mcp";
 import type { PicturesApi } from "./pictures";
 import type { PlacesApi } from "./places";
+import type { PublishApi } from "./publish";
 import type { ScriptsApi } from "./scripts";
 import type { ServicesApi } from "./services";
 import type { StoryboardApi } from "./storyboard";
@@ -27,6 +28,7 @@ export interface WindowApi {
   pictures: PicturesApi;
   places: PlacesApi;
   platform: NodeJS.Platform;
+  publish: PublishApi;
   run: RunCommand;
   scripts: ScriptsApi;
   services: ServicesApi;

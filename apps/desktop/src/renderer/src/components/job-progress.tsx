@@ -22,7 +22,8 @@ export const JobFailed = ({ isWarning, onContinue, problem, site }: JobFailedPro
 );
 
 interface JobRunningProps {
-  onStop: () => void;
+  /** Without it, the job can no longer be stopped. */
+  onStop?: () => void;
   text: string;
 }
 
@@ -32,8 +33,10 @@ export const JobRunning = ({ onStop, text }: JobRunningProps) => (
     <p className="mr-auto text-sm font-medium text-pretty" role="status">
       {text}
     </p>
-    <Button onClick={onStop} variant="outline">
-      Stop
-    </Button>
+    {onStop ? (
+      <Button onClick={onStop} variant="outline">
+        Stop
+      </Button>
+    ) : null}
   </div>
 );

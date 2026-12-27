@@ -5,6 +5,7 @@ import { deleteEpisode, insertEpisode, listEpisodes } from "@packages/db/episode
 import { placeIdSchema } from "@packages/db/places/place-id";
 import { storyIdSchema } from "@packages/db/stories/story-id";
 import { defineCommand } from "../define-command";
+import { mustHaveNoPendingPost } from "../publish/delete-guard";
 import { mustFindStory } from "../stories/must-find-story";
 import { changeCast } from "./choose-cast";
 import { changePlaces } from "./choose-places";
@@ -41,10 +42,11 @@ export const EPISODE_COMMANDS = {
   }),
   "episodes.delete": defineCommand({
     description:
-      "Delete an episode with its script for good. This cannot be undone. The other episodes keep their numbers. The characters and places stay in the library, and the picture files are kept.",
+      "Delete an episode with its script for good. This cannot be undone. An episode with a post that still waits cannot be deleted. The other episodes keep their numbers. The characters and places stay in the library, and the picture files are kept.",
     effect: "delete",
     input: z.object({ id: episodeIdSchema }),
     run: ({ db }, { id }) => {
+      mustHaveNoPendingPost(db, [id]);
       deleteEpisode(db, id);
     },
   }),

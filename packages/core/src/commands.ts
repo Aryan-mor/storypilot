@@ -6,6 +6,7 @@ import { EPISODE_COMMANDS } from "./episodes/episode-commands";
 import { PLACE_COMMANDS } from "./places/place-commands";
 import { toProblem, type Problem } from "./problem";
 import { PROJECT_COMMANDS } from "./projects/project-commands";
+import { PUBLISH_COMMANDS } from "./publish/publish-commands";
 import { SCRIPT_COMMANDS } from "./scripts/script-commands";
 import { STORY_COMMANDS } from "./stories/story-commands";
 import { STORYBOARD_COMMANDS } from "./storyboard/storyboard-commands";
@@ -21,6 +22,7 @@ const COMMANDS = {
   ...SCRIPT_COMMANDS,
   ...STORYBOARD_COMMANDS,
   ...VOICE_COMMANDS,
+  ...PUBLISH_COMMANDS,
 };
 
 type Commands = typeof COMMANDS;

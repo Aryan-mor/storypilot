@@ -2,17 +2,29 @@ import { JobFailed, JobRunning } from "@/components/job-progress";
 import type { ChatStep } from "@packages/protocol/chat-steps";
 import type { ChatState } from "../../../../shared/chat";
 
+const ANSWERING_TEXT = {
+  script: "The script is being written. This can take a few minutes.",
+  text: "The text of the post is being written.",
+} as const;
+
 const STEP_TEXT = {
-  answering: "The script is being written. This can take a few minutes.",
   opening: "Opening Gemini in Chrome.",
   preparing: "Sending the message.",
-} as const satisfies Record<ChatStep, string>;
+} as const satisfies Record<Exclude<ChatStep, "answering">, string>;
 
 const CHECKING_TEXT =
   "The script is being checked as writer, director and camera operator. It may still change.";
 
-const workingText = ({ isChecking, step }: Extract<ChatState, { state: "working" }>): string =>
-  isChecking ? CHECKING_TEXT : STEP_TEXT[step];
+const workingText = ({
+  isChecking,
+  step,
+  subject,
+}: Extract<ChatState, { state: "working" }>): string => {
+  if (isChecking) {
+    return CHECKING_TEXT;
+  }
+  return step === "answering" ? ANSWERING_TEXT[subject] : STEP_TEXT[step];
+};
 
 interface ChatProgressProps {
   /** The episode that the page shows, if any. */

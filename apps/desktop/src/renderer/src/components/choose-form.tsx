@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ProblemText } from "@/components/problem-text";
 import { useSaving } from "@/lib/use-saving";
-import type { CHARACTERS, PLACES, PROJECTS } from "@/sections";
+import type { ACCOUNTS, CHARACTERS, PLACES, PROJECTS } from "@/sections";
 import { Button } from "@packages/ui/components/button";
 import { Checkbox } from "@packages/ui/components/checkbox";
 import { Label } from "@packages/ui/components/label";
@@ -16,10 +16,10 @@ interface ChooseFormProps {
   /** Returns the problem, or an empty text when it worked. */
   onSubmit: (ids: string[]) => Promise<string>;
   /** The page where the user gets more to choose from. */
-  source: typeof CHARACTERS | typeof PLACES | typeof PROJECTS;
+  source: typeof ACCOUNTS | typeof CHARACTERS | typeof PLACES | typeof PROJECTS;
 }
 
-/** Chooses any number of characters or places. */
+/** Chooses any number of characters, places or channels. */
 export const ChooseForm = ({ items, chosenIds, emptyText, onSubmit, source }: ChooseFormProps) => {
   const formId = useId();
   const [chosen, setChosen] = useState<readonly string[]>(chosenIds);

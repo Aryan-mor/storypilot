@@ -70,7 +70,8 @@ changes.
   `packages/mcp`: offers the commands to agents. `packages/protocol`: messages between app and extension. `packages/ui`: shadcn/ui components, the
   theme and the icon, no app logic. `packages/voice`: speech through the service the user chose. `packages/services`: the saved
   services, and pictures and chat answers from the ones that are not Chrome. `packages/render`: the finished
-  video from pictures and speech, with ffmpeg. Create a new package only when its first code lands.
+  video from pictures and speech, with ffmpeg. `packages/social`: the Postiz client, without Electron, and a
+  stand-in Postiz for tests. Create a new package only when its first code lands.
 - **Desktop folders.** `src/main` (window, system access), `src/preload` (the small API given to the
   UI), `src/renderer` (React), `src/shared` (types and schemas both sides use). In the renderer, one
   folder per feature in `src/features`.
@@ -80,6 +81,9 @@ changes.
   Approving something must never be a command, because an agent could then do it.
 - **Services.** Adding, choosing, installing ([plugins](docs/plugins.md)) and removing them is never a command, because a command line runs
   programs and a service costs money.
+- **Publishing.** Scheduling, taking back and connecting Postiz are never commands: they act on the user's
+  channels. A post is saved as "sending" before its request, and nothing is sent to that channel again until
+  Postiz was asked. A post carries the id of its upload in its settings.
 - **Database.** SQLite, so ids are `text` columns made with `brandedText`, and the UUID comes from code
   (`gen_random_uuid()` above is for Postgres). After changing a `table.ts`, run
   `pnpm --filter @packages/db db:generate --name <change>`. Never edit a migration that was released.

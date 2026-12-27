@@ -23,6 +23,9 @@
     "./places/place-id": "./src/places/place-id.ts",
     "./places/query": "./src/places/query.ts",
     "./places/table": "./src/places/table.ts",
+    "./posts/post-states": "./src/posts/post-states.ts",
+    "./posts/query": "./src/posts/query.ts",
+    "./posts/table": "./src/posts/table.ts",
     "./projects/project-id": "./src/projects/project-id.ts",
     "./projects/query": "./src/projects/query.ts",
     "./projects/table": "./src/projects/table.ts",
@@ -40,6 +43,7 @@
   },
   "dependencies": {
     "@packages/protocol": "workspace:*",
+    "@packages/social": "workspace:*",
     "drizzle-orm": "1.0.0-rc.6",
     "zod": "^4.6.7"
   },

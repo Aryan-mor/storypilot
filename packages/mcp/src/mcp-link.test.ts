@@ -126,6 +126,8 @@ describe("the tools", () => {
       ["scripts_save", false, true],
       ["storyboard_get", true, false],
       ["voice_get", true, false],
+      ["publish_getText", true, false],
+      ["publish_saveText", false, false],
     ]);
   });
 

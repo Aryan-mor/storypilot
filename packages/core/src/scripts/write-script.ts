@@ -4,10 +4,9 @@ import { describeEpisode } from "@packages/db/episodes/query";
 import type { Episode } from "@packages/db/episodes/table";
 import { approveScript, findScript } from "@packages/db/scripts/query";
 import type { ScriptId } from "@packages/db/scripts/script-id";
-import { setGeminiChat } from "@packages/db/stories/query";
 import { adoptLooks } from "../characters/adopt-looks";
-import type { ChatTarget } from "../chat/chat-source";
 import type { ChatWriter } from "../chat/chat-writer";
+import { chatOf } from "../chat/story-chat";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { mustFindStory } from "../stories/must-find-story";
@@ -24,15 +23,6 @@ export interface ScriptTools {
   chat: ChatWriter;
   db: Database;
 }
-
-/** The chat of the story, which all of its episodes share. */
-const chatOf = (db: Database, { id, storyId }: Episode): ChatTarget => ({
-  chat: mustFindStory(db, storyId).geminiChatPath,
-  episodeId: id,
-  onOpened: (path) => {
-    setGeminiChat(db, storyId, path);
-  },
-});
 
 const toBrief = (db: Database, { id, number, storyId }: Episode, wish: ScriptWish): StoryBrief => ({
   ...wish,

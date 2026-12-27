@@ -54,6 +54,20 @@ export const STORIES = {
   title: "Stories",
 } as const satisfies Section;
 
+export const ACCOUNTS = {
+  icon: UsersRound,
+  slug: "accounts",
+  summary: "The Instagram and YouTube channels StoryPilot posts to, through Postiz.",
+  title: "Accounts",
+} as const satisfies Section;
+
+export const SCHEDULE = {
+  icon: CalendarClock,
+  slug: "schedule",
+  summary: "When each finished video goes out.",
+  title: "Schedule",
+} as const satisfies Section;
+
 export const STUDIO_SECTIONS: readonly Section[] = [
   PROJECTS,
   CHARACTERS,
@@ -72,20 +86,8 @@ export const STUDIO_SECTIONS: readonly Section[] = [
 ];
 
 export const CHANNEL_SECTIONS: readonly Section[] = [
-  {
-    icon: UsersRound,
-    plans: ["Add Instagram and YouTube accounts", "Let your agent help with the setup"],
-    slug: "accounts",
-    summary: "The Instagram and YouTube accounts StoryPilot posts to.",
-    title: "Accounts",
-  },
-  {
-    icon: CalendarClock,
-    plans: ["Set the posting times of each account", "See what goes out next and what failed"],
-    slug: "schedule",
-    summary: "When each finished video goes out.",
-    title: "Schedule",
-  },
+  ACCOUNTS,
+  SCHEDULE,
   {
     icon: MessageCircleReply,
     plans: [

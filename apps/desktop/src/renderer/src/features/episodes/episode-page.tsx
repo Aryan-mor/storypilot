@@ -1,14 +1,16 @@
 import { useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { BackLink } from "@/components/back-link";
 import { ChromeStatus } from "@/features/chrome-work/chrome-status";
 import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
+import { PublishPanel } from "@/features/publish/publish-panel";
 import { ScriptCard } from "@/features/scripts/script-card";
 import { StoryboardPanel } from "@/features/storyboard/storyboard-panel";
 import { VideoPanel } from "@/features/video/video-panel";
 import { VoicePanel } from "@/features/voice/voice-panel";
 import { PageHeader } from "@/layout/page-header";
 import type { CommandOutput } from "@packages/core/commands";
+import type { PublishView } from "../../../../shared/publish";
 import type { VideoState } from "../../../../shared/video";
 import type { RecorderState } from "../../../../shared/voice";
 import { CastPanel } from "./cast-panel";
@@ -26,8 +28,10 @@ interface EpisodePageProps {
     characters: CommandOutput<"characters.list">;
     places: CommandOutput<"places.list">;
   };
+  savedPublish: PublishView;
   savedRecorder: RecorderState;
   savedScript: CommandOutput<"scripts.get">;
+  savedText: CommandOutput<"publish.getText">;
   savedVideo: VideoState;
   savedWork: ChromeWork;
   story: CommandOutput<"stories.rename">;
@@ -40,8 +44,10 @@ export const EpisodePage = ({
   chosenPlaces,
   episode,
   library,
+  savedPublish,
   savedRecorder,
   savedScript,
+  savedText,
   savedVideo,
   savedWork,
   story,
@@ -50,12 +56,11 @@ export const EpisodePage = ({
 }: EpisodePageProps) => {
   const router = useRouter();
   const { isBusy, work } = useChromeWork(savedWork);
-  const shared = {
-    episodeId: episode.id,
-    isBusy,
-    onChanged: (): Promise<void> => router.invalidate(),
-  };
+  // The same function each time, so that the Publish tab asks Postiz only when it opens.
+  const reload = useCallback((): Promise<void> => router.invalidate(), [router]);
+  const shared = { episodeId: episode.id, isBusy, onChanged: reload };
   const steps = episodeSteps({
+    posts: savedPublish.posts,
     script: savedScript.script,
     storyboard,
     video: savedVideo.video,
@@ -104,6 +109,15 @@ export const EpisodePage = ({
               >
                 <StoryboardPanel {...panel} kind="place" />
               </PlacesPanel>
+            ),
+            publish: (
+              <PublishPanel
+                {...shared}
+                isOpen={step === "publish"}
+                saved={savedPublish}
+                savedText={savedText}
+                video={savedVideo.video}
+              />
             ),
             script: <ScriptCard {...shared} characters={cast} savedScript={savedScript} />,
             shots: <StoryboardPanel {...panel} kind="shot" />,
