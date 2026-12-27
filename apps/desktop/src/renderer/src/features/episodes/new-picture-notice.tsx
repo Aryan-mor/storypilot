@@ -13,22 +13,23 @@ interface Offer {
   /** Which shots have to be drawn again. */
   shots: string;
   take: () => Promise<Problem | { ok: true }>;
-  what: "outfit sheet" | "picture";
+  what: "picture" | "sheet";
 }
 
 type Storyboard = CommandOutput<"storyboard.get">;
 
 const listOffers = (episodeId: string, { people, places }: Storyboard): Offer[] => [
-  ...people.flatMap(({ lookId, newPicture: picture, title }) =>
+  ...people.flatMap(({ characterId, lookId, newPicture: picture, title }) =>
     picture
       ? [
           {
-            id: lookId,
+            id: lookId ?? characterId,
             name: title,
             picture,
             shots: `with ${title}`,
-            take: () => window.storypilot.storyboard.takeSheet({ episodeId, lookId, picture }),
-            what: "outfit sheet" as const,
+            take: () =>
+              window.storypilot.storyboard.takeSheet({ characterId, episodeId, lookId, picture }),
+            what: "sheet" as const,
           },
         ]
       : [],

@@ -7,7 +7,6 @@ import type { PictureName } from "../pictures/picture-name";
 import type { ProjectId } from "../projects/project-id";
 import { projectCharacters } from "../projects/table";
 import { characterIdSchema, type CharacterId } from "./character-id";
-import { newLook, type LookText } from "./look-query";
 import { characters, looks, type Character } from "./table";
 
 export type CharacterText = Pick<Character, "description" | "name">;
@@ -45,12 +44,7 @@ export const listProjectsOf = (db: Database, id: CharacterId): ProjectId[] =>
 export const findCharacter = (db: Database, id: CharacterId): Character | undefined =>
   db.select().from(characters).where(eq(characters.id, id)).get();
 
-/** A character always has a look, which scripts use when they name no other. */
-export const insertCharacter = (
-  db: Database,
-  text: CharacterText,
-  firstLook: LookText,
-): Character => {
+export const insertCharacter = (db: Database, text: CharacterText): Character => {
   const character = {
     ...text,
     approvedAt: null,
@@ -59,10 +53,7 @@ export const insertCharacter = (
     picture: null,
     voice: null,
   };
-  db.transaction((tx) => {
-    tx.insert(characters).values(character).run();
-    tx.insert(looks).values(newLook(character.id, firstLook)).run();
-  });
+  db.insert(characters).values(character).run();
   return character;
 };
 

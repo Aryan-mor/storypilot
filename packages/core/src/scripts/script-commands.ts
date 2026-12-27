@@ -23,7 +23,7 @@ const scriptSchema = createScriptSchema({
       .max(TEXT_LENGTHS.lookName)
       .nullable()
       .default(null)
-      .describe("The name of a look of the character, or null for the first one"),
+      .describe("The name of a look of the character, or null for the character's own clothes"),
   }),
   speaker: characterIdSchema
     .nullable()
@@ -38,7 +38,7 @@ const readScript = (db: Database, episodeId: EpisodeId) => {
 export const SCRIPT_COMMANDS = {
   "scripts.get": defineCommand({
     description:
-      "Read the script of an episode: its places, looks, scenes, shots and spoken lines, with the idea and the language. looks lists those besides the first one of each character. A place without placeId or a look without lookId is new and enters the library when the user approves the script. A script without approvedAt still waits for the user.",
+      "Read the script of an episode: its places, looks, scenes, shots and spoken lines, with the idea and the language. looks lists the looks that it uses. A place without placeId or a look without lookId is new and enters the library when the user approves the script. A script without approvedAt still waits for the user.",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema }),
     run: ({ db }, { episodeId }) => readScript(db, episodeId),

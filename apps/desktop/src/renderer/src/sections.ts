@@ -36,7 +36,7 @@ export const PROJECTS = {
 export const CHARACTERS = {
   icon: UserRound,
   slug: "characters",
-  summary: "The people of all your projects, with a sheet for each look.",
+  summary: "The people of all your projects, with their sheet and their looks.",
   title: "Characters",
 } as const satisfies Section;
 

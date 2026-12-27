@@ -23,10 +23,7 @@ export const characters = sqliteTable("characters", {
 
 export type Character = typeof characters.$inferSelect;
 
-/**
- * What a character wears and in which condition. The first one of each character is what a script
- * uses when it names no other.
- */
+/** Another outfit or condition of a character than the one on their own sheet. */
 export const looks = sqliteTable(
   "looks",
   {

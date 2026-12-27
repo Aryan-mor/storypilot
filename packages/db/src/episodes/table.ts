@@ -46,6 +46,8 @@ export const episodeCharacters = sqliteTable(
     episodeId: episodeId("episode_id")
       .notNull()
       .references(() => episodes.id, { onDelete: "cascade" }),
+    /** The sheet of the character that the shots are drawn from. Empty before the first such shot. */
+    picture: brandedText(pictureNameSchema)("picture"),
   },
   (table) => [
     primaryKey({ columns: [table.episodeId, table.characterId] }),
@@ -54,7 +56,7 @@ export const episodeCharacters = sqliteTable(
 );
 
 /**
- * The outfit sheet that the shots of an episode are drawn from. It is saved with the first shot, so
+ * The sheet of a look that the shots of an episode are drawn from. It is saved with the first shot, so
  * a newer sheet in the library does not change the episode by itself.
  */
 export const episodeLooks = sqliteTable(

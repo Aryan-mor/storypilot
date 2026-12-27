@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { insertLook, listLooks } from "@packages/db/characters/look-query";
 import { insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
@@ -10,12 +11,12 @@ import { splitFile, toFileInfo } from "@packages/protocol/files";
 import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import { runCommand } from "../commands";
 import { createFakeFlow, deliver, PICTURE, startsOf, type FakeFlow } from "../pictures/fake-flow";
-import { firstLook, mustFindCharacter } from "./must-find-character";
+import { mustFindCharacter } from "./must-find-character";
 import { approveCharacterSheet, chooseSheet, isOutdated, startSheet, type SheetId } from "./sheets";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
 const TEXT = { description: "A tall woman, 40", name: "Mina" };
-const LOOK = { name: "Main", outfit: "A green coat" };
+const LOOK = { name: "Coat", outfit: "A green coat" };
 
 type SheetKind = SheetId["kind"];
 
@@ -27,7 +28,8 @@ let folder: string;
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-sheets-"));
   db = openDatabase(":memory:", MIGRATIONS);
-  character = insertCharacter(db, TEXT, LOOK);
+  character = insertCharacter(db, TEXT);
+  insertLook(db, character.id, LOOK);
   flow = createFakeFlow(folder);
 });
 
@@ -36,7 +38,13 @@ afterEach(async () => {
   await rm(folder, { force: true, recursive: true });
 });
 
-const look = () => firstLook(db, character.id);
+const look = () => {
+  const [first] = listLooks(db, character.id);
+  if (!first) {
+    throw new Error("The character has no look");
+  }
+  return first;
+};
 
 const sheetId = (kind: SheetKind): SheetId =>
   kind === "identity" ? { characterId: character.id, kind } : { kind, lookId: look().id };

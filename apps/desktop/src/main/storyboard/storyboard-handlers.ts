@@ -68,8 +68,8 @@ export const registerStoryboardHandlers = ({ db, folder, queue }: StoryboardTool
   );
   ipcMain.handle(TAKE_SHEET_CHANNEL, (_event, input: unknown) =>
     attempt(() => {
-      const { episodeId, lookId, picture } = takeSheetSchema.parse(input);
-      takeNewSheet(db, episodeId, lookId, picture);
+      const { episodeId, ...sheet } = takeSheetSchema.parse(input);
+      takeNewSheet(db, episodeId, sheet);
       return { ok: true };
     }),
   );

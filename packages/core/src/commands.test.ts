@@ -77,7 +77,7 @@ describe("runCommand", () => {
   describe("characters", () => {
     const text = { description: "Tall", name: "Mina" };
     const addCharacter = (episodeId?: EpisodeId) => {
-      const input = { ...text, episodeId, outfit: "A coat" };
+      const input = { ...text, episodeId };
       expect(runCommand(context, "characters.create", input)).toMatchObject({ ok: true });
       const character = listCharacters(context.db).at(-1);
       if (!character) {
@@ -96,7 +96,7 @@ describe("runCommand", () => {
       const { episode, projectId, story } = newEpisode();
       const { id } = addCharacter(episode.id);
       const listed = (input: object): unknown => runCommand(context, "characters.list", input);
-      const saved = { ...text, looks: [{ name: "Main", outfit: "A coat" }] };
+      const saved = { ...text, looks: [] };
       expect(listed({ episodeId: episode.id })).toMatchObject({
         value: [{ ...saved, id, projectIds: [projectId] }],
       });
@@ -132,22 +132,14 @@ describe("runCommand", () => {
       });
     });
 
-    it("get a first look in basic clothes when no outfit is given", () => {
-      expect(runCommand(context, "characters.create", text)).toMatchObject({
-        ok: true,
-        value: { looks: [{ name: "Main", outfit: expect.stringContaining("T-shirt") as string }] },
-      });
-    });
-
-    it("can lose every look but the first one", () => {
+    it("can get looks, which can all be deleted again", () => {
       const { id: characterId } = addCharacter();
       const look = { characterId, name: "Hurt", outfit: "An arm in a cast" };
       expect(runCommand(context, "looks.create", look)).toMatchObject({ ok: true, value: look });
       expect(runCommand(context, "looks.create", look)).toMatchObject({ ok: false });
-      const [first, second] = listLooks(context.db, characterId);
-      expect(runCommand(context, "looks.delete", { id: first?.id })).toMatchObject({ ok: false });
-      expect(runCommand(context, "looks.delete", { id: second?.id })).toMatchObject({ ok: true });
-      expect(listLooks(context.db, characterId)).toEqual([first]);
+      const [first] = listLooks(context.db, characterId);
+      expect(runCommand(context, "looks.delete", { id: first?.id })).toMatchObject({ ok: true });
+      expect(listLooks(context.db, characterId)).toEqual([]);
     });
   });
 

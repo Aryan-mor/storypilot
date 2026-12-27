@@ -150,11 +150,10 @@ export const CharacterCard = ({ character, isBusy, onChanged }: CharacterCardPro
           subject={name}
           title="Identity sheet"
         />
-        {looks.map((look, index) => (
+        {looks.map((look) => (
           <LookPanel
             character={character}
             isBusy={isBusy}
-            isFirst={index === 0}
             key={look.id}
             look={look}
             onChanged={onChanged}

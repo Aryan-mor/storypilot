@@ -1,9 +1,12 @@
 import type { CharacterText } from "@packages/db/characters/query";
 import { oneLine } from "../pictures/one-line";
 
+/** What a character wears when their description names no clothes. */
+export const DEFAULT_CLOTHES = "a plain white T-shirt, dark blue jeans and white sneakers";
+
 const IDENTITY_LINES = [
   "Show the adult character's age, build, skin tone, hair, eyes and facial features exactly as described, with every tattoo or scar at its exact body location.",
-  "Clothing: neutral fitted athletic basewear only: a plain matte gray tank top and mid-thigh gray athletic shorts, barefoot, no jewelry, relaxed neutral A-pose.",
+  `Clothing: exactly the clothes that the character description names. When it names none: ${DEFAULT_CLOTHES}. Relaxed neutral A-pose.`,
 ];
 
 const SAME_PERSON_LINE =
@@ -35,7 +38,7 @@ const openingLines = (
     `Real-world film wardrobe turnaround photo sheet of ${name}, the same real adult actor in costume.`,
     SAME_PERSON_LINE,
     looks,
-    `Outfit: ${outfit}. Every view wears exactly this outfit. Tattoos and marks the outfit covers stay hidden; marks on exposed skin stay visible exactly where they are.`,
+    `Outfit: ${outfit}. Every view wears exactly this outfit, in place of the clothes in image 1 and in the description. Tattoos and marks the outfit covers stay hidden; marks on exposed skin stay visible exactly where they are.`,
   ];
 };
 

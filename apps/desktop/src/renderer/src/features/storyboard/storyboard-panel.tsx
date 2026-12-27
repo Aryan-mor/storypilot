@@ -16,7 +16,7 @@ const PANELS = {
   },
   shot: {
     description:
-      "Each shot is drawn from the outfit sheets and the picture of its place. You approve each picture.",
+      "Each shot is drawn from the character sheets and the picture of its place. You approve each picture.",
     title: "Shots",
   },
 } as const;

@@ -38,7 +38,7 @@ export interface LineContent {
 
 export interface PersonContent {
   id: CharacterId;
-  /** The name of one of the looks of the script. Empty for the first look of the character. */
+  /** The name of one of the looks of the script. Empty for the character in their own clothes. */
   look: string | null;
 }
 
@@ -75,7 +75,7 @@ interface LookContent {
 
 interface Content<Place, Look, Scene> {
   hook: string;
-  /** The looks besides the first one of each character. */
+  /** The looks that the script uses. */
   looks: readonly Look[];
   options: readonly string[];
   places: readonly Place[];

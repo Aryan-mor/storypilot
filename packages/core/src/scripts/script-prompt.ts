@@ -1,6 +1,7 @@
 import type { Language } from "@packages/db/episodes/languages";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
+import { DEFAULT_CLOTHES } from "../characters/sheet-prompt";
 import { keyOf, lookKey, NARRATOR, personKey, type Cast } from "./cast";
 import { describeEnding, type Ending } from "./ending";
 import { placeKeyOf, type KnownPlaces } from "./known-places";
@@ -118,11 +119,8 @@ const describeCast = (cast: Cast): string =>
           [
             `${key}: ${name}`,
             `Appearance: ${description}`,
-            ...looks.map((look, index) =>
-              index === 0
-                ? `Wears: ${look.outfit}`
-                : `${lookKey(key, index)}, ${look.name}: ${look.outfit}`,
-            ),
+            `Wears: the clothes that the appearance names, or else ${DEFAULT_CLOTHES}`,
+            ...looks.map((look, index) => `${lookKey(key, index)}, ${look.name}: ${look.outfit}`),
           ].join("\n  "),
         )
         .join("\n")}`;

@@ -7,7 +7,7 @@ import { stories, storyLooks, type Story } from "../stories/table";
 import { lookIdSchema, type CharacterId, type LookId } from "./character-id";
 import { looks, type Look } from "./table";
 
-/** Scripts use the first look, so two of the same millisecond must not change places. */
+/** Scripts number the looks, so two of the same millisecond must not change places. */
 const AS_ADDED = [asc(looks.createdAt), sql`${looks}.rowid`];
 
 export type LookText = Pick<Look, "name" | "outfit">;

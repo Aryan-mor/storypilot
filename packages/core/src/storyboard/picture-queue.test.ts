@@ -14,7 +14,7 @@ import { findScript, type ScriptContent } from "@packages/db/scripts/query";
 import { insertStory } from "@packages/db/stories/query";
 import type { StoryId } from "@packages/db/stories/story-id";
 import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
-import { firstLook, mustFindCharacter } from "../characters/must-find-character";
+import { mustFindCharacter } from "../characters/must-find-character";
 import { approveCharacterSheet, startSheet, type SheetId } from "../characters/sheets";
 import {
   createFakeFlow,
@@ -105,21 +105,18 @@ const nextStart = async (count: number) => {
   return startsOf(flow).at(-1);
 };
 
-const look = () => firstLook(db, mina.id);
+const identity = () => mustFindCharacter(db, mina.id);
+const identitySheet = (): SheetId => ({ characterId: mina.id, kind: "identity" });
 
-const makeSheet = async (sheet: SheetId): Promise<void> => {
-  await startSheet({ db, folder, pictures: flow.pictures }, sheet);
+/** Draws the character's own sheet and approves it. */
+const approveSheet = async (): Promise<void> => {
+  await startSheet({ db, folder, pictures: flow.pictures }, identitySheet());
   await deliver(flow);
-  const { picture } = sheet.kind === "identity" ? mustFindCharacter(db, mina.id) : look();
+  const { picture } = identity();
   if (picture) {
-    approveCharacterSheet(db, sheet, picture);
+    approveCharacterSheet(db, identitySheet(), picture);
   }
   flow.orders.length = 0;
-};
-
-const approveOutfit = async (): Promise<void> => {
-  await makeSheet({ characterId: mina.id, kind: "identity" });
-  await makeSheet({ kind: "outfit", lookId: look().id });
 };
 
 /** The place is drawn and approved, so the shots can be drawn. */
@@ -135,11 +132,7 @@ beforeEach(async () => {
   db = openDatabase(":memory:", MIGRATIONS);
   storyId = insertStory(db, insertProject(db, "Shop").id, "Letter").id;
   episodeId = insertEpisode(db, storyId).id;
-  mina = insertCharacter(
-    db,
-    { description: "A tall woman, 40", name: "Mina" },
-    { name: "Main", outfit: "A green coat" },
-  );
+  mina = insertCharacter(db, { description: "A tall woman, 40", name: "Mina" });
   chooseCast(db, episodeId, [mina.id]);
   flow = createFakeFlow(folder);
   queue = newQueue();
@@ -159,9 +152,9 @@ describe("picture queue", () => {
     expect(queue.state()).toEqual({ state: "idle" });
   });
 
-  it("draws the shots from the approved outfit sheets and place, one after another", async () => {
+  it("draws the shots from the approved character sheets and place, one after another", async () => {
     approveTheScript();
-    await approveOutfit();
+    await approveSheet();
     expect(board().shots[0]?.waitingFor).toBe('Approve the picture of the place "bakery" first');
     await drawThePlace();
     expect(queue.state()).toEqual({ state: "idle" });
@@ -181,7 +174,7 @@ describe("picture queue", () => {
 
   it("keeps the pictures of what a new version did not change", async () => {
     approveTheScript();
-    await approveOutfit();
+    await approveSheet();
     await drawThePlace();
     await queue.draw(episodeId);
     await nextStart(1);
@@ -204,7 +197,7 @@ describe("picture queue", () => {
     const library = flowProjectPathSchema.parse("/project/library-1");
     setLibraryProject(db, library);
     approveTheScript();
-    await approveOutfit();
+    await approveSheet();
     await queue.draw(episodeId);
     expect(startsOf(flow)).toMatchObject([{ flowProject: library }]);
     await deliver(flow);
@@ -223,7 +216,7 @@ describe("picture queue", () => {
     expect(await queue.draw(episodeId, { kind: "place" })).toMatchObject({ ok: false });
   });
 
-  describe("a new outfit sheet", () => {
+  describe("a new sheet of a character", () => {
     const drawTheShots = async (): Promise<void> => {
       await queue.draw(episodeId);
       await nextStart(1);
@@ -237,7 +230,7 @@ describe("picture queue", () => {
       readStoryboard(db, id).shots.map(({ picture }) => picture);
 
     beforeEach(async () => {
-      await approveOutfit();
+      await approveSheet();
       approveTheScript();
       await drawThePlace();
       await drawTheShots();
@@ -245,15 +238,15 @@ describe("picture queue", () => {
 
     it("leaves the shots of an episode alone until the user takes it over", async () => {
       const before = board().shots;
-      const old = look().picture;
-      await approveOutfit();
-      const newPicture = look().picture;
+      const old = identity().picture;
+      await approveSheet();
+      const newPicture = identity().picture;
       expect(newPicture).not.toBe(old);
       expect(board().shots).toEqual(before);
       expect(board().people).toMatchObject([{ isReady: true, newPicture, picture: old }]);
 
       if (newPicture) {
-        takeNewSheet(db, episodeId, look().id, newPicture);
+        takeNewSheet(db, episodeId, { characterId: mina.id, lookId: null, picture: newPicture });
       }
       expect(board().people).toMatchObject([{ newPicture: null, picture: newPicture }]);
       expect(board().shots).toMatchObject([
@@ -264,14 +257,13 @@ describe("picture queue", () => {
     });
 
     it("is not offered before the user approved it, and shots can still be drawn", async () => {
-      const lookId = look().id;
-      await startSheet({ db, folder, pictures: flow.pictures }, { kind: "outfit", lookId });
+      await startSheet({ db, folder, pictures: flow.pictures }, identitySheet());
       await deliver(flow);
-      const { picture } = look();
+      const { picture } = identity();
       expect(board().people).toMatchObject([{ isReady: true, newPicture: null }]);
       expect(() => {
         if (picture) {
-          takeNewSheet(db, episodeId, lookId, picture);
+          takeNewSheet(db, episodeId, { characterId: mina.id, lookId: null, picture });
         }
       }).toThrow("This picture was replaced");
 
@@ -286,9 +278,9 @@ describe("picture queue", () => {
     it("is used by an episode that has no shots yet", async () => {
       const firstId = episodeId;
       const before = shotPictures();
-      await approveOutfit();
+      await approveSheet();
       episodeId = insertEpisode(db, storyId).id;
-      expect(board().people).toMatchObject([{ newPicture: null, picture: look().picture }]);
+      expect(board().people).toMatchObject([{ newPicture: null, picture: identity().picture }]);
       writeScript();
       approveTheScript();
       await drawTheShots();
@@ -299,7 +291,7 @@ describe("picture queue", () => {
 
   it("keeps the shots after the place got a new picture, until the user takes it over", async () => {
     approveTheScript();
-    await approveOutfit();
+    await approveSheet();
     await drawThePlace();
     await queue.draw(episodeId, { kind: "shot" });
     await nextStart(1);
@@ -341,7 +333,7 @@ describe("picture queue", () => {
   });
 
   it("draws a shot from the sheet of the look that the script names", async () => {
-    await approveOutfit();
+    await approveSheet();
     const script = {
       hook: "A fall",
       looks: [{ characterId: mina.id, name: "Hurt", outfit: "A green coat, one arm in a cast" }],
@@ -365,7 +357,7 @@ describe("picture queue", () => {
       { waitingFor: "Approve the outfit sheet of Mina (Hurt) first" },
     ]);
 
-    if (!hurt) {
+    if (!hurt?.lookId) {
       throw new Error("The look is not in the library");
     }
     const sheet: SheetId = { kind: "outfit", lookId: hurt.lookId };
@@ -388,7 +380,7 @@ describe("picture queue", () => {
 
   it("draws only the kind that was asked for", async () => {
     approveTheScript();
-    await approveOutfit();
+    await approveSheet();
     await drawThePlace();
     expect(await queue.draw(episodeId, { kind: "place" })).toMatchObject({ ok: false });
     writeScript();
@@ -405,7 +397,7 @@ describe("picture queue", () => {
 
   it("approves several pictures at once, or none when one was replaced", async () => {
     approveTheScript();
-    await approveOutfit();
+    await approveSheet();
     await drawThePlace();
     await queue.draw(episodeId, { kind: "shot" });
     await nextStart(1);
@@ -431,7 +423,7 @@ describe("picture queue", () => {
 
   it("does not let a shot run start while places are drawn for the places only", async () => {
     approveTheScript();
-    await approveOutfit();
+    await approveSheet();
     await queue.draw(episodeId, { kind: "place" });
     await deliver(flow);
     expect(queue.state()).toEqual({ state: "idle" });
@@ -441,7 +433,7 @@ describe("picture queue", () => {
   it("takes the user's own picture of a place or shot, without asking Flow", async () => {
     writeScript();
     approveTheScript();
-    await approveOutfit();
+    await approveSheet();
     const choose = (itemId: StoryboardItemId) =>
       choosePicture({ db, folder }, episodeId, itemId, PICTURE);
     const [place] = board().places;
@@ -554,7 +546,7 @@ describe("picture queue", () => {
     beforeEach(async () => {
       writeCrash();
       approveTheScript();
-      await approveOutfit();
+      await approveSheet();
     });
 
     it("waits for the place before and is then drawn from its picture", async () => {

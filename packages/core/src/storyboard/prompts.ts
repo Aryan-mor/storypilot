@@ -18,7 +18,7 @@ interface ShotWords {
   time: string;
 }
 
-/** The reference pictures are the outfit sheet of each name, then the place. */
+/** The reference pictures are the sheet of each name, then the place. */
 export const shotPrompt = ({ names, picture, place, time }: ShotWords): string => {
   const references = [
     ...names.map((name) => `${name} outfit reference (turnaround sheet)`),

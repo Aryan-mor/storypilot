@@ -3,7 +3,7 @@ import { MAX_PICTURE_NOTE_LENGTH } from "@packages/core/pictures/picture-limits"
 import type { Problem } from "@packages/core/problem";
 import type { QueueState } from "@packages/core/storyboard/picture-queue";
 import { ITEM_KINDS } from "@packages/core/storyboard/storyboard";
-import { lookIdSchema } from "@packages/db/characters/character-id";
+import { characterIdSchema, lookIdSchema } from "@packages/db/characters/character-id";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import { scriptPlaceIdSchema, shotIdSchema } from "@packages/db/scripts/script-id";
@@ -39,9 +39,11 @@ export const pictureApprovalSchema = z.object({
 export type PictureApproval = z.input<typeof pictureApprovalSchema>;
 
 export const takeSheetSchema = z.object({
+  characterId: characterIdSchema,
   episodeId: episodeIdSchema,
-  lookId: lookIdSchema,
-  /** The new outfit sheet that the user looked at. */
+  /** Null for the character's own sheet. */
+  lookId: lookIdSchema.nullable(),
+  /** The new sheet that the user looked at. */
   picture: pictureNameSchema,
 });
 export type TakeSheetInput = z.input<typeof takeSheetSchema>;
@@ -68,6 +70,6 @@ export interface StoryboardApi {
   stop: () => Promise<void>;
   /** Uses a newer picture of a place from the library, so its shots have to be drawn again. */
   takePlace: (input: TakePlaceInput) => Promise<Problem | { ok: true }>;
-  /** Uses a newer outfit sheet of the library, so its shots have to be drawn again. */
+  /** Uses a newer character sheet of the library, so its shots have to be drawn again. */
   takeSheet: (input: TakeSheetInput) => Promise<Problem | { ok: true }>;
 }

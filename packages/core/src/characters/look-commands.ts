@@ -14,7 +14,7 @@ import { isLookInScript } from "@packages/db/scripts/query";
 import { defineCommand } from "../define-command";
 import { nameSchema } from "../name-schema";
 import { MAX_LOOK_NAME_LENGTH, MAX_OUTFIT_LENGTH } from "./character-limits";
-import { firstLook, mustFindCharacter, mustFindLook } from "./must-find-character";
+import { mustFindCharacter, mustFindLook } from "./must-find-character";
 
 export const outfitSchema = nameSchema(
   "Describe what the character wears",
@@ -47,13 +47,11 @@ export const LOOK_COMMANDS = {
   }),
   "looks.delete": defineCommand({
     description:
-      "Delete a look for good. This cannot be undone. The picture file is kept. The first look of a character and one that is in a script cannot be deleted.",
+      "Delete a look for good. This cannot be undone. The picture file is kept. One that is in a script cannot be deleted.",
     effect: "delete",
     input: z.object({ id: lookIdSchema }),
     run: ({ db }, { id }) => {
-      if (firstLook(db, mustFindLook(db, id).characterId).id === id) {
-        throw new Error("Scripts use the first look, so it cannot be deleted. Change it instead");
-      }
+      mustFindLook(db, id);
       if (isLookInScript(db, id)) {
         throw new Error(
           "This look is in the script of an episode. Take it out of the script first",

@@ -78,8 +78,7 @@ const speakLater = () => {
   };
 };
 
-const addPerson = (name: string): Character =>
-  insertCharacter(db, { description: "Tall", name }, { name: "Main", outfit: "A coat" });
+const addPerson = (name: string): Character => insertCharacter(db, { description: "Tall", name });
 
 const line = (text: string, speaker?: Character): LineContent => ({
   speaker: speaker?.id ?? null,

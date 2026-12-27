@@ -10,7 +10,7 @@ import { mustFindEpisode } from "../episodes/must-find-episode";
 export const NARRATOR = "narrator";
 
 export interface CastMember extends Character {
-  /** Those that the story can use. The first one needs no name in a script. */
+  /** Those that the story can use. */
   looks: readonly Look[];
 }
 
@@ -44,15 +44,15 @@ export const keyOf = (cast: Cast, id: CharacterId | null): string => {
   return entry?.[0] ?? NARRATOR;
 };
 
-/** The key of a look besides the first one, such as "c1.2". */
+/** The key of a look, such as "c1.2". "c1" alone is the character in their own clothes. */
 export const lookKey = (characterKey: string, index: number): string =>
-  `${characterKey}.${index + 1}`;
+  `${characterKey}.${index + 2}`;
 
-/** The key of a character in the first look, the key of another look, or the name of a new one. */
+/** The key of a character in their own clothes, the key of a look, or the name of a new one. */
 export const personKey = (cast: Cast, { id, look: name }: PersonContent): string => {
   const key = keyOf(cast, id);
   const index = cast.get(key)?.looks.findIndex((look) => look.name === name) ?? -1;
-  if (name === null || index === 0) {
+  if (name === null) {
     return key;
   }
   return index === -1 ? name : lookKey(key, index);

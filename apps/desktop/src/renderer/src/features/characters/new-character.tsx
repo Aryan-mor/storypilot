@@ -12,7 +12,7 @@ interface NewCharacterProps {
 export const NewCharacter = ({ episodeId, onChanged }: NewCharacterProps) => (
   <FormDialogButton
     buttonText="New character"
-    description="The sheets are drawn from these words, and you approve them. The first look wears plain clothes, which you can change."
+    description="The sheet is drawn from these words, and you approve it. Other outfits are looks, which you add later."
     title="New character"
   >
     {(finish) => (

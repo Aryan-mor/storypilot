@@ -25,17 +25,12 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_VOICE_LENGTH,
 } from "./character-limits";
-import { outfitSchema } from "./look-commands";
 import { mustFindCharacter } from "./must-find-character";
 import { isOutdated } from "./sheets";
 
-const FIRST_LOOK_NAME = "Main";
-/** Named head to toe, because a script writes new looks from these words. */
-const FIRST_LOOK_OUTFIT = "A plain white T-shirt, dark blue jeans and white sneakers";
-
 const TEXT = {
   description: nameSchema("Describe how the character looks", MAX_DESCRIPTION_LENGTH).describe(
-    "Age, build, skin, hair, eyes, face and marks, without clothes. Adults only.",
+    "Age, build, skin, hair, eyes, face and marks and usual clothes. Adults only.",
   ),
   name: nameSchema("Give the character a name", MAX_CHARACTER_NAME_LENGTH),
 };
@@ -71,16 +66,12 @@ export const CHARACTER_COMMANDS = {
   }),
   "characters.create": defineCommand({
     description:
-      "Add a character with its first look to the library, which all projects share. Without outfit, that look wears plain basic clothes. With episodeId, that episode and its project use it too. The user makes and approves the pictures in the app.",
+      "Add a character to the library, which all projects share. With episodeId, that episode and its project use it too. The user makes and approves its sheet in the app. Add another outfit or condition of it as a look.",
     effect: "write",
-    input: z.object({
-      ...TEXT,
-      episodeId: episodeIdSchema.optional(),
-      outfit: outfitSchema.optional(),
-    }),
-    run: ({ db }, { episodeId, outfit = FIRST_LOOK_OUTFIT, ...text }) => {
+    input: z.object({ ...TEXT, episodeId: episodeIdSchema.optional() }),
+    run: ({ db }, { episodeId, ...text }) => {
       const episode = episodeId && mustFindEpisode(db, episodeId);
-      const character = insertCharacter(db, text, { name: FIRST_LOOK_NAME, outfit });
+      const character = insertCharacter(db, text);
       if (episode) {
         addToCast(db, episode, character.id);
       }
@@ -103,7 +94,7 @@ export const CHARACTER_COMMANDS = {
   }),
   "characters.list": defineCommand({
     description:
-      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. Scripts use the first look of a character when they name no other. onlyIn is the title of the only story that can use a look. An episode lists only the looks that its story can use. voice is the name of its voice, and a character without one cannot be recorded yet.",
+      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character, in the clothes of its description, and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. A script that names no look shows the character as on the identity sheet. onlyIn is the title of the only story that can use a look. An episode lists only the looks that its story can use. voice is the name of its voice, and a character without one cannot be recorded yet.",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema.optional() }),
     run: ({ db }, { episodeId }) => {

@@ -53,7 +53,7 @@ There is no level for sequences, because a scene already is one place at one tim
 
 ### Looks
 
-- **They are flat lists.** "Coat, arm in a cast" is one look, not a coat with a condition below it. Every look is drawn from the identity sheet, so a face does not drift from look to look.
+- **They are flat lists.** "Coat, arm in a cast" is one look, not a coat with a condition below it. Every look is drawn from the identity sheet, so a face does not drift from look to look. A character without looks wears the clothes of its description on that sheet, or else a white T-shirt and jeans.
 - **Each one is general or belongs to one story.** A broken arm stays out of the other stories. A look that a script adds starts in its story, and the user can let all stories use it (built, table `story_looks`).
 - **Looks that change the face** (a scar, another haircut) need new prompts, because the ones now forbid it. The script rules tell Gemini not to add them.
 - **A voice belongs to the character**, not to a look.
@@ -85,7 +85,7 @@ A place works like a character, with these differences (built):
 ### Moving what exists
 
 - The script and idea of each story become its first episode (built).
-- Its characters move to the library and are chosen in its project and episodes. The outfit becomes the first look. Characters with the same name are not merged. An episode with pictures keeps the approved sheets of its people (built).
+- Its characters move to the library and are chosen in its project and episodes. The outfit became the first look, and since 2026-12-27 that look is the character's own sheet (migration `no_main_look`). Characters with the same name are not merged. An episode with pictures keeps the approved sheets of its people (built).
 - Places of an approved script move to the library with their pictures and approvals. The others stay in their script until it is approved (built).
 - Place pictures were saved under a hash of their words, which SQLite cannot compute. So code moves them when the app starts, not a migration (built, `adopt-places.ts`).
 
@@ -95,7 +95,6 @@ Each step ends with a working app.
 
 1. **Episodes** (built on 2026-12-25): the script, idea and pictures moved from the story to an episode. The story page lists its episodes, and each has the tabs of before. A new episode starts in the language of the last one. Deleting one leaves the numbers of the others.
 2. **Characters** (built on 2026-12-25): the library page, looks, the choice in each project, and rules 1, 2 and 8 for characters. A character that the script of an episode uses cannot be taken out of that episode or deleted. Missing until later:
-   - The first look cannot be deleted, because a script means that one when it names no other.
    - Gemini reads the outfit from the library, also when the episode still uses an older sheet. After a changed outfit, a new script can name clothes that the pictures do not show, until the user takes the new sheet.
    - Archive and "Duplicate" (rules 6 and 7) are not built.
 3. **Places** (built on 2026-12-25): the library page, changed places, the choice in projects and episodes, and rules 1 to 4 and 8 for places. Gemini picks from the chosen places and proposes new ones, otherwise every script would add the same places again. Limits:
@@ -113,9 +112,9 @@ Each step ends with a working app.
 
 The steps (**proposal**):
 
-1. **Characters.** Flow draws an identity sheet for each one, then an outfit sheet from it. The user approves both and picks a voice.
+1. **Characters.** Flow draws an identity sheet for each one, and an outfit sheet from it for each look. The user approves them and picks a voice.
 2. **Script.** Gemini splits the story into scenes, shots and spoken lines. The user approves.
-3. **Pictures.** Flow draws each place empty, then one picture per shot from the outfit sheets and the place. Gemini checks that faces, clothes and places match, and the user approves.
+3. **Pictures.** Flow draws each place empty, then one picture per shot from the character sheets and the place. Gemini checks that faces, clothes and places match, and the user approves.
 4. **Voice.** The app sends the lines to the voice service the user chose. The user can listen and redo a part.
 5. **Video.** The app moves slowly over each picture for as long as its lines last. It adds subtitles, music and the vote card, all with ffmpeg on the user's computer.
 6. **Publish.** The user approves the caption and time.
@@ -125,14 +124,14 @@ The steps (**proposal**):
 
 Making one picture is built: the extension and the Pictures card on the Connections page. All four steps below are in the app, on the page of each story. They come from YS (`packages/images`, style `cinematic-realistic`) and were done by hand in Flow on 2026-12-23.
 
-| Step              | Shape | Reference pictures, in this order       |
-| ----------------- | ----- | --------------------------------------- |
-| 1. Identity sheet | 16:9  | None                                    |
-| 2. Outfit sheet   | 16:9  | The identity sheet                      |
-| 3. Place          | 9:16  | None, or the place before it changed    |
-| 4. Shot           | 9:16  | Outfit sheet of each person, then place |
+| Step              | Shape | Reference pictures, in this order    |
+| ----------------- | ----- | ------------------------------------ |
+| 1. Identity sheet | 16:9  | None                                 |
+| 2. Outfit sheet   | 16:9  | The identity sheet (only for a look) |
+| 3. Place          | 9:16  | None, or the place before it changed |
+| 4. Shot           | 9:16  | Sheet of each person, then place     |
 
-- **A sheet** shows one person on a gray studio background: four full-body views, a large portrait and two smaller ones. The identity sheet uses plain gray sportswear, so a new outfit never changes the face.
+- **A sheet** shows one person on a gray studio background: four full-body views, a large portrait and two smaller ones. The identity sheet shows the clothes of the description, or else a white T-shirt and jeans, and shots are drawn from it. An outfit sheet replaces those clothes and keeps the face.
 - **The result.** Two people kept their face, clothes and place across four shots, judged by eye.
 - **Cost.** Flow showed 0 credits for Nano Banana 3 at 2K on an AI Pro account.
 - **Failures are common.** Five of ten pictures failed at first, without a charge, and all worked on a retry. The extension gives up after three failures.
@@ -149,7 +148,7 @@ Making one picture is built: the extension and the Pictures card on the Connecti
 - **The shape can change by itself** when a reference is added, so the extension sets and checks it last.
 - **Say how close the camera is.** "From the waist up" alone gave a distant full-body picture. Naming the distance brought it closer.
 
-**The pictures of an episode.** The places come first, then the shots in the order of the script, one at a time. A shot waits until the script, the outfit sheet of everyone in it and the picture of its place are approved. The queue pauses at the first failure. It never starts a picture again by itself, also not after a restart, and a warning from Flow keeps it paused until the user looked. What is left to draw is read from the saved story, so nothing is lost when the app closes. A saved warning also stops character sheets and test pictures.
+**The pictures of an episode.** The places come first, then the shots in the order of the script, one at a time. A shot waits until the script, the sheet of everyone in it and the picture of its place are approved. The queue pauses at the first failure. It never starts a picture again by itself, also not after a restart, and a warning from Flow keeps it paused until the user looked. What is left to draw is read from the saved story, so nothing is lost when the app closes. A saved warning also stops character sheets and test pictures.
 
 **A place that changed.** On the first real story the cars moved and lost their damage from shot to
 shot, because only words described them. Every shot was drawn from the empty place, which kept the
@@ -353,7 +352,7 @@ The owner tried the work up to the script step on 2026-12-24 and said it works. 
 
 **Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
 
-**Characters:** they are in one library for the whole app. A project chooses from the library, and an episode chooses from its project. Each one has a name, a description and one or more looks. The user has Flow draw the identity sheet, looks at it and approves it. Only then can the outfit sheet of a look be drawn from it. A new identity sheet keeps the outfit sheets, but they have to be made again before they can be approved. A new description or outfit withdraws the approval of the sheets that show it. An episode keeps the outfit sheet of its first shot and offers a newer one, which only the user can accept, because the shots with that character are then drawn again. An agent can write and change characters, but making and approving sheets has no command. Each one has a voice, which the user names and can hear first. The prompts are the ones tried by hand on 2026-12-23. From the app they were tested only with a copy of the Flow page.
+**Characters:** they are in one library for the whole app. A project chooses from the library, and an episode chooses from its project. Each one has a name, a description and any number of looks. The user has Flow draw the identity sheet, looks at it and approves it. Only then can the outfit sheet of a look be drawn from it. A new identity sheet keeps the outfit sheets, but they have to be made again before they can be approved. A new description or outfit withdraws the approval of the sheets that show it. An episode keeps the sheet of its first shot and offers a newer one, which only the user can accept, because the shots with that character are then drawn again. An agent can write and change characters, but making and approving sheets has no command. Each one has a voice, which the user names and can hear first. The prompts are the ones tried by hand on 2026-12-23. From the app they were tested only with a copy of the Flow page.
 
 **Places:** they are in the library too, with one picture each. The Places page adds, changes, draws and approves them. A project and an episode choose from them like characters, also before there is a script. A new description or picture withdraws the approval of the place and of those that changed from it. A changed place has to be drawn again before it can be approved. The Places tab shows the newest picture of the library, while the shots keep the one they were drawn from, and a notice offers the newer one. An agent can write and choose places, but drawing and approving have no command.
 

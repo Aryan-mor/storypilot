@@ -1,16 +1,17 @@
-import { cpSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { listLooks } from "../characters/look-query";
 import { listCast, listCharacters, listProjectsOf } from "../characters/query";
 import { closeDatabase, openDatabase, type Database } from "../database";
+import { copyMigrationsBefore } from "../old-migrations";
 import { findScript } from "../scripts/query";
 import { scriptIdSchema } from "../scripts/script-id";
 import { findStory } from "../stories/query";
 import { storyIdSchema } from "../stories/story-id";
 import { listEpisodePictures, readQueue } from "../storyboard/query";
-import { listEpisodes, listUsedSheets } from "./query";
+import { listEpisodes, listUsedIdentities } from "./query";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../migrations");
 const STORY = storyIdSchema.parse("3f0c4b1e-8f3a-4c57-9f0e-2d7b8a6c5e41");
@@ -48,24 +49,10 @@ INSERT INTO picture_queue (id, is_warning, problem, story_id)
 let db: Database;
 let folder: string;
 
-/** The migrations that came before episodes. */
-const copyOldMigrations = (): string => {
-  const target = path.join(folder, "migrations");
-  const names = readdirSync(MIGRATIONS).toSorted();
-  const old = names.slice(
-    0,
-    names.findIndex((name) => name.endsWith("_episodes")),
-  );
-  for (const name of old) {
-    cpSync(path.join(MIGRATIONS, name), path.join(target, name), { recursive: true });
-  }
-  return target;
-};
-
 beforeEach(() => {
   folder = mkdtempSync(path.join(tmpdir(), "storypilot-episodes-"));
   const file = path.join(folder, "old.db");
-  const old = openDatabase(file, copyOldMigrations());
+  const old = openDatabase(file, copyMigrationsBefore(folder, "_episodes"));
   old.$client.exec(OLD_ROWS);
   closeDatabase(old);
   db = openDatabase(file, MIGRATIONS);
@@ -103,24 +90,29 @@ it("moves the script, the pictures and the queue of a story to its first episode
   });
 });
 
-it("moves the characters of a story to the library, with the outfit as the first look", () => {
+it("moves the characters of a story to the library, with the outfit on the character's own sheet", () => {
   const [episode] = listEpisodes(db, STORY);
   if (!episode) {
     throw new Error("The story has no episode");
   }
   const [mina, sam] = listCast(db, episode.id);
   expect(listCharacters(db)).toEqual([mina, sam]);
-  expect(mina).toMatchObject({ approvedAt: new Date(3), name: "Mina", picture: "face.png" });
-  expect(sam).toMatchObject({ approvedAt: null, name: "Sam", picture: null });
+  expect(mina).toMatchObject({
+    approvedAt: new Date(4),
+    description: "Tall\nWears: A coat",
+    picture: "coat.png",
+  });
+  expect(sam).toMatchObject({
+    approvedAt: null,
+    description: "Short\nWears: A hat",
+    picture: null,
+  });
   if (!mina || !sam) {
     throw new Error("The characters are gone");
   }
   expect(listProjectsOf(db, mina.id)).toEqual(["p"]);
-  expect(listLooks(db, mina.id)).toMatchObject([
-    { approvedAt: new Date(4), drawnFrom: "face.png", outfit: "A coat", picture: "coat.png" },
-  ]);
-  expect(listLooks(db, sam.id)).toMatchObject([{ approvedAt: null, outfit: "A hat" }]);
-  expect([...listUsedSheets(db, episode.id).values()]).toEqual(["coat.png"]);
+  expect([...listLooks(db, mina.id), ...listLooks(db, sam.id)]).toEqual([]);
+  expect([...listUsedIdentities(db, episode.id).values()]).toEqual(["coat.png"]);
 });
 
 it("still enforces the references between tables afterwards", () => {

@@ -22,16 +22,23 @@ export const listEpisodes = (db: Database, storyId: StoryId): Episode[] =>
 export const findEpisode = (db: Database, id: EpisodeId): Episode | undefined =>
   db.select().from(episodes).where(eq(episodes.id, id)).get();
 
-/** Replaces which characters the episode uses. */
+/** Replaces which characters the episode uses. One that stays keeps the sheet its shots show. */
 export const chooseCast = (
   db: Database,
   episodeId: EpisodeId,
   characterIds: readonly CharacterId[],
 ): void => {
-  db.transaction((tx) => {
-    tx.delete(episodeCharacters).where(eq(episodeCharacters.episodeId, episodeId)).run();
-    for (const characterId of new Set(characterIds)) {
-      tx.insert(episodeCharacters).values({ characterId, episodeId }).run();
+  db.transaction(() => {
+    db.delete(episodeCharacters)
+      .where(
+        and(
+          eq(episodeCharacters.episodeId, episodeId),
+          notInArray(episodeCharacters.characterId, [...characterIds]),
+        ),
+      )
+      .run();
+    for (const characterId of characterIds) {
+      db.insert(episodeCharacters).values({ characterId, episodeId }).onConflictDoNothing().run();
     }
   });
 };
@@ -140,6 +147,46 @@ export const replaceUsedSheet = (
     .set({ picture })
     .where(and(eq(episodeLooks.episodeId, episodeId), eq(episodeLooks.lookId, lookId)))
     .run();
+};
+
+const isInCast = (episodeId: EpisodeId, characterId: CharacterId) =>
+  and(eq(episodeCharacters.episodeId, episodeId), eq(episodeCharacters.characterId, characterId));
+
+/** The sheet that the episode uses for each character in their own clothes. */
+export const listUsedIdentities = (
+  db: Database,
+  episodeId: EpisodeId,
+): Map<CharacterId, PictureName> =>
+  new Map(
+    db
+      .select()
+      .from(episodeCharacters)
+      .where(eq(episodeCharacters.episodeId, episodeId))
+      .all()
+      .flatMap(({ characterId, picture }) => (picture ? [[characterId, picture] as const] : [])),
+  );
+
+/** Like `keepUsedSheet`, for a character in their own clothes. */
+export const keepUsedIdentity = (
+  db: Database,
+  episodeId: EpisodeId,
+  characterId: CharacterId,
+  picture: PictureName,
+): void => {
+  db.update(episodeCharacters)
+    .set({ picture })
+    .where(and(isInCast(episodeId, characterId), isNull(episodeCharacters.picture)))
+    .run();
+};
+
+/** The shots of this character have to be drawn again afterwards. */
+export const replaceUsedIdentity = (
+  db: Database,
+  episodeId: EpisodeId,
+  characterId: CharacterId,
+  picture: PictureName,
+): void => {
+  db.update(episodeCharacters).set({ picture }).where(isInCast(episodeId, characterId)).run();
 };
 
 /** Remembers the picture that a shot was drawn from, unless the episode already uses one. */

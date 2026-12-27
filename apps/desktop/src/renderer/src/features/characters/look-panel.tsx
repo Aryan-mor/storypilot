@@ -13,14 +13,12 @@ type Character = CommandOutput<"characters.create">;
 interface LookPanelProps {
   character: Character;
   isBusy: boolean;
-  /** Scripts use the first look, so it stays. */
-  isFirst: boolean;
   look: Character["looks"][number];
   onChanged: () => Promise<void>;
 }
 
 /** One look of a character with its outfit sheet. */
-export const LookPanel = ({ character, isBusy, isFirst, look, onChanged }: LookPanelProps) => {
+export const LookPanel = ({ character, isBusy, look, onChanged }: LookPanelProps) => {
   const { id, isOutdated, name, onlyIn, outfit } = look;
 
   const edit: MenuAction = {
@@ -88,7 +86,7 @@ export const LookPanel = ({ character, isBusy, isFirst, look, onChanged }: LookP
 
   return (
     <SheetPanel
-      actions={[edit, ...(onlyIn ? [share] : []), ...(isFirst ? [] : [remove])]}
+      actions={[edit, ...(onlyIn ? [share] : []), remove]}
       description={outfit}
       isBusy={isBusy}
       onChanged={onChanged}

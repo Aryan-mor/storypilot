@@ -62,7 +62,7 @@ export const scriptPlaces = sqliteTable(
 );
 
 /**
- * The looks that a script uses besides the first one of a character. Like a place, a new one is only
+ * The looks that a script uses. Like a place, a new one is only
  * a proposal until the user approves the script.
  */
 export const scriptLooks = sqliteTable(
@@ -132,7 +132,7 @@ export const shotCharacters = sqliteTable(
     characterId: characterId("character_id")
       .notNull()
       .references(() => characters.id),
-    /** Empty for the first look of the character. */
+    /** Empty for the character in their own clothes. */
     lookId: scriptLookId("script_look_id").references(() => scriptLooks.id, {
       onDelete: "cascade",
     }),
