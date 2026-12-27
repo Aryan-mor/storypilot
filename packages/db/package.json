@@ -10,6 +10,7 @@
   },
   "exports": {
     "./characters/character-id": "./src/characters/character-id.ts",
+    "./characters/genders": "./src/characters/genders.ts",
     "./characters/look-query": "./src/characters/look-query.ts",
     "./characters/query": "./src/characters/query.ts",
     "./characters/table": "./src/characters/table.ts",

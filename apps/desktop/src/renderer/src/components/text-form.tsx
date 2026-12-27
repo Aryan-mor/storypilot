@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSaving } from "@/lib/use-saving";
 import { Button } from "@packages/ui/components/button";
 import { Input } from "@packages/ui/components/input";
@@ -15,8 +15,12 @@ export interface TextField<Name extends string> {
 }
 
 interface TextFormProps<Name extends string> {
+  /** Another input, right of the first field. */
+  aside?: ReactNode;
   fields: readonly TextField<Name>[];
   firstText: Record<Name, string>;
+  /** Something besides the texts is still missing. */
+  isMissing?: boolean;
   /** Returns the problem, or an empty text when it worked. */
   onSubmit: (text: Record<Name, string>) => Promise<string>;
   submitText: string;
@@ -24,8 +28,10 @@ interface TextFormProps<Name extends string> {
 
 /** A form of texts that all have to be filled in. */
 export const TextForm = <Name extends string>({
+  aside,
   fields,
   firstText,
+  isMissing = false,
   onSubmit,
   submitText,
 }: TextFormProps<Name>) => {
@@ -40,26 +46,36 @@ export const TextForm = <Name extends string>({
 
   return (
     <form className="space-y-4" onSubmit={submit}>
-      {fields.map(({ hint, isLong = false, label, maxLength, name }) => (
-        <Field key={name} label={label} {...(hint === undefined ? {} : { hint })}>
-          {({ hintId, id }) => {
-            const props = {
-              "aria-describedby": hint ? hintId : undefined,
-              dir: "auto",
-              id,
-              maxLength,
-              onChange: ({ target }: { target: { value: string } }) => {
-                setText((old) => ({ ...old, [name]: target.value }));
-              },
-              value: text[name],
-            };
-            return isLong ? <Textarea className="max-h-60" {...props} /> : <Input {...props} />;
-          }}
-        </Field>
-      ))}
+      {fields.map(({ hint, isLong = false, label, maxLength, name }, index) => {
+        const field = (
+          <Field key={name} label={label} {...(hint === undefined ? {} : { hint })}>
+            {({ hintId, id }) => {
+              const props = {
+                "aria-describedby": hint ? hintId : undefined,
+                dir: "auto",
+                id,
+                maxLength,
+                onChange: ({ target }: { target: { value: string } }) => {
+                  setText((old) => ({ ...old, [name]: target.value }));
+                },
+                value: text[name],
+              };
+              return isLong ? <Textarea className="max-h-60" {...props} /> : <Input {...props} />;
+            }}
+          </Field>
+        );
+        return index === 0 && aside ? (
+          <div className="flex items-start gap-3" key={name}>
+            <div className="min-w-0 flex-1">{field}</div>
+            {aside}
+          </div>
+        ) : (
+          field
+        );
+      })}
       <ProblemText problem={problem} />
       <Button
-        disabled={isSaving || fields.some(({ name }) => text[name].trim() === "")}
+        disabled={isSaving || isMissing || fields.some(({ name }) => text[name].trim() === "")}
         type="submit"
       >
         {submitText}

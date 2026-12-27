@@ -1,12 +1,28 @@
-import type { CharacterText } from "@packages/db/characters/query";
+import type { Gender } from "@packages/db/characters/genders";
+import type { Character } from "@packages/db/characters/table";
 import { oneLine } from "../pictures/one-line";
 
-/** What a character wears when their description names no clothes. */
-export const DEFAULT_CLOTHES = "a plain white T-shirt, dark blue jeans and white sneakers";
+/** Says in words what the clothing picture of each gender shows. */
+const PICTURED_CLOTHES: Record<Gender, string> = {
+  man: "only short charcoal athletic shorts, with a bare torso",
+  woman: "a charcoal sports bra and short athletic shorts, nothing over them",
+};
 
-const IDENTITY_LINES = [
+/** What a character wears when their description names no clothes. */
+export const defaultClothes = (gender: Gender | null): string =>
+  gender ? PICTURED_CLOTHES[gender] : "a plain white T-shirt, dark blue jeans and white sneakers";
+
+const clothingLine = (gender: Gender | null): string => {
+  const rule = "Clothing: exactly the clothes that the character description names.";
+  const unnamed = `${rule} When it names none: ${defaultClothes(gender)}`;
+  return gender
+    ? `${unnamed}, as in image 1. Take only clothes from it, and nothing when the description names clothes.`
+    : `${unnamed}.`;
+};
+
+const identityLines = (gender: Gender | null): string[] => [
   "Show the adult character's age, build, skin tone, hair, eyes and facial features exactly as described, with every tattoo or scar at its exact body location.",
-  `Clothing: exactly the clothes that the character description names. When it names none: ${DEFAULT_CLOTHES}. Relaxed neutral A-pose.`,
+  `${clothingLine(gender)} Relaxed neutral A-pose.`,
 ];
 
 const SAME_PERSON_LINE =
@@ -22,8 +38,10 @@ const SHEET_LINES = [
   "Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism.",
 ];
 
+type SheetSubject = Pick<Character, "description" | "name"> & { gender?: Gender | null };
+
 const openingLines = (
-  { description, name }: CharacterText,
+  { description, gender = null, name }: SheetSubject,
   outfit: string | undefined,
 ): readonly string[] => {
   const looks = `Character description: ${description}`;
@@ -31,7 +49,7 @@ const openingLines = (
     return [
       `Real-world film casting photo sheet of ${name}, a real adult actor: the identity base sheet for this role.`,
       looks,
-      ...IDENTITY_LINES,
+      ...identityLines(gender),
     ];
   }
   return [
@@ -43,5 +61,5 @@ const openingLines = (
 };
 
 /** The outfit sheet, or without an outfit the identity sheet that it is drawn from. */
-export const sheetPrompt = (character: CharacterText, outfit?: string): string =>
+export const sheetPrompt = (character: SheetSubject, outfit?: string): string =>
   oneLine([...openingLines(character, outfit), ...SHEET_LINES]);

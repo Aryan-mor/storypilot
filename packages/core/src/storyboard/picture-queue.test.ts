@@ -110,7 +110,7 @@ const identitySheet = (): SheetId => ({ characterId: mina.id, kind: "identity" }
 
 /** Draws the character's own sheet and approves it. */
 const approveSheet = async (): Promise<void> => {
-  await startSheet({ db, folder, pictures: flow.pictures }, identitySheet());
+  await startSheet({ clothes: NO_CLOTHES, db, folder, pictures: flow.pictures }, identitySheet());
   await deliver(flow);
   const { picture } = identity();
   if (picture) {
@@ -126,6 +126,9 @@ const drawThePlace = async (): Promise<void> => {
   approveAll("places");
   flow.orders.length = 0;
 };
+
+/** The people here have no gender, so no clothing picture is read. */
+const NO_CLOTHES = { man: "", woman: "" };
 
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-queue-"));
@@ -257,7 +260,10 @@ describe("picture queue", () => {
     });
 
     it("is not offered before the user approved it, and shots can still be drawn", async () => {
-      await startSheet({ db, folder, pictures: flow.pictures }, identitySheet());
+      await startSheet(
+        { clothes: NO_CLOTHES, db, folder, pictures: flow.pictures },
+        identitySheet(),
+      );
       await deliver(flow);
       const { picture } = identity();
       expect(board().people).toMatchObject([{ isReady: true, newPicture: null }]);
@@ -361,7 +367,7 @@ describe("picture queue", () => {
       throw new Error("The look is not in the library");
     }
     const sheet: SheetId = { kind: "outfit", lookId: hurt.lookId };
-    await startSheet({ db, folder, pictures: flow.pictures }, sheet);
+    await startSheet({ clothes: NO_CLOTHES, db, folder, pictures: flow.pictures }, sheet);
     await deliver(flow);
     const picture = board().people[1]?.picture;
     if (picture) {
@@ -475,7 +481,7 @@ describe("picture queue", () => {
     queue = newQueue();
     const sheet = () =>
       startSheet(
-        { db, folder, pictures: flow.pictures },
+        { clothes: NO_CLOTHES, db, folder, pictures: flow.pictures },
         { characterId: mina.id, kind: "identity" },
       );
 

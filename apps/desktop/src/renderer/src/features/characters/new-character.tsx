@@ -1,7 +1,6 @@
 import { FormDialogButton } from "@/components/form-dialog-button";
-import { TextForm } from "@/components/text-form";
 import { problemOf } from "@/lib/command-result";
-import { CHARACTER_FIELDS } from "./character-fields";
+import { CharacterForm } from "./character-form";
 
 interface NewCharacterProps {
   /** The episode that uses the new character, if any. */
@@ -16,11 +15,15 @@ export const NewCharacter = ({ episodeId, onChanged }: NewCharacterProps) => (
     title="New character"
   >
     {(finish) => (
-      <TextForm
-        fields={CHARACTER_FIELDS}
+      <CharacterForm
         firstText={{ description: "", name: "" }}
-        onSubmit={async (text) => {
-          const result = await window.storypilot.run("characters.create", { ...text, episodeId });
+        needsGender
+        onSubmit={async ({ gender, ...text }) => {
+          if (!gender) {
+            return "Choose a gender";
+          }
+          const input = { ...text, episodeId, gender };
+          const result = await window.storypilot.run("characters.create", input);
           await onChanged();
           return finish(problemOf(result));
         }}

@@ -75,7 +75,7 @@ describe("runCommand", () => {
   });
 
   describe("characters", () => {
-    const text = { description: "Tall", name: "Mina" };
+    const text = { description: "Tall", gender: "woman", name: "Mina" };
     const addCharacter = (episodeId?: EpisodeId) => {
       const input = { ...text, episodeId };
       expect(runCommand(context, "characters.create", input)).toMatchObject({ ok: true });

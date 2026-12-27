@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { characterIdSchema } from "@packages/db/characters/character-id";
+import { GENDERS } from "@packages/db/characters/genders";
 import { findStoryOfLook, listLooks, listStoryLooks } from "@packages/db/characters/look-query";
 import {
   chooseVoice,
@@ -35,6 +36,10 @@ const TEXT = {
   name: nameSchema("Give the character a name", MAX_CHARACTER_NAME_LENGTH),
 };
 
+const GENDER = z
+  .enum(GENDERS)
+  .describe("Decides what the sheet shows when the description names no clothes");
+
 const describeCharacter = (
   db: Database,
   character: Character,
@@ -68,7 +73,7 @@ export const CHARACTER_COMMANDS = {
     description:
       "Add a character to the library, which all projects share. With episodeId, that episode and its project use it too. The user makes and approves its sheet in the app. Add another outfit or condition of it as a look.",
     effect: "write",
-    input: z.object({ ...TEXT, episodeId: episodeIdSchema.optional() }),
+    input: z.object({ ...TEXT, episodeId: episodeIdSchema.optional(), gender: GENDER }),
     run: ({ db }, { episodeId, ...text }) => {
       const episode = episodeId && mustFindEpisode(db, episodeId);
       const character = insertCharacter(db, text);
@@ -94,7 +99,7 @@ export const CHARACTER_COMMANDS = {
   }),
   "characters.list": defineCommand({
     description:
-      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character, in the clothes of its description, and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. A script that names no look shows the character as on the identity sheet. onlyIn is the title of the only story that can use a look. An episode lists only the looks that its story can use. voice is the name of its voice, and a character without one cannot be recorded yet.",
+      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character, in the clothes of its description or else sportswear by gender, and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. A script that names no look shows the character as on the identity sheet. onlyIn is the title of the only story that can use a look. An episode lists only the looks that its story can use. voice is the name of its voice, and a character without one cannot be recorded yet.",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema.optional() }),
     run: ({ db }, { episodeId }) => {
@@ -112,11 +117,12 @@ export const CHARACTER_COMMANDS = {
   }),
   "characters.update": defineCommand({
     description:
-      "Change the name and description of a character. A new description withdraws the user's approval of all its sheets. An episode keeps the sheets that its shots were drawn from.",
+      "Change the name, description and gender of a character. A new description or gender withdraws the user's approval of all its sheets. An episode keeps the sheets that its shots were drawn from.",
     effect: "write",
-    input: z.object({ ...TEXT, id: characterIdSchema }),
+    input: z.object({ ...TEXT, gender: GENDER.optional(), id: characterIdSchema }),
     run: ({ db }, { id, ...text }) => {
-      if (mustFindCharacter(db, id).description !== text.description) {
+      const { description, gender } = mustFindCharacter(db, id);
+      if (description !== text.description || (text.gender && text.gender !== gender)) {
         withdrawIdentity(db, id);
       }
       updateCharacter(db, id, text);

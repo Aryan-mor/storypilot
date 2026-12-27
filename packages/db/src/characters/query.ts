@@ -7,9 +7,13 @@ import type { PictureName } from "../pictures/picture-name";
 import type { ProjectId } from "../projects/project-id";
 import { projectCharacters } from "../projects/table";
 import { characterIdSchema, type CharacterId } from "./character-id";
+import type { Gender } from "./genders";
 import { characters, looks, type Character } from "./table";
 
-export type CharacterText = Pick<Character, "description" | "name">;
+export type CharacterText = Pick<Character, "description" | "name"> & {
+  /** Left out, the saved one stays. */
+  gender?: Gender | undefined;
+};
 
 const IN_ORDER = [asc(characters.createdAt), asc(characters.id)];
 
@@ -49,6 +53,7 @@ export const insertCharacter = (db: Database, text: CharacterText): Character =>
     ...text,
     approvedAt: null,
     createdAt: new Date(),
+    gender: text.gender ?? null,
     id: characterIdSchema.parse(randomUUID()),
     picture: null,
     voice: null,

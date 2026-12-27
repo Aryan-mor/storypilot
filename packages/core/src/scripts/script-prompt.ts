@@ -1,7 +1,7 @@
 import type { Language } from "@packages/db/episodes/languages";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
-import { DEFAULT_CLOTHES } from "../characters/sheet-prompt";
+import { defaultClothes } from "../characters/sheet-prompt";
 import { keyOf, lookKey, NARRATOR, personKey, type Cast } from "./cast";
 import { describeEnding, type Ending } from "./ending";
 import { placeKeyOf, type KnownPlaces } from "./known-places";
@@ -115,11 +115,11 @@ const describeCast = (cast: Cast): string =>
   cast.size === 0
     ? `There are no characters. Tell the story with the narrator only.`
     : `Characters:\n${[...cast]
-        .map(([key, { description, looks, name }]) =>
+        .map(([key, { description, gender, looks, name }]) =>
           [
             `${key}: ${name}`,
             `Appearance: ${description}`,
-            `Wears: the clothes that the appearance names, or else ${DEFAULT_CLOTHES}`,
+            `Wears: the clothes that the appearance names, or else ${defaultClothes(gender)}`,
             ...looks.map((look, index) => `${lookKey(key, index)}, ${look.name}: ${look.outfit}`),
           ].join("\n  "),
         )

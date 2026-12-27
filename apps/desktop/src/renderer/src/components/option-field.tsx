@@ -11,8 +11,10 @@ interface OptionFieldProps<Option extends string> {
   label: string;
   onChange: (option: Option) => void;
   options: readonly Option[];
+  /** Shown while nothing is chosen. */
+  placeholder?: string;
   titleOf: (option: Option) => string;
-  value: Option;
+  value: Option | "";
 }
 
 /** A labelled list from which the user picks one. */
@@ -20,6 +22,7 @@ export const OptionField = <Option extends string>({
   label,
   onChange,
   options,
+  placeholder,
   titleOf,
   value,
 }: OptionFieldProps<Option>) => {
@@ -31,7 +34,7 @@ export const OptionField = <Option extends string>({
       {({ id }) => (
         <Select onValueChange={change} value={value}>
           <SelectTrigger className="w-full" id={id}>
-            <SelectValue />
+            <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent>
             {options.map((option) => (

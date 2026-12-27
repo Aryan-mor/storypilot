@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import type { CharacterId, LookId } from "@packages/db/characters/character-id";
+import type { Gender } from "@packages/db/characters/genders";
 import { approveOutfit, saveOutfit } from "@packages/db/characters/look-query";
 import { approveIdentity, saveIdentity } from "@packages/db/characters/query";
 import type { Character, Look } from "@packages/db/characters/table";
@@ -19,6 +21,8 @@ export type SheetId =
   { characterId: CharacterId; kind: "identity" } | { kind: "outfit"; lookId: LookId };
 
 interface SheetTools {
+  /** The path of the clothing picture of each gender, a JPEG. */
+  clothes: Record<Gender, string>;
   db: Database;
   /** Where the pictures are saved. */
   folder: string;
@@ -26,6 +30,8 @@ interface SheetTools {
 }
 
 interface SheetOrder {
+  /** Whose clothing picture goes to the service after the other references. */
+  clothesOf?: Gender | null;
   keep: (picture: PictureName) => void;
   prompt: string;
   references: readonly PictureName[];
@@ -42,14 +48,18 @@ const approvedIdentity = ({ approvedAt, picture }: Character): PictureName => {
 export const isOutdated = (character: Character, { drawnFrom, picture }: Look): boolean =>
   picture !== null && drawnFrom !== character.picture;
 
-const identityOrder = (db: Database, id: CharacterId): SheetOrder => ({
-  keep: (picture) => {
-    mustFindCharacter(db, id);
-    saveIdentity(db, id, picture);
-  },
-  prompt: sheetPrompt(mustFindCharacter(db, id)),
-  references: [],
-});
+const identityOrder = (db: Database, id: CharacterId): SheetOrder => {
+  const character = mustFindCharacter(db, id);
+  return {
+    clothesOf: character.gender,
+    keep: (picture) => {
+      mustFindCharacter(db, id);
+      saveIdentity(db, id, picture);
+    },
+    prompt: sheetPrompt(character),
+    references: [],
+  };
+};
 
 const outfitOrder = (db: Database, id: LookId): SheetOrder => {
   const { characterId, outfit } = mustFindLook(db, id);
@@ -70,7 +80,7 @@ const orderOf = (db: Database, sheet: SheetId): SheetOrder =>
 
 /** Takes the user's own picture as the sheet, which then waits for approval like a drawn one. */
 export const chooseSheet = async (
-  { db, folder }: Omit<SheetTools, "pictures">,
+  { db, folder }: Pick<SheetTools, "db" | "folder">,
   sheet: SheetId,
   file: PictureFile,
 ): Promise<{ ok: true }> => {
@@ -79,15 +89,23 @@ export const chooseSheet = async (
   return { ok: true };
 };
 
+const readClothes = async (file: string): Promise<PictureFile> => ({
+  bytes: new Uint8Array(await readFile(file)),
+  mediaType: "image/jpeg",
+});
+
 /** Has a sheet drawn, which then waits for the user's approval. */
 export const startSheet = async (
-  { db, folder, pictures }: SheetTools,
+  { clothes, db, folder, pictures }: SheetTools,
   sheet: SheetId,
   /** What to do differently this time. */
   note?: string,
 ): Promise<Problem | { ok: true }> => {
-  const { keep, prompt, references } = orderOf(db, sheet);
-  const files = await Promise.all(references.map((picture) => readPicture(folder, picture)));
+  const { clothesOf, keep, prompt, references } = orderOf(db, sheet);
+  const files = await Promise.all([
+    ...references.map((picture) => readPicture(folder, picture)),
+    ...(clothesOf ? [readClothes(clothes[clothesOf])] : []),
+  ]);
   return pictures.start({
     onSaved: keep,
     references: files,

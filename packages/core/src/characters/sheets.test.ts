@@ -1,7 +1,8 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Gender } from "@packages/db/characters/genders";
 import { insertLook, listLooks } from "@packages/db/characters/look-query";
 import { insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
@@ -9,8 +10,11 @@ import { closeDatabase, openDatabase, type Database } from "@packages/db/databas
 import { findLibraryProject } from "@packages/db/library/query";
 import { splitFile, toFileInfo } from "@packages/protocol/files";
 import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
+import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
 import { runCommand } from "../commands";
 import { createFakeFlow, deliver, PICTURE, startsOf, type FakeFlow } from "../pictures/fake-flow";
+import { MAX_PICTURE_NOTE_LENGTH } from "../pictures/picture-limits";
+import { MAX_CHARACTER_NAME_LENGTH, MAX_DESCRIPTION_LENGTH } from "./character-limits";
 import { mustFindCharacter } from "./must-find-character";
 import { approveCharacterSheet, chooseSheet, isOutdated, startSheet, type SheetId } from "./sheets";
 
@@ -20,13 +24,20 @@ const LOOK = { name: "Coat", outfit: "A green coat" };
 
 type SheetKind = SheetId["kind"];
 
+/** Different lengths, so that a test can tell which one was sent. */
+const CLOTHES_BYTES: Record<Gender, number> = { man: 3, woman: 5 };
+
 let character: Character;
+let clothes: Record<Gender, string>;
 let db: Database;
 let flow: FakeFlow;
 let folder: string;
 
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-sheets-"));
+  clothes = { man: path.join(folder, "man.jpg"), woman: path.join(folder, "woman.jpg") };
+  await writeFile(clothes.man, new Uint8Array(CLOTHES_BYTES.man));
+  await writeFile(clothes.woman, new Uint8Array(CLOTHES_BYTES.woman));
   db = openDatabase(":memory:", MIGRATIONS);
   character = insertCharacter(db, TEXT);
   insertLook(db, character.id, LOOK);
@@ -50,7 +61,7 @@ const sheetId = (kind: SheetKind): SheetId =>
   kind === "identity" ? { characterId: character.id, kind } : { kind, lookId: look().id };
 
 const start = (kind: SheetKind) =>
-  startSheet({ db, folder, pictures: flow.pictures }, sheetId(kind));
+  startSheet({ clothes, db, folder, pictures: flow.pictures }, sheetId(kind));
 
 const lastStart = () => startsOf(flow).at(-1);
 
@@ -85,7 +96,7 @@ describe("character sheets", () => {
   });
 
   it("adds what the user wants different to this one drawing", async () => {
-    const tools = { db, folder, pictures: flow.pictures };
+    const tools = { clothes, db, folder, pictures: flow.pictures };
     await startSheet(tools, sheetId("identity"), "Shorter hair");
     expect(lastStart()?.request.prompt).toContain("this picture: Shorter hair");
     await deliver(flow);
@@ -161,6 +172,54 @@ describe("character sheets", () => {
     await vi.waitFor(() => {
       expect(flow.pictures.state()).toMatchObject({ problem: "This character no longer exists" });
     });
+  });
+});
+
+describe("the clothing picture", () => {
+  const update = (text: { description?: string; gender?: Gender }) =>
+    runCommand({ db }, "characters.update", { ...TEXT, ...text, id: character.id });
+  const clothesInfo = (gender: Gender) => ({
+    bytes: CLOTHES_BYTES[gender],
+    mediaType: "image/jpeg",
+  });
+
+  it.each(["woman", "man"] as const)("goes with the identity sheet of a %s", async (gender) => {
+    update({ gender });
+    await make("identity");
+    expect(lastStart()?.references).toEqual([clothesInfo(gender)]);
+    expect(lastStart()?.request.prompt).toContain("as in image 1");
+  });
+
+  it("does not go with an outfit sheet", async () => {
+    update({ gender: "woman" });
+    await make("identity");
+    approve("identity");
+    await make("outfit");
+    expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
+  });
+
+  it("changes with the gender, which only a new value changes", async () => {
+    update({ gender: "woman" });
+    await make("identity");
+    approve("identity");
+    update({});
+    expect(mustFindCharacter(db, character.id).gender).toBe("woman");
+    expect(sheet("identity").approvedAt).toBeInstanceOf(Date);
+    update({ gender: "man" });
+    expect(sheet("identity").approvedAt).toBeNull();
+  });
+
+  it("fits the longest prompt", async () => {
+    runCommand({ db }, "characters.update", {
+      description: "d".repeat(MAX_DESCRIPTION_LENGTH),
+      gender: "woman",
+      id: character.id,
+      name: "n".repeat(MAX_CHARACTER_NAME_LENGTH),
+    });
+    const tools = { clothes, db, folder, pictures: flow.pictures };
+    const note = "x".repeat(MAX_PICTURE_NOTE_LENGTH);
+    expect(await startSheet(tools, sheetId("identity"), note)).toEqual({ ok: true });
+    expect(lastStart()?.request.prompt.length).toBeLessThanOrEqual(MAX_PROMPT_LENGTH);
   });
 });
 

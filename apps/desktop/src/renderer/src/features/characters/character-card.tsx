@@ -5,7 +5,8 @@ import { TextForm } from "@/components/text-form";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
 import { Card, CardContent } from "@packages/ui/components/card";
-import { CHARACTER_FIELDS, LOOK_FIELDS } from "./character-fields";
+import { LOOK_FIELDS } from "./character-fields";
+import { CharacterForm } from "./character-form";
 import { LookPanel } from "./look-panel";
 import { SheetPanel } from "./sheet-panel";
 import { VoiceForm } from "./voice-form";
@@ -17,7 +18,7 @@ interface CharacterCardProps {
 }
 
 const CharacterActions = ({
-  character: { description, id, name, voice },
+  character: { description, gender, id, name, voice },
   onChanged,
 }: Omit<CharacterCardProps, "isBusy">) => (
   <ActionMenu
@@ -50,12 +51,12 @@ const CharacterActions = ({
         dialog: (control) => (
           <FormDialog
             control={control}
-            description="After a new description, all sheets of the character need your approval again."
+            description="After a new description or gender, all sheets of the character need your approval again."
             title="Edit character"
           >
             {(finish) => (
-              <TextForm
-                fields={CHARACTER_FIELDS}
+              <CharacterForm
+                firstGender={gender}
                 firstText={{ description, name }}
                 onSubmit={async (text) => {
                   const result = await window.storypilot.run("characters.update", { ...text, id });

@@ -5,10 +5,12 @@ extraMetadata:
   name: storypilot
 directories:
   output: release
-# Everything is bundled into out, so the app needs no node_modules. The window reads its icon file.
+# Everything is bundled into out, so the app needs no node_modules. The window reads its icon file, and
+# character sheets the clothing pictures.
 files:
   - out/**
   - resources/icon.png
+  - resources/clothes-*.jpg
   - package.json
 win:
   # Not the PNG: Windows cannot read the .ico that electron-builder makes from it.

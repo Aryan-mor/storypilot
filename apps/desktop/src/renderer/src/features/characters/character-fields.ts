@@ -17,7 +17,7 @@ const OUTFIT: TextField<"outfit"> = {
 export const CHARACTER_FIELDS: readonly TextField<"description" | "name">[] = [
   { label: "Name", maxLength: MAX_CHARACTER_NAME_LENGTH, name: "name" },
   {
-    hint: "Age, build, skin, hair, eyes, face, marks and usual clothes. Adults only. Without clothes here, a white T-shirt and jeans.",
+    hint: "Age, build, skin, hair, eyes, face, marks and usual clothes. Adults only. Without clothes here, the sheet shows plain sportswear.",
     isLong: true,
     label: "Description",
     maxLength: MAX_DESCRIPTION_LENGTH,
