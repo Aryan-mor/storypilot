@@ -49,6 +49,7 @@ interface PictureSectionProps {
   isBusy: boolean;
   items: readonly StoryboardItem[];
   onApprove: (pictures: SeenPicture[]) => void;
+  onChoose: (itemId: StoryboardItemId, bytes: Uint8Array<ArrayBuffer>) => Promise<string>;
   onDraw: (itemId: StoryboardItemId) => void;
   onDrawMissing: () => void;
   onRemake: (itemId: StoryboardItemId, note: string) => Promise<string>;
@@ -61,6 +62,7 @@ export const PictureSection = ({
   isBusy,
   items,
   onApprove,
+  onChoose,
   onDraw,
   onDrawMissing,
   onRemake,
@@ -107,6 +109,7 @@ export const PictureSection = ({
                 onApprove={(picture) => {
                   onApprove([{ itemId: item.id, picture }]);
                 }}
+                onChoose={(bytes) => onChoose(item.id, bytes)}
                 onDraw={() => {
                   onDraw(item.id);
                 }}

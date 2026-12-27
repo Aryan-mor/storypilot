@@ -1,7 +1,11 @@
 import { contextBridge, ipcRenderer } from "electron";
 import { READ_ACCOUNTS_CHANNEL, SAVE_ACCOUNTS_CHANNEL } from "../shared/account-channels";
 import type { Broadcasts } from "../shared/broadcasts";
-import { APPROVE_SHEET_CHANNEL, START_SHEET_CHANNEL } from "../shared/character-channels";
+import {
+  APPROVE_SHEET_CHANNEL,
+  CHOOSE_SHEET_CHANNEL,
+  START_SHEET_CHANNEL,
+} from "../shared/character-channels";
 import {
   CHAT_STATE_CHANNEL,
   CLEAR_CHAT_CHANNEL,
@@ -30,7 +34,11 @@ import {
   START_PICTURE_CHANNEL,
   STOP_PICTURE_CHANNEL,
 } from "../shared/picture-channels";
-import { APPROVE_PLACE_CHANNEL, START_PLACE_CHANNEL } from "../shared/place-channels";
+import {
+  APPROVE_PLACE_CHANNEL,
+  CHOOSE_PLACE_CHANNEL,
+  START_PLACE_CHANNEL,
+} from "../shared/place-channels";
 import {
   CHOOSE_CHANNELS_CHANNEL,
   CONNECT_POSTIZ_CHANNEL,
@@ -64,6 +72,7 @@ import {
 } from "../shared/service-channels";
 import {
   APPROVE_PICTURE_CHANNEL,
+  CHOOSE_PICTURE_CHANNEL,
   CLEAR_QUEUE_CHANNEL,
   DRAW_PICTURES_CHANNEL,
   QUEUE_STATE_CHANNEL,
@@ -112,6 +121,7 @@ const api: WindowApi = {
   },
   characters: {
     approveSheet: (input) => ipcRenderer.invoke(APPROVE_SHEET_CHANNEL, input),
+    chooseSheet: (input) => ipcRenderer.invoke(CHOOSE_SHEET_CHANNEL, input),
     startSheet: (input) => ipcRenderer.invoke(START_SHEET_CHANNEL, input),
   },
   chat: {
@@ -144,6 +154,7 @@ const api: WindowApi = {
   },
   places: {
     approvePicture: (input) => ipcRenderer.invoke(APPROVE_PLACE_CHANNEL, input),
+    choosePicture: (input) => ipcRenderer.invoke(CHOOSE_PLACE_CHANNEL, input),
     startPicture: (input) => ipcRenderer.invoke(START_PLACE_CHANNEL, input),
   },
   platform: process.platform,
@@ -185,6 +196,7 @@ const api: WindowApi = {
   },
   storyboard: {
     approve: (input) => ipcRenderer.invoke(APPROVE_PICTURE_CHANNEL, input),
+    choose: (input) => ipcRenderer.invoke(CHOOSE_PICTURE_CHANNEL, input),
     clear: () => ipcRenderer.invoke(CLEAR_QUEUE_CHANNEL),
     draw: (input) => ipcRenderer.invoke(DRAW_PICTURES_CHANNEL, input),
     onState: (onChange) => listen(QUEUE_STATE_CHANNEL, onChange),

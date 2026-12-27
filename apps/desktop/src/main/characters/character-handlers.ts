@@ -1,10 +1,18 @@
 import { ipcMain } from "electron";
-import { approveCharacterSheet, startSheet } from "@packages/core/characters/sheets";
+import { approveCharacterSheet, chooseSheet, startSheet } from "@packages/core/characters/sheets";
 import type { PictureMaker } from "@packages/core/pictures/picture-maker";
 import { attempt, type Problem } from "@packages/core/problem";
 import type { Database } from "@packages/db/database";
-import { APPROVE_SHEET_CHANNEL, START_SHEET_CHANNEL } from "../../shared/character-channels";
-import { approvalInputSchema, drawSheetInputSchema } from "../../shared/characters";
+import {
+  APPROVE_SHEET_CHANNEL,
+  CHOOSE_SHEET_CHANNEL,
+  START_SHEET_CHANNEL,
+} from "../../shared/character-channels";
+import {
+  approvalInputSchema,
+  chooseSheetInputSchema,
+  drawSheetInputSchema,
+} from "../../shared/characters";
 
 interface CharacterTools {
   db: Database;
@@ -18,6 +26,12 @@ const start = (tools: CharacterTools, input: unknown): Promise<Problem | { ok: t
     return startSheet(tools, sheet, note);
   });
 
+const choose = (tools: CharacterTools, input: unknown): Promise<Problem | { ok: true }> =>
+  attempt(() => {
+    const { bytes, sheet } = chooseSheetInputSchema.parse(input);
+    return chooseSheet(tools, sheet, bytes);
+  });
+
 const approve = (db: Database, input: unknown): Promise<Problem | { ok: true }> =>
   attempt(() => {
     const { picture, sheet } = approvalInputSchema.parse(input);
@@ -27,5 +41,6 @@ const approve = (db: Database, input: unknown): Promise<Problem | { ok: true }> 
 
 export const registerCharacterHandlers = (tools: CharacterTools): void => {
   ipcMain.handle(APPROVE_SHEET_CHANNEL, (_event, input: unknown) => approve(tools.db, input));
+  ipcMain.handle(CHOOSE_SHEET_CHANNEL, (_event, input: unknown) => choose(tools, input));
   ipcMain.handle(START_SHEET_CHANNEL, (_event, input: unknown) => start(tools, input));
 };

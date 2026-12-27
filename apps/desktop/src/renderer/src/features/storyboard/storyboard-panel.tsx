@@ -75,6 +75,9 @@ export const StoryboardPanel = ({
           onApprove={(pictures) => {
             void finish(window.storypilot.storyboard.approve({ episodeId, pictures }));
           }}
+          onChoose={(itemId, bytes) =>
+            run(window.storypilot.storyboard.choose({ bytes, episodeId, itemId }))
+          }
           onDraw={(itemId) => {
             void finish(window.storypilot.storyboard.draw({ episodeId, itemId }));
           }}

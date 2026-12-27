@@ -16,7 +16,14 @@ import type { StoryId } from "@packages/db/stories/story-id";
 import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import { firstLook, mustFindCharacter } from "../characters/must-find-character";
 import { approveCharacterSheet, startSheet, type SheetId } from "../characters/sheets";
-import { createFakeFlow, deliver, PATIENCE, startsOf, type FakeFlow } from "../pictures/fake-flow";
+import {
+  createFakeFlow,
+  deliver,
+  PATIENCE,
+  PICTURE,
+  startsOf,
+  type FakeFlow,
+} from "../pictures/fake-flow";
 import { readCast } from "../scripts/cast";
 import { keepScript } from "../scripts/keep-script";
 import { resolveLooks } from "../scripts/known-looks";
@@ -25,10 +32,12 @@ import { approveEpisodeScript } from "../scripts/write-script";
 import { createPictureQueue, savedWarning, type PictureQueue } from "./picture-queue";
 import {
   approvePictures,
+  choosePicture,
   listDrawable,
   readStoryboard,
   takeNewPlace,
   takeNewSheet,
+  type StoryboardItemId,
 } from "./storyboard";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
@@ -427,6 +436,26 @@ describe("picture queue", () => {
     await deliver(flow);
     expect(queue.state()).toEqual({ state: "idle" });
     expect(startsOf(flow)).toHaveLength(1);
+  });
+
+  it("takes the user's own picture of a place or shot, without asking Flow", async () => {
+    writeScript();
+    approveTheScript();
+    await approveOutfit();
+    const choose = (itemId: StoryboardItemId) =>
+      choosePicture({ db, folder }, episodeId, itemId, PICTURE);
+    const [place] = board().places;
+    const [first] = board().shots;
+    if (!place || !first) {
+      throw new Error("There is no place or shot");
+    }
+    await expect(choose(first.id)).rejects.toThrow("Approve the picture of the place");
+    await choose(place.id);
+    approveAll("places");
+    await choose(first.id);
+    expect(board().shots[0]).toMatchObject({ approvedAt: null, isOutdated: false });
+    expect(board().shots[0]?.picture).toBeTruthy();
+    expect(startsOf(flow)).toEqual([]);
   });
 
   it("pauses at a failure and starts nothing by itself", async () => {

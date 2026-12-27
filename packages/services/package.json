@@ -10,6 +10,7 @@
   "exports": {
     "./fields": "./src/fields.ts",
     "./make-picture": "./src/make-picture.ts",
+    "./picture-file": "./src/picture-file.ts",
     "./plugin-manifest": "./src/plugin-manifest.ts",
     "./providers": "./src/providers.ts",
     "./run-command": "./src/run-command.ts",

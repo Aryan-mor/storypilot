@@ -1,11 +1,13 @@
+import { randomUUID } from "node:crypto";
 import type { CharacterId, LookId } from "@packages/db/characters/character-id";
 import { approveOutfit, saveOutfit } from "@packages/db/characters/look-query";
 import { approveIdentity, saveIdentity } from "@packages/db/characters/query";
 import type { Character, Look } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
 import type { PictureName } from "@packages/db/pictures/picture-name";
+import type { PictureFile } from "@packages/protocol/files";
 import { libraryFlowTarget } from "../library/library-flow-target";
-import { readPicture } from "../pictures/picture-files";
+import { readPicture, savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
 import { REPLACED, type Problem } from "../problem";
@@ -63,6 +65,20 @@ const outfitOrder = (db: Database, id: LookId): SheetOrder => {
   };
 };
 
+const orderOf = (db: Database, sheet: SheetId): SheetOrder =>
+  sheet.kind === "identity" ? identityOrder(db, sheet.characterId) : outfitOrder(db, sheet.lookId);
+
+/** Takes the user's own picture as the sheet, which then waits for approval like a drawn one. */
+export const chooseSheet = async (
+  { db, folder }: Omit<SheetTools, "pictures">,
+  sheet: SheetId,
+  file: PictureFile,
+): Promise<{ ok: true }> => {
+  const { keep } = orderOf(db, sheet);
+  keep(await savePicture(folder, randomUUID(), file));
+  return { ok: true };
+};
+
 /** Has a sheet drawn, which then waits for the user's approval. */
 export const startSheet = async (
   { db, folder, pictures }: SheetTools,
@@ -70,10 +86,7 @@ export const startSheet = async (
   /** What to do differently this time. */
   note?: string,
 ): Promise<Problem | { ok: true }> => {
-  const { keep, prompt, references } =
-    sheet.kind === "identity"
-      ? identityOrder(db, sheet.characterId)
-      : outfitOrder(db, sheet.lookId);
+  const { keep, prompt, references } = orderOf(db, sheet);
   const files = await Promise.all(references.map((picture) => readPicture(folder, picture)));
   return pictures.start({
     onSaved: keep,

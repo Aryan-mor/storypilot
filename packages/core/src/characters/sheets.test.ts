@@ -11,7 +11,7 @@ import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow
 import { runCommand } from "../commands";
 import { createFakeFlow, deliver, PICTURE, startsOf, type FakeFlow } from "../pictures/fake-flow";
 import { firstLook, mustFindCharacter } from "./must-find-character";
-import { approveCharacterSheet, startSheet, type SheetId } from "./sheets";
+import { approveCharacterSheet, chooseSheet, isOutdated, startSheet, type SheetId } from "./sheets";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
 const TEXT = { description: "A tall woman, 40", name: "Mina" };
@@ -153,5 +153,21 @@ describe("character sheets", () => {
     await vi.waitFor(() => {
       expect(flow.pictures.state()).toMatchObject({ problem: "This character no longer exists" });
     });
+  });
+});
+
+describe("choosing the user's own picture", () => {
+  const choose = (kind: SheetKind) => chooseSheet({ db, folder }, sheetId(kind), PICTURE);
+
+  it("takes it as the sheet, which still waits for approval", async () => {
+    await expect(choose("outfit")).rejects.toThrow("Approve the identity sheet first");
+    await choose("identity");
+    expect(sheet("identity").picture).toBeTruthy();
+    expect(sheet("identity").approvedAt).toBeNull();
+    approve("identity");
+    await choose("outfit");
+    approve("outfit");
+    expect(isOutdated(mustFindCharacter(db, character.id), look())).toBe(false);
+    expect(startsOf(flow)).toEqual([]);
   });
 });

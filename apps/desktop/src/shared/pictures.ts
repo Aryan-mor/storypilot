@@ -6,8 +6,12 @@ import type { PictureFile } from "@packages/protocol/files";
 import { MAX_FILE_BYTES, MAX_REFERENCES } from "@packages/protocol/limits";
 import { PICTURE_MEDIA_TYPES } from "@packages/protocol/picture-options";
 import { pictureRequestSchema } from "@packages/protocol/pictures";
+import { toPictureFile } from "@packages/services/picture-file";
 
 export type { PictureState } from "@packages/core/pictures/picture-maker";
+
+/** The bytes of a picture file that the user chose. */
+export const chosenPictureSchema = z.instanceof(Uint8Array<ArrayBuffer>).transform(toPictureFile);
 
 const pictureFileSchema = z.object({
   bytes: z

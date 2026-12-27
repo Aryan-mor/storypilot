@@ -1,4 +1,7 @@
 import type { MenuAction } from "@/components/action-menu";
+import { choosePictureDialog, type ChoosePicture } from "@/components/choose-picture-dialog";
+import { FormDialog } from "@/components/form-dialog";
+import { FormDialogButton } from "@/components/form-dialog-button";
 import { RemakeDialog } from "@/components/remake-dialog";
 import { TitledPicture } from "@/components/titled-picture";
 import type { StoryboardItem } from "@packages/core/storyboard/storyboard";
@@ -19,6 +22,7 @@ interface PictureTileProps {
   isDrawing: boolean;
   item: Omit<StoryboardItem, "id" | "isReady" | "newPicture">;
   onApprove: (picture: string) => void;
+  onChoose: ChoosePicture;
   onDraw: () => void;
   /** Returns the problem, or an empty text when the drawing started. */
   onRemake: (note: string) => Promise<string>;
@@ -30,6 +34,7 @@ export const PictureTile = ({
   isDrawing,
   item,
   onApprove,
+  onChoose,
   onDraw,
   onRemake,
 }: PictureTileProps) => {
@@ -40,16 +45,20 @@ export const PictureTile = ({
     (isOutdated ? `This was drawn from an older picture of "${source}". Make it again.` : "");
   const emptyText = isDrawing ? "Drawing now." : (waitingFor ?? "Not made yet.");
 
+  const dialogName = kind === "shot" ? title.toLowerCase() : `picture of ${title}`;
+  const isBlocked = isBusy || waitingFor !== null;
+  const chooseDialog = choosePictureDialog({ isBusy, name: dialogName, onChoose, shape: "tall" });
+  const choose: MenuAction = {
+    dialog: (control) => <FormDialog control={control} {...chooseDialog} />,
+    isDisabled: isBlocked,
+    label: "Choose picture",
+  };
+
   const remake: MenuAction = {
     dialog: (control) => (
-      <RemakeDialog
-        control={control}
-        isBusy={isBusy}
-        onSubmit={onRemake}
-        title={kind === "shot" ? title.toLowerCase() : `picture of ${title}`}
-      />
+      <RemakeDialog control={control} isBusy={isBusy} onSubmit={onRemake} title={dialogName} />
     ),
-    isDisabled: isBusy || waitingFor !== null,
+    isDisabled: isBlocked,
     label: "Make again",
   };
 
@@ -57,7 +66,7 @@ export const PictureTile = ({
     <li aria-label={title} className="flex flex-col gap-2">
       <div>
         <TitledPicture
-          actions={picture ? [remake, ...actions] : actions}
+          actions={picture ? [remake, choose, ...actions] : actions}
           approvedAt={approvedAt}
           emptyText={emptyText}
           name={title}
@@ -91,15 +100,17 @@ export const PictureTile = ({
         </Button>
       ) : null}
       {picture ? null : (
-        <Button
-          className="mt-auto self-start"
-          disabled={isBusy || waitingFor !== null}
-          onClick={onDraw}
-          size="sm"
-          variant="outline"
-        >
-          Make picture
-        </Button>
+        <div className="mt-auto flex flex-wrap gap-2">
+          <Button disabled={isBlocked} onClick={onDraw} size="sm" variant="outline">
+            Make picture
+          </Button>
+          <FormDialogButton
+            {...chooseDialog}
+            buttonText="Choose"
+            isDisabled={isBlocked}
+            variant="ghost"
+          />
+        </div>
       )}
     </li>
   );

@@ -65,6 +65,9 @@ export const PlacesPage = ({ places, savedWork }: PlacesPageProps) => {
                   const input = { picture, placeId: place.id };
                   void finish(window.storypilot.places.approvePicture(input));
                 }}
+                onChoose={(bytes) =>
+                  run(window.storypilot.places.choosePicture({ bytes, placeId: place.id }))
+                }
                 onDraw={() => {
                   void finish(window.storypilot.places.startPicture({ placeId: place.id }));
                 }}

@@ -104,7 +104,7 @@ export const startCore = async (): Promise<void> => {
   registerCharacterHandlers({ db, folder, pictures });
   registerPlaceHandlers({ db, folder, pictures });
   const queue = createPictureQueue({ db, folder, onChange: showQueueState, pictures });
-  registerStoryboardHandlers(db, queue);
+  registerStoryboardHandlers({ db, folder, queue });
   const chat = createChatWriter({ onChange: showChatState, source: sources.chat });
   registerChatHandlers(chat);
   registerScriptHandlers({ chat, db });

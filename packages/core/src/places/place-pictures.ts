@@ -1,10 +1,12 @@
+import { randomUUID } from "node:crypto";
 import type { Database } from "@packages/db/database";
 import type { PictureName } from "@packages/db/pictures/picture-name";
 import type { PlaceId } from "@packages/db/places/place-id";
 import { approvePlace, savePlacePicture } from "@packages/db/places/query";
 import type { Place } from "@packages/db/places/table";
+import type { PictureFile } from "@packages/protocol/files";
 import { libraryFlowTarget } from "../library/library-flow-target";
-import { readPicture } from "../pictures/picture-files";
+import { readPicture, savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
 import { REPLACED, type Problem } from "../problem";
@@ -74,6 +76,25 @@ interface PlaceTools {
   pictures: PictureMaker;
 }
 
+const mustBeDrawable = (db: Database, id: PlaceId): PlaceDrawing => {
+  const { drawing, waitingFor } = readPlaceState(db, mustFindPlace(db, id));
+  if (waitingFor || !drawing) {
+    throw new Error(waitingFor ?? "The place before has no picture yet");
+  }
+  return drawing;
+};
+
+/** Takes the user's own picture of a place, which then waits for approval like a drawn one. */
+export const choosePlacePicture = async (
+  { db, folder }: Omit<PlaceTools, "pictures">,
+  id: PlaceId,
+  file: PictureFile,
+): Promise<{ ok: true }> => {
+  const drawing = mustBeDrawable(db, id);
+  keepPlaceDrawing(db, drawing, await savePicture(folder, randomUUID(), file));
+  return { ok: true };
+};
+
 /** Has the picture of a place drawn, which then waits for the user's approval. */
 export const startPlacePicture = async (
   { db, folder, pictures }: PlaceTools,
@@ -81,10 +102,7 @@ export const startPlacePicture = async (
   /** What to do differently this time. */
   note?: string,
 ): Promise<Problem | { ok: true }> => {
-  const { drawing, waitingFor } = readPlaceState(db, mustFindPlace(db, id));
-  if (waitingFor || !drawing) {
-    throw new Error(waitingFor ?? "The place before has no picture yet");
-  }
+  const drawing = mustBeDrawable(db, id);
   const references = await Promise.all(
     drawing.references.map((picture) => readPicture(folder, picture)),
   );

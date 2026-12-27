@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { CharacterId, LookId } from "@packages/db/characters/character-id";
 import { listStoryLooks } from "@packages/db/characters/look-query";
 import { listCast } from "@packages/db/characters/query";
@@ -31,8 +31,10 @@ import {
   saveEpisodePicture,
 } from "@packages/db/storyboard/query";
 import type { EpisodePicture } from "@packages/db/storyboard/table";
+import type { PictureFile } from "@packages/protocol/files";
 import { mustFindLook } from "../characters/must-find-character";
 import { mustFindEpisode } from "../episodes/must-find-episode";
+import { savePicture } from "../pictures/picture-files";
 import {
   approvePlaceFirst,
   approvePlacePicture,
@@ -389,6 +391,24 @@ export const keepDrawing = (
   }
   keepReferences(db, episodeId, drawing);
   saveEpisodePicture(db, episodeId, drawing.key, picture);
+};
+
+/** Takes the user's own picture of a place or shot, which then waits for approval like a drawn one. */
+export const choosePicture = async (
+  { db, folder }: { db: Database; folder: string },
+  episodeId: EpisodeId,
+  itemId: StoryboardItemId,
+  file: PictureFile,
+): Promise<{ ok: true }> => {
+  const { drawing, waitingFor } = mustFindItem(listDrawable(db, episodeId), itemId);
+  if (waitingFor || !drawing) {
+    throw new Error(waitingFor ?? "This picture cannot be chosen yet");
+  }
+  const picture = await savePicture(folder, randomUUID(), file);
+  // The episode can be deleted while the file is saved.
+  mustFindEpisode(db, episodeId);
+  keepDrawing(db, episodeId, drawing, picture);
+  return { ok: true };
 };
 
 /**

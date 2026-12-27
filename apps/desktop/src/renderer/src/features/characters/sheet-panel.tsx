@@ -1,5 +1,8 @@
 import { useState } from "react";
 import type { MenuAction } from "@/components/action-menu";
+import { choosePictureDialog } from "@/components/choose-picture-dialog";
+import { FormDialog } from "@/components/form-dialog";
+import { FormDialogButton } from "@/components/form-dialog-button";
 import { ProblemText } from "@/components/problem-text";
 import { RemakeDialog } from "@/components/remake-dialog";
 import { TitledPicture } from "@/components/titled-picture";
@@ -62,16 +65,30 @@ export const SheetPanel = ({
     setProblem(await run(work));
   };
 
+  const dialogName = label.charAt(0).toLowerCase() + label.slice(1);
+  const isBlocked = isBusy || waitingFor !== undefined;
+  const chooseDialog = choosePictureDialog({
+    isBusy,
+    name: dialogName,
+    onChoose: (bytes) => run(window.storypilot.characters.chooseSheet({ bytes, sheet })),
+    shape: "wide",
+  });
+  const choose: MenuAction = {
+    dialog: (control) => <FormDialog control={control} {...chooseDialog} />,
+    isDisabled: isBlocked,
+    label: "Choose picture",
+  };
+
   const remake: MenuAction = {
     dialog: (control) => (
       <RemakeDialog
         control={control}
         isBusy={isBusy}
         onSubmit={(note) => run(window.storypilot.characters.startSheet({ note, sheet }))}
-        title={label.charAt(0).toLowerCase() + label.slice(1)}
+        title={dialogName}
       />
     ),
-    isDisabled: isBusy || waitingFor !== undefined,
+    isDisabled: isBlocked,
     label: "Make again",
   };
 
@@ -79,7 +96,7 @@ export const SheetPanel = ({
     <section aria-label={label} className="flex flex-col gap-2">
       <div>
         <TitledPicture
-          actions={picture ? [remake, ...actions] : actions}
+          actions={picture ? [remake, choose, ...actions] : actions}
           approvedAt={approvedAt}
           emptyText={waitingFor ?? "Not made yet."}
           name={label}
@@ -119,17 +136,24 @@ export const SheetPanel = ({
         </Button>
       ) : null}
       {picture ? null : (
-        <Button
-          className="mt-auto self-start"
-          disabled={isBusy || waitingFor !== undefined}
-          onClick={() => {
-            void finish(window.storypilot.characters.startSheet({ sheet }));
-          }}
-          size="sm"
-          variant="outline"
-        >
-          Make picture
-        </Button>
+        <div className="mt-auto flex flex-wrap gap-2">
+          <Button
+            disabled={isBlocked}
+            onClick={() => {
+              void finish(window.storypilot.characters.startSheet({ sheet }));
+            }}
+            size="sm"
+            variant="outline"
+          >
+            Make picture
+          </Button>
+          <FormDialogButton
+            {...chooseDialog}
+            buttonText="Choose"
+            isDisabled={isBlocked}
+            variant="ghost"
+          />
+        </div>
       )}
     </section>
   );

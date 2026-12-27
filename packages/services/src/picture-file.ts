@@ -20,14 +20,14 @@ const mediaTypeOf = (bytes: Uint8Array): PictureMediaType | undefined => {
   return startsWith(bytes, RIFF) && startsWith(bytes, WEBP, 8) ? "image/webp" : undefined;
 };
 
-/** Takes the type from the first bytes, because what a service or program declares can be wrong. */
+/** Takes the type from the first bytes, because what a service, program or file name declares can be wrong. */
 export const toPictureFile = (bytes: Uint8Array): PictureFile => {
   if (bytes.length > MAX_FILE_BYTES) {
     throw new Error("The picture is too big.");
   }
   const mediaType = mediaTypeOf(bytes);
   if (!mediaType) {
-    throw new Error("What came back is not a PNG, JPEG or WebP picture.");
+    throw new Error("This is not a PNG, JPEG or WebP picture.");
   }
   return { bytes: new Uint8Array(bytes), mediaType };
 };

@@ -1,4 +1,5 @@
 export const APPROVE_PICTURE_CHANNEL = "storyboard:approve";
+export const CHOOSE_PICTURE_CHANNEL = "storyboard:choose";
 export const CLEAR_QUEUE_CHANNEL = "storyboard:clear";
 export const DRAW_PICTURES_CHANNEL = "storyboard:draw";
 export const QUEUE_STATE_CHANNEL = "storyboard:queue-state";
