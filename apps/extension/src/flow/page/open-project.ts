@@ -2,6 +2,7 @@ import { flowProjectPathSchema, type FlowProjectPath } from "@packages/protocol/
 import { findAll, findOne, isTrueSoon, pause, textOf, waitFor } from "../../page/dom";
 import { toSitePath } from "../../page/site-path";
 import { missing } from "./flow-site";
+import { leavePictureView } from "./picture-view";
 import { SELECTORS, TEXTS } from "./selectors";
 
 const TIMEOUT_MS = 30_000;
@@ -27,6 +28,7 @@ const findWayIn = (): "ready" | HTMLElement | undefined => {
 
 /** Waits for the open project. Makes one on Flow's home page, or when the project is gone. */
 export const openProject = async (signal: AbortSignal): Promise<FlowProjectPath> => {
+  await leavePictureView(signal);
   await waitFor(() => findWayBack() ?? findWayIn(), TIMEOUT_MS, signal);
   if (findWayBack()) {
     await pause(signal);

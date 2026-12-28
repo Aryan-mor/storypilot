@@ -4,6 +4,8 @@ export const SELECTORS = {
   /** The list of the project's pictures that the button above opens. */
   addToPrompt: "flow-add-menu-popover-content .detail-add-to-prompt-btn",
   aspectRatio: 'button[aria-label^="Aspect ratio"]',
+  /** On an opened picture. Seen on 2026-12-28. */
+  back: 'button[aria-label="Back button to go to previous page"]',
   asset: "flow-add-menu-asset-item",
   assetKind: "flow-add-menu-side-nav .side-nav-list-item-title",
   assetList: "flow-add-menu-asset-list",

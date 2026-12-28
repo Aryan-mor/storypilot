@@ -1,8 +1,12 @@
 import "./zod-setup";
 import { APP_URL } from "@packages/protocol/address";
 import { connectDesks } from "./desk/connect-desks";
-import { clickInTab } from "./flow/debugger-click";
-import { clickRequestSchema, type ClickResult } from "./flow/flow-messages";
+import { clickInTab, holdDebugger, releaseDebugger } from "./flow/debugger-click";
+import {
+  debuggerRequestSchema,
+  type ClickResult,
+  type DebuggerRequest,
+} from "./flow/flow-messages";
 import { createAppLink } from "./link/app-link";
 import { LINK_STATE_KEY } from "./link/link-state";
 import { popupMessageSchema } from "./link/popup-messages";
@@ -36,19 +40,33 @@ const connect = (): void => {
   void link.connect();
 };
 
+const doForPage = (tabId: number, request: DebuggerRequest): Promise<void> => {
+  switch (request.type) {
+    case "holdDebugger": {
+      return holdDebugger(tabId);
+    }
+    case "releaseDebugger": {
+      return releaseDebugger(tabId);
+    }
+    case "clickAt": {
+      return clickInTab(tabId, request.x, request.y);
+    }
+  }
+};
+
 // Chrome starts the worker for these events only when they are registered right away.
 chrome.runtime.onStartup.addListener(connect);
 chrome.runtime.onInstalled.addListener(connect);
 chrome.alarms.onAlarm.addListener(connect);
 chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse) => {
-  const click = clickRequestSchema.safeParse(rawMessage);
-  if (click.success) {
+  const request = debuggerRequestSchema.safeParse(rawMessage);
+  if (request.success) {
     const tabId = sender.tab?.id;
     if (tabId === undefined) {
       sendResponse({ ok: false } satisfies ClickResult);
       return false;
     }
-    clickInTab(tabId, click.data.x, click.data.y)
+    doForPage(tabId, request.data)
       .then(() => {
         sendResponse({ ok: true } satisfies ClickResult);
       })

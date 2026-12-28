@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clickInTab } from "./debugger-click";
+import { clickInTab, holdDebugger, releaseDebugger } from "./debugger-click";
 
 const TAB_ID = 7;
 
@@ -36,6 +36,16 @@ const fakeChrome = (options: { active?: boolean; attachError?: string } = {}) =>
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+describe("holdDebugger", () => {
+  it("stays attached until it is released, so that the page can measure in between", async () => {
+    const { calls } = fakeChrome({ active: false });
+    await holdDebugger(TAB_ID);
+    expect(calls).toEqual(["activate", "attach"]);
+    await releaseDebugger(TAB_ID);
+    expect(calls).toEqual(["activate", "attach", "detach"]);
+  });
 });
 
 describe("clickInTab", () => {

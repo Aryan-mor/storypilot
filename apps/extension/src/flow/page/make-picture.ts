@@ -50,10 +50,11 @@ export const makePicture = async ({
   await applySettings(request, signal);
   // Before the check, so that the check and the press stay together.
   await pause(signal);
-  await checkComposer(request.prompt, references.length, signal);
+  const checkPrompt = (): Promise<void> => checkComposer(request.prompt, references.length, signal);
+  await checkPrompt();
 
   commit();
-  const picture = await waitForPicture(onStep, signal);
+  const picture = await waitForPicture({ checkPrompt, onStep, signal });
   onStep("saving");
   return downloadPicture(picture, request.shape, signal);
 };
