@@ -40,6 +40,9 @@
     "./stories/table": "./src/stories/table.ts",
     "./storyboard/query": "./src/storyboard/query.ts",
     "./storyboard/table": "./src/storyboard/table.ts",
+    "./worlds/query": "./src/worlds/query.ts",
+    "./worlds/table": "./src/worlds/table.ts",
+    "./worlds/world-id": "./src/worlds/world-id.ts",
     "./worlds/worlds": "./src/worlds/worlds.ts"
   },
   "dependencies": {

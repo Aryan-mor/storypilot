@@ -6,23 +6,31 @@ import { approveIdentity, saveIdentity } from "@packages/db/characters/query";
 import type { Character, Look } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
 import type { PictureName } from "@packages/db/pictures/picture-name";
-import type { Kind, WorldId } from "@packages/db/worlds/worlds";
+import {
+  isBuiltInKind,
+  isBuiltInWorld,
+  type BuiltInKind,
+  type BuiltInWorld,
+} from "@packages/db/worlds/worlds";
 import type { PictureFile } from "@packages/protocol/files";
 import { libraryFlowTarget } from "../library/library-flow-target";
 import { readPicture, savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
 import { REPLACED, type Problem } from "../problem";
+import { mustFindKind, mustFindWorld } from "../worlds/must-find-world";
 import { mustFindCharacter, mustFindLook } from "./must-find-character";
-import { sheetPrompt } from "./sheet-prompt";
+import { sheetPrompt, withFacePhoto } from "./sheet-prompt";
 
 /** The identity sheet of a character, or the outfit sheet of one of its looks. */
 export type SheetId =
   { characterId: CharacterId; kind: "identity" } | { kind: "outfit"; lookId: LookId };
 
+export type ClothesFiles = Record<BuiltInWorld, Partial<Record<BuiltInKind, string>>>;
+
 interface SheetTools {
-  /** The path of the outfit picture of each kind in each world, a JPEG. */
-  clothes: Record<WorldId, Record<Kind, string>>;
+  /** The path of the outfit picture of each kind in each world of the app, a JPEG. */
+  clothes: ClothesFiles;
   db: Database;
   /** Where the pictures are saved. */
   folder: string;
@@ -32,6 +40,8 @@ interface SheetTools {
 interface SheetOrder {
   /** Whose outfit picture goes to the service after the other references. */
   clothesOf?: Pick<Character, "kind" | "world">;
+  /** Goes to the service last, so that the outfit stays image 1. */
+  facePhoto?: PictureName | null;
   keep: (picture: PictureName) => void;
   prompt: string;
   references: readonly PictureName[];
@@ -52,11 +62,12 @@ const identityOrder = (db: Database, id: CharacterId): SheetOrder => {
   const character = mustFindCharacter(db, id);
   return {
     clothesOf: character,
+    facePhoto: character.facePhoto,
     keep: (picture) => {
       mustFindCharacter(db, id);
       saveIdentity(db, id, picture);
     },
-    prompt: sheetPrompt(character),
+    prompt: sheetPrompt(mustFindWorld(db, character.world), character),
     references: [],
   };
 };
@@ -70,7 +81,7 @@ const outfitOrder = (db: Database, id: LookId): SheetOrder => {
       mustFindLook(db, id);
       saveOutfit(db, id, { drawnFrom, picture });
     },
-    prompt: sheetPrompt(character, outfit),
+    prompt: sheetPrompt(mustFindWorld(db, character.world), character, outfit),
     references: [drawnFrom],
   };
 };
@@ -89,10 +100,26 @@ export const chooseSheet = async (
   return { ok: true };
 };
 
-const readClothes = async (file: string): Promise<PictureFile> => ({
-  bytes: new Uint8Array(await readFile(file)),
-  mediaType: "image/jpeg",
-});
+const readClothes = async (
+  { clothes, db, folder }: Pick<SheetTools, "clothes" | "db" | "folder">,
+  { kind, world }: Pick<Character, "kind" | "world">,
+): Promise<PictureFile[]> => {
+  if (!kind) {
+    return [];
+  }
+  if (isBuiltInWorld(world)) {
+    const file = isBuiltInKind(kind) ? clothes[world][kind] : undefined;
+    if (!file) {
+      throw new Error(`There is no outfit picture for the ${kind} of the ${world} world`);
+    }
+    return [{ bytes: new Uint8Array(await readFile(file)), mediaType: "image/jpeg" }];
+  }
+  const { name, picture } = mustFindKind(db, kind);
+  if (!picture) {
+    throw new Error(`Give the kind "${name}" an outfit picture first, on the Worlds page`);
+  }
+  return [await readPicture(folder, picture)];
+};
 
 /** Has a sheet drawn, which then waits for the user's approval. */
 export const startSheet = async (
@@ -101,15 +128,17 @@ export const startSheet = async (
   /** What to do differently this time. */
   note?: string,
 ): Promise<Problem | { ok: true }> => {
-  const { clothesOf, keep, prompt, references } = orderOf(db, sheet);
-  const files = await Promise.all([
-    ...references.map((picture) => readPicture(folder, picture)),
-    ...(clothesOf?.kind ? [readClothes(clothes[clothesOf.world][clothesOf.kind])] : []),
-  ]);
+  const { clothesOf, facePhoto, keep, prompt, references } = orderOf(db, sheet);
+  const read = (picture: PictureName) => readPicture(folder, picture);
+  const files = await Promise.all(references.map(read));
+  const outfit = clothesOf ? await readClothes({ clothes, db, folder }, clothesOf) : [];
+  const face = facePhoto ? [await read(facePhoto)] : [];
+  const attached = [...files, ...outfit, ...face];
+  const text = facePhoto ? withFacePhoto(prompt, attached.length) : prompt;
   return pictures.start({
     onSaved: keep,
-    references: files,
-    request: { prompt: withNote(prompt, note), shape: "16:9", size: "2k" },
+    references: attached,
+    request: { prompt: withNote(text, note), shape: "16:9", size: "2k" },
     target: libraryFlowTarget(db),
   });
 };

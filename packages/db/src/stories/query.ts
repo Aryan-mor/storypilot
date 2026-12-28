@@ -5,7 +5,7 @@ import type { FlowProjectPath } from "@packages/protocol/flow-project";
 import { looks } from "../characters/table";
 import type { Database } from "../database";
 import type { ProjectId } from "../projects/project-id";
-import { DEFAULT_WORLD } from "../worlds/worlds";
+import { DEFAULT_WORLD, type WorldId } from "../worlds/worlds";
 import { storyIdSchema, type StoryId } from "./story-id";
 import { stories, storyLooks, type Story } from "./table";
 
@@ -21,7 +21,12 @@ export const listStories = (db: Database, projectId?: ProjectId): Story[] =>
 export const findStory = (db: Database, id: StoryId): Story | undefined =>
   db.select().from(stories).where(eq(stories.id, id)).get();
 
-export const insertStory = (db: Database, projectId: ProjectId, title: string): Story => {
+export const insertStory = (
+  db: Database,
+  projectId: ProjectId,
+  title: string,
+  world: WorldId = DEFAULT_WORLD,
+): Story => {
   const story = {
     createdAt: new Date(),
     flowProjectPath: null,
@@ -29,7 +34,7 @@ export const insertStory = (db: Database, projectId: ProjectId, title: string): 
     id: storyIdSchema.parse(randomUUID()),
     projectId,
     title,
-    world: DEFAULT_WORLD,
+    world,
   };
   db.insert(stories).values(story).run();
   return story;

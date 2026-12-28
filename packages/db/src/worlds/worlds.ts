@@ -1,9 +1,23 @@
-/** A world says how everything in a story is drawn. */
-export const WORLD_IDS = ["real"] as const;
-export type WorldId = (typeof WORLD_IDS)[number];
+import type { OwnKindId, OwnWorldId } from "./world-id";
 
-export const DEFAULT_WORLD: WorldId = "real";
+/** A world says how everything in a story is drawn. These come with the app. */
+export const BUILT_IN_WORLDS = ["real", "anime", "webtoon"] as const;
+export type BuiltInWorld = (typeof BUILT_IN_WORLDS)[number];
+export type WorldId = BuiltInWorld | OwnWorldId;
 
-/** What a character is, which decides the basic outfit on their own sheet. */
-export const KINDS = ["woman", "man"] as const;
-export type Kind = (typeof KINDS)[number];
+export const DEFAULT_WORLD = "real" satisfies WorldId;
+
+/** The kinds of the worlds of the app. A kind says what a character is. */
+export const BUILT_IN_KINDS = ["woman", "man", "demon"] as const;
+export type BuiltInKind = (typeof BUILT_IN_KINDS)[number];
+export type Kind = BuiltInKind | OwnKindId;
+
+export const isBuiltInWorld = (id: WorldId): id is BuiltInWorld =>
+  BUILT_IN_WORLDS.some((one) => one === id);
+
+export const isBuiltInKind = (id: Kind): id is BuiltInKind =>
+  BUILT_IN_KINDS.some((one) => one === id);
+
+/** Whether the pictures of a world of the user are photos or drawings. */
+export const MEDIUMS = ["drawing", "photo"] as const;
+export type Medium = (typeof MEDIUMS)[number];

@@ -1,3 +1,4 @@
+import type { AboutApi } from "./about";
 import type { AccountsApi } from "./accounts";
 import type { CharactersApi } from "./characters";
 import type { ChatApi } from "./chat";
@@ -14,11 +15,13 @@ import type { StoryboardApi } from "./storyboard";
 import type { Theme } from "./theme";
 import type { VideoApi } from "./video";
 import type { VoiceApi } from "./voice";
+import type { WorldsApi } from "./worlds";
 
 export const SET_THEME_CHANNEL = "theme:set";
 
 /** What the preload script exposes to the UI as `window.storypilot`. */
 export interface WindowApi {
+  about: AboutApi;
   accounts: AccountsApi;
   characters: CharactersApi;
   chat: ChatApi;
@@ -38,4 +41,5 @@ export interface WindowApi {
   storyboard: StoryboardApi;
   video: VideoApi;
   voice: VoiceApi;
+  worlds: WorldsApi;
 }

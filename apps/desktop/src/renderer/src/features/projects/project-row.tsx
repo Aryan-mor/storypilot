@@ -5,6 +5,7 @@ import { FormDialog } from "@/components/form-dialog";
 import { ItemRow } from "@/components/item-list";
 import { RenameDialog } from "@/components/rename-dialog";
 import { ProjectChannelsForm } from "@/features/publish/project-channels-form";
+import { useWithWorldName } from "@/features/worlds/world-names";
 import { problemOf } from "@/lib/command-result";
 import { CHARACTERS, PLACES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
@@ -28,6 +29,7 @@ export const ProjectRow = ({
   places,
   project: { id, name },
 }: ProjectRowProps) => {
+  const withWorldName = useWithWorldName();
   const chosenIds = characters
     .filter(({ projectIds }) => projectIds.includes(id))
     .map((character) => character.id);
@@ -73,7 +75,7 @@ export const ProjectRow = ({
                 >
                   {(finish) => (
                     <ChooseForm
-                      items={characters}
+                      items={characters.map(withWorldName)}
                       chosenIds={chosenIds}
                       emptyText="There are no characters yet. Add them on the Characters page."
                       onSubmit={async (ids) => finish(await choose(ids))}
@@ -95,7 +97,7 @@ export const ProjectRow = ({
                     <ChooseForm
                       chosenIds={placeIds}
                       emptyText="There are no places yet. Approve a script, or add them on the Places page."
-                      items={places}
+                      items={places.map(withWorldName)}
                       onSubmit={async (ids) => finish(await choosePlaces(ids))}
                       source={PLACES}
                     />

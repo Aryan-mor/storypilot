@@ -55,20 +55,26 @@ const detach = async (target: Debuggee): Promise<void> => {
 const sendMouse = (target: Debuggee, params: Record<string, unknown>): Promise<unknown> =>
   withTimeout(chrome.debugger.sendCommand(target, "Input.dispatchMouseEvent", params), "click");
 
+export const holdDebugger = async (tabId: number): Promise<void> => {
+  await activateTab(tabId);
+  await attach({ tabId });
+};
+
+export const releaseDebugger = (tabId: number): Promise<void> => detach({ tabId });
+
 /**
  * Clicks at a point in the Flow tab the way a real mouse does. Flow ignores clicks from scripts,
  * but it accepts these, because Chrome marks debugger input as trusted.
  */
 export const clickInTab = async (tabId: number, x: number, y: number): Promise<void> => {
-  await activateTab(tabId);
+  await holdDebugger(tabId);
   const target: Debuggee = { tabId };
-  await attach(target);
   try {
     await sendMouse(target, { type: "mouseMoved", x, y });
     const press = { button: "left", clickCount: 1, x, y };
     await sendMouse(target, { ...press, type: "mousePressed" });
     await sendMouse(target, { ...press, type: "mouseReleased" });
   } finally {
-    await detach(target);
+    await releaseDebugger(tabId);
   }
 };

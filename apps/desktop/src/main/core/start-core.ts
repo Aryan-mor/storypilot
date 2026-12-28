@@ -21,6 +21,7 @@ import { adoptOldPlaces } from "@packages/core/storyboard/adopt-places";
 import { createPictureQueue, savedWarning } from "@packages/core/storyboard/picture-queue";
 import { createVideoMaker } from "@packages/core/video/video-maker";
 import { createVoiceRecorder } from "@packages/core/voice/recorder";
+import { outfitCopier } from "@packages/core/worlds/outfit-pictures";
 import { closeDatabase, openDatabase } from "@packages/db/database";
 import { listPosts } from "@packages/db/posts/query";
 import { MCP_PORT } from "@packages/mcp/address";
@@ -30,6 +31,7 @@ import { DATA_CHANGED_CHANNEL, RUN_COMMAND_CHANNEL } from "../../shared/commands
 import { registerAccountHandlers } from "../accounts/account-handlers";
 import { readAccounts } from "../accounts/account-store";
 import { registerCharacterHandlers } from "../characters/character-handlers";
+import { CLOTHES_FILES } from "../characters/clothes-files";
 import { registerChatHandlers, showChatState } from "../chat/chat-handlers";
 import { createEncryptedStore } from "../encrypted-store";
 import { registerExtensionHandlers, showExtensionStatus } from "../extension/extension-handlers";
@@ -54,6 +56,7 @@ import {
   registerVoiceHandlers,
   showRecorderState,
 } from "../voice/voice-handlers";
+import { registerOutfitHandlers } from "../worlds/outfit-handlers";
 
 const MIGRATIONS = path.join(import.meta.dirname, "migrations");
 const FONTS = path.join(import.meta.dirname, "fonts");
@@ -62,12 +65,12 @@ const FONTS = path.join(import.meta.dirname, "fonts");
 export const startCore = async (): Promise<void> => {
   const db = openDatabase(path.join(app.getPath("userData"), "storypilot.db"), MIGRATIONS);
   adoptOldPlaces(db);
-  const context: CoreContext = { db };
+  const folder = path.join(app.getPath("userData"), "pictures");
+  const context: CoreContext = { copyOutfit: outfitCopier(folder, CLOTHES_FILES), db };
   ipcMain.handle(RUN_COMMAND_CHANNEL, (_event, name: unknown, input: unknown) =>
     runCommand(context, name, input),
   );
 
-  const folder = path.join(app.getPath("userData"), "pictures");
   // Set once the card of the local API has its handlers.
   let showLocalApi = (): void => undefined;
   const warnings = createWarningLock(
@@ -126,6 +129,7 @@ export const startCore = async (): Promise<void> => {
   });
   registerPictureHandlers({ db, folder, pictures });
   registerCharacterHandlers({ db, folder, pictures });
+  registerOutfitHandlers({ db, folder, pictures });
   registerPlaceHandlers({ db, folder, pictures });
   const queue = createPictureQueue({ db, folder, onChange: showQueueState, pictures });
   registerStoryboardHandlers({ db, folder, queue });

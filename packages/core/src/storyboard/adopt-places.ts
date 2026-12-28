@@ -52,7 +52,7 @@ const listUsers = (db: Database, { id, number, storyId }: Episode): EpisodeId[] 
  */
 export const adoptPlaces = (db: Database, episodeId: EpisodeId): void => {
   const episode = mustFindEpisode(db, episodeId);
-  const { projectId } = mustFindStory(db, episode.storyId);
+  const { projectId, world } = mustFindStory(db, episode.storyId);
   const users = listUsers(db, episode);
   const saved = listEpisodePictures(db, episodeId);
   const adopted = new Map<string, Place>();
@@ -64,6 +64,7 @@ export const adoptPlaces = (db: Database, episodeId: EpisodeId): void => {
       {
         changedFromId: before?.id ?? null,
         description,
+        world,
         // Another story can have a place with the same name, such as "kitchen".
         name: freeName(name, (candidate) => findPlaceByName(db, candidate) !== undefined),
       },

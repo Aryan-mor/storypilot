@@ -113,6 +113,7 @@ describe("the tools", () => {
       ["characters_create", false, false],
       ["characters_delete", false, true],
       ["characters_list", true, false],
+      ["characters_removeFacePhoto", false, false],
       ["characters_update", false, false],
       ["looks_create", false, false],
       ["looks_delete", false, true],
@@ -128,6 +129,14 @@ describe("the tools", () => {
       ["voice_get", true, false],
       ["publish_getText", true, false],
       ["publish_saveText", false, false],
+      ["worlds_addKind", false, false],
+      ["worlds_clone", false, false],
+      ["worlds_create", false, false],
+      ["worlds_delete", false, true],
+      ["worlds_deleteKind", false, true],
+      ["worlds_list", true, false],
+      ["worlds_update", false, false],
+      ["worlds_updateKind", false, false],
     ]);
   });
 

@@ -7,6 +7,7 @@ import { changedPlacePrompt, placePrompt } from "../places/place-prompt";
 import type { CastMember } from "../scripts/cast";
 import { changePrompt, writePrompt, type StoryBrief } from "../scripts/script-prompt";
 import { shotPrompt } from "../storyboard/prompts";
+import { WORLDS } from "./worlds";
 
 const DESCRIPTION = "A tall person, 40, with gray hair.\nWears: a red coat";
 const PLACE = {
@@ -19,6 +20,7 @@ const member = (name: string, kind: Kind | null): CastMember => ({
   approvedAt: null,
   createdAt: new Date(0),
   description: DESCRIPTION,
+  facePhoto: null,
   id: characterIdSchema.parse("00000000-0000-4000-8000-000000000000"),
   kind,
   looks: [],
@@ -46,7 +48,7 @@ const BRIEF: StoryBrief = {
     ],
   ]),
   title: "Morning",
-  world: "real",
+  world: WORLDS.real,
 };
 
 const SCRIPT = { hook: "Gone", looks: [], options: [], places: [], question: "Who?", scenes: [] };
@@ -56,22 +58,22 @@ const shot = (names: string[]) => ({
   picture: "A wide shot from the door.",
   place: PLACE.name,
   time: "early morning",
-  world: PLACE.world,
+  world: WORLDS.real,
 });
 
 /** A story in the real world has to come out exactly as it did before worlds. */
 describe("prompts of the real world", () => {
   it.each(PEOPLE)("draws the identity sheet of $name", (person) => {
-    expect(sheetPrompt(person)).toMatchSnapshot();
+    expect(sheetPrompt(WORLDS.real, person)).toMatchSnapshot();
   });
 
   it("draws an outfit sheet", () => {
-    expect(sheetPrompt(member("Mina", "woman"), "A green coat")).toMatchSnapshot();
+    expect(sheetPrompt(WORLDS.real, member("Mina", "woman"), "A green coat")).toMatchSnapshot();
   });
 
   it("draws a place, before and after a change", () => {
-    expect(placePrompt(PLACE)).toMatchSnapshot();
-    expect(changedPlacePrompt(PLACE)).toMatchSnapshot();
+    expect(placePrompt(WORLDS.real, PLACE)).toMatchSnapshot();
+    expect(changedPlacePrompt(WORLDS.real, PLACE)).toMatchSnapshot();
   });
 
   it.each([[[]], [["Mina"]], [["Mina", "Arman"]]])("draws a shot with %j", (names) => {

@@ -8,6 +8,7 @@ import { findScript } from "@packages/db/scripts/query";
 import { mustFindCharacter } from "../characters/must-find-character";
 import { peopleOf } from "../scripts/cast";
 import { mustFindStory } from "../stories/must-find-story";
+import { checkWorld } from "../worlds/check-world";
 
 const castIds = (db: Database, { id }: Episode): CharacterId[] =>
   listCast(db, id).map((character) => character.id);
@@ -27,10 +28,10 @@ export const changeCast = (
   }
   const old = new Set(castIds(db, episode));
   const added = [...next].filter((id) => !old.has(id));
+  const { projectId, world } = mustFindStory(db, episode.storyId);
   for (const id of added) {
-    mustFindCharacter(db, id);
+    checkWorld(db, mustFindCharacter(db, id), world);
   }
-  const { projectId } = mustFindStory(db, episode.storyId);
   for (const id of added) {
     addToProject(db, projectId, id);
   }

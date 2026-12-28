@@ -7,7 +7,7 @@ import { insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import { findLibraryProject } from "@packages/db/library/query";
-import type { Kind } from "@packages/db/worlds/worlds";
+import { BUILT_IN_KINDS, type BuiltInKind } from "@packages/db/worlds/worlds";
 import { splitFile, toFileInfo } from "@packages/protocol/files";
 import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
@@ -15,6 +15,7 @@ import { runCommand } from "../commands";
 import { createFakeFlow, deliver, PICTURE, startsOf, type FakeFlow } from "../pictures/fake-flow";
 import { MAX_PICTURE_NOTE_LENGTH } from "../pictures/picture-limits";
 import { MAX_CHARACTER_NAME_LENGTH, MAX_DESCRIPTION_LENGTH } from "./character-limits";
+import { chooseFacePhoto } from "./face-photo";
 import { mustFindCharacter } from "./must-find-character";
 import { approveCharacterSheet, chooseSheet, isOutdated, startSheet, type SheetId } from "./sheets";
 
@@ -25,19 +26,24 @@ const LOOK = { name: "Coat", outfit: "A green coat" };
 type SheetKind = SheetId["kind"];
 
 /** Different lengths, so that a test can tell which one was sent. */
-const CLOTHES_BYTES: Record<Kind, number> = { man: 3, woman: 5 };
+const CLOTHES_BYTES: Record<BuiltInKind, number> = { demon: 7, man: 3, woman: 5 };
 
 let character: Character;
-let clothes: Record<Kind, string>;
+let clothes: Record<BuiltInKind, string>;
 let db: Database;
 let flow: FakeFlow;
 let folder: string;
 
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-sheets-"));
-  clothes = { man: path.join(folder, "man.jpg"), woman: path.join(folder, "woman.jpg") };
-  await writeFile(clothes.man, new Uint8Array(CLOTHES_BYTES.man));
-  await writeFile(clothes.woman, new Uint8Array(CLOTHES_BYTES.woman));
+  clothes = {
+    demon: path.join(folder, "demon.jpg"),
+    man: path.join(folder, "man.jpg"),
+    woman: path.join(folder, "woman.jpg"),
+  };
+  await Promise.all(
+    BUILT_IN_KINDS.map((kind) => writeFile(clothes[kind], new Uint8Array(CLOTHES_BYTES[kind]))),
+  );
   db = openDatabase(":memory:", MIGRATIONS);
   character = insertCharacter(db, TEXT);
   insertLook(db, character.id, LOOK);
@@ -57,11 +63,13 @@ const look = () => {
   return first;
 };
 
+const everyWorld = () => ({ anime: clothes, real: clothes, webtoon: clothes });
+
 const sheetId = (kind: SheetKind): SheetId =>
   kind === "identity" ? { characterId: character.id, kind } : { kind, lookId: look().id };
 
 const start = (kind: SheetKind) =>
-  startSheet({ clothes: { real: clothes }, db, folder, pictures: flow.pictures }, sheetId(kind));
+  startSheet({ clothes: everyWorld(), db, folder, pictures: flow.pictures }, sheetId(kind));
 
 const lastStart = () => startsOf(flow).at(-1);
 
@@ -96,7 +104,7 @@ describe("character sheets", () => {
   });
 
   it("adds what the user wants different to this one drawing", async () => {
-    const tools = { clothes: { real: clothes }, db, folder, pictures: flow.pictures };
+    const tools = { clothes: everyWorld(), db, folder, pictures: flow.pictures };
     await startSheet(tools, sheetId("identity"), "Shorter hair");
     expect(lastStart()?.request.prompt).toContain("this picture: Shorter hair");
     await deliver(flow);
@@ -176,9 +184,9 @@ describe("character sheets", () => {
 });
 
 describe("the outfit picture", () => {
-  const update = (text: { description?: string; kind?: Kind }) =>
+  const update = (text: { description?: string; kind?: BuiltInKind }) =>
     runCommand({ db }, "characters.update", { ...TEXT, ...text, id: character.id });
-  const clothesInfo = (kind: Kind) => ({
+  const clothesInfo = (kind: BuiltInKind) => ({
     bytes: CLOTHES_BYTES[kind],
     mediaType: "image/jpeg",
   });
@@ -234,10 +242,58 @@ describe("the outfit picture", () => {
       id: character.id,
       name: "n".repeat(MAX_CHARACTER_NAME_LENGTH),
     });
-    const tools = { clothes: { real: clothes }, db, folder, pictures: flow.pictures };
+    const tools = { clothes: everyWorld(), db, folder, pictures: flow.pictures };
     const note = "x".repeat(MAX_PICTURE_NOTE_LENGTH);
     expect(await startSheet(tools, sheetId("identity"), note)).toEqual({ ok: true });
     expect(lastStart()?.request.prompt.length).toBeLessThanOrEqual(MAX_PROMPT_LENGTH);
+  });
+});
+
+describe("a face photo", () => {
+  const PHOTO = { bytes: new Uint8Array(11), mediaType: "image/png" } as const;
+  const FACE_LINE = "is a photo of this person";
+
+  const choosePhoto = () => chooseFacePhoto({ db, folder }, character.id, PHOTO);
+  const sizes = () => lastStart()?.references.map((file) => file.bytes);
+
+  const useKind = (kind: BuiltInKind) => {
+    runCommand({ db }, "characters.update", { ...TEXT, id: character.id, kind });
+  };
+
+  it("goes to the service after the outfit, and the prompt says which picture it is", async () => {
+    useKind("woman");
+    await choosePhoto();
+    await make("identity");
+    expect(sizes()).toEqual([CLOTHES_BYTES.woman, PHOTO.bytes.length]);
+    expect(lastStart()?.request.prompt).toContain(`Image 2 ${FACE_LINE}`);
+  });
+
+  it("is the only picture of a character without a kind", async () => {
+    await choosePhoto();
+    await make("identity");
+    expect(sizes()).toEqual([PHOTO.bytes.length]);
+    expect(lastStart()?.request.prompt).toContain(`Image 1 ${FACE_LINE}`);
+  });
+
+  it("is not sent for an outfit sheet, which copies the identity sheet", async () => {
+    await choosePhoto();
+    await make("identity");
+    approve("identity");
+    await make("outfit");
+    expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
+    expect(lastStart()?.request.prompt).not.toContain(FACE_LINE);
+  });
+
+  it("keeps the approval, and can be removed again", async () => {
+    await make("identity");
+    const prompt = lastStart()?.request.prompt;
+    approve("identity");
+    await choosePhoto();
+    expect(sheet("identity").approvedAt).toBeInstanceOf(Date);
+    runCommand({ db }, "characters.removeFacePhoto", { id: character.id });
+    expect(mustFindCharacter(db, character.id).facePhoto).toBeNull();
+    await make("identity");
+    expect(lastStart()).toMatchObject({ references: [], request: { prompt } });
   });
 });
 

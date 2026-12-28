@@ -11,6 +11,7 @@ import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { mustFindStory } from "../stories/must-find-story";
 import { adoptPlaces } from "../storyboard/adopt-places";
+import { mustFindWorld } from "../worlds/must-find-world";
 import { readCast } from "./cast";
 import { readEnding } from "./ending";
 import { keepScript, type ScriptWish } from "./keep-script";
@@ -32,7 +33,7 @@ const toBrief = (db: Database, { id, number, storyId }: Episode, wish: ScriptWis
     episodeNumber: number,
     places: readKnownPlaces(db, id),
     title,
-    world,
+    world: mustFindWorld(db, world),
   };
 };
 

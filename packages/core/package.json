@@ -9,6 +9,7 @@
   },
   "exports": {
     "./characters/character-limits": "./src/characters/character-limits.ts",
+    "./characters/face-photo": "./src/characters/face-photo.ts",
     "./characters/sheets": "./src/characters/sheets.ts",
     "./chat/answer-source": "./src/chat/answer-source.ts",
     "./chat/chat-source": "./src/chat/chat-source.ts",
@@ -42,7 +43,9 @@
     "./voice/part-ready": "./src/voice/part-ready.ts",
     "./voice/recorder": "./src/voice/recorder.ts",
     "./voice/recording-files": "./src/voice/recording-files.ts",
-    "./voice/voice-parts": "./src/voice/voice-parts.ts"
+    "./voice/voice-parts": "./src/voice/voice-parts.ts",
+    "./worlds/outfit-pictures": "./src/worlds/outfit-pictures.ts",
+    "./worlds/world-limits": "./src/worlds/world-limits.ts"
   },
   "dependencies": {
     "@packages/bridge": "workspace:*",

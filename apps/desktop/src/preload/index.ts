@@ -1,8 +1,10 @@
 import { contextBridge, ipcRenderer } from "electron";
+import { OPEN_REPOSITORY_CHANNEL, READ_VERSION_CHANNEL } from "../shared/about";
 import { READ_ACCOUNTS_CHANNEL, SAVE_ACCOUNTS_CHANNEL } from "../shared/account-channels";
 import type { Broadcasts } from "../shared/broadcasts";
 import {
   APPROVE_SHEET_CHANNEL,
+  CHOOSE_FACE_PHOTO_CHANNEL,
   CHOOSE_SHEET_CHANNEL,
   START_SHEET_CHANNEL,
 } from "../shared/character-channels";
@@ -109,6 +111,7 @@ import {
   STOP_RECORDER_CHANNEL,
 } from "../shared/voice-channels";
 import { SET_THEME_CHANNEL, type WindowApi } from "../shared/window-api";
+import { CHOOSE_OUTFIT_CHANNEL, DRAW_OUTFIT_CHANNEL } from "../shared/world-channels";
 
 /** Returns a function that stops listening. */
 const listen = <Channel extends keyof Broadcasts>(
@@ -125,12 +128,17 @@ const listen = <Channel extends keyof Broadcasts>(
 };
 
 const api: WindowApi = {
+  about: {
+    openRepository: () => ipcRenderer.invoke(OPEN_REPOSITORY_CHANNEL),
+    readVersion: () => ipcRenderer.invoke(READ_VERSION_CHANNEL),
+  },
   accounts: {
     read: () => ipcRenderer.invoke(READ_ACCOUNTS_CHANNEL),
     save: (accounts) => ipcRenderer.invoke(SAVE_ACCOUNTS_CHANNEL, accounts),
   },
   characters: {
     approveSheet: (input) => ipcRenderer.invoke(APPROVE_SHEET_CHANNEL, input),
+    chooseFacePhoto: (input) => ipcRenderer.invoke(CHOOSE_FACE_PHOTO_CHANNEL, input),
     chooseSheet: (input) => ipcRenderer.invoke(CHOOSE_SHEET_CHANNEL, input),
     startSheet: (input) => ipcRenderer.invoke(START_SHEET_CHANNEL, input),
   },
@@ -241,6 +249,10 @@ const api: WindowApi = {
     record: (input) => ipcRenderer.invoke(RECORD_VOICE_CHANNEL, input),
     speakSample: (input) => ipcRenderer.invoke(SPEAK_SAMPLE_CHANNEL, input),
     stop: () => ipcRenderer.invoke(STOP_RECORDER_CHANNEL),
+  },
+  worlds: {
+    chooseOutfit: (input) => ipcRenderer.invoke(CHOOSE_OUTFIT_CHANNEL, input),
+    drawOutfit: (input) => ipcRenderer.invoke(DRAW_OUTFIT_CHANNEL, input),
   },
 };
 

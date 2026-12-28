@@ -7,6 +7,7 @@ import { addPlaceToProject } from "@packages/db/projects/query";
 import { findScript } from "@packages/db/scripts/query";
 import { mustFindPlace } from "../places/must-find-place";
 import { mustFindStory } from "../stories/must-find-story";
+import { checkWorld } from "../worlds/check-world";
 
 const chosenIds = (db: Database, { id }: Episode): PlaceId[] =>
   listEpisodePlaces(db, id).map((place) => place.id);
@@ -28,10 +29,10 @@ export const changePlaces = (
   }
   const old = new Set(chosenIds(db, episode));
   const added = [...next].filter((id) => !old.has(id));
+  const { projectId, world } = mustFindStory(db, episode.storyId);
   for (const id of added) {
-    mustFindPlace(db, id);
+    checkWorld(db, mustFindPlace(db, id), world);
   }
-  const { projectId } = mustFindStory(db, episode.storyId);
   for (const id of added) {
     addPlaceToProject(db, projectId, id);
   }

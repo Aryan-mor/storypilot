@@ -14,12 +14,16 @@ export const flowPageMessageSchema = z.discriminatedUnion("type", [
 ]);
 export type FlowPageMessage = z.infer<typeof flowPageMessageSchema>;
 
-/** The script inside the Flow page asks the background worker to click at a point in its tab. */
-export const clickRequestSchema = z.object({
-  type: z.literal("clickAt"),
-  x: z.number(),
-  y: z.number(),
-});
+/**
+ * The script inside the Flow page asks the background worker for a click in its tab. The debugger is
+ * held first, because Chrome's bar about it moves the page, and released by the click or without one.
+ */
+export const debuggerRequestSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("holdDebugger") }),
+  z.object({ type: z.literal("releaseDebugger") }),
+  z.object({ type: z.literal("clickAt"), x: z.number(), y: z.number() }),
+]);
+export type DebuggerRequest = z.infer<typeof debuggerRequestSchema>;
 
 export const clickResultSchema = z.object({ ok: z.boolean() });
 export type ClickResult = z.infer<typeof clickResultSchema>;

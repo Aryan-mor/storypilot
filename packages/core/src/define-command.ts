@@ -1,8 +1,12 @@
 import type { z } from "zod";
 import type { Database } from "@packages/db/database";
+import type { PictureName } from "@packages/db/pictures/picture-name";
+import type { BuiltInKind, BuiltInWorld } from "@packages/db/worlds/worlds";
 
 /** What every command can use. */
 export interface CoreContext {
+  /** Puts an outfit picture of the app among the pictures of the user, where the app has them. */
+  copyOutfit?: (world: BuiltInWorld, kind: BuiltInKind) => PictureName | undefined;
   db: Database;
 }
 

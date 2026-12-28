@@ -1,0 +1,1 @@
+ALTER TABLE `characters` ADD `face_photo` text;
