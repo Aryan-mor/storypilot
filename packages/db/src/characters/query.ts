@@ -56,6 +56,7 @@ export const insertCharacter = (
     ...text,
     approvedAt: null,
     createdAt: new Date(),
+    facePhoto: null,
     id: characterIdSchema.parse(randomUUID()),
     kind: text.kind ?? null,
     picture: null,
@@ -72,6 +73,11 @@ export const updateCharacter = (db: Database, id: CharacterId, text: CharacterTe
 
 export const chooseVoice = (db: Database, id: CharacterId, voice: string): void => {
   db.update(characters).set({ voice }).where(eq(characters.id, id)).run();
+};
+
+/** Only the next drawing uses it, so the sheets keep their approval. */
+export const setFacePhoto = (db: Database, id: CharacterId, photo: PictureName | null): void => {
+  db.update(characters).set({ facePhoto: photo }).where(eq(characters.id, id)).run();
 };
 
 export const deleteCharacter = (db: Database, id: CharacterId): void => {

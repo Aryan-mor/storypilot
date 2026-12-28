@@ -22,6 +22,12 @@ export type DrawSheetInput = z.input<typeof drawSheetInputSchema>;
 export const chooseSheetInputSchema = z.object({ bytes: chosenPictureSchema, sheet: sheetSchema });
 export type ChooseSheetInput = z.input<typeof chooseSheetInputSchema>;
 
+export const chooseFacePhotoInputSchema = z.object({
+  bytes: chosenPictureSchema,
+  characterId: characterIdSchema,
+});
+export type ChooseFacePhotoInput = z.input<typeof chooseFacePhotoInputSchema>;
+
 export const approvalInputSchema = z.object({
   /** The picture that the user looked at. */
   picture: pictureNameSchema,
@@ -32,6 +38,7 @@ export type ApprovalInput = z.input<typeof approvalInputSchema>;
 /** What only the user can do. Everything else about characters is a command. */
 export interface CharactersApi {
   approveSheet: (input: ApprovalInput) => Promise<Problem | { ok: true }>;
+  chooseFacePhoto: (input: ChooseFacePhotoInput) => Promise<Problem | { ok: true }>;
   chooseSheet: (input: ChooseSheetInput) => Promise<Problem | { ok: true }>;
   startSheet: (input: DrawSheetInput) => Promise<Problem | { ok: true }>;
 }

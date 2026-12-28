@@ -113,6 +113,7 @@ describe("the tools", () => {
       ["characters_create", false, false],
       ["characters_delete", false, true],
       ["characters_list", true, false],
+      ["characters_removeFacePhoto", false, false],
       ["characters_update", false, false],
       ["looks_create", false, false],
       ["looks_delete", false, true],

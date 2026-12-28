@@ -15,6 +15,7 @@ import { runCommand } from "../commands";
 import { createFakeFlow, deliver, PICTURE, startsOf, type FakeFlow } from "../pictures/fake-flow";
 import { MAX_PICTURE_NOTE_LENGTH } from "../pictures/picture-limits";
 import { MAX_CHARACTER_NAME_LENGTH, MAX_DESCRIPTION_LENGTH } from "./character-limits";
+import { chooseFacePhoto } from "./face-photo";
 import { mustFindCharacter } from "./must-find-character";
 import { approveCharacterSheet, chooseSheet, isOutdated, startSheet, type SheetId } from "./sheets";
 
@@ -245,6 +246,54 @@ describe("the outfit picture", () => {
     const note = "x".repeat(MAX_PICTURE_NOTE_LENGTH);
     expect(await startSheet(tools, sheetId("identity"), note)).toEqual({ ok: true });
     expect(lastStart()?.request.prompt.length).toBeLessThanOrEqual(MAX_PROMPT_LENGTH);
+  });
+});
+
+describe("a face photo", () => {
+  const PHOTO = { bytes: new Uint8Array(11), mediaType: "image/png" } as const;
+  const FACE_LINE = "is a photo of this person";
+
+  const choosePhoto = () => chooseFacePhoto({ db, folder }, character.id, PHOTO);
+  const sizes = () => lastStart()?.references.map((file) => file.bytes);
+
+  const useKind = (kind: BuiltInKind) => {
+    runCommand({ db }, "characters.update", { ...TEXT, id: character.id, kind });
+  };
+
+  it("goes to the service after the outfit, and the prompt says which picture it is", async () => {
+    useKind("woman");
+    await choosePhoto();
+    await make("identity");
+    expect(sizes()).toEqual([CLOTHES_BYTES.woman, PHOTO.bytes.length]);
+    expect(lastStart()?.request.prompt).toContain(`Image 2 ${FACE_LINE}`);
+  });
+
+  it("is the only picture of a character without a kind", async () => {
+    await choosePhoto();
+    await make("identity");
+    expect(sizes()).toEqual([PHOTO.bytes.length]);
+    expect(lastStart()?.request.prompt).toContain(`Image 1 ${FACE_LINE}`);
+  });
+
+  it("is not sent for an outfit sheet, which copies the identity sheet", async () => {
+    await choosePhoto();
+    await make("identity");
+    approve("identity");
+    await make("outfit");
+    expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
+    expect(lastStart()?.request.prompt).not.toContain(FACE_LINE);
+  });
+
+  it("keeps the approval, and can be removed again", async () => {
+    await make("identity");
+    const prompt = lastStart()?.request.prompt;
+    approve("identity");
+    await choosePhoto();
+    expect(sheet("identity").approvedAt).toBeInstanceOf(Date);
+    runCommand({ db }, "characters.removeFacePhoto", { id: character.id });
+    expect(mustFindCharacter(db, character.id).facePhoto).toBeNull();
+    await make("identity");
+    expect(lastStart()).toMatchObject({ references: [], request: { prompt } });
   });
 });
 

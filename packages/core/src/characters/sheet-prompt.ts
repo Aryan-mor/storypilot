@@ -62,3 +62,10 @@ const openingLines = (
 /** The outfit sheet, or without an outfit the identity sheet that it is drawn from. */
 export const sheetPrompt = (world: World, character: SheetSubject, outfit?: string): string =>
   oneLine([...openingLines(world, character, outfit), ...world.sheet.lines]);
+
+/** Says which of the attached pictures shows the face. Short, because a prompt has its limit. */
+export const withFacePhoto = (prompt: string, image: number): string =>
+  oneLine([
+    prompt,
+    `Image ${image} is a photo of this person: show that same face in this art style, not prettier, plus what the description adds. Copy nothing else.`,
+  ]);

@@ -8,6 +8,7 @@ import {
   listCast,
   listCharacters,
   listProjectsOf,
+  setFacePhoto,
   updateCharacter,
   withdrawIdentity,
 } from "@packages/db/characters/query";
@@ -111,7 +112,7 @@ export const CHARACTER_COMMANDS = {
   }),
   "characters.list": defineCommand({
     description:
-      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character, in the basic outfit of its kind (without a kind, the clothes of its description), and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. A script that names no look shows the character as on the identity sheet. onlyIn is the title of the only story that can use a look. An episode lists only the looks that its story can use. voice is the name of its voice, and a character without one cannot be recorded yet.",
+      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character, in the basic outfit of its kind (without a kind, the clothes of its description), and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. A script that names no look shows the character as on the identity sheet. onlyIn is the title of the only story that can use a look. An episode lists only the looks that its story can use. voice is the name of its voice, and a character without one cannot be recorded yet. facePhoto is a photo of the user's own: the identity sheet is drawn with its face. Only the user can set one, in the app.",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema.optional() }),
     run: ({ db }, { episodeId }) => {
@@ -125,6 +126,17 @@ export const CHARACTER_COMMANDS = {
       return listCast(db, episodeId).map((character) =>
         describeCharacter(db, character, listStoryLooks(db, character.id, episode.storyId)),
       );
+    },
+  }),
+  "characters.removeFacePhoto": defineCommand({
+    description:
+      "Stop drawing the identity sheet of a character with the face of the user's photo. The sheets and their approvals stay. The picture file is kept, but only the user can set a photo again.",
+    effect: "write",
+    input: z.object({ id: characterIdSchema }),
+    run: ({ db }, { id }) => {
+      mustFindCharacter(db, id);
+      setFacePhoto(db, id, null);
+      return describeCharacter(db, mustFindCharacter(db, id));
     },
   }),
   "characters.update": defineCommand({

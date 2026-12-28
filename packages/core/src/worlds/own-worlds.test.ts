@@ -8,13 +8,13 @@ import { insertProject } from "@packages/db/projects/query";
 import { listKinds, listOwnWorlds, setKindPicture } from "@packages/db/worlds/query";
 import { kindSchema } from "@packages/db/worlds/world-id";
 import { BUILT_IN_WORLDS } from "@packages/db/worlds/worlds";
-import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
+import { MAX_PROMPT_LENGTH, MAX_REFERENCES } from "@packages/protocol/limits";
 import {
   MAX_CHARACTER_NAME_LENGTH,
   MAX_DESCRIPTION_LENGTH,
   MAX_OUTFIT_LENGTH,
 } from "../characters/character-limits";
-import { sheetPrompt } from "../characters/sheet-prompt";
+import { sheetPrompt, withFacePhoto } from "../characters/sheet-prompt";
 import { runCommand } from "../commands";
 import type { CoreContext } from "../define-command";
 import { changedPlacePrompt, placePrompt } from "../places/place-prompt";
@@ -141,6 +141,7 @@ describe("worlds of the user", () => {
     };
     const prompts = [
       sheetPrompt(world, person),
+      withFacePhoto(sheetPrompt(world, person), MAX_REFERENCES),
       sheetPrompt(world, person, long(MAX_OUTFIT_LENGTH)),
       placePrompt(world, place),
       changedPlacePrompt(world, place),

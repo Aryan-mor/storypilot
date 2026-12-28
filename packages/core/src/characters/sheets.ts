@@ -20,7 +20,7 @@ import { withNote } from "../pictures/with-note";
 import { REPLACED, type Problem } from "../problem";
 import { mustFindKind, mustFindWorld } from "../worlds/must-find-world";
 import { mustFindCharacter, mustFindLook } from "./must-find-character";
-import { sheetPrompt } from "./sheet-prompt";
+import { sheetPrompt, withFacePhoto } from "./sheet-prompt";
 
 /** The identity sheet of a character, or the outfit sheet of one of its looks. */
 export type SheetId =
@@ -40,6 +40,8 @@ interface SheetTools {
 interface SheetOrder {
   /** Whose outfit picture goes to the service after the other references. */
   clothesOf?: Pick<Character, "kind" | "world">;
+  /** Goes to the service last, so that the outfit stays image 1. */
+  facePhoto?: PictureName | null;
   keep: (picture: PictureName) => void;
   prompt: string;
   references: readonly PictureName[];
@@ -60,6 +62,7 @@ const identityOrder = (db: Database, id: CharacterId): SheetOrder => {
   const character = mustFindCharacter(db, id);
   return {
     clothesOf: character,
+    facePhoto: character.facePhoto,
     keep: (picture) => {
       mustFindCharacter(db, id);
       saveIdentity(db, id, picture);
@@ -125,13 +128,17 @@ export const startSheet = async (
   /** What to do differently this time. */
   note?: string,
 ): Promise<Problem | { ok: true }> => {
-  const { clothesOf, keep, prompt, references } = orderOf(db, sheet);
-  const files = await Promise.all(references.map((picture) => readPicture(folder, picture)));
+  const { clothesOf, facePhoto, keep, prompt, references } = orderOf(db, sheet);
+  const read = (picture: PictureName) => readPicture(folder, picture);
+  const files = await Promise.all(references.map(read));
   const outfit = clothesOf ? await readClothes({ clothes, db, folder }, clothesOf) : [];
+  const face = facePhoto ? [await read(facePhoto)] : [];
+  const attached = [...files, ...outfit, ...face];
+  const text = facePhoto ? withFacePhoto(prompt, attached.length) : prompt;
   return pictures.start({
     onSaved: keep,
-    references: [...files, ...outfit],
-    request: { prompt: withNote(prompt, note), shape: "16:9", size: "2k" },
+    references: attached,
+    request: { prompt: withNote(text, note), shape: "16:9", size: "2k" },
     target: libraryFlowTarget(db),
   });
 };

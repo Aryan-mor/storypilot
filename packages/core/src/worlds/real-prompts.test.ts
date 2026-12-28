@@ -20,6 +20,7 @@ const member = (name: string, kind: Kind | null): CastMember => ({
   approvedAt: null,
   createdAt: new Date(0),
   description: DESCRIPTION,
+  facePhoto: null,
   id: characterIdSchema.parse("00000000-0000-4000-8000-000000000000"),
   kind,
   looks: [],

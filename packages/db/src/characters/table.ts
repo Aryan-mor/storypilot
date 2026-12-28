@@ -14,6 +14,8 @@ export const characters = sqliteTable("characters", {
   approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   description: text("description").notNull(),
+  /** A photo of the user's own that the identity sheet takes the face from. */
+  facePhoto: pictureName("face_photo"),
   id: characterId("id").primaryKey(),
   /** Empty for a character from before the app asked for it. */
   kind: kindColumn("kind"),

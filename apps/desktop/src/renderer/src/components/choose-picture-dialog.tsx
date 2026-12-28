@@ -13,11 +13,12 @@ const BEST_SHAPES = { tall: "A tall 9:16", wide: "A wide 16:9" } as const;
 export type ChoosePicture = (bytes: Uint8Array<ArrayBuffer>) => Promise<string>;
 
 interface ChoosePictureFormProps {
-  isBusy: boolean;
+  isBusy?: boolean;
   onSubmit: ChoosePicture;
 }
 
-const ChoosePictureForm = ({ isBusy, onSubmit }: ChoosePictureFormProps) => {
+/** A file field with its button, for a dialog that shows more than the choice. */
+export const ChoosePictureForm = ({ isBusy = false, onSubmit }: ChoosePictureFormProps) => {
   const [file, setFile] = useState<File>();
   const { isSaving, problem, submit } = useSaving(async () =>
     file ? onSubmit(new Uint8Array(await file.arrayBuffer())) : "",
