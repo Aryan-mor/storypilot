@@ -1,7 +1,7 @@
 import type { Language } from "@packages/db/episodes/languages";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
-import { defaultClothes } from "../characters/sheet-prompt";
+import { dressOf } from "../characters/sheet-prompt";
 import { keyOf, lookKey, NARRATOR, personKey, type Cast } from "./cast";
 import { describeEnding, type Ending } from "./ending";
 import { placeKeyOf, type KnownPlaces } from "./known-places";
@@ -115,14 +115,17 @@ const describeCast = (cast: Cast): string =>
   cast.size === 0
     ? `There are no characters. Tell the story with the narrator only.`
     : `Characters:\n${[...cast]
-        .map(([key, { description, gender, looks, name }]) =>
-          [
-            `${key}: ${name}`,
-            `Appearance: ${description}`,
-            `Wears: the clothes that the appearance names, or else ${defaultClothes(gender)}`,
-            ...looks.map((look, index) => `${lookKey(key, index)}, ${look.name}: ${look.outfit}`),
-          ].join("\n  "),
-        )
+        .map(([key, character]) => {
+          const { appearance, clothes } = dressOf(character);
+          return [
+            `${key}: ${character.name}`,
+            `Appearance: ${appearance}`,
+            `Wears: ${clothes}`,
+            ...character.looks.map(
+              (look, index) => `${lookKey(key, index)}, ${look.name}: ${look.outfit}`,
+            ),
+          ].join("\n  ");
+        })
         .join("\n")}`;
 
 const describePlaces = (places: KnownPlaces): string[] => {

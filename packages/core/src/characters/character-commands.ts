@@ -31,14 +31,14 @@ import { isOutdated } from "./sheets";
 
 const TEXT = {
   description: nameSchema("Describe how the character looks", MAX_DESCRIPTION_LENGTH).describe(
-    "Age, build, skin, hair, eyes, face and marks and usual clothes. Adults only.",
+    "Age, build, skin, hair, eyes, face and marks. Other clothes are looks. Adults only.",
   ),
   name: nameSchema("Give the character a name", MAX_CHARACTER_NAME_LENGTH),
 };
 
 const GENDER = z
   .enum(GENDERS)
-  .describe("Decides what the sheet shows when the description names no clothes");
+  .describe("Decides the plain sportswear that the character wears on their own sheet");
 
 const describeCharacter = (
   db: Database,
@@ -99,7 +99,7 @@ export const CHARACTER_COMMANDS = {
   }),
   "characters.list": defineCommand({
     description:
-      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character, in the clothes of its description or else sportswear by gender, and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. A script that names no look shows the character as on the identity sheet. onlyIn is the title of the only story that can use a look. An episode lists only the looks that its story can use. voice is the name of its voice, and a character without one cannot be recorded yet.",
+      "List the characters of the library, or of one episode, with their looks and the projects that use them. picture is the identity sheet of a character, in plain sportswear by gender (without a gender, the clothes of its description), and the outfit sheet of a look. One without approvedAt still waits for the user. isOutdated means that the sheet shows an older identity sheet. A script that names no look shows the character as on the identity sheet. onlyIn is the title of the only story that can use a look. An episode lists only the looks that its story can use. voice is the name of its voice, and a character without one cannot be recorded yet.",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema.optional() }),
     run: ({ db }, { episodeId }) => {

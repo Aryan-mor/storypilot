@@ -8,17 +8,29 @@ const PICTURED_CLOTHES: Record<Gender, string> = {
   woman: "a charcoal sports bra and short athletic shorts, nothing over them",
 };
 
-/** What a character wears when their description names no clothes. */
-export const defaultClothes = (gender: Gender | null): string =>
-  gender ? PICTURED_CLOTHES[gender] : "a plain white T-shirt, dark blue jeans and white sneakers";
+const PLAIN_CLOTHES = "a plain white T-shirt, dark blue jeans and white sneakers";
 
-const clothingLine = (gender: Gender | null): string => {
-  const rule = "Clothing: exactly the clothes that the character description names.";
-  const unnamed = `${rule} When it names none: ${defaultClothes(gender)}`;
-  return gender
-    ? `${unnamed}, as in image 1. Take only clothes from it, and nothing when the description names clothes.`
-    : `${unnamed}.`;
-};
+type Dressed = Pick<Character, "description"> & { gender?: Gender | null };
+
+/**
+ * How a character looks and what they wear on their own sheet. With a gender the clothing picture
+ * decides, so the clothes that the description names are left out.
+ */
+export const dressOf = ({ description, gender = null }: Dressed) =>
+  gender
+    ? {
+        appearance: description.replace(/^Wears:[^\n]*/gm, "").trim(),
+        clothes: PICTURED_CLOTHES[gender],
+      }
+    : {
+        appearance: description,
+        clothes: `the clothes that the appearance names, or else ${PLAIN_CLOTHES}`,
+      };
+
+const clothingLine = (gender: Gender | null): string =>
+  gender
+    ? `Outfit (locked): dress the character in exactly the outfit of image 1, ${PICTURED_CLOTHES[gender]}, with the same cut, color and fabric, in place of any clothes that the description names. Use image 1 for clothing only, never its background or layout.`
+    : `Clothing: exactly the clothes that the character description names. When it names none: ${PLAIN_CLOTHES}.`;
 
 const identityLines = (gender: Gender | null): string[] => [
   "Show the adult character's age, build, skin tone, hair, eyes and facial features exactly as described, with every tattoo or scar at its exact body location.",
@@ -38,13 +50,11 @@ const SHEET_LINES = [
   "Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism.",
 ];
 
-type SheetSubject = Pick<Character, "description" | "name"> & { gender?: Gender | null };
+type SheetSubject = Dressed & Pick<Character, "name">;
 
-const openingLines = (
-  { description, gender = null, name }: SheetSubject,
-  outfit: string | undefined,
-): readonly string[] => {
-  const looks = `Character description: ${description}`;
+const openingLines = (character: SheetSubject, outfit: string | undefined): readonly string[] => {
+  const { gender = null, name } = character;
+  const looks = `Character description: ${dressOf(character).appearance}`;
   if (outfit === undefined) {
     return [
       `Real-world film casting photo sheet of ${name}, a real adult actor: the identity base sheet for this role.`,

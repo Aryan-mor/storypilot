@@ -187,7 +187,17 @@ describe("the clothing picture", () => {
     update({ gender });
     await make("identity");
     expect(lastStart()?.references).toEqual([clothesInfo(gender)]);
-    expect(lastStart()?.request.prompt).toContain("as in image 1");
+    expect(lastStart()?.request.prompt).toContain("Outfit (locked)");
+  });
+
+  it("replaces the clothes of the description only for a character with a gender", async () => {
+    const description = "A tall woman, 40\nWears: a red coat";
+    update({ description });
+    await make("identity");
+    expect(lastStart()?.request.prompt).toContain("red coat");
+    update({ description, gender: "woman" });
+    await make("identity");
+    expect(lastStart()?.request.prompt).not.toContain("red coat");
   });
 
   it("does not go with an outfit sheet", async () => {
