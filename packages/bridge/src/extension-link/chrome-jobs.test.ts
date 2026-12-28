@@ -126,6 +126,7 @@ describe("the line", () => {
     expect(waiting.hooks.onFailed).toHaveBeenCalledExactlyOnceWith(
       "Connect the Chrome extension first.",
       false,
+      "offline",
     );
   });
 });
@@ -141,8 +142,9 @@ describe("a warning", () => {
     });
     peer.receive(warn(lastId(orders)));
     await nextTurn();
-    for (const job of [running, app, next]) {
-      expect(job.hooks.onFailed).toHaveBeenCalledExactlyOnceWith("Limit reached", true);
+    expect(running.hooks.onFailed).toHaveBeenCalledExactlyOnceWith("Limit reached", true);
+    for (const job of [app, next]) {
+      expect(job.hooks.onFailed).toHaveBeenCalledExactlyOnceWith("Limit reached", true, "warning");
     }
     expect(promptsOf(orders)).toEqual(["api"]);
     expect(gemini(chrome.api, "later").started).toMatchObject({ ok: false });

@@ -120,7 +120,9 @@ export const startFlowJob = (
       onReport: receive,
     },
     {
-      onRefused: fail,
+      onRefused: (problem, reason) => {
+        fail(problem, reason === "warning");
+      },
       onTurn: (job) => {
         hooks.onStep("opening");
         const failed = order(job);

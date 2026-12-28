@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { ChatStep } from "@packages/protocol/chat-steps";
-import { toProblem, type Problem } from "../problem";
+import { onlyProblem, toProblem, type Problem } from "../problem";
 import type { ChatHooks, ChatSource, ChatTarget, ChatTurn } from "./chat-source";
 
 export type ChatState =
@@ -157,7 +157,7 @@ export const createChatWriter = ({
     const { prompt, target } = message;
     const started = used.start({ previous, prompt, target }, hooksFor(id));
     if (!started.ok) {
-      return started;
+      return onlyProblem(started);
     }
     job = { id, message, previous, source: used, stop: started.stop };
     showWorking(message, started.step);

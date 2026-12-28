@@ -1,11 +1,8 @@
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { z } from "zod";
+import { readJsonFile, writeJsonFile } from "../json-file";
 import { SITE_NAMES, SITES, type Site, type WarningStore } from "./warning-lock";
 
 const fileSchema = z.partialRecord(z.enum(SITES), z.string());
-
-const isMissingFile = (error: unknown): boolean =>
-  error instanceof Error && "code" in error && error.code === "ENOENT";
 
 const unreadable = (site: Site): [Site, string] => [
   site,
@@ -16,20 +13,18 @@ const unreadable = (site: Site): [Site, string] => [
 export const createWarningFile = (file: string): WarningStore => ({
   read: () => {
     try {
-      const saved = fileSchema.parse(JSON.parse(readFileSync(file, "utf8")));
+      const saved = readJsonFile(file, fileSchema) ?? {};
       return new Map(
         SITES.flatMap((site) => {
           const problem = saved[site];
           return problem === undefined ? [] : [[site, problem]];
         }),
       );
-    } catch (error) {
-      return new Map(isMissingFile(error) ? [] : SITES.map(unreadable));
+    } catch {
+      return new Map(SITES.map(unreadable));
     }
   },
   write: (warnings) => {
-    // Renamed into place, so that a crash does not leave half a file.
-    writeFileSync(`${file}.tmp`, JSON.stringify(Object.fromEntries(warnings)));
-    renameSync(`${file}.tmp`, file);
+    writeJsonFile(file, Object.fromEntries(warnings));
   },
 });

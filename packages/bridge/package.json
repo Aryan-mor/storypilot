@@ -8,6 +8,8 @@
     "test": "vitest run"
   },
   "exports": {
+    "./api/api-server": "./src/api/api-server.ts",
+    "./api/conversation-file": "./src/api/chat/conversation-file.ts",
     "./extension-link/chrome-jobs": "./src/extension-link/chrome-jobs.ts",
     "./extension-link/extension-link": "./src/extension-link/extension-link.ts",
     "./extension-link/pairing": "./src/extension-link/pairing.ts",
@@ -26,7 +28,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ai-sdk/openai": "^4.0.143",
     "@types/ws": "^8.18.2",
+    "ai": "^7.1.17",
+    "openai": "^7.82.1",
     "vitest": "^5.1.2"
   }
 }

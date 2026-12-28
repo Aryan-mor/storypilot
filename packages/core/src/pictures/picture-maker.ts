@@ -3,7 +3,7 @@ import path from "node:path";
 import type { PictureName } from "@packages/db/pictures/picture-name";
 import type { PictureFile } from "@packages/protocol/files";
 import type { PictureStep } from "@packages/protocol/picture-options";
-import { toProblem, type Problem } from "../problem";
+import { onlyProblem, toProblem, type Problem } from "../problem";
 import { savePicture } from "./picture-files";
 import type { PictureHooks, PictureSource, PictureTask } from "./picture-source";
 
@@ -133,7 +133,7 @@ export const createPictureMaker = ({
       const id = randomUUID();
       const started = source().start(input, hooksFor(id));
       if (!started.ok) {
-        return started;
+        return onlyProblem(started);
       }
       job = { id, input, stop: started.stop };
       show({ state: "working", step: started.step });

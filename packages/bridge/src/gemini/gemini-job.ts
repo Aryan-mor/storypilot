@@ -2,7 +2,7 @@ import type { GeminiChatPath } from "@packages/protocol/chat";
 import type { ChatStep } from "@packages/protocol/chat-steps";
 import type { JobReport } from "@packages/protocol/jobs";
 import { MAX_ANSWER_LENGTH, MAX_CHAT_PROMPT_LENGTH } from "@packages/protocol/limits";
-import type { ChromeJob, JobDoor } from "../extension-link/chrome-jobs";
+import type { ChromeJob, JobDoor, Refusal, RefusalReason } from "../extension-link/chrome-jobs";
 import { toProblem, type Problem } from "../problem";
 
 const INTERRUPTED =
@@ -17,7 +17,8 @@ export interface GeminiMessage {
 export interface GeminiHooks {
   /** The code block of the answer. */
   onAnswer: (answer: string) => void;
-  onFailed: (problem: string, isWarning?: boolean) => void;
+  /** With a reason, the job never started, so nothing was sent. */
+  onFailed: (problem: string, isWarning?: boolean, reason?: RefusalReason) => void;
   /** Runs with the chat that Gemini really used. */
   onOpened: (path: GeminiChatPath) => void;
   onStep: (step: ChatStep) => void;
@@ -32,7 +33,7 @@ export const startGeminiJob = (
   chrome: JobDoor,
   { chat, prompt }: GeminiMessage,
   hooks: GeminiHooks,
-): Problem | { ok: true; step: ChatStep | "inLine"; stop: () => void } => {
+): Problem | Refusal | { ok: true; step: ChatStep | "inLine"; stop: () => void } => {
   if (prompt.length > MAX_CHAT_PROMPT_LENGTH) {
     return { ok: false, problem: "This is too long for one message to Gemini. Shorten it." };
   }
@@ -102,7 +103,10 @@ export const startGeminiJob = (
       onReport: receive,
     },
     {
-      onRefused: fail,
+      onRefused: (problem, reason) => {
+        end();
+        hooks.onFailed(problem, reason === "warning", reason);
+      },
       onTurn: (job) => {
         hooks.onStep("opening");
         const failed = order(job);

@@ -67,7 +67,7 @@ changes.
 - **Language.** All code, UI text, docs and commits are in English.
 - **Packages.** `apps/desktop`: Electron app. `apps/extension`: Chrome extension. `packages/core`:
   commands, without Electron. `packages/bridge`: the server the extension connects to and the jobs for Gemini
-  and Flow, without Electron or a database. `packages/db`: SQLite tables and queries.
+  and Flow, and the local API for programs (`src/api`), without Electron or a database. `packages/db`: SQLite tables and queries.
   `packages/mcp`: offers the commands to agents. `packages/protocol`: messages between app and extension. `packages/ui`: shadcn/ui components, the
   theme and the icon, no app logic. `packages/voice`: speech through the service the user chose. `packages/services`: the saved
   services, and pictures and chat answers from the ones that are not Chrome. `packages/render`: the finished

@@ -9,6 +9,13 @@ export const MAX_WAITING_API_JOBS = 20;
 
 const NOT_CONNECTED = "Connect the Chrome extension first.";
 
+/** Why a job cannot run. Nothing was sent. */
+export type RefusalReason = "busy" | "lineFull" | "offline" | "warning";
+
+export interface Refusal extends Problem {
+  reason: RefusalReason;
+}
+
 interface JobHooks {
   /** The connection is gone, so nothing more comes. */
   onLost: () => void;
@@ -18,7 +25,7 @@ interface JobHooks {
 /** What a job tells the line about itself. */
 export interface JobEntry {
   /** The job waited and never started, so nothing was sent. */
-  onRefused?: (problem: string, isWarning: boolean) => void;
+  onRefused?: (problem: string, reason: RefusalReason) => void;
   /** The job waited, and now it is its turn. */
   onTurn?: (job: ChromeJob) => void;
   /** A warning of this site stops the job. */
@@ -37,7 +44,7 @@ export interface JobDoor {
   start: (
     hooks: JobHooks,
     entry?: JobEntry,
-  ) => Problem | { isWaiting: boolean; job: ChromeJob; ok: true };
+  ) => Refusal | { isWaiting: boolean; job: ChromeJob; ok: true };
 }
 
 /** `start` is for the app itself. */
@@ -86,34 +93,44 @@ export const createChromeJobs = (
   let running: RunningJob | undefined;
   let waiting: LineJob[] = [];
 
+  const refused = (reason: RefusalReason, problem: string): Refusal => ({
+    ok: false,
+    problem,
+    reason,
+  });
+  const offline = (): Refusal => refused("offline", NOT_CONNECTED);
+
   /** Why a job can neither start nor wait. */
-  const refusal = (owner: Owner, site: Site | undefined): string | undefined => {
+  const refusal = (owner: Owner, site: Site | undefined): Refusal | undefined => {
     if (site && warnings?.read(site) !== undefined) {
       const name = SITE_NAMES[site];
-      return `${name} showed a warning. Look at it in ${name} first, then continue here.`;
+      return refused(
+        "warning",
+        `${name} showed a warning. Look at it in ${name} first, then continue here.`,
+      );
     }
     const isAppBusy = running?.owner === "app" || waiting.some((job) => job.owner === "app");
     if (owner === "app" && isAppBusy) {
-      return "StoryPilot is already working in Chrome. Wait, or stop it.";
+      return refused("busy", "StoryPilot is already working in Chrome. Wait, or stop it.");
     }
     if (!connected) {
-      return NOT_CONNECTED;
+      return offline();
     }
     const waitingRequests = waiting.filter((job) => job.owner === "api").length;
     return owner === "api" && waitingRequests >= MAX_WAITING_API_JOBS
-      ? "Too many requests are waiting already."
+      ? refused("lineFull", "Too many requests are waiting already.")
       : undefined;
   };
 
   const drop = (
     isDropped: (job: LineJob) => boolean,
     problem: string,
-    isWarning: boolean,
+    reason: RefusalReason,
   ): void => {
     const dropped = waiting.filter(isDropped);
     waiting = waiting.filter((job) => !isDropped(job));
     for (const job of dropped) {
-      job.entry.onRefused?.(problem, isWarning);
+      job.entry.onRefused?.(problem, reason);
     }
   };
 
@@ -148,9 +165,9 @@ export const createChromeJobs = (
   const startAs =
     (owner: Owner): JobDoor["start"] =>
     (hooks, entry = {}) => {
-      const problem = refusal(owner, entry.site);
-      if (problem !== undefined || !connected) {
-        return { ok: false, problem: problem ?? NOT_CONNECTED };
+      const no = refusal(owner, entry.site);
+      if (no || !connected) {
+        return no ?? offline();
       }
       const job = { entry, hooks, id: randomUUID(), owner };
       // Between two jobs, requests that already wait still go before a new one.
@@ -173,7 +190,7 @@ export const createChromeJobs = (
         closed: () => {
           if (connected === send) {
             connected = undefined;
-            drop(() => true, NOT_CONNECTED, false);
+            drop(() => true, NOT_CONNECTED, "offline");
           }
           if (running?.send === send) {
             running.hooks.onLost();
@@ -186,7 +203,7 @@ export const createChromeJobs = (
           const warning = warningOf(report);
           if (warning) {
             warnings?.lock(warning.site, warning.problem);
-            drop((job) => job.entry.site === warning.site, warning.problem, true);
+            drop((job) => job.entry.site === warning.site, warning.problem, "warning");
           }
           running.hooks.onReport(report);
         },

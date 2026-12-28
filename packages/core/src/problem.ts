@@ -1,4 +1,4 @@
-import { toProblem, type Problem } from "@packages/bridge/problem";
+import { onlyProblem, toProblem, type Problem } from "@packages/bridge/problem";
 
 export const CHARACTER_GONE = "This character no longer exists";
 export const EPISODE_GONE = "This episode no longer exists";
@@ -12,7 +12,7 @@ export const REPLACED = "This picture was replaced. Look at the new one first";
 
 export const RECORDING_REPLACED = "This recording was replaced. Listen to the new one first";
 
-export { type Problem, toProblem };
+export { onlyProblem, type Problem, toProblem };
 
 /** Runs work for the UI, which gets a problem to show instead of an error. */
 export const attempt = async <Result>(

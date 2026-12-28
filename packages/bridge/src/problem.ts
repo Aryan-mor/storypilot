@@ -6,6 +6,9 @@ export interface Problem {
   problem: string;
 }
 
+/** Leaves out what only the API needs to know about a failure. */
+export const onlyProblem = ({ problem }: Problem): Problem => ({ ok: false, problem });
+
 export const toProblem = (error: unknown): Problem => {
   if (error instanceof z.ZodError) {
     return { ok: false, problem: error.issues.map(({ message }) => message).join(". ") };
