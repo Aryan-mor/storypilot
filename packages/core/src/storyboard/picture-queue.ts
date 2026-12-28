@@ -210,10 +210,17 @@ export const createPictureQueue = ({
 
   return {
     clear: () => {
-      if (!run) {
-        pictures.clear();
-        rest();
+      if (run) {
+        return;
       }
+      const picture = pictures.state();
+      // Dismissing another pause must not lift a warning that the user was not asked about here.
+      const isOtherWarning =
+        picture.state === "failed" && picture.isWarning && !readQueue(db)?.isWarning;
+      if (!isOtherWarning) {
+        pictures.clear();
+      }
+      rest();
     },
     close: () => {
       run = undefined;

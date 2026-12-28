@@ -98,7 +98,8 @@ changes.
   Flow's button through `chrome.debugger`, and the user presses it only when that fails. Gemini needs no
   debugger.
 - **Jobs in Chrome.** Each one starts through `createChromeJobs` in `packages/bridge`, so only one runs at
-  a time. A message to Gemini must explain everything itself, because the chat can be gone. The one
+  a time. The app's own jobs go through `start`, requests of other programs through `api`, which waits
+  behind the app. A warning of Flow or Gemini locks that site there; only the user's click unlocks it. A message to Gemini must explain everything itself, because the chat can be gone. The one
   exception is the check of a new script: it relies on the chat, and its answer is dropped when the
   chat changed.
 - **Installer.** `apps/desktop/electron-builder.yml`. Vite bundles everything the app needs into `out`,

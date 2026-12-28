@@ -11,7 +11,8 @@ export type PictureState =
   | { file: PictureFile; path: string; state: "done" }
   | { isWarning: boolean; problem: string; state: "failed" }
   | { state: "idle" }
-  | { state: "working"; step: PictureStep };
+  /** `inLine` while a request of another program still runs in Chrome. */
+  | { state: "working"; step: PictureStep | "inLine" };
 
 /** How a picture that was started came to its end. */
 export type PictureOutcome =
@@ -22,6 +23,8 @@ export type PictureOutcome =
 interface PictureMakerOptions {
   folder: string;
   onChange: (state: PictureState) => void;
+  /** The user looked at Flow after its warning. */
+  onWarningSeen?: (() => void) | undefined;
   /** Read at each start, because the user can choose another one between two pictures. */
   source: () => PictureSource;
   /** A warning from Flow that was not looked at before the app closed. */
@@ -55,6 +58,7 @@ export const BUSY = "StoryPilot is already drawing pictures. Wait, or stop it.";
 export const createPictureMaker = ({
   folder,
   onChange,
+  onWarningSeen,
   source,
   warning,
 }: PictureMakerOptions): PictureMaker => {
@@ -110,9 +114,13 @@ export const createPictureMaker = ({
 
   return {
     clear: () => {
-      if (!job) {
-        show({ state: "idle" });
+      if (job) {
+        return;
       }
+      if (state.state === "failed" && state.isWarning) {
+        onWarningSeen?.();
+      }
+      show({ state: "idle" });
     },
     start: (input) => {
       if (state.state === "failed" && state.isWarning) {

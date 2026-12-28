@@ -2,7 +2,7 @@ import type { GeminiChatPath } from "@packages/protocol/chat";
 import type { ChatStep } from "@packages/protocol/chat-steps";
 import type { JobReport } from "@packages/protocol/jobs";
 import { MAX_ANSWER_LENGTH, MAX_CHAT_PROMPT_LENGTH } from "@packages/protocol/limits";
-import type { ChromeJobs } from "../extension-link/chrome-jobs";
+import type { ChromeJob, JobDoor } from "../extension-link/chrome-jobs";
 import { toProblem, type Problem } from "../problem";
 
 const INTERRUPTED =
@@ -24,14 +24,15 @@ export interface GeminiHooks {
 }
 
 /**
- * Sends one message to Gemini through the Chrome extension. The Chrome job ends as soon as the
- * answer or a failure arrived, before the hook runs. Never runs a hook before it returns.
+ * Sends one message to Gemini through the Chrome extension. The job can have to wait for its turn.
+ * It ends as soon as the answer or a failure arrived, before the hook runs. Never runs a hook
+ * before it returns.
  */
 export const startGeminiJob = (
-  chrome: ChromeJobs,
+  chrome: JobDoor,
   { chat, prompt }: GeminiMessage,
   hooks: GeminiHooks,
-): Problem | { ok: true; step: ChatStep; stop: () => void } => {
+): Problem | { ok: true; step: ChatStep | "inLine"; stop: () => void } => {
   if (prompt.length > MAX_CHAT_PROMPT_LENGTH) {
     return { ok: false, problem: "This is too long for one message to Gemini. Shorten it." };
   }
@@ -82,30 +83,51 @@ export const startGeminiJob = (
     }
   };
 
-  const started = chrome.start({
-    onLost: () => {
-      fail(INTERRUPTED);
+  const order = ({ id, send }: ChromeJob): Problem | undefined => {
+    try {
+      send({ chat, id, prompt, type: "chatStart" });
+      return undefined;
+    } catch (error) {
+      // Nothing else can end this job, and it would block Chrome until the app restarts.
+      end();
+      return toProblem(error);
+    }
+  };
+
+  const started = chrome.start(
+    {
+      onLost: () => {
+        fail(INTERRUPTED);
+      },
+      onReport: receive,
     },
-    onReport: receive,
-  });
+    {
+      onRefused: fail,
+      onTurn: (job) => {
+        hooks.onStep("opening");
+        const failed = order(job);
+        if (failed) {
+          hooks.onFailed(failed.problem);
+        }
+      },
+      site: "gemini",
+    },
+  );
   if (!started.ok) {
     return started;
   }
-  const { id, send } = started.job;
-  end = started.job.end;
-  try {
-    send({ chat, id, prompt, type: "chatStart" });
-  } catch (error) {
-    // Nothing else can end this job, and it would block Chrome until the app restarts.
-    end();
-    return toProblem(error);
+  const { isWaiting, job } = started;
+  end = job.end;
+  const failed = isWaiting ? undefined : order(job);
+  if (failed) {
+    return failed;
   }
   return {
     ok: true,
-    step: "opening",
+    step: isWaiting ? "inLine" : "opening",
     stop: () => {
-      send({ id, type: "chatStop" });
-      end();
+      job.send({ id: job.id, type: "chatStop" });
+      job.end();
     },
   };
 };

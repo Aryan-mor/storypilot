@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "test": "vitest run"
   },
   "exports": {
     "./extension-link/chrome-jobs": "./src/extension-link/chrome-jobs.ts",
@@ -15,7 +16,9 @@
     "./gemini/gemini-job": "./src/gemini/gemini-job.ts",
     "./port-problem": "./src/port-problem.ts",
     "./problem": "./src/problem.ts",
-    "./token": "./src/token.ts"
+    "./token": "./src/token.ts",
+    "./warnings/warning-file": "./src/warnings/warning-file.ts",
+    "./warnings/warning-lock": "./src/warnings/warning-lock.ts"
   },
   "dependencies": {
     "@packages/protocol": "workspace:*",
@@ -23,6 +26,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/ws": "^8.18.2"
+    "@types/ws": "^8.18.2",
+    "vitest": "^5.1.2"
   }
 }

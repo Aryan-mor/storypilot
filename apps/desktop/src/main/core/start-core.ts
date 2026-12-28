@@ -4,6 +4,8 @@ import { createChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
 import { openExtensionLink } from "@packages/bridge/extension-link/extension-link";
 import { pairingSchema } from "@packages/bridge/extension-link/pairing";
 import { tokenSchema } from "@packages/bridge/token";
+import { createWarningFile } from "@packages/bridge/warnings/warning-file";
+import { createWarningLock } from "@packages/bridge/warnings/warning-lock";
 import { createChatWriter } from "@packages/core/chat/chat-writer";
 import { createGeminiSource } from "@packages/core/chat/gemini-source";
 import { runCommand } from "@packages/core/commands";
@@ -60,7 +62,15 @@ export const startCore = async (): Promise<void> => {
   );
 
   const folder = path.join(app.getPath("userData"), "pictures");
-  const chrome = createChromeJobs(readAccounts);
+  const warnings = createWarningLock(
+    createWarningFile(path.join(app.getPath("userData"), "warnings.json")),
+  );
+  // The queue of an earlier version saved its warning only in the database.
+  const queueWarning = savedWarning(db);
+  if (queueWarning !== undefined) {
+    warnings.lock("flow", queueWarning);
+  }
+  const chrome = createChromeJobs(readAccounts, warnings);
   registerAccountHandlers();
   const services = await openServiceState();
   const plugins = createPluginFolder(path.join(app.getPath("userData"), "plugins"));
@@ -98,14 +108,24 @@ export const startCore = async (): Promise<void> => {
     folder,
     onChange: showPictureState,
     source: sources.picture,
-    warning: savedWarning(db),
+    warning: warnings.read("flow"),
+    onWarningSeen: () => {
+      warnings.unlock("flow");
+    },
   });
   registerPictureHandlers({ db, folder, pictures });
   registerCharacterHandlers({ db, folder, pictures });
   registerPlaceHandlers({ db, folder, pictures });
   const queue = createPictureQueue({ db, folder, onChange: showQueueState, pictures });
   registerStoryboardHandlers({ db, folder, queue });
-  const chat = createChatWriter({ onChange: showChatState, source: sources.chat });
+  const chat = createChatWriter({
+    onChange: showChatState,
+    source: sources.chat,
+    warning: warnings.read("gemini"),
+    onWarningSeen: () => {
+      warnings.unlock("gemini");
+    },
+  });
   registerChatHandlers(chat);
   registerScriptHandlers({ chat, db });
   const postiz = await openPostizLink(db);

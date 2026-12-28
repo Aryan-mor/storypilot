@@ -9,7 +9,7 @@ import type { FlowProjectChoice, FlowProjectPath } from "@packages/protocol/flow
 import type { JobReport } from "@packages/protocol/jobs";
 import type { PictureStep } from "@packages/protocol/picture-options";
 import type { PictureRequest } from "@packages/protocol/pictures";
-import type { ChromeJobs } from "../extension-link/chrome-jobs";
+import type { ChromeJob, JobDoor } from "../extension-link/chrome-jobs";
 import { toProblem, type Problem } from "../problem";
 
 const INTERRUPTED =
@@ -31,14 +31,15 @@ export interface FlowHooks {
 }
 
 /**
- * Has Google Flow make one picture through the Chrome extension. The Chrome job ends as soon as
- * the picture or a failure arrived, before the hook runs. Never runs a hook before it returns.
+ * Has Google Flow make one picture through the Chrome extension. The job can have to wait for its
+ * turn. It ends as soon as the picture or a failure arrived, before the hook runs. Never runs a
+ * hook before it returns.
  */
 export const startFlowJob = (
-  chrome: ChromeJobs,
+  chrome: JobDoor,
   { flowProject, references, request }: FlowPicture,
   hooks: FlowHooks,
-): Problem | { ok: true; step: PictureStep; stop: () => void } => {
+): Problem | { ok: true; step: PictureStep | "inLine"; stop: () => void } => {
   let collector: FileCollector | undefined;
   let end = (): void => undefined;
 
@@ -91,39 +92,60 @@ export const startFlowJob = (
     }
   };
 
-  const started = chrome.start({
-    onLost: () => {
-      fail(INTERRUPTED);
+  const order = ({ id, send }: ChromeJob): Problem | undefined => {
+    try {
+      send({
+        flowProject,
+        id,
+        references: references.map(toFileInfo),
+        request,
+        type: "pictureStart",
+      });
+      for (const data of references.flatMap(splitFile)) {
+        send({ data, id, type: "filePart" });
+      }
+      return undefined;
+    } catch (error) {
+      // Nothing else can end this job, and it would block Chrome until the app restarts.
+      end();
+      return toProblem(error);
+    }
+  };
+
+  const started = chrome.start(
+    {
+      onLost: () => {
+        fail(INTERRUPTED);
+      },
+      onReport: receive,
     },
-    onReport: receive,
-  });
+    {
+      onRefused: fail,
+      onTurn: (job) => {
+        hooks.onStep("opening");
+        const failed = order(job);
+        if (failed) {
+          hooks.onFailed(failed.problem);
+        }
+      },
+      site: "flow",
+    },
+  );
   if (!started.ok) {
     return started;
   }
-  const { id, send } = started.job;
-  end = started.job.end;
-  try {
-    send({
-      flowProject,
-      id,
-      references: references.map(toFileInfo),
-      request,
-      type: "pictureStart",
-    });
-    for (const data of references.flatMap(splitFile)) {
-      send({ data, id, type: "filePart" });
-    }
-  } catch (error) {
-    // Nothing else can end this job, and it would block Chrome until the app restarts.
-    end();
-    return toProblem(error);
+  const { isWaiting, job } = started;
+  end = job.end;
+  const failed = isWaiting ? undefined : order(job);
+  if (failed) {
+    return failed;
   }
   return {
     ok: true,
-    step: "opening",
+    step: isWaiting ? "inLine" : "opening",
     stop: () => {
-      send({ id, type: "pictureStop" });
-      end();
+      job.send({ id: job.id, type: "pictureStop" });
+      job.end();
     },
   };
 };

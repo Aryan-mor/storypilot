@@ -5,14 +5,16 @@ import { toProblem, type Problem } from "../problem";
 import type { ChatHooks, ChatSource, ChatTarget, ChatTurn } from "./chat-source";
 
 export type ChatState =
-  | { episodeId: EpisodeId; isWarning: boolean; problem: string; state: "failed" }
+  /** Without an episode, for a warning from before the app was started. */
+  | { episodeId: EpisodeId | null; isWarning: boolean; problem: string; state: "failed" }
   | { episodeId: EpisodeId; state: "done" }
   | { state: "idle" }
   | {
       episodeId: EpisodeId;
       isChecking: boolean;
       state: "working";
-      step: ChatStep;
+      /** `inLine` while a request of another program still runs in Chrome. */
+      step: ChatStep | "inLine";
       subject: ChatSubject;
     };
 
@@ -41,8 +43,12 @@ export interface ChatMessage {
 
 interface ChatWriterOptions {
   onChange: (state: ChatState) => void;
+  /** The user looked at Gemini after its warning. */
+  onWarningSeen?: (() => void) | undefined;
   /** Read when the user's message starts. What follows it goes to the same source. */
   source: () => ChatSource;
+  /** A warning from Gemini that was not looked at before the app closed. */
+  warning?: string | undefined;
 }
 
 export interface ChatWriter {
@@ -64,8 +70,15 @@ interface Job {
 const BUSY = "StoryPilot is already writing. Wait, or stop it.";
 
 /** Sends one message at a time. It never sends one again by itself. */
-export const createChatWriter = ({ onChange, source }: ChatWriterOptions): ChatWriter => {
-  let state: ChatState = { state: "idle" };
+export const createChatWriter = ({
+  onChange,
+  onWarningSeen,
+  source,
+  warning,
+}: ChatWriterOptions): ChatWriter => {
+  let state: ChatState = warning
+    ? { episodeId: null, isWarning: true, problem: warning, state: "failed" }
+    : { state: "idle" };
   let job: Job | undefined;
 
   const show = (next: ChatState): void => {
@@ -93,7 +106,7 @@ export const createChatWriter = ({ onChange, source }: ChatWriterOptions): ChatW
 
   const showWorking = (
     { isCheck = false, subject = "script", target }: ChatMessage,
-    step: ChatStep,
+    step: ChatStep | "inLine",
   ): void => {
     show({ episodeId: target.episodeId, isChecking: isCheck, state: "working", step, subject });
   };
@@ -153,9 +166,13 @@ export const createChatWriter = ({ onChange, source }: ChatWriterOptions): ChatW
 
   return {
     clear: () => {
-      if (!job) {
-        show({ state: "idle" });
+      if (job) {
+        return;
       }
+      if (state.state === "failed" && state.isWarning) {
+        onWarningSeen?.();
+      }
+      show({ state: "idle" });
     },
     send: (message) => {
       if (state.state === "failed" && state.isWarning) {

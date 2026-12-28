@@ -38,5 +38,5 @@ export interface ChatSource {
   start: (
     task: ChatTask,
     hooks: ChatHooks,
-  ) => Problem | { ok: true; step: ChatStep; stop: () => void };
+  ) => Problem | { ok: true; step: ChatStep | "inLine"; stop: () => void };
 }

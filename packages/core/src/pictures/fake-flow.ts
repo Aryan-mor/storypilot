@@ -1,5 +1,6 @@
 import { expect, vi } from "vitest";
 import { createChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
+import { createWarningLock } from "@packages/bridge/warnings/warning-lock";
 import { splitFile, toFileInfo, type PictureFile } from "@packages/protocol/files";
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
@@ -20,13 +21,20 @@ export interface FakeFlow {
 
 /** For tests: the picture maker with an extension that only writes down what it is asked. */
 export const createFakeFlow = (folder: string, warning?: string): FakeFlow => {
-  const chrome = createChromeJobs();
+  const warnings = createWarningLock();
+  if (warning !== undefined) {
+    warnings.lock("flow", warning);
+  }
+  const chrome = createChromeJobs(undefined, warnings);
   const orders: JobOrder[] = [];
   const source = createFlowSource(chrome);
   const pictures = createPictureMaker({
     folder,
     onChange: () => undefined,
     source: () => source,
+    onWarningSeen: () => {
+      warnings.unlock("flow");
+    },
     warning,
   });
   const peer = chrome.onConnected((order) => {

@@ -8,9 +8,10 @@ const ANSWERING_TEXT = {
 } as const;
 
 const STEP_TEXT = {
+  inLine: "Waiting for another request in Chrome to finish.",
   opening: "Opening Gemini in Chrome.",
   preparing: "Sending the message.",
-} as const satisfies Record<Exclude<ChatStep, "answering">, string>;
+} as const satisfies Record<Exclude<ChatStep, "answering"> | "inLine", string>;
 
 const CHECKING_TEXT =
   "The script is being checked as writer, director and camera operator. It may still change.";

@@ -24,5 +24,5 @@ export interface PictureSource {
   start: (
     task: PictureTask,
     hooks: PictureHooks,
-  ) => Problem | { ok: true; step: PictureStep; stop: () => void };
+  ) => Problem | { ok: true; step: PictureStep | "inLine"; stop: () => void };
 }
