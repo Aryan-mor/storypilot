@@ -140,7 +140,7 @@ Making one picture is built: the extension and the Pictures card on the Connecti
 - **Who presses the button.** Flow ignores clicks from scripts on its button. Since commit `b0ccf93` the extension presses it through `chrome.debugger`, as YS did, and the user presses it only when that fails. This gets around a protection of Google and can put the account at risk, see [Risks](#risks). The first version left every press to the user. A paid API key would be the official automatic way.
 - **A reference needs a file name with an extension.** Flow ignores a pasted file without one and says nothing.
 - **A reference is uploaded once per project.** Its file name is made from its content
-  (`storypilot-<hash>.jpg`). Before pasting, the extension searches that name in the list behind "Add
+  (`tabgate-<hash>.jpg`). Before pasting, the extension searches that name in the list behind "Add
   ingredients" and uses "Add to prompt". When the name is not there, or the list does not work as
   expected, it pastes the file as before. Finding and adding was tried on the real page on 2026-12-24
   with older file names; no upload or picture was made there.

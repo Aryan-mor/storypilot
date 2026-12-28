@@ -45,7 +45,7 @@ export const PairingSteps = ({ label }: PairingStepsProps) => {
     <div className="space-y-2" role="status">
       <p className="font-mono text-3xl tracking-[0.25em] tabular-nums select-all">{pairing.code}</p>
       <p className="text-sm text-pretty text-muted-foreground">
-        Click the StoryPilot icon in Chrome and type this code. It works once, until{" "}
+        Click the tabgate icon in Chrome and type this code. It works once, until{" "}
         {timeOf(pairing.expiresAt)}.
       </p>
       <Button
