@@ -2,7 +2,7 @@
   "name": "@apps/desktop",
   "productName": "StoryPilot",
   "description": "A desktop studio for story channels on Instagram and YouTube",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
