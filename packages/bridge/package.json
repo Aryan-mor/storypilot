@@ -10,6 +10,7 @@
   "exports": {
     "./api/api-server": "./src/api/api-server.ts",
     "./api/conversation-file": "./src/api/chat/conversation-file.ts",
+    "./api/flow-project-file": "./src/api/pictures/flow-project.ts",
     "./extension-link/chrome-jobs": "./src/extension-link/chrome-jobs.ts",
     "./extension-link/extension-link": "./src/extension-link/extension-link.ts",
     "./extension-link/pairing": "./src/extension-link/pairing.ts",
@@ -24,6 +25,7 @@
   },
   "dependencies": {
     "@packages/protocol": "workspace:*",
+    "image-size": "^2.4.0",
     "ws": "^8.23.4",
     "zod": "^4.6.7"
   },

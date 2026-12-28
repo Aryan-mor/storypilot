@@ -7,7 +7,7 @@ export const createFlowSource = (chrome: ChromeJobs): PictureSource => ({
   start: ({ references, request, target }, hooks) =>
     startFlowJob(
       chrome,
-      { flowProject: target?.project, references, request },
+      { flowProject: () => target?.project, references, request },
       {
         ...hooks,
         onOpened: (path) => {

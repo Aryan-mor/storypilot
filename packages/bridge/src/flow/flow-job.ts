@@ -9,21 +9,25 @@ import type { FlowProjectChoice, FlowProjectPath } from "@packages/protocol/flow
 import type { JobReport } from "@packages/protocol/jobs";
 import type { PictureStep } from "@packages/protocol/picture-options";
 import type { PictureRequest } from "@packages/protocol/pictures";
-import type { ChromeJob, JobDoor } from "../extension-link/chrome-jobs";
+import type { ChromeJob, JobDoor, Refusal, RefusalReason } from "../extension-link/chrome-jobs";
 import { toProblem, type Problem } from "../problem";
 
 const INTERRUPTED =
   "The connection to Chrome was lost. Look in Flow before you try again, because the picture may be there.";
 
 export interface FlowPicture {
-  /** Without one, Flow makes the picture in the extension's own test project. */
-  flowProject: FlowProjectChoice | undefined;
+  /**
+   * Asked when it is the job's turn, because a job before it can have made the project. Without
+   * one, Flow makes the picture in the extension's own test project.
+   */
+  flowProject: () => FlowProjectChoice | undefined;
   references: readonly PictureFile[];
   request: PictureRequest;
 }
 
 export interface FlowHooks {
-  onFailed: (problem: string, isWarning?: boolean) => void;
+  /** With a reason, the job never started, so nothing was sent. */
+  onFailed: (problem: string, isWarning?: boolean, reason?: RefusalReason) => void;
   onFile: (file: PictureFile) => void;
   /** Runs with the project that Flow really opened. */
   onOpened: (path: FlowProjectPath) => void;
@@ -39,7 +43,7 @@ export const startFlowJob = (
   chrome: JobDoor,
   { flowProject, references, request }: FlowPicture,
   hooks: FlowHooks,
-): Problem | { ok: true; step: PictureStep | "inLine"; stop: () => void } => {
+): Problem | Refusal | { ok: true; step: PictureStep | "inLine"; stop: () => void } => {
   let collector: FileCollector | undefined;
   let end = (): void => undefined;
 
@@ -95,7 +99,7 @@ export const startFlowJob = (
   const order = ({ id, send }: ChromeJob): Problem | undefined => {
     try {
       send({
-        flowProject,
+        flowProject: flowProject(),
         id,
         references: references.map(toFileInfo),
         request,
@@ -121,7 +125,8 @@ export const startFlowJob = (
     },
     {
       onRefused: (problem, reason) => {
-        fail(problem, reason === "warning");
+        end();
+        hooks.onFailed(problem, reason === "warning", reason);
       },
       onTurn: (job) => {
         hooks.onStep("opening");

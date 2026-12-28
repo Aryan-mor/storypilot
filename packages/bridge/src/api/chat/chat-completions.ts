@@ -1,11 +1,11 @@
 import { z } from "zod";
 import type { JobDoor } from "../../extension-link/chrome-jobs";
 import { parseBody } from "../http";
-import { toWireJson } from "../wire";
-import { askGemini, type Reply } from "./ask-gemini";
-import { newId, now, type ConversationBook } from "./conversations";
+import type { Plan, Reply } from "../run";
+import { now, toWireJson } from "../wire";
+import { askGemini } from "./ask-gemini";
+import { newId, type ConversationBook } from "./conversations";
 import { findChat } from "./find-chat";
-import type { MessagePlan } from "./message-plan";
 import { checkLastTurn, checkSupported } from "./request-parts";
 import { composePrompt, contentSchema, historyKey, roleSchema } from "./turns";
 
@@ -53,11 +53,7 @@ const replyFor =
   };
 
 /** `POST /v1/chat/completions`, where the whole history comes each time. */
-export const planChatCompletion = (
-  jobs: JobDoor,
-  book: ConversationBook,
-  body: string,
-): MessagePlan => {
+export const planChatCompletion = (jobs: JobDoor, book: ConversationBook, body: string): Plan => {
   const request = parseBody(body, requestSchema);
   const { messages, model } = request;
   checkSupported({
@@ -69,8 +65,9 @@ export const planChatCompletion = (
   checkLastTurn(messages);
 
   return {
-    errorEvent: (error) => ({ data: JSON.stringify({ error: error.body }) }),
-    isStream: request.stream ?? false,
+    streamError: request.stream
+      ? (error) => ({ data: JSON.stringify({ error: error.body }) })
+      : undefined,
     start: () => {
       const { base, conversation, turns } = findChat(book, messages);
       return askGemini(jobs, book, {

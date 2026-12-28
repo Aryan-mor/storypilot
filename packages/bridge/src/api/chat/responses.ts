@@ -2,10 +2,10 @@ import { z } from "zod";
 import type { JobDoor } from "../../extension-link/chrome-jobs";
 import { ApiError } from "../api-error";
 import { parseBody } from "../http";
+import type { Plan } from "../run";
 import { askGemini } from "./ask-gemini";
 import { newId, type Conversation, type ConversationBook } from "./conversations";
 import { findChat, type Destination } from "./find-chat";
-import type { MessagePlan } from "./message-plan";
 import { checkLastTurn, checkSupported } from "./request-parts";
 import { responseErrorEvent, responseReply } from "./response-events";
 import { composePrompt, contentSchema, historyKey, roleSchema, type Turn } from "./turns";
@@ -76,7 +76,7 @@ const continued = (
 };
 
 /** `POST /v1/responses`, where only the new input comes. */
-export const planResponse = (jobs: JobDoor, book: ConversationBook, body: string): MessagePlan => {
+export const planResponse = (jobs: JobDoor, book: ConversationBook, body: string): Plan => {
   const request = parseBody(body, requestSchema);
   const { model } = request;
   checkSupported({ format: request.text?.format?.type, model, tools: request.tools });
@@ -99,8 +99,7 @@ export const planResponse = (jobs: JobDoor, book: ConversationBook, body: string
   };
 
   return {
-    errorEvent: responseErrorEvent,
-    isStream: request.stream ?? false,
+    streamError: request.stream ? responseErrorEvent : undefined,
     start: () => {
       const { base, conversation, turns } = destination();
       const id = newId("resp_");

@@ -1,22 +1,38 @@
 import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { APP_HOST } from "@packages/protocol/address";
+import { MAX_FILE_BYTES, MAX_REFERENCES } from "@packages/protocol/limits";
 import type { JobDoor } from "../extension-link/chrome-jobs";
 import { portProblem } from "../port-problem";
 import { ApiError, toApiError } from "./api-error";
 import { planChatCompletion } from "./chat/chat-completions";
 import { createConversation, readConversation } from "./chat/conversation-routes";
 import { createConversationBook, type ConversationStore } from "./chat/conversations";
-import { createKeptRuns } from "./chat/kept-runs";
-import type { MessagePlan } from "./chat/message-plan";
 import { CHAT_MODEL } from "./chat/request-parts";
 import { planResponse } from "./chat/responses";
 import { checkCaller, readBody, sendError, sendJson } from "./http";
+import { createKeptRuns } from "./kept-runs";
+import { planPicture } from "./pictures/ask-flow";
+import { rememberFlowProject, type FlowProjectStore } from "./pictures/flow-project";
+import { IMAGE_MODEL, readEdit, readGeneration } from "./pictures/picture-request";
+import type { Plan } from "./run";
 import { openStream } from "./sse";
 
 const CONVERSATION_PATH = /^\/v1\/conversations\/([\w-]+)$/;
+/** A chat request carries the whole history, so this is far above one message. */
+const MAX_BODY_BYTES = 4 * 1024 * 1024;
+/** All reference pictures as base64, which is a third longer than their bytes. */
+const MAX_PICTURE_BODY_BYTES =
+  Math.ceil((MAX_REFERENCES * MAX_FILE_BYTES * 4) / 3) + MAX_BODY_BYTES;
+
+const toModel = (id: string, ownedBy: string): object => ({
+  created: 0,
+  id,
+  object: "model",
+  ownedBy,
+});
 const MODELS = {
-  data: [{ created: 0, id: CHAT_MODEL, object: "model", ownedBy: "gemini" }],
+  data: [toModel(CHAT_MODEL, "gemini"), toModel(IMAGE_MODEL, "flow")],
   object: "list",
 };
 
@@ -27,6 +43,8 @@ export interface ApiDoor {
 
 export interface ApiOptions {
   conversations?: ConversationStore | undefined;
+  /** Where the Flow project of the API is kept. */
+  flowProject?: FlowProjectStore | undefined;
   /** The program that listens. It is named when the port is taken. */
   hostName: string;
   /** The side of the line for requests of programs. */
@@ -41,19 +59,17 @@ export interface ApiOptions {
  */
 export const serveApi = ({
   conversations,
+  flowProject,
   hostName,
   jobs,
   port,
   token,
 }: ApiOptions): Promise<ApiDoor> => {
   const book = createConversationBook(conversations);
+  const project = rememberFlowProject(flowProject);
   const attach = createKeptRuns();
 
-  const answer = (
-    response: ServerResponse,
-    key: string,
-    { errorEvent, isStream, start }: MessagePlan,
-  ): void => {
+  const answer = (response: ServerResponse, key: string, { start, streamError }: Plan): void => {
     // The caller can have left while the request was read.
     if (response.destroyed) {
       return;
@@ -65,13 +81,13 @@ export const serveApi = ({
         left();
       }
     });
-    const write = isStream ? openStream(response) : undefined;
+    const write = streamError ? openStream(response) : undefined;
     void run.outcome.then((outcome) => {
       if (response.destroyed) {
         return;
       }
-      if (write) {
-        write(outcome.ok ? outcome.reply.events : [errorEvent(outcome.error)]);
+      if (write && streamError) {
+        write(outcome.ok ? outcome.reply.events : [streamError(outcome.error)]);
       } else if (outcome.ok) {
         sendJson(response, 200, outcome.reply.body);
       } else {
@@ -87,8 +103,15 @@ export const serveApi = ({
   ): Promise<void> => {
     checkCaller(request, listening, token);
     const { pathname } = new URL(request.url ?? "/", `http://${APP_HOST}`);
-    const body = await readBody(request);
-    const key = `${pathname}\n${createHash("sha256").update(body).digest("hex")}`;
+    const isPicture = pathname.startsWith("/v1/images/");
+    const bytes = await readBody(request, isPicture ? MAX_PICTURE_BODY_BYTES : MAX_BODY_BYTES);
+    const body = (): string => bytes.toString("utf8");
+    const run = (plan: Plan): void => {
+      const hash = createHash("sha256")
+        .update(plan.content ?? bytes)
+        .digest("hex");
+      answer(response, `${pathname}\n${hash}`, plan);
+    };
     const conversationId = CONVERSATION_PATH.exec(pathname)?.[1];
 
     switch (`${request.method} ${pathname}`) {
@@ -97,15 +120,24 @@ export const serveApi = ({
         return;
       }
       case "POST /v1/chat/completions": {
-        answer(response, key, planChatCompletion(jobs, book, body));
+        run(planChatCompletion(jobs, book, body()));
         return;
       }
       case "POST /v1/responses": {
-        answer(response, key, planResponse(jobs, book, body));
+        run(planResponse(jobs, book, body()));
+        return;
+      }
+      case "POST /v1/images/generations": {
+        run(planPicture(jobs, project, readGeneration(body())));
+        return;
+      }
+      case "POST /v1/images/edits": {
+        const task = await readEdit(bytes, request.headers["content-type"] ?? "");
+        run(planPicture(jobs, project, task));
         return;
       }
       case "POST /v1/conversations": {
-        sendJson(response, 200, createConversation(book, body));
+        sendJson(response, 200, createConversation(book, body()));
         return;
       }
       default: {

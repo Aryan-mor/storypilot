@@ -1,4 +1,4 @@
-import type { Run } from "./ask-gemini";
+import type { Run } from "./run";
 
 const KEEP_MS = 30 * 60 * 1000;
 
@@ -42,6 +42,8 @@ export const createKeptRuns = (): ((key: string, start: () => Run) => Attachment
         if (run.isSent()) {
           void keep(key, run);
         } else {
+          // A kept run can come back to a step where nothing was sent.
+          forget(key, run);
           run.cancel();
         }
       },

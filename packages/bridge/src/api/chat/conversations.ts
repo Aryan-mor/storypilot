@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { geminiChatPathSchema } from "@packages/protocol/chat";
+import { now } from "../wire";
 
 export const MAX_CONVERSATIONS = 1000;
 
@@ -24,8 +25,6 @@ export interface ConversationStore {
 }
 
 export const newId = (prefix: string): string => `${prefix}${randomUUID().replaceAll("-", "")}`;
-
-export const now = (): number => Math.floor(Date.now() / 1000);
 
 export interface ConversationBook {
   /** Keeps others from the chat while a message is on its way. Returns how to let go. */

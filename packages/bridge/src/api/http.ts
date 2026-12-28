@@ -5,9 +5,6 @@ import { isAuthorized } from "../token";
 import { ApiError } from "./api-error";
 import { toWireJson } from "./wire";
 
-/** A chat request carries the whole history, so this is far above one message. */
-const MAX_BODY_BYTES = 4 * 1024 * 1024;
-
 /** Only a program on this computer that has the key gets further. Checked before the body. */
 export const checkCaller = (request: IncomingMessage, port: number, token: string): void => {
   const { authorization, host, origin } = request.headers;
@@ -23,17 +20,28 @@ export const checkCaller = (request: IncomingMessage, port: number, token: strin
   }
 };
 
-export const readBody = async (request: IncomingMessage): Promise<string> => {
+export const readBody = async (request: IncomingMessage, maxBytes: number): Promise<Buffer> => {
   const parts: Buffer[] = [];
   let size = 0;
   for await (const part of request as AsyncIterable<Buffer>) {
     size += part.length;
-    if (size > MAX_BODY_BYTES) {
+    if (size > maxBytes) {
       throw new ApiError("invalid_request", "The request is too large.");
     }
     parts.push(part);
   }
-  return Buffer.concat(parts).toString("utf8");
+  return Buffer.concat(parts);
+};
+
+export const parseValue = <Schema extends z.ZodType>(
+  value: unknown,
+  schema: Schema,
+): z.output<Schema> => {
+  const result = schema.safeParse(value);
+  if (!result.success) {
+    throw new ApiError("invalid_request", z.prettifyError(result.error));
+  }
+  return result.data;
 };
 
 export const parseBody = <Schema extends z.ZodType>(
@@ -46,11 +54,7 @@ export const parseBody = <Schema extends z.ZodType>(
   } catch {
     throw new ApiError("invalid_request", "The body is not valid JSON.");
   }
-  const result = schema.safeParse(value);
-  if (!result.success) {
-    throw new ApiError("invalid_request", z.prettifyError(result.error));
-  }
-  return result.data;
+  return parseValue(value, schema);
 };
 
 export const sendJson = (response: ServerResponse, status: number, value: unknown): void => {

@@ -1,12 +1,12 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateText, streamText, type LanguageModel, type ModelMessage } from "ai";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { startFakeGemini, TOKEN, type FakeGemini } from "./fake-gemini";
+import { startFakeExtension, TOKEN, type FakeExtension } from "./fake-extension";
 
-let gemini: FakeGemini;
+let gemini: FakeExtension;
 
 beforeEach(async () => {
-  gemini = await startFakeGemini();
+  gemini = await startFakeExtension();
 });
 
 afterEach(() => gemini.door.close());

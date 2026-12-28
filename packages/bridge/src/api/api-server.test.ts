@@ -3,15 +3,15 @@ import { APIError } from "openai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { geminiChatPathSchema } from "@packages/protocol/chat";
 import type { Conversation, ConversationStore } from "./chat/conversations";
-import { startFakeGemini, TOKEN, type FakeGemini } from "./fake-gemini";
+import { startFakeExtension, TOKEN, type FakeExtension } from "./fake-extension";
 
 const model = "gemini-web";
 const hello = { messages: [{ content: "Hello", role: "user" as const }], model };
 
-let gemini: FakeGemini;
+let gemini: FakeExtension;
 
 beforeEach(async () => {
-  gemini = await startFakeGemini();
+  gemini = await startFakeExtension();
 });
 
 afterEach(() => gemini.door.close());
@@ -74,7 +74,7 @@ const leave = async (count: number): Promise<void> => {
 describe("chat completions", () => {
   it("lists the model and answers, then goes on in the same chat", async () => {
     const models = await gemini.client.models.list();
-    expect(models.data.map(({ id }) => id)).toEqual([model]);
+    expect(models.data.map(({ id }) => id)).toEqual([model, "flow-image"]);
     expect(await chat("Hello")).toBe("answer 1");
     expect(await chat("Hello", "answer 1", "And then?")).toBe("answer 2");
     expect(sentChats()).toEqual([
@@ -440,11 +440,11 @@ describe("the server", () => {
       },
     };
     await gemini.door.close();
-    gemini = await startFakeGemini(store);
+    gemini = await startFakeExtension({ conversations: store });
     await chat("Hello");
     expect(JSON.stringify(saved)).not.toContain("Hello");
     await gemini.door.close();
-    gemini = await startFakeGemini(store);
+    gemini = await startFakeExtension({ conversations: store });
     await chat("Hello", "answer 1", "And then?");
     expect(sentChats()).toEqual([["/app/chat1", "And then?"]]);
   });

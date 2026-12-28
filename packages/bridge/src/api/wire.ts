@@ -15,5 +15,8 @@ const snakeKeys = (value: unknown): unknown => {
   );
 };
 
+/** A time as the OpenAI API writes it, in seconds. */
+export const now = (): number => Math.floor(Date.now() / 1000);
+
 /** JSON as the OpenAI API writes it, with field names in snake_case. */
 export const toWireJson = (value: unknown): string => JSON.stringify(snakeKeys(value));

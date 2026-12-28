@@ -1,8 +1,7 @@
 import type { ApiError } from "../api-error";
+import type { Reply } from "../run";
 import type { SseEvent } from "../sse";
-import { toWireJson } from "../wire";
-import type { Reply } from "./ask-gemini";
-import { now } from "./conversations";
+import { now, toWireJson } from "../wire";
 
 export interface ResponseHead {
   conversationId: string;
