@@ -82,6 +82,9 @@ changes.
   Approving something must never be a command, because an agent could then do it.
 - **Services.** Adding, choosing, installing ([plugins](docs/plugins.md)) and removing them is never a command, because a command line runs
   programs and a service costs money.
+- **Local API.** Turning it on or off, renewing its key and lifting a warning are never commands, so an
+  agent cannot do them. A failure that the OpenAI libraries would repeat (408, 409, 429, 5xx) is used only
+  when nothing was sent, or it carries `x-should-retry: false`.
 - **Publishing.** Scheduling, taking back and connecting Postiz are never commands: they act on the user's
   channels. A post is saved as "sending" before its request, and nothing is sent to that channel again until
   Postiz was asked. A post carries the id of its upload in its settings.

@@ -106,7 +106,7 @@ export const createChromeJobs = (
       const name = SITE_NAMES[site];
       return refused(
         "warning",
-        `${name} showed a warning. Look at it in ${name} first, then continue here.`,
+        `${name} showed a warning. Look at it in ${name} first, then lift the warning in StoryPilot under Connections.`,
       );
     }
     const isAppBusy = running?.owner === "app" || waiting.some((job) => job.owner === "app");

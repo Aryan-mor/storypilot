@@ -26,7 +26,12 @@ export const createKeptRuns = (): ((key: string, start: () => Run) => Attachment
 
   const keep = async (key: string, run: Run): Promise<void> => {
     kept.set(key, run);
-    await run.outcome;
+    const outcome = await run.outcome;
+    // What the user stopped is asked for anew.
+    if (!outcome.ok && outcome.error.code === "request_stopped") {
+      forget(key, run);
+      return;
+    }
     setTimeout(() => {
       forget(key, run);
     }, KEEP_MS).unref();

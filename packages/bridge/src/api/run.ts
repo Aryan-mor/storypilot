@@ -1,3 +1,5 @@
+import type { ChatStep } from "@packages/protocol/chat-steps";
+import type { PictureStep } from "@packages/protocol/picture-options";
 import type { RefusalReason } from "../extension-link/chrome-jobs";
 import type { Problem } from "../problem";
 import { ApiError, toApiError, type ApiErrorCode } from "./api-error";
@@ -11,14 +13,20 @@ export interface Reply {
 
 export type Outcome = { error: ApiError; ok: false } | { ok: true; reply: Reply };
 
+/** How far a job is. */
+export type JobProgress =
+  | { kind: "message"; step: ChatStep | "inLine" }
+  | { kind: "picture"; step: PictureStep | "inLine" };
+
 /** One job that was asked for over the API. */
 export interface Run {
-  /** Only while Gemini or Flow has nothing yet. */
+  /** Stops the job. A caller that left does this only while nothing was sent. */
   cancel: () => void;
   /** Whether the site may have the message or the picture, so that it must not be sent again. */
   isSent: () => boolean;
   /** Never rejects, because nobody may be waiting for it. */
   outcome: Promise<Outcome>;
+  progress: () => JobProgress;
 }
 
 /** A checked request that starts a job. */
@@ -26,7 +34,7 @@ export interface Plan {
   /** What makes two requests the same, when the body alone cannot tell. */
   content?: string;
   /** Sends the job. Throws when nothing was sent. */
-  start: () => Run;
+  start: (onProgress: () => void) => Run;
   /** How a failure looks in the stream. Set only when the caller asked for a stream. */
   streamError?: ((error: ApiError) => SseEvent) | undefined;
 }

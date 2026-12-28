@@ -3,7 +3,7 @@ import type { PictureStep } from "@packages/protocol/picture-options";
 import type { PictureState } from "../../../../shared/pictures";
 import { PictureResult } from "./picture-result";
 
-const STEP_TEXT = {
+export const PICTURE_STEP_TEXT = {
   inLine: "Waiting for another request in Chrome to finish.",
   making: "Making the picture.",
   opening: "Opening Flow in Chrome.",
@@ -43,7 +43,7 @@ export const PictureProgress = ({ state }: PictureProgressProps) => {
           onStop={() => {
             void window.storypilot.pictures.stop();
           }}
-          text={STEP_TEXT[state.step]}
+          text={PICTURE_STEP_TEXT[state.step]}
         />
       );
     }

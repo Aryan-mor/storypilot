@@ -1,11 +1,10 @@
+import { openKeyedDoor, type DoorStatus } from "@packages/bridge/keyed-door";
 import type { TokenStore } from "@packages/bridge/token";
-import { toProblem } from "@packages/core/problem";
-import { randomHex } from "@packages/protocol/proof";
-import { serveMcp, type McpDoor } from "./serve";
+import { serveMcp } from "./serve";
 import { setupText, type SetupKind } from "./setup-text";
 import type { ToolServerOptions } from "./tool-server";
 
-export type McpStatus = { problem: string; state: "unavailable" } | { state: "off" | "on" };
+export type McpStatus = DoorStatus;
 
 interface McpLinkOptions extends ToolServerOptions {
   port: number;
@@ -29,59 +28,18 @@ export const openMcpLink = async ({
   store,
   ...options
 }: McpLinkOptions): Promise<McpLink> => {
-  let token = await store.read();
-  let door: McpDoor | undefined;
-  let problem = "";
-
-  const status = (): McpStatus => {
-    if (problem) {
-      return { problem, state: "unavailable" };
-    }
-    return { state: door ? "on" : "off" };
-  };
-
-  const close = async (): Promise<void> => {
-    await door?.close();
-    door = undefined;
-  };
-
-  const createToken = async (): Promise<string> => {
-    const created = randomHex();
-    await store.write(created);
-    return created;
-  };
-
-  const turnOn = async (): Promise<McpStatus> => {
-    await close();
-    try {
-      token ??= await createToken();
-      door = await serveMcp({ ...options, port, token });
-      problem = "";
-    } catch (error) {
-      ({ problem } = toProblem(error));
-    }
-    return status();
-  };
-
-  const turnOff = async (): Promise<McpStatus> => {
-    await close();
-    await store.remove();
-    token = undefined;
-    problem = "";
-    return status();
-  };
-
-  if (token) {
-    await turnOn();
-  }
+  const { close, current, renewToken, status, turnOff, turnOn } = await openKeyedDoor(
+    store,
+    (token) => serveMcp({ ...options, port, token }),
+  );
 
   return {
     close,
-    renewToken: async () => {
-      await turnOff();
-      return turnOn();
+    renewToken,
+    setup: (kind) => {
+      const open = current();
+      return open && setupText(kind, open.door.port, open.token);
     },
-    setup: (kind) => (door && token ? setupText(kind, door.port, token) : undefined),
     status,
     turnOff,
     turnOn,

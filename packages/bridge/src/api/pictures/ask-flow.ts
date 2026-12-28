@@ -35,7 +35,12 @@ const pictureReply = ({ bytes, mediaType }: PictureFile): Reply => {
 };
 
 /** Starts the job. Throws when nothing started. */
-const askFlow = (jobs: JobDoor, project: FlowProjectStore, task: PictureTask): Run => {
+const askFlow = (
+  jobs: JobDoor,
+  project: FlowProjectStore,
+  task: PictureTask,
+  onProgress: () => void,
+): Run => {
   const { fail, outcome, succeed } = createOutcome();
   let step: PictureStep | "inLine" = "inLine";
   const started = startFlowJob(
@@ -53,6 +58,7 @@ const askFlow = (jobs: JobDoor, project: FlowProjectStore, task: PictureTask): R
       },
       onStep: (next) => {
         step = next;
+        onProgress();
       },
     },
   );
@@ -64,10 +70,11 @@ const askFlow = (jobs: JobDoor, project: FlowProjectStore, task: PictureTask): R
   return {
     cancel: () => {
       started.stop();
-      fail("server_error", "The request was cancelled.");
+      fail("request_stopped", "The request was stopped.");
     },
     isSent: () => SENT_STEPS.has(step),
     outcome,
+    progress: () => ({ kind: "picture", step }),
   };
 };
 
@@ -77,5 +84,5 @@ export const planPicture = (jobs: JobDoor, project: FlowProjectStore, task: Pict
     task.request,
     ...task.references.map(({ bytes }) => createHash("sha256").update(bytes).digest("hex")),
   ]),
-  start: () => askFlow(jobs, project, task),
+  start: (onProgress) => askFlow(jobs, project, task, onProgress),
 });

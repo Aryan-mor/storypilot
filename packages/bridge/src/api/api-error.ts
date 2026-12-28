@@ -11,6 +11,7 @@ export type ApiErrorCode =
   | "model_not_found"
   | "not_found"
   | "page_failed"
+  | "request_stopped"
   | "server_error"
   | "site_warning"
   | "unsupported_parameter";
@@ -28,6 +29,8 @@ const STATUS: ReadonlyMap<ApiErrorCode, number> = new Map([
   ["model_not_found", 404],
   ["not_found", 404],
   ["page_failed", 422],
+  // Not 5xx, or a client that ignores `x-should-retry` would send what the user just stopped again.
+  ["request_stopped", 422],
   ["server_error", 500],
   ["site_warning", 403],
   ["unsupported_parameter", 400],

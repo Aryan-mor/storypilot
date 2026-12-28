@@ -42,6 +42,11 @@ To add the extension to Chrome:
 To connect an agent, open **Connections**, turn on **Your own agent** and copy the setup. It works
 while StoryPilot is open. The copied text contains a key, so keep it private.
 
+Your own programs can also use Gemini and Flow the way they use the OpenAI API: turn on **Local API**
+on the same page and copy the setup. It works while StoryPilot and Chrome are open, one request at a
+time, in your own Google account. It presses Flow's button for you, and Google may restrict an account
+that uses automation.
+
 ## Layout
 
 | Path                | What                                                              |

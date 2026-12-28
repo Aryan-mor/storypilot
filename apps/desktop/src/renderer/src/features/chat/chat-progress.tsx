@@ -7,7 +7,7 @@ const ANSWERING_TEXT = {
   text: "The text of the post is being written.",
 } as const;
 
-const STEP_TEXT = {
+export const CHAT_STEP_TEXT = {
   inLine: "Waiting for another request in Chrome to finish.",
   opening: "Opening Gemini in Chrome.",
   preparing: "Sending the message.",
@@ -24,7 +24,7 @@ const workingText = ({
   if (isChecking) {
     return CHECKING_TEXT;
   }
-  return step === "answering" ? ANSWERING_TEXT[subject] : STEP_TEXT[step];
+  return step === "answering" ? ANSWERING_TEXT[subject] : CHAT_STEP_TEXT[step];
 };
 
 interface ChatProgressProps {

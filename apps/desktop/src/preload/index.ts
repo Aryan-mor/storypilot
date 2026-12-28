@@ -20,6 +20,16 @@ import {
   UNPAIR_EXTENSION_CHANNEL,
 } from "../shared/extension-channels";
 import {
+  COPY_LOCAL_API_SETUP_CHANNEL,
+  LOCAL_API_STATE_CHANNEL,
+  READ_LOCAL_API_CHANNEL,
+  RENEW_LOCAL_API_KEY_CHANNEL,
+  STOP_LOCAL_API_CHANNEL,
+  TURN_LOCAL_API_OFF_CHANNEL,
+  TURN_LOCAL_API_ON_CHANNEL,
+  UNLOCK_SITE_CHANNEL,
+} from "../shared/local-api-channels";
+import {
   COPY_MCP_SETUP_CHANNEL,
   READ_MCP_CHANNEL,
   RENEW_MCP_TOKEN_CHANNEL,
@@ -135,6 +145,16 @@ const api: WindowApi = {
     read: () => ipcRenderer.invoke(READ_EXTENSION_CHANNEL),
     startPairing: () => ipcRenderer.invoke(START_PAIRING_CHANNEL),
     unpair: () => ipcRenderer.invoke(UNPAIR_EXTENSION_CHANNEL),
+  },
+  localApi: {
+    copySetup: () => ipcRenderer.invoke(COPY_LOCAL_API_SETUP_CHANNEL),
+    onState: (onChange) => listen(LOCAL_API_STATE_CHANNEL, onChange),
+    read: () => ipcRenderer.invoke(READ_LOCAL_API_CHANNEL),
+    renewKey: () => ipcRenderer.invoke(RENEW_LOCAL_API_KEY_CHANNEL),
+    stop: () => ipcRenderer.invoke(STOP_LOCAL_API_CHANNEL),
+    turnOff: () => ipcRenderer.invoke(TURN_LOCAL_API_OFF_CHANNEL),
+    turnOn: () => ipcRenderer.invoke(TURN_LOCAL_API_ON_CHANNEL),
+    unlockSite: (site) => ipcRenderer.invoke(UNLOCK_SITE_CHANNEL, site),
   },
   mcp: {
     copySetup: (kind) => ipcRenderer.invoke(COPY_MCP_SETUP_CHANNEL, kind),

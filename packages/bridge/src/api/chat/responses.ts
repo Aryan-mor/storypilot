@@ -100,11 +100,11 @@ export const planResponse = (jobs: JobDoor, book: ConversationBook, body: string
 
   return {
     streamError: request.stream ? responseErrorEvent : undefined,
-    start: () => {
+    start: (onProgress) => {
       const { base, conversation, turns } = destination();
       const id = newId("resp_");
       const prompt = composePrompt(turns);
-      return askGemini(jobs, book, {
+      const question = {
         chat: conversation.chat ?? undefined,
         conversation,
         history: base === null ? null : historyKey(base, turns),
@@ -118,7 +118,8 @@ export const planResponse = (jobs: JobDoor, book: ConversationBook, body: string
           previousId: previousId ?? null,
         }),
         responseId: id,
-      });
+      };
+      return askGemini(jobs, book, question, onProgress);
     },
   };
 };

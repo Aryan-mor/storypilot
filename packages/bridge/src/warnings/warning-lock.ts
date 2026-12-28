@@ -21,7 +21,10 @@ export interface WarningLock {
   unlock: (site: Site) => void;
 }
 
-export const createWarningLock = (store?: WarningStore): WarningLock => {
+export const createWarningLock = (
+  store?: WarningStore,
+  onChange: () => void = () => undefined,
+): WarningLock => {
   const warnings = new Map(store?.read());
 
   const save = (): void => {
@@ -36,11 +39,13 @@ export const createWarningLock = (store?: WarningStore): WarningLock => {
     lock: (site, problem) => {
       warnings.set(site, problem);
       save();
+      onChange();
     },
     read: (site) => warnings.get(site),
     unlock: (site) => {
       if (warnings.delete(site)) {
         save();
+        onChange();
       }
     },
   };

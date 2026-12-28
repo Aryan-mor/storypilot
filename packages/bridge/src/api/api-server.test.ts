@@ -449,3 +449,50 @@ describe("the server", () => {
     expect(sentChats()).toEqual([["/app/chat1", "And then?"]]);
   });
 });
+
+describe("stopping", () => {
+  const runs = (waiting: number) =>
+    vi.waitFor(() => {
+      expect(gemini.door.activity()).toEqual({
+        running: { kind: "message", step: "preparing" },
+        waiting,
+      });
+    });
+
+  beforeEach(() => {
+    gemini.pace = "preparing";
+  });
+
+  it("does not let the library send a stopped message again", async () => {
+    const failed = failureOf(gemini.client.chat.completions.create(hello));
+    await runs(0);
+    gemini.door.stop();
+    const { code, status } = await failed;
+    expect([status, code]).toEqual([422, "request_stopped"]);
+    expect(gemini.messages).toHaveLength(1);
+    expect(gemini.stopped).toHaveLength(1);
+    expect(gemini.door.activity()).toEqual({ running: undefined, waiting: 0 });
+  });
+
+  it("starts anew after a stop of a request whose caller left", async () => {
+    await leave(1);
+    gemini.door.stop();
+    gemini.pace = "answer";
+    expect(await chat("Hello")).toBe("answer 2");
+  });
+
+  it("answers every caller when it closes while one runs and one waits", async () => {
+    const first = failureOf(gemini.client.chat.completions.create(hello));
+    await runs(0);
+    const second = failureOf(
+      gemini.client.chat.completions.create({
+        messages: [{ content: "Second", role: "user" }],
+        model,
+      }),
+    );
+    await runs(1);
+    await gemini.door.close();
+    expect([(await first).status, (await second).status]).toEqual([422, 422]);
+    expect(gemini.messages).toHaveLength(1);
+  });
+});

@@ -1,5 +1,9 @@
 import { app, ipcMain } from "electron";
 import path from "node:path";
+import { API_PORT } from "@packages/bridge/api/address";
+import { openApiLink } from "@packages/bridge/api/api-link";
+import { createConversationFile } from "@packages/bridge/api/conversation-file";
+import { createFlowProjectFile } from "@packages/bridge/api/flow-project-file";
 import { createChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
 import { openExtensionLink } from "@packages/bridge/extension-link/extension-link";
 import { pairingSchema } from "@packages/bridge/extension-link/pairing";
@@ -29,6 +33,8 @@ import { registerCharacterHandlers } from "../characters/character-handlers";
 import { registerChatHandlers, showChatState } from "../chat/chat-handlers";
 import { createEncryptedStore } from "../encrypted-store";
 import { registerExtensionHandlers, showExtensionStatus } from "../extension/extension-handlers";
+import { registerLocalApiHandlers } from "../local-api/local-api-handlers";
+import { createSiteUnlock } from "../local-api/unlock-site";
 import { registerMcpHandlers } from "../mcp/mcp-handlers";
 import { registerPictureHandlers, showPictureState } from "../pictures/picture-handlers";
 import { registerPlaceHandlers } from "../places/place-handlers";
@@ -52,7 +58,7 @@ import {
 const MIGRATIONS = path.join(import.meta.dirname, "migrations");
 const FONTS = path.join(import.meta.dirname, "fonts");
 
-/** Opens the database and the doors for the extension and for agents. All close when the app quits. */
+/** Opens the database and the doors for the extension, agents and programs. All close when the app quits. */
 export const startCore = async (): Promise<void> => {
   const db = openDatabase(path.join(app.getPath("userData"), "storypilot.db"), MIGRATIONS);
   adoptOldPlaces(db);
@@ -62,8 +68,13 @@ export const startCore = async (): Promise<void> => {
   );
 
   const folder = path.join(app.getPath("userData"), "pictures");
+  // Set once the card of the local API has its handlers.
+  let showLocalApi = (): void => undefined;
   const warnings = createWarningLock(
     createWarningFile(path.join(app.getPath("userData"), "warnings.json")),
+    () => {
+      showLocalApi();
+    },
   );
   // The queue of an earlier version saved its warning only in the database.
   const queueWarning = savedWarning(db);
@@ -167,6 +178,25 @@ export const startCore = async (): Promise<void> => {
   });
   registerMcpHandlers(mcp);
 
+  const localApi = await openApiLink({
+    conversations: createConversationFile(
+      path.join(app.getPath("userData"), "api-conversations.json"),
+    ),
+    flowProject: createFlowProjectFile(path.join(app.getPath("userData"), "api-flow-project.json")),
+    hostName: "StoryPilot",
+    jobs: chrome.api,
+    onActivity: () => {
+      showLocalApi();
+    },
+    port: API_PORT,
+    store: createEncryptedStore("api-key.bin", tokenSchema),
+  });
+  showLocalApi = registerLocalApiHandlers({
+    link: localApi,
+    unlockSite: createSiteUnlock({ chat, pictures, queue, warnings }),
+    warnings,
+  });
+
   app.on("will-quit", () => {
     // First, so closing the connection is not taken for a failed picture.
     queue.close();
@@ -175,6 +205,8 @@ export const startCore = async (): Promise<void> => {
     publisher.stop();
     quit.abort();
     void mcp.close();
+    // Before the connection, so that the orders to stop still reach the extension.
+    void localApi.close();
     link.close();
     closeDatabase(db);
   });

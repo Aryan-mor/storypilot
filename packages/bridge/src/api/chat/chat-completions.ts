@@ -68,15 +68,16 @@ export const planChatCompletion = (jobs: JobDoor, book: ConversationBook, body: 
     streamError: request.stream
       ? (error) => ({ data: JSON.stringify({ error: error.body }) })
       : undefined,
-    start: () => {
+    start: (onProgress) => {
       const { base, conversation, turns } = findChat(book, messages);
-      return askGemini(jobs, book, {
+      const question = {
         chat: conversation.chat ?? undefined,
         conversation,
         history: base === null ? null : historyKey(base, turns),
         prompt: composePrompt(turns),
         reply: replyFor(model),
-      });
+      };
+      return askGemini(jobs, book, question, onProgress);
     },
   };
 };

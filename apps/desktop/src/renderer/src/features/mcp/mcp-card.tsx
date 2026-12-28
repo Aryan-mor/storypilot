@@ -1,20 +1,24 @@
 import { useState } from "react";
-import { ProblemText } from "@/components/problem-text";
-import { Button } from "@packages/ui/components/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@packages/ui/components/card";
+import { DoorCard } from "@/components/door-card";
+import { KeySetup, type SetupCopy } from "@/components/key-setup";
 import type { McpStatus } from "../../../../shared/mcp";
-import { McpSetup } from "./mcp-setup";
 
 interface McpCardProps {
   savedStatus: McpStatus;
 }
+
+const COPIES: readonly SetupCopy[] = [
+  {
+    copy: () => window.storypilot.mcp.copySetup("claudeCode"),
+    label: "Copy for Claude Code",
+    note: "Copied. Paste it in a terminal and press Enter.",
+  },
+  {
+    copy: () => window.storypilot.mcp.copySetup("json"),
+    label: "Copy for other agents",
+    note: "Copied. Paste it in the MCP settings of your agent.",
+  },
+];
 
 export const McpCard = ({ savedStatus }: McpCardProps) => {
   const [status, setStatus] = useState(savedStatus);
@@ -26,48 +30,27 @@ export const McpCard = ({ savedStatus }: McpCardProps) => {
     setIsBusy(false);
   };
 
-  const turnOn = (
-    <Button
-      disabled={isBusy}
-      onClick={() => {
+  return (
+    <DoorCard
+      description="Agents such as Claude Code can work with your projects through MCP."
+      isBusy={isBusy}
+      onTurnOff={() => {
+        void change(window.storypilot.mcp.turnOff);
+      }}
+      onTurnOn={() => {
         void change(window.storypilot.mcp.turnOn);
       }}
-      variant="outline"
+      status={status}
+      title="Your own agent"
     >
-      {status.state === "off" ? "Turn on" : "Try again"}
-    </Button>
-  );
-
-  return (
-    <Card className="max-w-xl">
-      <CardHeader>
-        <CardTitle>Your own agent</CardTitle>
-        <CardDescription>
-          Agents such as Claude Code can work with your projects through MCP.
-        </CardDescription>
-        {status.state === "off" ? null : (
-          <CardAction>
-            <Button
-              disabled={isBusy}
-              onClick={() => {
-                void change(window.storypilot.mcp.turnOff);
-              }}
-              size="sm"
-              variant="ghost"
-            >
-              Turn off
-            </Button>
-          </CardAction>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {status.state === "unavailable" ? <ProblemText problem={status.problem} /> : null}
-        {status.state === "on" ? (
-          <McpSetup isBusy={isBusy} onRenew={() => change(window.storypilot.mcp.renewToken)} />
-        ) : (
-          turnOn
-        )}
-      </CardContent>
-    </Card>
+      <KeySetup
+        caveat="The copied text contains a key, so keep it private. An agent can also delete projects, and StoryPilot does not ask you first."
+        copies={COPIES}
+        intro="On while StoryPilot is open. Copy the setup to your agent:"
+        isBusy={isBusy}
+        onRenew={() => change(window.storypilot.mcp.renewToken)}
+        renewedNote="The old key no longer works. Set up your agents again."
+      />
+    </DoorCard>
   );
 };

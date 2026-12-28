@@ -8,6 +8,9 @@
     "test": "vitest run"
   },
   "exports": {
+    "./api/activity": "./src/api/activity.ts",
+    "./api/address": "./src/api/address.ts",
+    "./api/api-link": "./src/api/api-link.ts",
     "./api/api-server": "./src/api/api-server.ts",
     "./api/conversation-file": "./src/api/chat/conversation-file.ts",
     "./api/flow-project-file": "./src/api/pictures/flow-project.ts",
@@ -17,6 +20,7 @@
     "./extension-link/pairing-code": "./src/extension-link/pairing-code.ts",
     "./flow/flow-job": "./src/flow/flow-job.ts",
     "./gemini/gemini-job": "./src/gemini/gemini-job.ts",
+    "./keyed-door": "./src/keyed-door.ts",
     "./port-problem": "./src/port-problem.ts",
     "./problem": "./src/problem.ts",
     "./token": "./src/token.ts",

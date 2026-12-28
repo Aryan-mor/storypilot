@@ -26,6 +26,7 @@ export const askGemini = (
   jobs: JobDoor,
   book: ConversationBook,
   { chat, conversation, history, prompt, reply, responseId }: Question,
+  onProgress: () => void,
 ): Run => {
   if (prompt.length > MAX_CHAT_PROMPT_LENGTH) {
     const limit = `A message to Gemini can have at most ${MAX_CHAT_PROMPT_LENGTH} characters.`;
@@ -83,6 +84,7 @@ export const askGemini = (
       },
       onStep: (next) => {
         step = next;
+        onProgress();
       },
     },
   );
@@ -96,9 +98,13 @@ export const askGemini = (
   return {
     cancel: () => {
       stop();
-      fail("server_error", "The request was cancelled.");
+      if (isSent()) {
+        keepFailed();
+      }
+      fail("request_stopped", "The request was stopped.");
     },
     isSent,
     outcome,
+    progress: () => ({ kind: "message", step }),
   };
 };

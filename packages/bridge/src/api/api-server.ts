@@ -4,6 +4,7 @@ import { APP_HOST } from "@packages/protocol/address";
 import { MAX_FILE_BYTES, MAX_REFERENCES } from "@packages/protocol/limits";
 import type { JobDoor } from "../extension-link/chrome-jobs";
 import { portProblem } from "../port-problem";
+import { createActivity, type ApiActivity } from "./activity";
 import { ApiError, toApiError } from "./api-error";
 import { planChatCompletion } from "./chat/chat-completions";
 import { createConversation, readConversation } from "./chat/conversation-routes";
@@ -37,8 +38,12 @@ const MODELS = {
 };
 
 export interface ApiDoor {
+  activity: () => ApiActivity;
+  /** Also stops every request that still runs or waits. */
   close: () => Promise<void>;
   port: number;
+  /** Stops the request that runs now. */
+  stop: () => void;
 }
 
 export interface ApiOptions {
@@ -49,6 +54,8 @@ export interface ApiOptions {
   hostName: string;
   /** The side of the line for requests of programs. */
   jobs: JobDoor;
+  /** Runs when a request starts, goes on or ends. */
+  onActivity?: (() => void) | undefined;
   port: number;
   token: string;
 }
@@ -62,19 +69,25 @@ export const serveApi = ({
   flowProject,
   hostName,
   jobs,
+  onActivity,
   port,
   token,
 }: ApiOptions): Promise<ApiDoor> => {
   const book = createConversationBook(conversations);
   const project = rememberFlowProject(flowProject);
   const attach = createKeptRuns();
+  const activity = createActivity(onActivity);
+  let isClosing = false;
 
   const answer = (response: ServerResponse, key: string, { start, streamError }: Plan): void => {
     // The caller can have left while the request was read.
     if (response.destroyed) {
       return;
     }
-    const { delivered, left, run } = attach(key, start);
+    if (isClosing) {
+      throw new ApiError("request_stopped", "The API was turned off.");
+    }
+    const { delivered, left, run } = attach(key, () => activity.track(start(activity.changed)));
     response.once("finish", delivered);
     response.once("close", () => {
       if (!response.writableFinished) {
@@ -161,7 +174,11 @@ export const serveApi = ({
   });
 
   const close = async (): Promise<void> => {
+    isClosing = true;
     const closed = new Promise((resolve) => server.close(resolve));
+    activity.stopAll();
+    // So that the callers that wait get the error before their connections close.
+    await new Promise((resolve) => setImmediate(resolve));
     server.closeAllConnections();
     await closed;
   };
@@ -172,7 +189,12 @@ export const serveApi = ({
     });
     server.listen(port, APP_HOST, () => {
       const address = server.address();
-      resolve({ close, port: typeof address === "object" && address ? address.port : port });
+      resolve({
+        activity: activity.read,
+        close,
+        port: typeof address === "object" && address ? address.port : port,
+        stop: activity.stop,
+      });
     });
   });
 };
