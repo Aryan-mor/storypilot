@@ -62,16 +62,23 @@ const search = async (name: string, signal: AbortSignal): Promise<HTMLElement | 
   return found === "none" ? undefined : found;
 };
 
-/** Returns which picture it added. */
+/**
+ * Returns which picture it added. A click on the picture that Flow already previews, such as the
+ * first one of a search, adds it and closes the list. Any other click only previews it.
+ */
 const addAsset = async (asset: HTMLElement, signal: AbortSignal): Promise<string | undefined> => {
+  const id = imageId(asset.querySelector("img"));
   await pause(signal);
   asset.closest("button")?.click();
   // Before the check, so that the checked preview is the one that gets added.
   await pause(signal);
-  if (!(await isTrueSoon(() => isPreviewed(asset), TIMEOUT_MS, signal))) {
+  const isDone = (): boolean => !isOpen() || isPreviewed(asset);
+  if (!(await isTrueSoon(isDone, TIMEOUT_MS, signal))) {
     return undefined;
   }
-  const id = imageId(asset.querySelector("img"));
+  if (!isOpen()) {
+    return id;
+  }
   const add = findOne(SELECTORS.addToPrompt);
   add?.click();
   const isAdded = add !== null && (await isTrueSoon(() => !isOpen(), TIMEOUT_MS, signal));

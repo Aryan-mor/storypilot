@@ -66,6 +66,10 @@ export const addReferences = async (
     // Flow may not take the same picture from the project twice.
     const picked = added.has(name) ? undefined : await addFromProject(name, signal);
     if (picked === undefined) {
+      // An upload on top of a picture that Flow added after all would attach it twice.
+      if (findAll(SELECTORS.reference).length > index) {
+        throw new PageProblem(`Flow added reference picture ${index + 1} in an unexpected way.`);
+      }
       await pause(signal);
       pasteFile(file, name);
       uploaded += 1;
