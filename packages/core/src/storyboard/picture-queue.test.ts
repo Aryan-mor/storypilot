@@ -127,8 +127,8 @@ const drawThePlace = async (): Promise<void> => {
   flow.orders.length = 0;
 };
 
-/** The people here have no gender, so no clothing picture is read. */
-const NO_CLOTHES = { man: "", woman: "" };
+/** The people here have no kind, so no outfit picture is read. */
+const NO_CLOTHES = { real: { man: "", woman: "" } };
 
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-queue-"));

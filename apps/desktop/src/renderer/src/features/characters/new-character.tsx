@@ -17,12 +17,12 @@ export const NewCharacter = ({ episodeId, onChanged }: NewCharacterProps) => (
     {(finish) => (
       <CharacterForm
         firstText={{ description: "", name: "" }}
-        needsGender
-        onSubmit={async ({ gender, ...text }) => {
-          if (!gender) {
-            return "Choose a gender";
+        needsKind
+        onSubmit={async ({ kind, ...text }) => {
+          if (!kind) {
+            return "Choose a kind";
           }
-          const input = { ...text, episodeId, gender };
+          const input = { ...text, episodeId, kind };
           const result = await window.storypilot.run("characters.create", input);
           await onChanged();
           return finish(problemOf(result));

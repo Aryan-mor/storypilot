@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { OptionField } from "@/components/option-field";
 import { TextForm } from "@/components/text-form";
-import { GENDERS, type Gender } from "@packages/db/characters/genders";
+import { KINDS, type Kind } from "@packages/db/worlds/worlds";
 import { CHARACTER_FIELDS } from "./character-fields";
 
-const TITLES: Record<Gender, string> = { man: "Man", woman: "Woman" };
+const TITLES: Record<Kind, string> = { man: "Man", woman: "Woman" };
 
 interface CharacterText {
   description: string;
@@ -12,41 +12,41 @@ interface CharacterText {
 }
 
 interface CharacterFormProps {
-  firstGender?: Gender | null;
+  firstKind?: Kind | null;
   firstText: CharacterText;
-  needsGender?: boolean;
+  needsKind?: boolean;
   /** Returns the problem, or an empty text when it worked. */
-  onSubmit: (character: CharacterText & { gender?: Gender }) => Promise<string>;
+  onSubmit: (character: CharacterText & { kind?: Kind }) => Promise<string>;
   submitText: string;
 }
 
 export const CharacterForm = ({
-  firstGender,
+  firstKind,
   firstText,
-  needsGender = false,
+  needsKind = false,
   onSubmit,
   submitText,
 }: CharacterFormProps) => {
-  const [gender, setGender] = useState<Gender | "">(firstGender ?? "");
+  const [kind, setKind] = useState<Kind | "">(firstKind ?? "");
 
   return (
     <TextForm
       aside={
         <div className="w-32">
           <OptionField
-            label="Gender"
-            onChange={setGender}
-            options={GENDERS}
+            label="Kind"
+            onChange={setKind}
+            options={KINDS}
             placeholder="Choose"
             titleOf={(option) => TITLES[option]}
-            value={gender}
+            value={kind}
           />
         </div>
       }
       fields={CHARACTER_FIELDS}
       firstText={firstText}
-      isMissing={needsGender && gender === ""}
-      onSubmit={(text) => onSubmit({ ...text, ...(gender ? { gender } : {}) })}
+      isMissing={needsKind && kind === ""}
+      onSubmit={(text) => onSubmit({ ...text, ...(kind ? { kind } : {}) })}
       submitText={submitText}
     />
   );

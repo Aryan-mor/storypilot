@@ -25,7 +25,7 @@ interface CharacterTools {
 const start = (tools: CharacterTools, input: unknown): Promise<Problem | { ok: true }> =>
   attempt(() => {
     const { note, sheet } = drawSheetInputSchema.parse(input);
-    return startSheet({ ...tools, clothes: { man, woman } }, sheet, note);
+    return startSheet({ ...tools, clothes: { real: { man, woman } } }, sheet, note);
   });
 
 const choose = (tools: CharacterTools, input: unknown): Promise<Problem | { ok: true }> =>

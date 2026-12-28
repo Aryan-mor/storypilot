@@ -1,6 +1,7 @@
 import { index, integer, sqliteTable, text, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { brandedText } from "../branded-text";
 import { pictureNameSchema } from "../pictures/picture-name";
+import { worldColumn } from "../worlds/world-column";
 import { placeIdSchema } from "./place-id";
 
 export const placeId = brandedText(placeIdSchema);
@@ -26,6 +27,7 @@ export const places = sqliteTable(
     name: text("name").notNull().unique(),
     /** The newest picture. An older one stays only as a file. */
     picture: pictureName("picture"),
+    world: worldColumn(),
   },
   (table) => [index("places_changed_from_id_idx").on(table.changedFromId)],
 );

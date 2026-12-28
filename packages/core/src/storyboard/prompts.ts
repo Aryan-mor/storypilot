@@ -1,14 +1,9 @@
+import type { WorldId } from "@packages/db/worlds/worlds";
 import { oneLine } from "../pictures/one-line";
-
-export const STYLE_LINES = [
-  "Grounded photorealistic 35mm cinema film still, vertical portrait 9:16 frame: candid film-frame framing, natural human proportions, natural skin texture and pores, shallow depth of field, authentic contemporary urban cinema lighting.",
-  "Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism.",
-];
+import { WORLDS } from "../worlds/worlds";
 
 export const NO_PEOPLE_LINE = "No people.";
 export const NO_TEXT_LINE = "Zero text, signs, labels, or watermarks.";
-const SAME_PEOPLE_LINE =
-  "Each character is the same real person as in their attached references: keep face, hairstyle, skin tone, build and wardrobe identical; photograph them in the scene, never redraw or restyle them.";
 
 interface ShotWords {
   /** Who is in the picture, in the order of their reference pictures. */
@@ -16,10 +11,12 @@ interface ShotWords {
   picture: string;
   place: string;
   time: string;
+  world: WorldId;
 }
 
 /** The reference pictures are the sheet of each name, then the place. */
-export const shotPrompt = ({ names, picture, place, time }: ShotWords): string => {
+export const shotPrompt = ({ names, picture, place, time, world }: ShotWords): string => {
+  const { sameCharacters, style } = WORLDS[world].shot;
   const references = [
     ...names.map((name) => `${name} outfit reference (turnaround sheet)`),
     `Location master reference (${place})`,
@@ -29,13 +26,13 @@ export const shotPrompt = ({ names, picture, place, time }: ShotWords): string =
       ? [NO_PEOPLE_LINE]
       : [
           `Characters: ${names.join("; ")}.`,
-          SAME_PEOPLE_LINE,
+          sameCharacters,
           ...names.map(
             (name, index) => `${name}: face, body, hair and clothing from Image ${index + 1}.`,
           ),
         ];
   return oneLine([
-    ...STYLE_LINES,
+    ...style,
     `Scene: ${picture}`,
     `Time and light: ${time}.`,
     ...peopleLines,

@@ -5,6 +5,7 @@ import type { FlowProjectPath } from "@packages/protocol/flow-project";
 import { looks } from "../characters/table";
 import type { Database } from "../database";
 import type { ProjectId } from "../projects/project-id";
+import { DEFAULT_WORLD } from "../worlds/worlds";
 import { storyIdSchema, type StoryId } from "./story-id";
 import { stories, storyLooks, type Story } from "./table";
 
@@ -28,6 +29,7 @@ export const insertStory = (db: Database, projectId: ProjectId, title: string): 
     id: storyIdSchema.parse(randomUUID()),
     projectId,
     title,
+    world: DEFAULT_WORLD,
   };
   db.insert(stories).values(story).run();
   return story;

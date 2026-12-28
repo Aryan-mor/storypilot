@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { CharacterId, LookId } from "@packages/db/characters/character-id";
-import type { Gender } from "@packages/db/characters/genders";
 import { approveOutfit, saveOutfit } from "@packages/db/characters/look-query";
 import { approveIdentity, saveIdentity } from "@packages/db/characters/query";
 import type { Character, Look } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
 import type { PictureName } from "@packages/db/pictures/picture-name";
+import type { Kind, WorldId } from "@packages/db/worlds/worlds";
 import type { PictureFile } from "@packages/protocol/files";
 import { libraryFlowTarget } from "../library/library-flow-target";
 import { readPicture, savePicture } from "../pictures/picture-files";
@@ -21,8 +21,8 @@ export type SheetId =
   { characterId: CharacterId; kind: "identity" } | { kind: "outfit"; lookId: LookId };
 
 interface SheetTools {
-  /** The path of the clothing picture of each gender, a JPEG. */
-  clothes: Record<Gender, string>;
+  /** The path of the outfit picture of each kind in each world, a JPEG. */
+  clothes: Record<WorldId, Record<Kind, string>>;
   db: Database;
   /** Where the pictures are saved. */
   folder: string;
@@ -30,8 +30,8 @@ interface SheetTools {
 }
 
 interface SheetOrder {
-  /** Whose clothing picture goes to the service after the other references. */
-  clothesOf?: Gender | null;
+  /** Whose outfit picture goes to the service after the other references. */
+  clothesOf?: Pick<Character, "kind" | "world">;
   keep: (picture: PictureName) => void;
   prompt: string;
   references: readonly PictureName[];
@@ -51,7 +51,7 @@ export const isOutdated = (character: Character, { drawnFrom, picture }: Look): 
 const identityOrder = (db: Database, id: CharacterId): SheetOrder => {
   const character = mustFindCharacter(db, id);
   return {
-    clothesOf: character.gender,
+    clothesOf: character,
     keep: (picture) => {
       mustFindCharacter(db, id);
       saveIdentity(db, id, picture);
@@ -104,7 +104,7 @@ export const startSheet = async (
   const { clothesOf, keep, prompt, references } = orderOf(db, sheet);
   const files = await Promise.all([
     ...references.map((picture) => readPicture(folder, picture)),
-    ...(clothesOf ? [readClothes(clothes[clothesOf])] : []),
+    ...(clothesOf?.kind ? [readClothes(clothes[clothesOf.world][clothesOf.kind])] : []),
   ]);
   return pictures.start({
     onSaved: keep,

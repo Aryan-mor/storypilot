@@ -22,6 +22,7 @@ describe("prompts with the longest texts", () => {
         picture: long(TEXT_LENGTHS.picture),
         place: long(TEXT_LENGTHS.placeName),
         time: long(TEXT_LENGTHS.time),
+        world: "real",
       }),
     ],
     [
@@ -29,12 +30,17 @@ describe("prompts with the longest texts", () => {
       changedPlacePrompt({
         description: long(TEXT_LENGTHS.placeDescription),
         name: long(TEXT_LENGTHS.placeName),
+        world: "real",
       }),
     ],
     [
       "outfit sheet",
       sheetPrompt(
-        { description: long(MAX_DESCRIPTION_LENGTH), name: long(MAX_CHARACTER_NAME_LENGTH) },
+        {
+          description: long(MAX_DESCRIPTION_LENGTH),
+          name: long(MAX_CHARACTER_NAME_LENGTH),
+          world: "real",
+        },
         long(MAX_OUTFIT_LENGTH),
       ),
     ],

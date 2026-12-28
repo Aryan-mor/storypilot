@@ -6,7 +6,7 @@ extraMetadata:
 directories:
   output: release
 # Everything is bundled into out, so the app needs no node_modules. The window reads its icon file, and
-# character sheets the clothing pictures.
+# character sheets the outfit pictures.
 files:
   - out/**
   - resources/icon.png

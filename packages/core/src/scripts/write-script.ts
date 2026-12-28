@@ -24,13 +24,17 @@ export interface ScriptTools {
   db: Database;
 }
 
-const toBrief = (db: Database, { id, number, storyId }: Episode, wish: ScriptWish): StoryBrief => ({
-  ...wish,
-  cast: readCast(db, id),
-  episodeNumber: number,
-  places: readKnownPlaces(db, id),
-  title: mustFindStory(db, storyId).title,
-});
+const toBrief = (db: Database, { id, number, storyId }: Episode, wish: ScriptWish): StoryBrief => {
+  const { title, world } = mustFindStory(db, storyId);
+  return {
+    ...wish,
+    cast: readCast(db, id),
+    episodeNumber: number,
+    places: readKnownPlaces(db, id),
+    title,
+    world,
+  };
+};
 
 const UNCHECKED = "The script is saved, but it was not checked. ";
 

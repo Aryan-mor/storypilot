@@ -4,6 +4,7 @@ import { flowProjectPathSchema } from "@packages/protocol/flow-project";
 import { brandedText } from "../branded-text";
 import { lookId, looks } from "../characters/table";
 import { projectId, projects } from "../projects/table";
+import { worldColumn } from "../worlds/world-column";
 import { storyIdSchema } from "./story-id";
 
 export const storyId = brandedText(storyIdSchema);
@@ -24,6 +25,7 @@ export const stories = sqliteTable(
       .notNull()
       .references(() => projects.id, { onDelete: "restrict" }),
     title: text("title").notNull(),
+    world: worldColumn(),
   },
   (table) => [index("stories_project_id_idx").on(table.projectId)],
 );

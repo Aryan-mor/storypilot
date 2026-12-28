@@ -1,0 +1,224 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`prompts of the real world > asks for a script and for changes 1`] = `
+"Write the script of a short vertical video. It is made of still pictures with spoken lines, and the viewers vote on how it goes on.
+
+Title: Morning
+Episode: 2
+
+What happens:
+The bread is gone.
+
+Characters:
+c1: Mina
+  Appearance: A tall person, 40, with gray hair.
+  Wears: a charcoal sports bra and short athletic shorts, nothing over them
+c2: Arman
+  Appearance: A tall person, 40, with gray hair.
+  Wears: only short charcoal athletic shorts, with a bare torso
+c3: Sam
+  Appearance: A tall person, 40, with gray hair.
+Wears: a red coat
+  Wears: the clothes that the appearance names, or else a plain white T-shirt, dark blue jeans and white sneakers
+
+Places that exist already:
+p1: bakery
+  A small bakery with a wooden counter.
+
+Rules for the story:
+- hook, text, question and options are in natural spoken English, never literary. Everything else is in English.
+- One thread that holds together: one situation, one or two places if possible (a changed place does not count), every line following the one before.
+- 60 to 120 seconds when spoken, in 12 to 28 shots. A shot is one still picture and has 1 to 3 short lines, never none.
+- A scene is one place at one time. Keep scenes short, with at most two different speakers in each, and count the narrator as one.
+- speaker is the key of a character, or "narrator". Use only the characters listed above.
+- hook is a few strong words shown over the first picture.
+- The last line ends on the cliffhanger. It never names the options and never asks the viewers to vote or comment.
+- question is only the short question for the vote. options are 2 or 3 different ways the story can go on.
+
+Rules for the pictures:
+- Every picture is drawn alone, by an image model that remembers nothing. It gets only the text of that picture, the reference pictures of its people and the picture of its place.
+- Places that are listed above exist already and have pictures. One that is "after a change" shows a place from that moment on: once it was seen, never go back to the place before it. When a scene fits one, use its key, such as "p1", as the place of the scene or in changedFrom. Leave it out of places, and do not add a similar place. What stands there stays as described.
+- places lists each new place once, and a changed place as a place of its own, at most 10 together. description shows it without people, and names its fixed landmarks and where they are. Vehicles and other important things that stand there from the start belong in it, each with its colour and kind, where it stands and which way it faces. Each scene uses the exact name of a new place or the key of an existing one.
+- When something happens that changes a place for good, such as a crash, a broken window or a mess, add a new place after it in the list, with "changedFrom": the exact name or key of the place it changed. Its description says what is there now: every vehicle or important thing with its colour and kind, where it stands, which way it faces, and the damage. Start a new scene where the change happens, and use the newest place from then on. Leave changedFrom out for every other place. An example may show a changed place, but add one only when something really changes.
+- When the clothes or the condition of a person change for good, such as other clothes, a torn or wet coat, a bandage or a cast, add a new look to looks, at most 10. characterId is the key of the person, name is short and used once, and outfit says everything they wear from head to toe and their condition, because it is drawn from these words alone. Use the new look in every picture from then on. Face, hair and body never change. Leave looks empty when nobody changes, and never add one that is like a look above.
+- Name each vehicle or important thing with the same colour and words in every description and picture.
+- time locks the time of day, the light and the weather of the scene.
+- picture describes one photorealistic vertical 9:16 still: first the framing and where the camera stands, then who is where, seated or standing, facing which way, what they do and feel, and which landmark is behind them.
+- In picture, call the characters by their names. Do not describe their face or clothes, because reference pictures show them.
+- characters lists everyone in the picture once, at most 4: the key of a person, such as "c1", when they wear what stands under Wears, the key of another look, such as "c1.2", or the exact name of a new look. A speaker can also be heard without being seen.
+- Keep each person on the same side of the frame during a scene, and say whether they are inside or outside a car or a room.
+- The camera always looks at a place from the same side, never back from the far end. Things stay where the description of the place puts them.
+- No text, captions or watermarks in a picture.
+- motion is how the video moves over the still: push_in, pan_left, pan_right, static.
+
+Longest allowed texts, in characters: hook 100, text 400, style 100, picture 1500, description 1000, name 60, time 200, question 150, option 80. A shot has at most 8 lines.
+
+Before you answer, read the whole script three times and fix every problem you find.
+
+As the writer:
+- Each shot follows from the one before. Nothing happens without a cause, and nobody knows or holds something that no earlier shot explains.
+- Each spoken line fits what its picture shows.
+- Each option leads the story a different way.
+
+As the director:
+- Every event that the story depends on is visible in a picture, not only told in a line.
+- Whatever stands in a place from the start is in the description of that place. Every lasting change has its own changed place, and every lasting change of a person its own look, used from then on.
+- Read the pictures of each scene in order: people, doors, things in hands and damage stay as the shot before left them, unless something visibly changes them.
+- Every picture says where each important thing that it shows is, which way it faces and its damage, in the same words as the place. This also counts for what is seen through a window.
+
+As the camera operator:
+- Each picture can be understood without the others: the framing, where the camera stands, and what is on the left and right of the frame. Left and right are always those of the viewer.
+- The camera stays on the same side of the place as in its description, and shows only what can be seen from there.
+- Each picture is one frozen moment that fits a tall 9:16 frame, with no movement from one state to another.
+
+Answer with the complete script as one JSON object in one code block, and nothing else. Mark the code block as text (\`\`\`text), not as json. The form is:
+
+{
+  "hook": "...",
+  "looks": [
+    {
+      "characterId": "c1",
+      "name": "burnt sleeve",
+      "outfit": "..."
+    }
+  ],
+  "options": [
+    "...",
+    "..."
+  ],
+  "places": [
+    {
+      "description": "...",
+      "name": "bakery"
+    },
+    {
+      "changedFrom": "bakery",
+      "description": "...",
+      "name": "bakery after the fire"
+    }
+  ],
+  "question": "...",
+  "scenes": [
+    {
+      "place": "bakery",
+      "shots": [
+        {
+          "characters": [
+            "c1"
+          ],
+          "lines": [
+            {
+              "speaker": "c1",
+              "style": "quiet, surprised",
+              "text": "..."
+            }
+          ],
+          "motion": "push_in",
+          "picture": "..."
+        }
+      ],
+      "time": "early morning, soft light from the window"
+    },
+    {
+      "place": "bakery after the fire",
+      "shots": [
+        {
+          "characters": [
+            "burnt sleeve"
+          ],
+          "lines": [
+            {
+              "speaker": "narrator",
+              "style": "low",
+              "text": "..."
+            }
+          ],
+          "motion": "static",
+          "picture": "..."
+        }
+      ],
+      "time": "the same morning, smoke in the light"
+    }
+  ]
+}"
+`;
+
+exports[`prompts of the real world > asks for a script and for changes 2`] = `
+"Change the script of a short vertical video. It is made of still pictures with spoken lines, and the viewers vote on how it goes on.
+
+Title: Morning
+Episode: 2
+
+What happens:
+The bread is gone.
+
+Characters:
+c1: Mina
+  Appearance: A tall person, 40, with gray hair.
+  Wears: a charcoal sports bra and short athletic shorts, nothing over them
+c2: Arman
+  Appearance: A tall person, 40, with gray hair.
+  Wears: only short charcoal athletic shorts, with a bare torso
+c3: Sam
+  Appearance: A tall person, 40, with gray hair.
+Wears: a red coat
+  Wears: the clothes that the appearance names, or else a plain white T-shirt, dark blue jeans and white sneakers
+
+Places that exist already:
+p1: bakery
+  A small bakery with a wooden counter.
+
+Rules for the story:
+- hook, text, question and options are in natural spoken English, never literary. Everything else is in English.
+- One thread that holds together: one situation, one or two places if possible (a changed place does not count), every line following the one before.
+- 60 to 120 seconds when spoken, in 12 to 28 shots. A shot is one still picture and has 1 to 3 short lines, never none.
+- A scene is one place at one time. Keep scenes short, with at most two different speakers in each, and count the narrator as one.
+- speaker is the key of a character, or "narrator". Use only the characters listed above.
+- hook is a few strong words shown over the first picture.
+- The last line ends on the cliffhanger. It never names the options and never asks the viewers to vote or comment.
+- question is only the short question for the vote. options are 2 or 3 different ways the story can go on.
+
+Rules for the pictures:
+- Every picture is drawn alone, by an image model that remembers nothing. It gets only the text of that picture, the reference pictures of its people and the picture of its place.
+- Places that are listed above exist already and have pictures. One that is "after a change" shows a place from that moment on: once it was seen, never go back to the place before it. When a scene fits one, use its key, such as "p1", as the place of the scene or in changedFrom. Leave it out of places, and do not add a similar place. What stands there stays as described.
+- places lists each new place once, and a changed place as a place of its own, at most 10 together. description shows it without people, and names its fixed landmarks and where they are. Vehicles and other important things that stand there from the start belong in it, each with its colour and kind, where it stands and which way it faces. Each scene uses the exact name of a new place or the key of an existing one.
+- When something happens that changes a place for good, such as a crash, a broken window or a mess, add a new place after it in the list, with "changedFrom": the exact name or key of the place it changed. Its description says what is there now: every vehicle or important thing with its colour and kind, where it stands, which way it faces, and the damage. Start a new scene where the change happens, and use the newest place from then on. Leave changedFrom out for every other place. An example may show a changed place, but add one only when something really changes.
+- When the clothes or the condition of a person change for good, such as other clothes, a torn or wet coat, a bandage or a cast, add a new look to looks, at most 10. characterId is the key of the person, name is short and used once, and outfit says everything they wear from head to toe and their condition, because it is drawn from these words alone. Use the new look in every picture from then on. Face, hair and body never change. Leave looks empty when nobody changes, and never add one that is like a look above.
+- Name each vehicle or important thing with the same colour and words in every description and picture.
+- time locks the time of day, the light and the weather of the scene.
+- picture describes one photorealistic vertical 9:16 still: first the framing and where the camera stands, then who is where, seated or standing, facing which way, what they do and feel, and which landmark is behind them.
+- In picture, call the characters by their names. Do not describe their face or clothes, because reference pictures show them.
+- characters lists everyone in the picture once, at most 4: the key of a person, such as "c1", when they wear what stands under Wears, the key of another look, such as "c1.2", or the exact name of a new look. A speaker can also be heard without being seen.
+- Keep each person on the same side of the frame during a scene, and say whether they are inside or outside a car or a room.
+- The camera always looks at a place from the same side, never back from the far end. Things stay where the description of the place puts them.
+- No text, captions or watermarks in a picture.
+- motion is how the video moves over the still: push_in, pan_left, pan_right, static.
+
+Longest allowed texts, in characters: hook 100, text 400, style 100, picture 1500, description 1000, name 60, time 200, question 150, option 80. A shot has at most 8 lines.
+
+The script now:
+{"hook":"Gone","looks":[],"options":[],"places":[],"question":"Who?","scenes":[]}
+
+Change this, and keep everything else as it is:
+Shorter
+
+Answer with the complete script as one JSON object in one code block, and nothing else. Mark the code block as text (\`\`\`text), not as json. Use the same form as the script now. A new place is written as {"changedFrom":"...","description":"...","name":"..."}, and a new look as {"characterId":"c1","name":"...","outfit":"..."}."
+`;
+
+exports[`prompts of the real world > draws a place, before and after a change 1`] = `"Grounded photorealistic 35mm cinema film still, vertical portrait 9:16 frame: candid film-frame framing, natural human proportions, natural skin texture and pores, shallow depth of field, authentic contemporary urban cinema lighting. Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism. Location master reference of bakery. No people. No faces, no figures, no silhouettes, no crowds. Location description: A small bakery with a wooden counter. Even natural lighting. Zero text, signs, labels, or watermarks."`;
+
+exports[`prompts of the real world > draws a place, before and after a change 2`] = `"Grounded photorealistic 35mm cinema film still, vertical portrait 9:16 frame: candid film-frame framing, natural human proportions, natural skin texture and pores, shallow depth of field, authentic contemporary urban cinema lighting. Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism. Location master reference of bakery: the same place as Image 1, after something changed there. Keep the camera position, framing, buildings, landmarks and light of Image 1. Change only what the description says, and show every vehicle and object that it names. No people. No faces, no figures, no silhouettes, no crowds. Location description: A small bakery with a wooden counter. Zero text, signs, labels, or watermarks."`;
+
+exports[`prompts of the real world > draws a shot with ["Mina","Arman"] 1`] = `"Grounded photorealistic 35mm cinema film still, vertical portrait 9:16 frame: candid film-frame framing, natural human proportions, natural skin texture and pores, shallow depth of field, authentic contemporary urban cinema lighting. Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism. Scene: A wide shot from the door. Time and light: early morning. Characters: Mina; Arman. Each character is the same real person as in their attached references: keep face, hairstyle, skin tone, build and wardrobe identical; photograph them in the scene, never redraw or restyle them. Mina: face, body, hair and clothing from Image 1. Arman: face, body, hair and clothing from Image 2. Reference images: Image 1: Mina outfit reference (turnaround sheet). Image 2: Arman outfit reference (turnaround sheet). Image 3: Location master reference (bakery). Keep the exact same place, layout and landmarks as Image 3. Every vehicle and object in it stays where it is and in the same condition, with the same damage, unless the scene says otherwise; only the camera moves to the framing of this shot. Zero text, signs, labels, or watermarks."`;
+
+exports[`prompts of the real world > draws a shot with ["Mina"] 1`] = `"Grounded photorealistic 35mm cinema film still, vertical portrait 9:16 frame: candid film-frame framing, natural human proportions, natural skin texture and pores, shallow depth of field, authentic contemporary urban cinema lighting. Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism. Scene: A wide shot from the door. Time and light: early morning. Characters: Mina. Each character is the same real person as in their attached references: keep face, hairstyle, skin tone, build and wardrobe identical; photograph them in the scene, never redraw or restyle them. Mina: face, body, hair and clothing from Image 1. Reference images: Image 1: Mina outfit reference (turnaround sheet). Image 2: Location master reference (bakery). Keep the exact same place, layout and landmarks as Image 2. Every vehicle and object in it stays where it is and in the same condition, with the same damage, unless the scene says otherwise; only the camera moves to the framing of this shot. Zero text, signs, labels, or watermarks."`;
+
+exports[`prompts of the real world > draws a shot with [] 1`] = `"Grounded photorealistic 35mm cinema film still, vertical portrait 9:16 frame: candid film-frame framing, natural human proportions, natural skin texture and pores, shallow depth of field, authentic contemporary urban cinema lighting. Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism. Scene: A wide shot from the door. Time and light: early morning. No people. Reference images: Image 1: Location master reference (bakery). Keep the exact same place, layout and landmarks as Image 1. Every vehicle and object in it stays where it is and in the same condition, with the same damage, unless the scene says otherwise; only the camera moves to the framing of this shot. Zero text, signs, labels, or watermarks."`;
+
+exports[`prompts of the real world > draws an outfit sheet 1`] = `"Real-world film wardrobe turnaround photo sheet of Mina, the same real adult actor in costume. Image 1 is the identity reference. Photograph this exact same real person: same face, body build, skin tone, hair, tattoos and distinctive marks. Do not alter facial features or proportions. Character description: A tall person, 40, with gray hair. Outfit: A green coat. Every view wears exactly this outfit, in place of the clothes in image 1 and in the description. Tattoos and marks the outfit covers stay hidden; marks on exposed skin stay visible exactly where they are. Layout: one single cohesive 60/40 master reference sheet of the same real person, photographed as a film casting and wardrobe turnaround photo sheet: full-body views plus headshots of one actor. Left ~60%: four full-body standing views from head to toe at identical scale with feet aligned on one baseline: front view, three-quarter view, side profile view, and back view. Right ~40%: the top two-thirds is one large, razor-sharp front head-and-shoulders portrait with a neutral expression; the bottom third holds two medium head shots: a three-quarter view and a gentle smile. Keep the face, hairstyle, hair color, eye color, skin tone, body build, height, tattoos and marks identical in every view. Clean neutral light-gray seamless studio backdrop with soft natural studio lighting, sharp focus, shot on 35mm; no scenery, no other people, no props, no text, no labels, no watermark. Photorealistic 35mm film casting and wardrobe photography of one real person, not a drawing: natural skin texture with visible pores, natural human proportions, true-to-life color. Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism."`;
+
+exports[`prompts of the real world > draws the identity sheet of Arman 1`] = `"Real-world film casting photo sheet of Arman, a real adult actor: the identity base sheet for this role. Character description: A tall person, 40, with gray hair. Show the adult character's age, build, skin tone, hair, eyes and facial features exactly as described, with every tattoo or scar at its exact body location. Outfit (locked): dress the character in exactly the outfit of image 1, only short charcoal athletic shorts, with a bare torso, with the same cut, color and fabric, in place of any clothes that the description names. Use image 1 for clothing only, never its background or layout. Relaxed neutral A-pose. Layout: one single cohesive 60/40 master reference sheet of the same real person, photographed as a film casting and wardrobe turnaround photo sheet: full-body views plus headshots of one actor. Left ~60%: four full-body standing views from head to toe at identical scale with feet aligned on one baseline: front view, three-quarter view, side profile view, and back view. Right ~40%: the top two-thirds is one large, razor-sharp front head-and-shoulders portrait with a neutral expression; the bottom third holds two medium head shots: a three-quarter view and a gentle smile. Keep the face, hairstyle, hair color, eye color, skin tone, body build, height, tattoos and marks identical in every view. Clean neutral light-gray seamless studio backdrop with soft natural studio lighting, sharp focus, shot on 35mm; no scenery, no other people, no props, no text, no labels, no watermark. Photorealistic 35mm film casting and wardrobe photography of one real person, not a drawing: natural skin texture with visible pores, natural human proportions, true-to-life color. Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism."`;
+
+exports[`prompts of the real world > draws the identity sheet of Mina 1`] = `"Real-world film casting photo sheet of Mina, a real adult actor: the identity base sheet for this role. Character description: A tall person, 40, with gray hair. Show the adult character's age, build, skin tone, hair, eyes and facial features exactly as described, with every tattoo or scar at its exact body location. Outfit (locked): dress the character in exactly the outfit of image 1, a charcoal sports bra and short athletic shorts, nothing over them, with the same cut, color and fabric, in place of any clothes that the description names. Use image 1 for clothing only, never its background or layout. Relaxed neutral A-pose. Layout: one single cohesive 60/40 master reference sheet of the same real person, photographed as a film casting and wardrobe turnaround photo sheet: full-body views plus headshots of one actor. Left ~60%: four full-body standing views from head to toe at identical scale with feet aligned on one baseline: front view, three-quarter view, side profile view, and back view. Right ~40%: the top two-thirds is one large, razor-sharp front head-and-shoulders portrait with a neutral expression; the bottom third holds two medium head shots: a three-quarter view and a gentle smile. Keep the face, hairstyle, hair color, eye color, skin tone, body build, height, tattoos and marks identical in every view. Clean neutral light-gray seamless studio backdrop with soft natural studio lighting, sharp focus, shot on 35mm; no scenery, no other people, no props, no text, no labels, no watermark. Photorealistic 35mm film casting and wardrobe photography of one real person, not a drawing: natural skin texture with visible pores, natural human proportions, true-to-life color. Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism."`;
+
+exports[`prompts of the real world > draws the identity sheet of Sam 1`] = `"Real-world film casting photo sheet of Sam, a real adult actor: the identity base sheet for this role. Character description: A tall person, 40, with gray hair. Wears: a red coat Show the adult character's age, build, skin tone, hair, eyes and facial features exactly as described, with every tattoo or scar at its exact body location. Clothing: exactly the clothes that the character description names. When it names none: a plain white T-shirt, dark blue jeans and white sneakers. Relaxed neutral A-pose. Layout: one single cohesive 60/40 master reference sheet of the same real person, photographed as a film casting and wardrobe turnaround photo sheet: full-body views plus headshots of one actor. Left ~60%: four full-body standing views from head to toe at identical scale with feet aligned on one baseline: front view, three-quarter view, side profile view, and back view. Right ~40%: the top two-thirds is one large, razor-sharp front head-and-shoulders portrait with a neutral expression; the bottom third holds two medium head shots: a three-quarter view and a gentle smile. Keep the face, hairstyle, hair color, eye color, skin tone, body build, height, tattoos and marks identical in every view. Clean neutral light-gray seamless studio backdrop with soft natural studio lighting, sharp focus, shot on 35mm; no scenery, no other people, no props, no text, no labels, no watermark. Photorealistic 35mm film casting and wardrobe photography of one real person, not a drawing: natural skin texture with visible pores, natural human proportions, true-to-life color. Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism."`;

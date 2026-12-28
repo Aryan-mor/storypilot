@@ -18,7 +18,7 @@ interface CharacterCardProps {
 }
 
 const CharacterActions = ({
-  character: { description, gender, id, name, voice },
+  character: { description, id, kind, name, voice },
   onChanged,
 }: Omit<CharacterCardProps, "isBusy">) => (
   <ActionMenu
@@ -51,12 +51,12 @@ const CharacterActions = ({
         dialog: (control) => (
           <FormDialog
             control={control}
-            description="After a new description or gender, all sheets of the character need your approval again."
+            description="After a new description or kind, all sheets of the character need your approval again."
             title="Edit character"
           >
             {(finish) => (
               <CharacterForm
-                firstGender={gender}
+                firstKind={kind}
                 firstText={{ description, name }}
                 onSubmit={async (text) => {
                   const result = await window.storypilot.run("characters.update", { ...text, id });

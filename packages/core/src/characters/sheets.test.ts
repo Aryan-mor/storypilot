@@ -2,12 +2,12 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Gender } from "@packages/db/characters/genders";
 import { insertLook, listLooks } from "@packages/db/characters/look-query";
 import { insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import { findLibraryProject } from "@packages/db/library/query";
+import type { Kind } from "@packages/db/worlds/worlds";
 import { splitFile, toFileInfo } from "@packages/protocol/files";
 import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
@@ -25,10 +25,10 @@ const LOOK = { name: "Coat", outfit: "A green coat" };
 type SheetKind = SheetId["kind"];
 
 /** Different lengths, so that a test can tell which one was sent. */
-const CLOTHES_BYTES: Record<Gender, number> = { man: 3, woman: 5 };
+const CLOTHES_BYTES: Record<Kind, number> = { man: 3, woman: 5 };
 
 let character: Character;
-let clothes: Record<Gender, string>;
+let clothes: Record<Kind, string>;
 let db: Database;
 let flow: FakeFlow;
 let folder: string;
@@ -61,7 +61,7 @@ const sheetId = (kind: SheetKind): SheetId =>
   kind === "identity" ? { characterId: character.id, kind } : { kind, lookId: look().id };
 
 const start = (kind: SheetKind) =>
-  startSheet({ clothes, db, folder, pictures: flow.pictures }, sheetId(kind));
+  startSheet({ clothes: { real: clothes }, db, folder, pictures: flow.pictures }, sheetId(kind));
 
 const lastStart = () => startsOf(flow).at(-1);
 
@@ -96,7 +96,7 @@ describe("character sheets", () => {
   });
 
   it("adds what the user wants different to this one drawing", async () => {
-    const tools = { clothes, db, folder, pictures: flow.pictures };
+    const tools = { clothes: { real: clothes }, db, folder, pictures: flow.pictures };
     await startSheet(tools, sheetId("identity"), "Shorter hair");
     expect(lastStart()?.request.prompt).toContain("this picture: Shorter hair");
     await deliver(flow);
@@ -175,58 +175,66 @@ describe("character sheets", () => {
   });
 });
 
-describe("the clothing picture", () => {
-  const update = (text: { description?: string; gender?: Gender }) =>
+describe("the outfit picture", () => {
+  const update = (text: { description?: string; kind?: Kind }) =>
     runCommand({ db }, "characters.update", { ...TEXT, ...text, id: character.id });
-  const clothesInfo = (gender: Gender) => ({
-    bytes: CLOTHES_BYTES[gender],
+  const clothesInfo = (kind: Kind) => ({
+    bytes: CLOTHES_BYTES[kind],
     mediaType: "image/jpeg",
   });
 
-  it.each(["woman", "man"] as const)("goes with the identity sheet of a %s", async (gender) => {
-    update({ gender });
+  it.each(["woman", "man"] as const)("goes with the identity sheet of a %s", async (kind) => {
+    update({ kind });
     await make("identity");
-    expect(lastStart()?.references).toEqual([clothesInfo(gender)]);
+    expect(lastStart()?.references).toEqual([clothesInfo(kind)]);
     expect(lastStart()?.request.prompt).toContain("Outfit (locked)");
   });
 
-  it("replaces the clothes of the description only for a character with a gender", async () => {
+  it("replaces the clothes of the description only for a character with a kind", async () => {
     const description = "A tall woman, 40\nWears: a red coat";
     update({ description });
     await make("identity");
     expect(lastStart()?.request.prompt).toContain("red coat");
-    update({ description, gender: "woman" });
+    update({ description, kind: "woman" });
     await make("identity");
     expect(lastStart()?.request.prompt).not.toContain("red coat");
   });
 
   it("does not go with an outfit sheet", async () => {
-    update({ gender: "woman" });
+    update({ kind: "woman" });
     await make("identity");
     approve("identity");
     await make("outfit");
     expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
   });
 
-  it("changes with the gender, which only a new value changes", async () => {
-    update({ gender: "woman" });
+  it("changes with the kind, which only a new value changes", async () => {
+    update({ kind: "woman" });
     await make("identity");
     approve("identity");
     update({});
-    expect(mustFindCharacter(db, character.id).gender).toBe("woman");
+    expect(mustFindCharacter(db, character.id).kind).toBe("woman");
     expect(sheet("identity").approvedAt).toBeInstanceOf(Date);
-    update({ gender: "man" });
+    update({ kind: "man" });
     expect(sheet("identity").approvedAt).toBeNull();
+  });
+
+  it("refuses the old name of the kind instead of dropping it", () => {
+    const old = { ...TEXT, gender: "man", id: character.id };
+    expect(runCommand({ db }, "characters.update", old)).toMatchObject({
+      ok: false,
+      problem: expect.stringContaining("gender") as string,
+    });
   });
 
   it("fits the longest prompt", async () => {
     runCommand({ db }, "characters.update", {
       description: "d".repeat(MAX_DESCRIPTION_LENGTH),
-      gender: "woman",
+      kind: "woman",
       id: character.id,
       name: "n".repeat(MAX_CHARACTER_NAME_LENGTH),
     });
-    const tools = { clothes, db, folder, pictures: flow.pictures };
+    const tools = { clothes: { real: clothes }, db, folder, pictures: flow.pictures };
     const note = "x".repeat(MAX_PICTURE_NOTE_LENGTH);
     expect(await startSheet(tools, sheetId("identity"), note)).toEqual({ ok: true });
     expect(lastStart()?.request.prompt.length).toBeLessThanOrEqual(MAX_PROMPT_LENGTH);

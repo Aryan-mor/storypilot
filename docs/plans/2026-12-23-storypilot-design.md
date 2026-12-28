@@ -51,9 +51,11 @@ Project: the characters and places it uses
 
 There is no level for sequences, because a scene already is one place at one time.
 
+**Proposal:** each character, place and story belongs to a world, such as Real or Anime, which says how everything in it is drawn. See [Worlds](2026-12-28-worlds.md). So far only the Real world is built.
+
 ### Looks
 
-- **They are flat lists.** "Coat, arm in a cast" is one look, not a coat with a condition below it. Every look is drawn from the identity sheet, so a face does not drift from look to look. A character without looks wears plain sportswear for its gender on that sheet, sent to Flow as a clothing picture, in place of any clothes its description names. A character without a gender wears the clothes of its description, or else a white T-shirt and jeans.
+- **They are flat lists.** "Coat, arm in a cast" is one look, not a coat with a condition below it. Every look is drawn from the identity sheet, so a face does not drift from look to look. A character without looks wears the basic outfit of its kind (woman or man) on that sheet, sent to Flow as an outfit picture, in place of any clothes its description names. A character without a kind wears the clothes of its description, or else a white T-shirt and jeans.
 - **Each one is general or belongs to one story.** A broken arm stays out of the other stories. A look that a script adds starts in its story, and the user can let all stories use it (built, table `story_looks`).
 - **Looks that change the face** (a scar, another haircut) need new prompts, because the ones now forbid it. The script rules tell Gemini not to add them.
 - **A voice belongs to the character**, not to a look.
@@ -126,12 +128,12 @@ Making one picture is built: the extension and the Pictures card on the Connecti
 
 | Step              | Shape | Reference pictures, in this order    |
 | ----------------- | ----- | ------------------------------------ |
-| 1. Identity sheet | 16:9  | The clothing picture of the gender   |
+| 1. Identity sheet | 16:9  | The outfit picture of the kind       |
 | 2. Outfit sheet   | 16:9  | The identity sheet (only for a look) |
 | 3. Place          | 9:16  | None, or the place before it changed |
 | 4. Shot           | 9:16  | Sheet of each person, then place     |
 
-- **A sheet** shows one person on a gray studio background: four full-body views, a large portrait and two smaller ones. The identity sheet shows the sportswear of the clothing picture for the character's gender (without a gender, the clothes of the description, or else a white T-shirt and jeans), and shots are drawn from it. An outfit sheet replaces those clothes and keeps the face.
+- **A sheet** shows one person on a gray studio background: four full-body views, a large portrait and two smaller ones. The identity sheet shows the sportswear of the outfit picture for the character's kind (without a kind, the clothes of the description, or else a white T-shirt and jeans), and shots are drawn from it. An outfit sheet replaces those clothes and keeps the face.
 - **The result.** Two people kept their face, clothes and place across four shots, judged by eye.
 - **Cost.** Flow showed 0 credits for Nano Banana 3 at 2K on an AI Pro account.
 - **Failures are common.** Five of ten pictures failed at first, without a charge, and all worked on a retry. The extension gives up after three failures.

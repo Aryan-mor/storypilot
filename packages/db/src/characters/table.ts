@@ -1,8 +1,9 @@
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { brandedText } from "../branded-text";
 import { pictureNameSchema } from "../pictures/picture-name";
+import { worldColumn } from "../worlds/world-column";
+import { KINDS } from "../worlds/worlds";
 import { characterIdSchema, lookIdSchema } from "./character-id";
-import { GENDERS } from "./genders";
 
 export const characterId = brandedText(characterIdSchema);
 export const lookId = brandedText(lookIdSchema);
@@ -14,14 +15,15 @@ export const characters = sqliteTable("characters", {
   approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   description: text("description").notNull(),
-  /** Empty for a character from before the app asked for it. */
-  gender: text("gender", { enum: GENDERS }),
   id: characterId("id").primaryKey(),
+  /** Empty for a character from before the app asked for it. */
+  kind: text("kind", { enum: KINDS }),
   name: text("name").notNull(),
   /** The newest identity sheet. An older one stays only as a file. */
   picture: pictureName("picture"),
   /** The name of a voice of the service that speaks. Empty until one is chosen. */
   voice: text("voice"),
+  world: worldColumn(),
 });
 
 export type Character = typeof characters.$inferSelect;

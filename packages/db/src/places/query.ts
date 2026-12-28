@@ -6,6 +6,7 @@ import { episodePlaces } from "../episodes/table";
 import type { PictureName } from "../pictures/picture-name";
 import type { ProjectId } from "../projects/project-id";
 import { projectPlaces } from "../projects/table";
+import { DEFAULT_WORLD } from "../worlds/worlds";
 import { placeIdSchema, type PlaceId } from "./place-id";
 import { places, type Place } from "./table";
 
@@ -70,6 +71,7 @@ export const insertPlace = (
     ...picture,
     createdAt: new Date(),
     id: placeIdSchema.parse(randomUUID()),
+    world: DEFAULT_WORLD,
   };
   db.insert(places).values(place).run();
   return place;
