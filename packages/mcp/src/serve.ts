@@ -5,10 +5,10 @@ import {
 } from "@modelcontextprotocol/node";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { portProblem } from "@packages/core/port-problem";
+import { portProblem } from "@packages/bridge/port-problem";
+import { isAuthorized } from "@packages/bridge/token";
 import { APP_HOST } from "@packages/protocol/address";
 import { MCP_PATH } from "./address";
-import { isAuthorized } from "./token";
 import { createToolServer, type ToolServerOptions } from "./tool-server";
 
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -62,7 +62,7 @@ export const serveMcp = ({ port, token, ...options }: ServeOptions): Promise<Mcp
 
   return new Promise((resolve, reject) => {
     server.once("error", (error) => {
-      reject(portProblem(error, port));
+      reject(portProblem(error, port, "StoryPilot"));
     });
     server.listen(port, APP_HOST, () => {
       const address = server.address();

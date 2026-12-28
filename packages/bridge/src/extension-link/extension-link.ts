@@ -16,6 +16,8 @@ export type ExtensionStatus =
   { problem: string; state: "unavailable" } | { state: "connected" | "offline" | "unpaired" };
 
 interface ExtensionLinkOptions {
+  /** The program that listens. It is named when the port is taken. */
+  hostName: string;
   onConnected: OnConnected<JobReport, JobOrder>;
   onStatus: (status: ExtensionStatus) => void;
   port: number;
@@ -71,6 +73,7 @@ const readUntilClosed = async (
 
 /** Waits for the paired Chrome extension and lets nothing else in. */
 export const openExtensionLink = async ({
+  hostName,
   onConnected,
   onStatus,
   port,
@@ -167,7 +170,7 @@ export const openExtensionLink = async ({
   };
 
   try {
-    listener = await listen(port, (socket, origin) => {
+    listener = await listen(port, hostName, (socket, origin) => {
       void serve(socket, origin);
     });
   } catch (error) {

@@ -5,8 +5,8 @@ import {
   openExtensionLink,
   type ExtensionLink,
   type ExtensionStatus,
-} from "@packages/core/extension-link/extension-link";
-import type { Pairing } from "@packages/core/extension-link/pairing";
+} from "@packages/bridge/extension-link/extension-link";
+import type { Pairing } from "@packages/bridge/extension-link/pairing";
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import { randomHex } from "@packages/protocol/proof";
 import { createAppLink } from "./app-link";
@@ -64,6 +64,7 @@ let appWorker: ReturnType<typeof createWorker<JobReport, JobOrder>>;
 
 const openApp = (port = 0): Promise<ExtensionLink> =>
   openExtensionLink({
+    hostName: "StoryPilot",
     onConnected: appWorker.connect,
     onStatus: ({ state }) => {
       appStates.push(state);

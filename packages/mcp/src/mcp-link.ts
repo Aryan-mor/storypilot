@@ -1,8 +1,8 @@
+import type { TokenStore } from "@packages/bridge/token";
 import { toProblem } from "@packages/core/problem";
 import { randomHex } from "@packages/protocol/proof";
 import { serveMcp, type McpDoor } from "./serve";
 import { setupText, type SetupKind } from "./setup-text";
-import type { TokenStore } from "./token";
 import type { ToolServerOptions } from "./tool-server";
 
 export type McpStatus = { problem: string; state: "unavailable" } | { state: "off" | "on" };

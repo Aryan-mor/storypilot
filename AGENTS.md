@@ -66,7 +66,8 @@ changes.
 - **What we build and why:** [docs/plans/2026-12-23-storypilot-design.md](docs/plans/2026-12-23-storypilot-design.md).
 - **Language.** All code, UI text, docs and commits are in English.
 - **Packages.** `apps/desktop`: Electron app. `apps/extension`: Chrome extension. `packages/core`:
-  commands and the extension server, without Electron. `packages/db`: SQLite tables and queries.
+  commands, without Electron. `packages/bridge`: the server the extension connects to and the jobs for Gemini
+  and Flow, without Electron or a database. `packages/db`: SQLite tables and queries.
   `packages/mcp`: offers the commands to agents. `packages/protocol`: messages between app and extension. `packages/ui`: shadcn/ui components, the
   theme and the icon, no app logic. `packages/voice`: speech through the service the user chose. `packages/services`: the saved
   services, and pictures and chat answers from the ones that are not Chrome. `packages/render`: the finished
@@ -96,7 +97,7 @@ changes.
   their site. What both sites need is in `src/page`, `src/tabs` and `src/desk`. The extension presses
   Flow's button through `chrome.debugger`, and the user presses it only when that fails. Gemini needs no
   debugger.
-- **Jobs in Chrome.** Each one starts through `createChromeJobs` in `packages/core`, so only one runs at
+- **Jobs in Chrome.** Each one starts through `createChromeJobs` in `packages/bridge`, so only one runs at
   a time. A message to Gemini must explain everything itself, because the chat can be gone. The one
   exception is the check of a new script: it relies on the chat, and its answer is dropped when the
   chat changed.

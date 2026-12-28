@@ -1,0 +1,28 @@
+{
+  "name": "@packages/bridge",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "exports": {
+    "./extension-link/chrome-jobs": "./src/extension-link/chrome-jobs.ts",
+    "./extension-link/extension-link": "./src/extension-link/extension-link.ts",
+    "./extension-link/pairing": "./src/extension-link/pairing.ts",
+    "./extension-link/pairing-code": "./src/extension-link/pairing-code.ts",
+    "./flow/flow-job": "./src/flow/flow-job.ts",
+    "./gemini/gemini-job": "./src/gemini/gemini-job.ts",
+    "./port-problem": "./src/port-problem.ts",
+    "./problem": "./src/problem.ts",
+    "./token": "./src/token.ts"
+  },
+  "dependencies": {
+    "@packages/protocol": "workspace:*",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2"
+  }
+}

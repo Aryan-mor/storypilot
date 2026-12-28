@@ -1,12 +1,13 @@
 import { app, ipcMain } from "electron";
 import path from "node:path";
+import { createChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
+import { openExtensionLink } from "@packages/bridge/extension-link/extension-link";
+import { pairingSchema } from "@packages/bridge/extension-link/pairing";
+import { tokenSchema } from "@packages/bridge/token";
 import { createChatWriter } from "@packages/core/chat/chat-writer";
 import { createGeminiSource } from "@packages/core/chat/gemini-source";
 import { runCommand } from "@packages/core/commands";
 import type { CoreContext } from "@packages/core/define-command";
-import { createChromeJobs } from "@packages/core/extension-link/chrome-jobs";
-import { openExtensionLink } from "@packages/core/extension-link/extension-link";
-import { pairingSchema } from "@packages/core/extension-link/pairing";
 import { createFlowSource } from "@packages/core/pictures/flow-source";
 import { createPictureMaker } from "@packages/core/pictures/picture-maker";
 import { createPublisher } from "@packages/core/publish/publisher";
@@ -18,7 +19,6 @@ import { closeDatabase, openDatabase } from "@packages/db/database";
 import { listPosts } from "@packages/db/posts/query";
 import { MCP_PORT } from "@packages/mcp/address";
 import { openMcpLink } from "@packages/mcp/mcp-link";
-import { tokenSchema } from "@packages/mcp/token";
 import { APP_PORT } from "@packages/protocol/address";
 import { DATA_CHANGED_CHANNEL, RUN_COMMAND_CHANNEL } from "../../shared/commands";
 import { registerAccountHandlers } from "../accounts/account-handlers";
@@ -128,6 +128,7 @@ export const startCore = async (): Promise<void> => {
   }
 
   const link = await openExtensionLink({
+    hostName: "StoryPilot",
     onConnected: chrome.onConnected,
     onStatus: showExtensionStatus,
     port: APP_PORT,

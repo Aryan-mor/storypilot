@@ -44,20 +44,21 @@ while StoryPilot is open. The copied text contains a key, so keep it private.
 
 ## Layout
 
-| Path                | What                                                               |
-| ------------------- | ------------------------------------------------------------------ |
-| `apps/desktop`      | Electron app: main process, preload script, React UI               |
-| `apps/extension`    | Chrome extension: the connection to the app and pictures in Flow   |
-| `packages/core`     | Commands the app can run, and the server the extension connects to |
-| `packages/db`       | SQLite tables, queries and migrations                              |
-| `packages/mcp`      | MCP server that offers every command to the user's agent           |
-| `packages/protocol` | Messages between the app and the extension                         |
-| `packages/ui`       | shadcn/ui components, the theme and the icon                       |
-| `packages/voice`    | Speech through the voice service the user chose                    |
-| `packages/services` | Saved services and plugins, and pictures and answers from them     |
-| `examples/plugins`  | A small plugin to copy from                                        |
-| `packages/render`   | Vertical video with subtitles and a vote card, made with ffmpeg    |
-| `docs`              | Design and coding rules                                            |
+| Path                | What                                                              |
+| ------------------- | ----------------------------------------------------------------- |
+| `apps/desktop`      | Electron app: main process, preload script, React UI              |
+| `apps/extension`    | Chrome extension: the connection to the app and pictures in Flow  |
+| `packages/bridge`   | The connection to the extension, and the jobs for Gemini and Flow |
+| `packages/core`     | Commands the app can run                                          |
+| `packages/db`       | SQLite tables, queries and migrations                             |
+| `packages/mcp`      | MCP server that offers every command to the user's agent          |
+| `packages/protocol` | Messages between the app and the extension                        |
+| `packages/ui`       | shadcn/ui components, the theme and the icon                      |
+| `packages/voice`    | Speech through the voice service the user chose                   |
+| `packages/services` | Saved services and plugins, and pictures and answers from them    |
+| `examples/plugins`  | A small plugin to copy from                                       |
+| `packages/render`   | Vertical video with subtitles and a vote card, made with ffmpeg   |
+| `docs`              | Design and coding rules                                           |
 
 ## Checks
 

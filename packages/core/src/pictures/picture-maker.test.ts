@@ -2,12 +2,12 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createChromeJobs, type ChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
 import { splitFile, toFileInfo, type PictureFile } from "@packages/protocol/files";
 import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
 import type { PictureRequest } from "@packages/protocol/pictures";
-import { createChromeJobs, type ChromeJobs } from "../extension-link/chrome-jobs";
 import { createFlowSource } from "./flow-source";
 import { createPictureMaker, type PictureMaker } from "./picture-maker";
 

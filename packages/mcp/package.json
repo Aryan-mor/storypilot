@@ -10,12 +10,12 @@
   "exports": {
     "./address": "./src/address.ts",
     "./mcp-link": "./src/mcp-link.ts",
-    "./setup-text": "./src/setup-text.ts",
-    "./token": "./src/token.ts"
+    "./setup-text": "./src/setup-text.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "^2.1.3",
     "@modelcontextprotocol/server": "^2.6.0",
+    "@packages/bridge": "workspace:*",
     "@packages/core": "workspace:*",
     "@packages/protocol": "workspace:*"
   },

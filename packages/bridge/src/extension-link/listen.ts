@@ -12,6 +12,7 @@ export interface Listener {
 /** Accepts sockets from Chrome extensions on this computer. Rejects when the port is taken. */
 export const listen = (
   port: number,
+  hostName: string,
   onSocket: (socket: WebSocket, origin: string) => void,
 ): Promise<Listener> => {
   const server = new WebSocketServer({
@@ -36,7 +37,7 @@ export const listen = (
 
   return new Promise((resolve, reject) => {
     server.on("error", (error) => {
-      reject(portProblem(error, port));
+      reject(portProblem(error, port, hostName));
     });
     server.once("listening", () => {
       const address = server.address();

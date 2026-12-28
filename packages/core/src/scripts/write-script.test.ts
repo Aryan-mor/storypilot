@@ -1,5 +1,6 @@
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
 import { insertLook, listLooks, listStoryLooks } from "@packages/db/characters/look-query";
 import { deleteCharacter, findCharacter, insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
@@ -29,7 +30,6 @@ import type { Peer } from "@packages/protocol/peer";
 import { createChatWriter, type ChatWriter } from "../chat/chat-writer";
 import { createGeminiSource } from "../chat/gemini-source";
 import { runCommand } from "../commands";
-import { createChromeJobs } from "../extension-link/chrome-jobs";
 import type { ScriptWish } from "./keep-script";
 import { approveEpisodeScript, changeScript, startScript } from "./write-script";
 

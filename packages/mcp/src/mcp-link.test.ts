@@ -3,9 +3,9 @@ import { once } from "node:events";
 import { createServer, request } from "node:http";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TokenStore } from "@packages/bridge/token";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import { openMcpLink, type McpLink } from "./mcp-link";
-import type { TokenStore } from "./token";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../db/migrations");
 const GONE_ID = "0b9f4d5e-3c1a-4c57-9f0e-2d7b8a6c5e41";

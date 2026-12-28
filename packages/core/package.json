@@ -16,10 +16,6 @@
     "./chat/gemini-source": "./src/chat/gemini-source.ts",
     "./commands": "./src/commands.ts",
     "./define-command": "./src/define-command.ts",
-    "./extension-link/chrome-jobs": "./src/extension-link/chrome-jobs.ts",
-    "./extension-link/extension-link": "./src/extension-link/extension-link.ts",
-    "./extension-link/pairing": "./src/extension-link/pairing.ts",
-    "./extension-link/pairing-code": "./src/extension-link/pairing-code.ts",
     "./pictures/flow-source": "./src/pictures/flow-source.ts",
     "./pictures/picture-files": "./src/pictures/picture-files.ts",
     "./pictures/picture-limits": "./src/pictures/picture-limits.ts",
@@ -28,7 +24,6 @@
     "./pictures/request-source": "./src/pictures/request-source.ts",
     "./places/place-limits": "./src/places/place-limits.ts",
     "./places/place-pictures": "./src/places/place-pictures.ts",
-    "./port-problem": "./src/port-problem.ts",
     "./problem": "./src/problem.ts",
     "./projects/project-limits": "./src/projects/project-limits.ts",
     "./publish/connection-rules": "./src/publish/connection-rules.ts",
@@ -50,16 +45,15 @@
     "./voice/voice-parts": "./src/voice/voice-parts.ts"
   },
   "dependencies": {
+    "@packages/bridge": "workspace:*",
     "@packages/db": "workspace:*",
     "@packages/protocol": "workspace:*",
     "@packages/render": "workspace:*",
     "@packages/social": "workspace:*",
     "@packages/voice": "workspace:*",
-    "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/ws": "^8.18.2",
     "vitest": "^5.1.2"
   }
 }

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createChromeJobs, type ChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { geminiChatPathSchema } from "@packages/protocol/chat";
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
-import { createChromeJobs, type ChromeJobs } from "../extension-link/chrome-jobs";
 import { createChatWriter, type ChatWriter } from "./chat-writer";
 import { createGeminiSource } from "./gemini-source";
 

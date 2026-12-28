@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@packages/bridge": "workspace:*",
     "@packages/core": "workspace:*",
     "@packages/db": "workspace:*",
     "@packages/mcp": "workspace:*",

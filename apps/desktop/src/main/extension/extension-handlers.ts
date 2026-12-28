@@ -1,5 +1,5 @@
 import { ipcMain } from "electron";
-import type { ExtensionLink } from "@packages/core/extension-link/extension-link";
+import type { ExtensionLink } from "@packages/bridge/extension-link/extension-link";
 import type { ExtensionStatus } from "../../shared/extension";
 import {
   EXTENSION_STATUS_CHANNEL,

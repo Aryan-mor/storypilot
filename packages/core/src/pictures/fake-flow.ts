@@ -1,8 +1,8 @@
 import { expect, vi } from "vitest";
+import { createChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
 import { splitFile, toFileInfo, type PictureFile } from "@packages/protocol/files";
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
-import { createChromeJobs } from "../extension-link/chrome-jobs";
 import { createFlowSource } from "./flow-source";
 import { createPictureMaker, type PictureMaker } from "./picture-maker";
 
