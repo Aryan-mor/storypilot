@@ -19,6 +19,8 @@ import { SchedulePage } from "@/features/publish/schedule-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { StoriesPage } from "@/features/stories/stories-page";
 import { StoryPage } from "@/features/stories/story-page";
+import { WORLD_PATH } from "@/features/worlds/world-actions";
+import { WorldPage } from "@/features/worlds/world-page";
 import { WorldsPage } from "@/features/worlds/worlds-page";
 import { AppLayout } from "@/layout/app-layout";
 import { NotFoundPage } from "@/layout/not-found-page";
@@ -136,14 +138,21 @@ const placesRoute = createRoute({
 });
 
 const worldsRoute = createRoute({
-  component: function WorldsRoute() {
-    return <WorldsPage {...worldsRoute.useLoaderData()} />;
+  component: WorldsPage,
+  getParentRoute: () => rootRoute,
+  path: `/${WORLDS_SECTION.slug}`,
+});
+
+const worldRoute = createRoute({
+  component: function WorldRoute() {
+    const { worldId } = worldRoute.useParams();
+    return <WorldPage {...worldRoute.useLoaderData()} key={worldId} worldId={worldId} />;
   },
   // The progress starts from this data, so an old copy must not be shown first.
   gcTime: 0,
   getParentRoute: () => rootRoute,
   loader: async () => ({ savedWork: await readChromeWork() }),
-  path: `/${WORLDS_SECTION.slug}`,
+  path: WORLD_PATH,
 });
 
 const storiesRoute = createRoute({
@@ -296,6 +305,7 @@ export const router = createRouter({
     connectionsRoute,
     projectsRoute,
     worldsRoute,
+    worldRoute,
     charactersRoute,
     placesRoute,
     storiesRoute,

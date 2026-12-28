@@ -129,6 +129,7 @@ describe("the tools", () => {
       ["publish_getText", true, false],
       ["publish_saveText", false, false],
       ["worlds_addKind", false, false],
+      ["worlds_clone", false, false],
       ["worlds_create", false, false],
       ["worlds_delete", false, true],
       ["worlds_deleteKind", false, true],

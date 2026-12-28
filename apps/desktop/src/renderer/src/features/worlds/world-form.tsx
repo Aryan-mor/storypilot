@@ -2,9 +2,7 @@ import { useState } from "react";
 import { OptionField } from "@/components/option-field";
 import { TextForm } from "@/components/text-form";
 import { MEDIUMS, type Medium } from "@packages/db/worlds/worlds";
-import { WORLD_FIELDS, type WorldText } from "./world-fields";
-
-const MEDIUM_TITLES: Record<Medium, string> = { drawing: "Drawings", photo: "Photos" };
+import { MEDIUM_TITLES, worldFields, type WorldText } from "./world-fields";
 
 interface WorldFormProps {
   firstMedium?: Medium;
@@ -35,7 +33,7 @@ export const WorldForm = ({
           />
         </div>
       )}
-      fields={WORLD_FIELDS}
+      fields={worldFields(medium)}
       firstText={firstText}
       onSubmit={(text) => onSubmit({ ...text, medium })}
       submitText={submitText}

@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { OptionField } from "@/components/option-field";
-import { SavedPicture } from "@/components/saved-picture";
 import { TextForm } from "@/components/text-form";
+import { OutfitImage } from "@/features/worlds/outfit-image";
 import { builtInOutfit } from "@/features/worlds/outfit-pictures";
 import { useWorlds, type KindView, type WorldView } from "@/features/worlds/use-worlds";
 import type { Kind, WorldId } from "@packages/db/worlds/worlds";
@@ -17,24 +17,19 @@ const isUntouched = (description: string, worlds: readonly WorldView[]): boolean
   description === "" ||
   worlds.some(({ kinds }) => kinds.some((kind) => kind.firstDescription === description));
 
-const OutfitPreview = ({ kind, world }: { kind: KindView; world: WorldId }) => {
-  const builtIn = builtInOutfit(world, kind.id);
-  if (builtIn) {
-    return <img alt="The outfit on the sheet" className="w-full rounded-md" src={builtIn} />;
-  }
-  return kind.picture ? (
-    <SavedPicture
+const OutfitPreview = ({ kind, world }: { kind: KindView; world: WorldId }) =>
+  kind.picture || builtInOutfit(world, kind.id) ? (
+    <OutfitImage
       alt="The outfit on the sheet"
       className="w-full rounded-md"
-      key={kind.picture}
-      name={kind.picture}
+      kind={kind}
+      worldId={world}
     />
   ) : (
     <p className="text-xs text-pretty text-muted-foreground">
       Give this kind an outfit picture on the Worlds page before its sheet is drawn.
     </p>
   );
-};
 
 interface CharacterFormProps {
   firstKind?: Kind | null;

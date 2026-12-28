@@ -9,14 +9,24 @@ import {
   MAX_STYLE_LENGTH,
   MAX_WORLD_NAME_LENGTH,
 } from "@packages/core/worlds/world-limits";
+import type { Medium } from "@packages/db/worlds/worlds";
 
 export type WorldText = Record<"background" | "face" | "name" | "style", string>;
 export type KindText = Record<"body" | "clothes" | "firstDescription" | "name", string>;
 
-export const WORLD_FIELDS: readonly TextField<keyof WorldText>[] = [
+export const MEDIUM_TITLES: Record<Medium, string> = { drawing: "Drawings", photo: "Photos" };
+
+const STYLE_HINTS: Record<Medium, string> = {
+  drawing:
+    "What kind of drawing, as a prompt says it. For example: watercolour storybook illustration, soft ink lines, warm colours.",
+  photo:
+    "What kind of photo, as a prompt says it. For example: 1970s film colours, warm desert light.",
+};
+
+export const worldFields = (medium: Medium): readonly TextField<keyof WorldText>[] => [
   { label: "Name", maxLength: MAX_WORLD_NAME_LENGTH, name: "name" },
   {
-    hint: "How every picture is drawn, as a prompt says it. For example: watercolour storybook illustration, soft ink lines, warm colours.",
+    hint: STYLE_HINTS[medium],
     isLong: true,
     label: "Art style",
     maxLength: MAX_STYLE_LENGTH,

@@ -1,10 +1,14 @@
 import { randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import type { Database } from "@packages/db/database";
-import type { PictureName } from "@packages/db/pictures/picture-name";
+import { pictureNameSchema, type PictureName } from "@packages/db/pictures/picture-name";
 import { setKindPicture } from "@packages/db/worlds/query";
 import type { OwnWorld } from "@packages/db/worlds/table";
 import type { OwnKindId } from "@packages/db/worlds/world-id";
 import type { PictureFile } from "@packages/protocol/files";
+import type { ClothesFiles } from "../characters/sheets";
+import type { CoreContext } from "../define-command";
 import { libraryFlowTarget } from "../library/library-flow-target";
 import { oneLine } from "../pictures/one-line";
 import { savePicture } from "../pictures/picture-files";
@@ -21,6 +25,21 @@ const keep = (db: Database, id: OwnKindId, picture: PictureName): void => {
   withdrawKind(db, id);
   setKindPicture(db, id, picture);
 };
+
+/** Lets a copy of a world of the app have outfit pictures of its own. */
+export const outfitCopier =
+  (folder: string, clothes: ClothesFiles): NonNullable<CoreContext["copyOutfit"]> =>
+  (world, kind) => {
+    const file = clothes[world][kind];
+    if (!file) {
+      return undefined;
+    }
+    const name = pictureNameSchema.parse(`${randomUUID()}.jpg`);
+    mkdirSync(folder, { recursive: true });
+    // Read and written, because a file inside the packaged app cannot be copied everywhere.
+    writeFileSync(path.join(folder, name), readFileSync(file));
+    return name;
+  };
 
 /** Takes the user's own picture as the outfit of a kind. */
 export const chooseOutfit = async (

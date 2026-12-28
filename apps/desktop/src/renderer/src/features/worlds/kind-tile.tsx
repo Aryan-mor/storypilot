@@ -11,7 +11,8 @@ import { ZoomablePicture } from "@/components/zoomable-picture";
 import { problemOf } from "@/lib/command-result";
 import type { WorldId } from "@packages/db/worlds/worlds";
 import { Button } from "@packages/ui/components/button";
-import { builtInOutfit } from "./outfit-pictures";
+import { Details } from "./details";
+import { OutfitImage } from "./outfit-image";
 import type { KindView } from "./use-worlds";
 import { KIND_FIELDS } from "./world-fields";
 
@@ -24,8 +25,8 @@ interface KindTileProps {
   worldId: WorldId;
 }
 
-const OutfitView = ({ kind: { id, name, picture }, worldId }: KindTileProps) => {
-  const builtIn = builtInOutfit(worldId, id);
+const OutfitView = ({ kind, worldId }: KindTileProps) => {
+  const { name, picture } = kind;
   if (picture) {
     return (
       <ZoomablePicture
@@ -36,12 +37,18 @@ const OutfitView = ({ kind: { id, name, picture }, worldId }: KindTileProps) => 
       />
     );
   }
-  return builtIn ? (
-    <img alt={`Outfit of ${name}`} className="size-full object-contain" src={builtIn} />
-  ) : (
-    <p className="p-3 text-center text-xs text-pretty text-muted-foreground">
-      No outfit picture yet. Sheets of this kind need one.
-    </p>
+  return (
+    <>
+      <OutfitImage
+        alt={`Outfit of ${name}`}
+        className="peer size-full object-contain"
+        kind={kind}
+        worldId={worldId}
+      />
+      <p className="hidden p-3 text-center text-xs text-pretty text-muted-foreground only:block">
+        No outfit picture yet. Sheets of this kind need one.
+      </p>
+    </>
   );
 };
 
@@ -176,29 +183,32 @@ const FirstOutfit = (props: OwnKindProps) => {
   );
 };
 
-/** A kind of a world: its outfit and what a new character of it starts with. */
+/** Everything about a kind of a world. */
 export const KindTile = (props: KindTileProps) => {
   const { isOwn, kind } = props;
+  const { body, clothes, firstDescription, name, picture } = kind;
 
   return (
-    <li aria-label={kind.name} className="flex flex-col gap-2">
-      <div className="flex aspect-[9/16] items-center justify-center overflow-hidden rounded-lg border bg-muted">
+    <li aria-label={name} className="flex gap-4 rounded-xl border bg-card p-3 shadow-panel">
+      <div className="flex aspect-[9/16] w-32 shrink-0 items-center justify-center self-start overflow-hidden rounded-lg border bg-muted">
         <OutfitView {...props} />
       </div>
-      <div className="flex h-8 items-center justify-between gap-1">
-        <h3 className="min-w-0 truncate text-sm font-medium" title={kind.name}>
-          <bdi>{kind.name}</bdi>
-        </h3>
-        {isOwn ? <KindMenu {...props} /> : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex min-h-8 items-center justify-between gap-1">
+          <h3 className="min-w-0 truncate font-medium" title={name}>
+            <bdi>{name}</bdi>
+          </h3>
+          {isOwn ? <KindMenu {...props} /> : null}
+        </div>
+        <Details
+          entries={[
+            ["First description", firstDescription],
+            ["Basic outfit", clothes],
+            ["Body", body],
+          ]}
+        />
+        {isOwn && !picture ? <FirstOutfit {...props} /> : null}
       </div>
-      <p
-        className="line-clamp-3 text-xs text-pretty text-muted-foreground"
-        dir="auto"
-        title={kind.firstDescription}
-      >
-        {kind.firstDescription}
-      </p>
-      {isOwn && !kind.picture ? <FirstOutfit {...props} /> : null}
     </li>
   );
 };

@@ -2,6 +2,7 @@ import type { Database } from "@packages/db/database";
 import { listKinds, listOwnWorlds } from "@packages/db/worlds/query";
 import type { OwnWorld } from "@packages/db/worlds/table";
 import { BUILT_IN_WORLDS, type BuiltInWorld } from "@packages/db/worlds/worlds";
+import { BUILT_IN_COPIES } from "./built-in-copies";
 import { kindsOf, kindWords, WORLDS } from "./worlds";
 
 export const describeOwnWorld = (db: Database, { createdAt: _createdAt, ...world }: OwnWorld) => ({
@@ -12,11 +13,19 @@ export const describeOwnWorld = (db: Database, { createdAt: _createdAt, ...world
 
 type WorldView = ReturnType<typeof describeOwnWorld>;
 
+/** The words of a world in their parts. Those of Real are one text, which is not split. */
+const lookOf = (id: BuiltInWorld) => {
+  if (id === "real") {
+    return { background: "", face: "", style: WORLDS.real.shot.style.join(" ") };
+  }
+  const { background, face, style } = BUILT_IN_COPIES[id];
+  return { background, face, style };
+};
+
 const describeBuiltInWorld = (id: BuiltInWorld) => {
   const world = WORLDS[id];
   return {
-    background: "",
-    face: "",
+    ...lookOf(id),
     id,
     isBuiltIn: true,
     kinds: kindsOf(world).map((kind) => {
@@ -24,9 +33,8 @@ const describeBuiltInWorld = (id: BuiltInWorld) => {
       // The app brings their outfit pictures with it.
       return { body, clothes, firstDescription, id: kind, name, picture: null };
     }),
-    medium: id === "real" ? ("photo" as const) : ("drawing" as const),
+    medium: BUILT_IN_COPIES[id].medium,
     name: world.name,
-    style: world.shot.style.join(" "),
   };
 };
 

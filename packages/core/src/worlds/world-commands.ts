@@ -9,15 +9,20 @@ import {
   insertKind,
   insertOwnWorld,
   listKinds,
-  listOwnWorlds,
   updateKind,
   updateOwnWorld,
 } from "@packages/db/worlds/query";
-import { ownKindIdSchema, ownWorldIdSchema, type OwnKindId } from "@packages/db/worlds/world-id";
+import {
+  ownKindIdSchema,
+  ownWorldIdSchema,
+  worldIdSchema,
+  type OwnKindId,
+} from "@packages/db/worlds/world-id";
 import { MEDIUMS } from "@packages/db/worlds/worlds";
 import { MAX_DESCRIPTION_LENGTH } from "../characters/character-limits";
 import { defineCommand } from "../define-command";
 import { nameSchema } from "../name-schema";
+import { cloneWorld } from "./clone-world";
 import { describeOwnWorld, describeWorlds } from "./describe-world";
 import { mustFindKind, mustFindOwnWorld } from "./must-find-world";
 import { withdrawKind, withdrawWorld } from "./withdraw";
@@ -30,16 +35,18 @@ import {
   MAX_STYLE_LENGTH,
   MAX_WORLD_NAME_LENGTH,
 } from "./world-limits";
-import { WORLDS } from "./worlds";
+import { checkName, checkWorldName } from "./world-names";
 
 const optionalText = (maxLength: number) =>
   z.string().trim().max(maxLength, `Use at most ${maxLength} characters`).optional();
+
+const WORLD_NAME = nameSchema("Give the world a name", MAX_WORLD_NAME_LENGTH);
 
 const WORLD_TEXT = {
   background: optionalText(MAX_BACKGROUND_LENGTH).describe("How backgrounds look"),
   face: optionalText(MAX_FACE_LENGTH).describe("How faces look"),
   medium: z.enum(MEDIUMS).describe("Whether the pictures are photos or drawings"),
-  name: nameSchema("Give the world a name", MAX_WORLD_NAME_LENGTH),
+  name: WORLD_NAME,
   style: nameSchema("Say how the pictures look", MAX_STYLE_LENGTH).describe(
     "The art style, in words that every picture of the world is drawn with",
   ),
@@ -56,19 +63,6 @@ const KIND_TEXT = {
     "What the description of a new character of this kind starts with. An adult",
   ),
   name: nameSchema("Give the kind a name", MAX_KIND_NAME_LENGTH),
-};
-
-const sameName = (one: string, other: string): boolean => one.toLowerCase() === other.toLowerCase();
-
-const checkName = (name: string, others: readonly { id?: string; name: string }[], id?: string) => {
-  const isOther = (other: { id?: string }): boolean => id === undefined || other.id !== id;
-  if (others.some((other) => isOther(other) && sameName(other.name, name))) {
-    throw new Error(`There is already one with the name "${name}"`);
-  }
-};
-
-const checkWorldName = (db: Database, name: string, id?: string): void => {
-  checkName(name, [...Object.values(WORLDS), ...listOwnWorlds(db)], id);
 };
 
 const isWorldInUse = (db: Database, id: string): boolean =>
@@ -89,6 +83,13 @@ export const WORLD_COMMANDS = {
       insertKind(db, worldId, { ...text, body });
       return describeOwnWorld(db, world);
     },
+  }),
+  "worlds.clone": defineCommand({
+    description:
+      "Make a new world of the user as a copy of any world, also one of the app, with its kinds and outfit pictures. Change it then with worlds.update and worlds.updateKind.",
+    effect: "write",
+    input: z.object({ id: worldIdSchema, name: WORLD_NAME.optional() }),
+    run: (context, { id, name }) => describeOwnWorld(context.db, cloneWorld(context, id, name)),
   }),
   "worlds.create": defineCommand({
     description:
@@ -129,7 +130,7 @@ export const WORLD_COMMANDS = {
   }),
   "worlds.list": defineCommand({
     description:
-      "List the worlds, those of the app first. A world says how a story is drawn. Each story, character and place belongs to one, and an episode takes only characters and places of the world of its story. kinds are the kinds of character that a world has, with the basic outfit of each. Only the worlds of the user can be changed.",
+      "List the worlds, those of the app first. A world says how a story is drawn. Each story, character and place belongs to one, and an episode takes only characters and places of the world of its story. kinds are the kinds of character that a world has, with the basic outfit of each. Only the worlds of the user can be changed. To change one of the app, copy it with worlds.clone.",
     effect: "read",
     input: z.object({}),
     run: ({ db }) => describeWorlds(db),

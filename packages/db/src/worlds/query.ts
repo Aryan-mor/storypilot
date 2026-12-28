@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { Database } from "../database";
 import type { PictureName } from "../pictures/picture-name";
@@ -8,9 +8,12 @@ import { ownKindIdSchema, ownWorldIdSchema, type OwnKindId, type OwnWorldId } fr
 export type WorldText = Pick<OwnWorld, "background" | "face" | "medium" | "name" | "style">;
 export type KindText = Pick<OwnKind, "body" | "clothes" | "firstDescription" | "name">;
 
+// A copy makes several at once, so the row number breaks a tie.
+const IN_ADDED_ORDER = sql`rowid`;
+
 /** In the order they were made. */
 export const listOwnWorlds = (db: Database): OwnWorld[] =>
-  db.select().from(ownWorlds).orderBy(asc(ownWorlds.createdAt), asc(ownWorlds.id)).all();
+  db.select().from(ownWorlds).orderBy(asc(ownWorlds.createdAt), IN_ADDED_ORDER).all();
 
 export const findOwnWorld = (db: Database, id: OwnWorldId): OwnWorld | undefined =>
   db.select().from(ownWorlds).where(eq(ownWorlds.id, id)).get();
@@ -36,18 +39,23 @@ export const listKinds = (db: Database, worldId: OwnWorldId): OwnKind[] =>
     .select()
     .from(ownKinds)
     .where(eq(ownKinds.worldId, worldId))
-    .orderBy(asc(ownKinds.createdAt), asc(ownKinds.id))
+    .orderBy(asc(ownKinds.createdAt), IN_ADDED_ORDER)
     .all();
 
 export const findKind = (db: Database, id: OwnKindId): OwnKind | undefined =>
   db.select().from(ownKinds).where(eq(ownKinds.id, id)).get();
 
-export const insertKind = (db: Database, worldId: OwnWorldId, text: KindText): OwnKind => {
+export const insertKind = (
+  db: Database,
+  worldId: OwnWorldId,
+  text: KindText,
+  picture: PictureName | null = null,
+): OwnKind => {
   const kind = {
     ...text,
     createdAt: new Date(),
     id: ownKindIdSchema.parse(randomUUID()),
-    picture: null,
+    picture,
     worldId,
   };
   db.insert(ownKinds).values(kind).run();

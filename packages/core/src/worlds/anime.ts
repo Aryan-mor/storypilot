@@ -1,8 +1,14 @@
 import { DRAWN_PEOPLE, drawnWorld } from "./drawn-world";
 
-export const ANIME = drawnWorld({
+export const ANIME_LOOK = {
   background: "Detailed painted background.",
   face: "Large expressive eyes, simplified nose and mouth.",
+  style:
+    "Modern TV anime art: crisp clean line art, flat cel shading with clear shadow shapes, clear saturated colours.",
+} as const;
+
+export const ANIME = drawnWorld({
+  ...ANIME_LOOK,
   kinds: {
     ...DRAWN_PEOPLE,
     demon: {
@@ -18,6 +24,4 @@ export const ANIME = drawnWorld({
   },
   name: "Anime",
   pictureWord: "anime-style",
-  style:
-    "Modern TV anime art: crisp clean line art, flat cel shading with clear shadow shapes, clear saturated colours.",
 });

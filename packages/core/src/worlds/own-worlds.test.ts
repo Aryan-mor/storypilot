@@ -5,8 +5,9 @@ import { closeDatabase, openDatabase } from "@packages/db/database";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import { listPlaces } from "@packages/db/places/query";
 import { insertProject } from "@packages/db/projects/query";
-import { listOwnWorlds } from "@packages/db/worlds/query";
+import { listKinds, listOwnWorlds, setKindPicture } from "@packages/db/worlds/query";
 import { kindSchema } from "@packages/db/worlds/world-id";
+import { BUILT_IN_WORLDS } from "@packages/db/worlds/worlds";
 import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
 import {
   MAX_CHARACTER_NAME_LENGTH,
@@ -30,6 +31,7 @@ import {
   MAX_STYLE_LENGTH,
   MAX_WORLD_NAME_LENGTH,
 } from "./world-limits";
+import { kindsOf, kindWords, WORLDS } from "./worlds";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
 const PICTURE = pictureNameSchema.parse(`${"a".repeat(36)}.jpg`);
@@ -210,5 +212,47 @@ describe("worlds of the user", () => {
       ok: false,
       problem: "There is no such world",
     });
+  });
+
+  it.each(BUILT_IN_WORLDS)("copy the %s world with words that can still be saved", (id) => {
+    expect(run("worlds.clone", { id })).toMatchObject({ ok: true });
+    const [world] = listOwnWorlds(context.db);
+    const kinds = world ? listKinds(context.db, world.id) : [];
+    expect(kinds.map(({ name }) => name)).toEqual(
+      kindsOf(WORLDS[id]).map((kind) => kindWords(WORLDS[id], kind).name),
+    );
+    expect(run("worlds.update", { ...world })).toMatchObject({ ok: true });
+    for (const kind of kinds) {
+      expect(run("worlds.updateKind", { ...kind })).toMatchObject({ ok: true });
+    }
+  });
+
+  it("copy their own, and give each copy a free name", () => {
+    const { worldId } = makeWorld();
+    const [source] = listOwnWorlds(context.db);
+    const [kind] = source ? listKinds(context.db, source.id) : [];
+    if (kind) {
+      setKindPicture(context.db, kind.id, PICTURE);
+    }
+    run("worlds.clone", { id: worldId });
+    run("worlds.clone", { id: worldId });
+    const worlds = listOwnWorlds(context.db);
+    expect(worlds.map(({ name }) => name)).toEqual(["Ink", "Ink copy", "Ink copy 2"]);
+    const copy = worlds[1];
+    expect(copy && listKinds(context.db, copy.id)).toMatchObject([
+      { clothes: ELF.clothes, name: "Elf", picture: PICTURE },
+    ]);
+    expect(run("worlds.clone", { id: worldId, name: "ink" })).toMatchObject({ ok: false });
+  });
+
+  it("copy the outfit pictures of the app, where it has them", () => {
+    context = { ...context, copyOutfit: () => PICTURE };
+    run("worlds.clone", { id: "anime" });
+    const [world] = listOwnWorlds(context.db);
+    expect(world && listKinds(context.db, world.id).map(({ picture }) => picture)).toEqual([
+      PICTURE,
+      PICTURE,
+      PICTURE,
+    ]);
   });
 });
