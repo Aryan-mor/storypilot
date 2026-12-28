@@ -84,7 +84,11 @@ export const startCore = async (): Promise<void> => {
   if (queueWarning !== undefined) {
     warnings.lock("flow", queueWarning);
   }
-  const chrome = createChromeJobs(readAccounts, warnings);
+  const chrome = createChromeJobs(
+    readAccounts,
+    warnings,
+    () => "lift the warning in StoryPilot under Connections",
+  );
   registerAccountHandlers();
   const services = await openServiceState();
   const plugins = createPluginFolder(path.join(app.getPath("userData"), "plugins"));

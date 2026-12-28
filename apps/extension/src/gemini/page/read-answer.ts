@@ -32,7 +32,7 @@ const readableText = (answer: Element): string => {
 const toProblem = (answer: Element): PageProblem => {
   const text = readableText(answer).slice(0, EXCERPT_LENGTH);
   return new PageProblem(
-    `Gemini did not answer in the form StoryPilot asked for. It said: ${text || "nothing"}`,
+    `Gemini did not answer in the form that was asked for. It said: ${text || "nothing"}`,
     findWarning([text]) !== undefined,
   );
 };

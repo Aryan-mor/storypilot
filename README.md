@@ -45,7 +45,7 @@ while StoryPilot is open. The copied text contains a key, so keep it private.
 Your own programs can also use Gemini and Flow the way they use the OpenAI API: turn on **Local API**
 on the same page and copy the setup. It works while StoryPilot and Chrome are open, one request at a
 time, in your own Google account. It presses Flow's button for you, and Google may restrict an account
-that uses automation.
+that uses automation. [tabgate](apps/bridge/README.md) offers the same without StoryPilot.
 
 ## Layout
 
@@ -53,6 +53,7 @@ that uses automation.
 | ------------------- | ----------------------------------------------------------------- |
 | `apps/desktop`      | Electron app: main process, preload script, React UI              |
 | `apps/extension`    | Chrome extension: the connection to the app and pictures in Flow  |
+| `apps/bridge`       | tabgate: the local API as a program without StoryPilot            |
 | `packages/bridge`   | The connection to the extension, and the jobs for Gemini and Flow |
 | `packages/core`     | Commands the app can run                                          |
 | `packages/db`       | SQLite tables, queries and migrations                             |

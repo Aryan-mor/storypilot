@@ -23,7 +23,7 @@ const openSocket = (): Promise<WebSocket> =>
       resolve(socket);
     });
     socket.addEventListener("error", () => {
-      reject(new Error("StoryPilot is not running."));
+      reject(new Error("The app is not running."));
     });
   });
 

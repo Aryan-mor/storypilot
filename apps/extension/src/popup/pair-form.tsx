@@ -6,11 +6,11 @@ import type { PairProblem } from "../link/link-state";
 import { askToPair } from "./background-api";
 
 const PROBLEMS = {
-  appClosed: "StoryPilot is not running. Open it and try again.",
+  appClosed: "The app is not running. Open it and try again.",
   codeExpired: "This code no longer works. Get a new one in the app.",
   codeWrong: "This is not the code in the app. Check it and try again.",
   notPaired: "The pairing did not finish. Get a new code in the app.",
-  notSaved: "StoryPilot could not save the pairing on this computer.",
+  notSaved: "The app could not save the pairing on this computer.",
 } as const satisfies Record<PairProblem, string>;
 
 const SLOTS = Array.from({ length: PAIRING_CODE_LENGTH }, (_, index) => index);
@@ -58,7 +58,7 @@ export const PairForm = () => {
         </p>
       ) : (
         <p className="text-sm text-pretty text-muted-foreground">
-          In StoryPilot, open Connections and choose Pair extension.
+          Get a code in the app: in StoryPilot under Connections, or type pair in tabgate.
         </p>
       )}
     </div>

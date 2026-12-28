@@ -3,9 +3,9 @@ import { PairForm } from "./pair-form";
 import { useLinkState } from "./use-link-state";
 
 const STATUS = {
-  connected: "Connected to StoryPilot.",
-  offline: "Paired. Waiting for StoryPilot to open.",
-  unpaired: "Not paired with StoryPilot yet.",
+  connected: "Connected to the app on this computer.",
+  offline: "Paired. Waiting for the app to open.",
+  unpaired: "Not paired yet.",
 } as const;
 
 export const Popup = () => {

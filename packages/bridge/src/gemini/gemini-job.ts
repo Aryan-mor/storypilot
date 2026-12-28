@@ -6,7 +6,7 @@ import type { ChromeJob, JobDoor, Refusal, RefusalReason } from "../extension-li
 import { toProblem, type Problem } from "../problem";
 
 const INTERRUPTED =
-  "The connection to Chrome was lost. Look in Gemini before you try again, because the answer may be there. If this happens every time, reload the StoryPilot extension.";
+  "The connection to Chrome was lost. Look in Gemini before you try again, because the answer may be there. If this happens every time, reload the extension in Chrome.";
 
 export interface GeminiMessage {
   /** Without it, the message starts a new chat. */

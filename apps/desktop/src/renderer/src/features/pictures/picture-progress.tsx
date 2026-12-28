@@ -1,17 +1,7 @@
 import { JobFailed, JobRunning } from "@/components/job-progress";
-import type { PictureStep } from "@packages/protocol/picture-options";
+import { PICTURE_STEP_TEXT } from "@packages/bridge/step-texts";
 import type { PictureState } from "../../../../shared/pictures";
 import { PictureResult } from "./picture-result";
-
-export const PICTURE_STEP_TEXT = {
-  inLine: "Waiting for another request in Chrome to finish.",
-  making: "Making the picture.",
-  opening: "Opening Flow in Chrome.",
-  preparing: "Filling in the prompt, the pictures and the settings.",
-  saving: "Saving the picture.",
-  waitingForPress: "Ready. Press the arrow button in Flow to make the picture.",
-  waitingForRetry: "No picture came. Press Retry on it in Flow, or stop here.",
-} as const satisfies Record<PictureStep | "inLine", string>;
 
 interface PictureProgressProps {
   state: PictureState;

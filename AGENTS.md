@@ -65,7 +65,8 @@ changes.
 
 - **What we build and why:** [docs/plans/2026-12-23-storypilot-design.md](docs/plans/2026-12-23-storypilot-design.md).
 - **Language.** All code, UI text, docs and commits are in English.
-- **Packages.** `apps/desktop`: Electron app. `apps/extension`: Chrome extension. `packages/core`:
+- **Packages.** `apps/desktop`: Electron app. `apps/extension`: Chrome extension. `apps/bridge`:
+  tabgate, the local API as a program in a terminal. `packages/core`:
   commands, without Electron. `packages/bridge`: the server the extension connects to and the jobs for Gemini
   and Flow, and the local API for programs (`src/api`), without Electron or a database. `packages/db`: SQLite tables and queries.
   `packages/mcp`: offers the commands to agents. `packages/protocol`: messages between app and extension. `packages/ui`: shadcn/ui components, the

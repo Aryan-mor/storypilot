@@ -88,6 +88,7 @@ const warningOf = (report: JobReport): { problem: string; site: Site } | undefin
 export const createChromeJobs = (
   readAccounts: () => readonly string[] = () => [],
   warnings?: WarningLock,
+  howToLift: (site: Site) => string = () => "lift the warning in the app",
 ): ChromeJobs => {
   let connected: Send | undefined;
   let running: RunningJob | undefined;
@@ -106,7 +107,7 @@ export const createChromeJobs = (
       const name = SITE_NAMES[site];
       return refused(
         "warning",
-        `${name} showed a warning. Look at it in ${name} first, then lift the warning in StoryPilot under Connections.`,
+        `${name} showed a warning. Look at it in ${name} first, then ${howToLift(site)}.`,
       );
     }
     const isAppBusy = running?.owner === "app" || waiting.some((job) => job.owner === "app");

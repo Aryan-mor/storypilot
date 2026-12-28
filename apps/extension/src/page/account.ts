@@ -23,7 +23,7 @@ export const checkAccount = async (
   const account = await waitFor(readAccount, TIMEOUT_MS, signal);
   if (account === undefined) {
     throw new PageProblem(
-      `StoryPilot could not see which Google account ${site} uses, so it did nothing. Sign in there, or remove your list of accounts in StoryPilot.`,
+      `StoryPilot could not see which Google account ${site} uses, so it did nothing. Sign in there, or remove your list of accounts in the app.`,
     );
   }
   if (!allowed.includes(account)) {

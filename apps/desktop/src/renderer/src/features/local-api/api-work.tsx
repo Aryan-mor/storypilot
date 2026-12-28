@@ -1,16 +1,6 @@
 import { JobRunning } from "@/components/job-progress";
-import { CHAT_STEP_TEXT } from "@/features/chat/chat-progress";
-import { PICTURE_STEP_TEXT } from "@/features/pictures/picture-progress";
+import { progressText } from "@packages/bridge/step-texts";
 import type { ApiActivity } from "../../../../shared/local-api";
-
-const runningText = (running: NonNullable<ApiActivity["running"]>): string => {
-  if (running.kind === "picture") {
-    return PICTURE_STEP_TEXT[running.step];
-  }
-  return running.step === "answering"
-    ? "Gemini is writing the answer."
-    : CHAT_STEP_TEXT[running.step];
-};
 
 const waitingText = ({ running, waiting }: ApiActivity): string => {
   if (waiting === 0) {
@@ -31,7 +21,7 @@ export const ApiWork = ({ activity }: { activity: ApiActivity }) => (
         onStop={() => {
           void window.storypilot.localApi.stop();
         }}
-        text={runningText(activity.running)}
+        text={progressText(activity.running)}
       />
     ) : null}
     <p className="text-sm text-muted-foreground empty:hidden">{waitingText(activity)}</p>
