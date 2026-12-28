@@ -19,6 +19,9 @@ import { defineCommand } from "../define-command";
 import { addToPlaces } from "../episodes/choose-places";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { nameSchema } from "../name-schema";
+import { mustFindStory } from "../stories/must-find-story";
+import { worldOfNew } from "../worlds/check-world";
+import { worldSchema } from "../worlds/world-schema";
 import { mustFindPlace } from "./must-find-place";
 import { MAX_PLACE_DESCRIPTION_LENGTH, MAX_PLACE_NAME_LENGTH } from "./place-limits";
 import { readPlaceState } from "./place-pictures";
@@ -54,20 +57,29 @@ const checkName = (db: Database, name: string, id?: PlaceId): void => {
 export const PLACE_COMMANDS = {
   "places.create": defineCommand({
     description:
-      "Add a place to the library, which all projects share. With episodeId, that episode and its project use it too. A place that something changed for good, such as a crash, is a place of its own with changedFromId, and is drawn from the picture of the place before. Time of day and weather belong to a scene, not to a place. The user makes and approves the picture in the app.",
+      "Add a place to the library, which all projects share. With episodeId, that episode and its project use it too. A place that something changed for good, such as a crash, is a place of its own with changedFromId, and is drawn from the picture of the place before. Time of day and weather belong to a scene, not to a place. The user makes and approves the picture in the app. The world of a place cannot be changed later.",
     effect: "write",
     input: z.object({
       ...TEXT,
       changedFromId: placeIdSchema.optional(),
       episodeId: episodeIdSchema.optional(),
+      world: worldSchema
+        .optional()
+        .describe(
+          "From worlds.list. Left out, it is that of the episode or of the place before, or else real",
+        ),
     }),
-    run: ({ db }, { changedFromId, episodeId, ...text }) => {
-      const episode = episodeId && mustFindEpisode(db, episodeId);
-      if (changedFromId) {
-        mustFindPlace(db, changedFromId);
-      }
+    run: ({ db }, { changedFromId, episodeId, world, ...text }) => {
+      const episode = episodeId ? mustFindEpisode(db, episodeId) : undefined;
+      const storyWorld = episode && mustFindStory(db, episode.storyId).world;
+      const before = changedFromId ? mustFindPlace(db, changedFromId) : undefined;
+      const own = worldOfNew(world, storyWorld, before?.world);
       checkName(db, text.name);
-      const place = insertPlace(db, { ...text, changedFromId: changedFromId ?? null });
+      const place = insertPlace(db, {
+        ...text,
+        changedFromId: changedFromId ?? null,
+        world: own,
+      });
       if (episode) {
         addToPlaces(db, episode, place.id);
       }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { WORLD_IDS } from "@packages/db/worlds/worlds";
 import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
+import { kindsOf } from "../worlds/worlds";
 import {
   MAX_CHARACTER_NAME_LENGTH,
   MAX_DESCRIPTION_LENGTH,
@@ -8,11 +10,16 @@ import {
 import { sheetPrompt } from "./sheet-prompt";
 
 describe("sheetPrompt", () => {
-  it("fits in Flow with the longest text", () => {
+  const everyKind = WORLD_IDS.flatMap((world) =>
+    [null, ...kindsOf(world)].map((kind) => ({ kind, world })),
+  );
+
+  it.each(everyKind)("fits in Flow with the longest text of $world, $kind", ({ kind, world }) => {
     const character = {
       description: "d".repeat(MAX_DESCRIPTION_LENGTH),
+      kind,
       name: "n".repeat(MAX_CHARACTER_NAME_LENGTH),
-      world: "real" as const,
+      world,
     };
     for (const outfit of [undefined, "o".repeat(MAX_OUTFIT_LENGTH)]) {
       expect(sheetPrompt(character, outfit).length).toBeLessThanOrEqual(MAX_PROMPT_LENGTH);

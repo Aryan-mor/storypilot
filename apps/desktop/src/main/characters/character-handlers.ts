@@ -3,8 +3,6 @@ import { approveCharacterSheet, chooseSheet, startSheet } from "@packages/core/c
 import type { PictureMaker } from "@packages/core/pictures/picture-maker";
 import { attempt, type Problem } from "@packages/core/problem";
 import type { Database } from "@packages/db/database";
-import man from "../../../resources/clothes-man.jpg?asset";
-import woman from "../../../resources/clothes-woman.jpg?asset";
 import {
   APPROVE_SHEET_CHANNEL,
   CHOOSE_SHEET_CHANNEL,
@@ -15,6 +13,7 @@ import {
   chooseSheetInputSchema,
   drawSheetInputSchema,
 } from "../../shared/characters";
+import { CLOTHES_FILES } from "./clothes-files";
 
 interface CharacterTools {
   db: Database;
@@ -25,7 +24,7 @@ interface CharacterTools {
 const start = (tools: CharacterTools, input: unknown): Promise<Problem | { ok: true }> =>
   attempt(() => {
     const { note, sheet } = drawSheetInputSchema.parse(input);
-    return startSheet({ ...tools, clothes: { real: { man, woman } } }, sheet, note);
+    return startSheet({ ...tools, clothes: CLOTHES_FILES }, sheet, note);
   });
 
 const choose = (tools: CharacterTools, input: unknown): Promise<Problem | { ok: true }> =>

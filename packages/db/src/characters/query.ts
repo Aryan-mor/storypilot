@@ -6,7 +6,7 @@ import { episodeCharacters } from "../episodes/table";
 import type { PictureName } from "../pictures/picture-name";
 import type { ProjectId } from "../projects/project-id";
 import { projectCharacters } from "../projects/table";
-import { DEFAULT_WORLD, type Kind } from "../worlds/worlds";
+import { DEFAULT_WORLD, type Kind, type WorldId } from "../worlds/worlds";
 import { characterIdSchema, type CharacterId } from "./character-id";
 import { characters, looks, type Character } from "./table";
 
@@ -48,7 +48,10 @@ export const listProjectsOf = (db: Database, id: CharacterId): ProjectId[] =>
 export const findCharacter = (db: Database, id: CharacterId): Character | undefined =>
   db.select().from(characters).where(eq(characters.id, id)).get();
 
-export const insertCharacter = (db: Database, text: CharacterText): Character => {
+export const insertCharacter = (
+  db: Database,
+  { world = DEFAULT_WORLD, ...text }: CharacterText & { world?: WorldId },
+): Character => {
   const character = {
     ...text,
     approvedAt: null,
@@ -57,7 +60,7 @@ export const insertCharacter = (db: Database, text: CharacterText): Character =>
     kind: text.kind ?? null,
     picture: null,
     voice: null,
-    world: DEFAULT_WORLD,
+    world,
   };
   db.insert(characters).values(character).run();
   return character;

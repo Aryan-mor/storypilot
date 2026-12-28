@@ -21,6 +21,8 @@ interface PictureTileProps {
   isBusy: boolean;
   isDrawing: boolean;
   item: Omit<StoryboardItem, "id" | "isReady" | "newPicture">;
+  /** A short line under the picture, such as the world of a place in the library. */
+  label?: string;
   onApprove: (picture: string) => void;
   onChoose: ChoosePicture;
   onDraw: () => void;
@@ -33,6 +35,7 @@ export const PictureTile = ({
   isBusy,
   isDrawing,
   item,
+  label,
   onApprove,
   onChoose,
   onDraw,
@@ -75,6 +78,7 @@ export const PictureTile = ({
           shape="tall"
           title={title}
         />
+        {label ? <p className="text-xs text-muted-foreground">{label}</p> : null}
         {changedFrom ? (
           <p className="line-clamp-1 text-xs text-muted-foreground" title={changedFrom}>
             Made from: <bdi>{changedFrom}</bdi>

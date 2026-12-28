@@ -98,6 +98,7 @@ export const EpisodePage = ({
                 cast={cast}
                 library={library.characters}
                 projectId={story.projectId}
+                world={story.world}
               />
             ),
             places: (
@@ -106,6 +107,7 @@ export const EpisodePage = ({
                 chosen={chosenPlaces}
                 library={library.places}
                 projectId={story.projectId}
+                world={story.world}
               >
                 <StoryboardPanel {...panel} kind="place" />
               </PlacesPanel>

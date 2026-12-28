@@ -4,6 +4,7 @@ import { FormDialog } from "@/components/form-dialog";
 import { TextForm } from "@/components/text-form";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
+import { WORLDS } from "@packages/core/worlds/worlds";
 import { Card, CardContent } from "@packages/ui/components/card";
 import { LOOK_FIELDS } from "./character-fields";
 import { CharacterForm } from "./character-form";
@@ -18,7 +19,7 @@ interface CharacterCardProps {
 }
 
 const CharacterActions = ({
-  character: { description, id, kind, name, voice },
+  character: { description, id, kind, name, voice, world },
   onChanged,
 }: Omit<CharacterCardProps, "isBusy">) => (
   <ActionMenu
@@ -64,6 +65,7 @@ const CharacterActions = ({
                   return finish(problemOf(result));
                 }}
                 submitText="Save"
+                world={world}
               />
             )}
           </FormDialog>
@@ -114,7 +116,7 @@ const CharacterActions = ({
 );
 
 export const CharacterCard = ({ character, isBusy, onChanged }: CharacterCardProps) => {
-  const { description, id, looks, name, voice } = character;
+  const { description, id, looks, name, voice, world } = character;
 
   return (
     <Card className="gap-3 py-4">
@@ -131,6 +133,7 @@ export const CharacterCard = ({ character, isBusy, onChanged }: CharacterCardPro
             {description}
           </p>
           <p className="truncate text-left text-xs text-muted-foreground">
+            {WORLDS[world].name} ·{" "}
             {voice ? (
               <>
                 Voice: <bdi>{voice}</bdi>

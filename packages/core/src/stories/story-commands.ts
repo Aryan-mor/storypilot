@@ -8,6 +8,7 @@ import { defineCommand } from "../define-command";
 import { nameSchema } from "../name-schema";
 import { PROJECT_GONE, STORY_GONE } from "../problem";
 import { mustHaveNoPendingPost } from "../publish/delete-guard";
+import { worldSchema } from "../worlds/world-schema";
 import { MAX_STORY_TITLE_LENGTH } from "./story-limits";
 
 const titleSchema = nameSchema("Give the story a title", MAX_STORY_TITLE_LENGTH);
@@ -15,14 +16,18 @@ const titleSchema = nameSchema("Give the story a title", MAX_STORY_TITLE_LENGTH)
 export const STORY_COMMANDS = {
   "stories.create": defineCommand({
     description:
-      "Create a story, which is a series, in a project. It starts with its first episode.",
+      "Create a story, which is a series, in a project. It starts with its first episode. Its world decides how it is drawn and cannot be changed later.",
     effect: "write",
-    input: z.object({ projectId: projectIdSchema, title: titleSchema }),
-    run: ({ db }, { projectId, title }) => {
+    input: z.object({
+      projectId: projectIdSchema,
+      title: titleSchema,
+      world: worldSchema.optional().describe("From worlds.list. Left out, it is real"),
+    }),
+    run: ({ db }, { projectId, title, world }) => {
       if (!findProject(db, projectId)) {
         throw new Error(PROJECT_GONE);
       }
-      const story = insertStory(db, projectId, title);
+      const story = insertStory(db, projectId, title, world);
       insertEpisode(db, story.id);
       return story;
     },

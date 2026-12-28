@@ -104,3 +104,18 @@ it("leaves a script alone that still waits for the user, and moves its pictures 
   approveEpisodeScript(db, episodeId, scriptId());
   expectMoved();
 });
+
+it("puts the new places into the world of the story", () => {
+  const story = insertStory(db, insertProject(db, "Cave").id, "Demon", "anime");
+  episodeId = insertEpisode(db, story.id).id;
+  saveScript(db, episodeId, {
+    hook: "Eyes",
+    looks: [],
+    options: ["Stay", "Run"],
+    places: [{ description: "Dark", name: "cave" }],
+    question: "What now?",
+    scenes: [{ place: "cave", shots: [shot("Two eyes")], time: "night" }],
+  });
+  approveEpisodeScript(db, episodeId, scriptId());
+  expect(listPlaces(db)).toMatchObject([{ name: "cave", world: "anime" }]);
+});

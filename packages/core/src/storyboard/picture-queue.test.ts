@@ -128,7 +128,7 @@ const drawThePlace = async (): Promise<void> => {
 };
 
 /** The people here have no kind, so no outfit picture is read. */
-const NO_CLOTHES = { real: { man: "", woman: "" } };
+const NO_CLOTHES = { anime: {}, real: {}, webtoon: {} };
 
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-queue-"));

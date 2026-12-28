@@ -1,0 +1,11 @@
+import { DRAWN_PEOPLE, drawnWorld } from "./drawn-world";
+
+export const WEBTOON = drawnWorld({
+  background: "Softly blurred detailed background.",
+  face: "Large luminous detailed eyes with thick dark lashes, bold dark brows, a small straight nose, full softly shaded lips, a rosy blush on cheeks and nose, glossy hair strands with painted highlights. An adult face.",
+  kinds: DRAWN_PEOPLE,
+  name: "Animation: Semi-realistic Webtoon",
+  pictureWord: "webtoon-style",
+  style:
+    "Richly painted semi-realistic 2D webtoon illustration, like a premium romance webtoon cover: fine dark line art, deep painterly shading with soft strong shadows and glowing highlights, rich colours, high contrast.",
+});

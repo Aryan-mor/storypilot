@@ -128,6 +128,7 @@ describe("the tools", () => {
       ["voice_get", true, false],
       ["publish_getText", true, false],
       ["publish_saveText", false, false],
+      ["worlds_list", true, false],
     ]);
   });
 

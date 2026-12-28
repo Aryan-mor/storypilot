@@ -3,7 +3,7 @@ import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
 import type { WorldId } from "@packages/db/worlds/worlds";
 import { dressOf } from "../characters/sheet-prompt";
-import { WORLDS } from "../worlds/worlds";
+import { kindWords, WORLDS } from "../worlds/worlds";
 import { keyOf, lookKey, NARRATOR, personKey, type Cast } from "./cast";
 import { describeEnding, type Ending } from "./ending";
 import { placeKeyOf, type KnownPlaces } from "./known-places";
@@ -119,8 +119,11 @@ const describeCast = (cast: Cast): string =>
     : `Characters:\n${[...cast]
         .map(([key, character]) => {
           const { appearance, clothes } = dressOf(character);
+          const { kind, world } = character;
+          const what = kind && kindWords(world, kind).inScript;
           return [
             `${key}: ${character.name}`,
+            ...(what ? [`Kind: ${what}`] : []),
             `Appearance: ${appearance}`,
             `Wears: ${clothes}`,
             ...character.looks.map(

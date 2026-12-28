@@ -11,7 +11,7 @@ type DrawnPlace = PlaceText & Pick<Place, "world">;
 /** The place without people, which every shot there is drawn from. */
 export const placePrompt = ({ description, name, world }: DrawnPlace): string =>
   oneLine([
-    ...WORLDS[world].shot.style,
+    ...WORLDS[world].place,
     `Location master reference of ${name}.`,
     `${NO_PEOPLE_LINE} ${NO_FACES_LINE}`,
     `Location description: ${description}`,
@@ -22,7 +22,7 @@ export const placePrompt = ({ description, name, world }: DrawnPlace): string =>
 /** A place after something changed there. Image 1 is the picture of the place before. */
 export const changedPlacePrompt = ({ description, name, world }: DrawnPlace): string =>
   oneLine([
-    ...WORLDS[world].shot.style,
+    ...WORLDS[world].place,
     `Location master reference of ${name}: the same place as Image 1, after something changed there.`,
     "Keep the camera position, framing, buildings, landmarks and light of Image 1. Change only what the description says, and show every vehicle and object that it names.",
     `${NO_PEOPLE_LINE} ${NO_FACES_LINE}`,

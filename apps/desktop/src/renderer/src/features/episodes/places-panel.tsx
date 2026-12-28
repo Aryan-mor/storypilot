@@ -5,6 +5,7 @@ import { NewPlace } from "@/features/places/new-place";
 import { problemOf } from "@/lib/command-result";
 import { PROJECTS } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
+import type { WorldId } from "@packages/db/worlds/worlds";
 
 interface PlacesPanelProps {
   /** The pictures of the places in the script. */
@@ -14,9 +15,11 @@ interface PlacesPanelProps {
   library: CommandOutput<"places.list">;
   onChanged: () => Promise<void>;
   projectId: string;
+  /** The world of the story. */
+  world: WorldId;
 }
 
-/** The places of one episode, chosen from those of its project. */
+/** The places of one episode, chosen from those of its project and world. */
 export const PlacesPanel = ({
   children,
   chosen,
@@ -24,11 +27,13 @@ export const PlacesPanel = ({
   library,
   onChanged,
   projectId,
+  world,
 }: PlacesPanelProps) => {
   const chosenIds = chosen.map(({ id }) => id);
   const options = library.filter(
-    ({ id, projectIds }) =>
-      chosenIds.includes(id) || projectIds.some((candidate) => candidate === projectId),
+    (place) =>
+      chosenIds.includes(place.id) ||
+      (place.world === world && place.projectIds.some((candidate) => candidate === projectId)),
   );
 
   const choose = async (placeIds: string[]): Promise<string> => {
@@ -58,21 +63,21 @@ export const PlacesPanel = ({
         <div className="flex shrink-0 gap-2">
           <FormDialogButton
             buttonText="Choose places"
-            description="These are the places of the project. Choose more for the project on the Projects page."
+            description="These are the places of the project in the world of this story. Choose more for the project on the Projects page."
             title="Choose places"
             variant="outline"
           >
             {(finish) => (
               <ChooseForm
                 chosenIds={chosenIds}
-                emptyText="The project has no places yet. Choose some on the Projects page, or add a new one here."
+                emptyText="The project has no places of this world yet. Choose some on the Projects page, or add a new one here."
                 items={options}
                 onSubmit={async (ids) => finish(await choose(ids))}
                 source={PROJECTS}
               />
             )}
           </FormDialogButton>
-          <NewPlace episodeId={episodeId} onChanged={onChanged} />
+          <NewPlace episodeId={episodeId} onChanged={onChanged} storyWorld={world} />
         </div>
       </div>
       {children}

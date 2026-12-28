@@ -1,8 +1,8 @@
 import type { Character } from "@packages/db/characters/table";
 import type { Kind, WorldId } from "@packages/db/worlds/worlds";
 import { oneLine } from "../pictures/one-line";
-import type { World } from "../worlds/world";
-import { WORLDS } from "../worlds/worlds";
+import type { KindWords, World } from "../worlds/world";
+import { kindWords, WORLDS } from "../worlds/worlds";
 
 const PLAIN_CLOTHES = "a plain white T-shirt, dark blue jeans and white sneakers";
 
@@ -16,16 +16,16 @@ export const dressOf = ({ description, kind = null, world }: Dressed) =>
   kind
     ? {
         appearance: description.replace(/^Wears:[^\n]*/gm, "").trim(),
-        clothes: WORLDS[world].clothes[kind],
+        clothes: kindWords(world, kind).clothes,
       }
     : {
         appearance: description,
         clothes: `the clothes that the appearance names, or else ${PLAIN_CLOTHES}`,
       };
 
-const clothingLine = ({ clothes, sheet }: World, kind: Kind | null): string =>
-  kind
-    ? sheet.lockedOutfit(clothes[kind])
+const clothingLine = (sheet: World["sheet"], words: KindWords | undefined): string =>
+  words
+    ? sheet.lockedOutfit(words.clothes)
     : `Clothing: exactly the clothes that the character description names. When it names none: ${PLAIN_CLOTHES}.`;
 
 type SheetSubject = Dressed & Pick<Character, "name">;
@@ -33,19 +33,24 @@ type SheetSubject = Dressed & Pick<Character, "name">;
 const openingLines = (character: SheetSubject, outfit: string | undefined): readonly string[] => {
   const { kind = null, name, world } = character;
   const { sheet } = WORLDS[world];
-  const looks = `Character description: ${dressOf(character).appearance}`;
+  const words = kind ? kindWords(world, kind) : undefined;
+  const looks = [
+    `Character description: ${dressOf(character).appearance}`,
+    ...(words?.body ? [words.body] : []),
+  ];
   if (outfit === undefined) {
     return [
       sheet.identityTitle(name),
-      looks,
+      ...looks,
+      ...(words?.bareBody ? [words.bareBody] : []),
       sheet.identityDetails,
-      `${clothingLine(WORLDS[world], kind)} Relaxed neutral A-pose.`,
+      `${clothingLine(sheet, words)} Relaxed neutral A-pose.`,
     ];
   }
   return [
     sheet.outfitTitle(name),
     sheet.sameCharacter,
-    looks,
+    ...looks,
     `Outfit: ${outfit}. Every view wears exactly this outfit, in place of the clothes in image 1 and in the description. Tattoos and marks the outfit covers stay hidden; marks on exposed skin stay visible exactly where they are.`,
   ];
 };

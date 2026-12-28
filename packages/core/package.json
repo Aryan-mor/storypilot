@@ -47,7 +47,8 @@
     "./voice/part-ready": "./src/voice/part-ready.ts",
     "./voice/recorder": "./src/voice/recorder.ts",
     "./voice/recording-files": "./src/voice/recording-files.ts",
-    "./voice/voice-parts": "./src/voice/voice-parts.ts"
+    "./voice/voice-parts": "./src/voice/voice-parts.ts",
+    "./worlds/worlds": "./src/worlds/worlds.ts"
   },
   "dependencies": {
     "@packages/db": "workspace:*",

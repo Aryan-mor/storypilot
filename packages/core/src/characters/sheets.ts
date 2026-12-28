@@ -20,9 +20,11 @@ import { sheetPrompt } from "./sheet-prompt";
 export type SheetId =
   { characterId: CharacterId; kind: "identity" } | { kind: "outfit"; lookId: LookId };
 
+export type ClothesFiles = Record<WorldId, Partial<Record<Kind, string>>>;
+
 interface SheetTools {
   /** The path of the outfit picture of each kind in each world, a JPEG. */
-  clothes: Record<WorldId, Record<Kind, string>>;
+  clothes: ClothesFiles;
   db: Database;
   /** Where the pictures are saved. */
   folder: string;
@@ -89,10 +91,19 @@ export const chooseSheet = async (
   return { ok: true };
 };
 
-const readClothes = async (file: string): Promise<PictureFile> => ({
-  bytes: new Uint8Array(await readFile(file)),
-  mediaType: "image/jpeg",
-});
+const readClothes = async (
+  clothes: ClothesFiles,
+  { kind, world }: Pick<Character, "kind" | "world">,
+): Promise<PictureFile[]> => {
+  if (!kind) {
+    return [];
+  }
+  const file = clothes[world][kind];
+  if (!file) {
+    throw new Error(`There is no outfit picture for the ${kind} of the ${world} world`);
+  }
+  return [{ bytes: new Uint8Array(await readFile(file)), mediaType: "image/jpeg" }];
+};
 
 /** Has a sheet drawn, which then waits for the user's approval. */
 export const startSheet = async (
@@ -102,13 +113,11 @@ export const startSheet = async (
   note?: string,
 ): Promise<Problem | { ok: true }> => {
   const { clothesOf, keep, prompt, references } = orderOf(db, sheet);
-  const files = await Promise.all([
-    ...references.map((picture) => readPicture(folder, picture)),
-    ...(clothesOf?.kind ? [readClothes(clothes[clothesOf.world][clothesOf.kind])] : []),
-  ]);
+  const files = await Promise.all(references.map((picture) => readPicture(folder, picture)));
+  const outfit = clothesOf ? await readClothes(clothes, clothesOf) : [];
   return pictures.start({
     onSaved: keep,
-    references: files,
+    references: [...files, ...outfit],
     request: { prompt: withNote(prompt, note), shape: "16:9", size: "2k" },
     target: libraryFlowTarget(db),
   });

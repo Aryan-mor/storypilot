@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useSaving } from "@/lib/use-saving";
 import { Button } from "@packages/ui/components/button";
 import { Input } from "@packages/ui/components/input";
@@ -15,8 +15,8 @@ export interface TextField<Name extends string> {
 }
 
 interface TextFormProps<Name extends string> {
-  /** Another input, right of the first field. */
-  aside?: ReactNode;
+  /** Another input, right of the first field, which may fill in texts. */
+  aside?: (setText: Dispatch<SetStateAction<Record<Name, string>>>) => ReactNode;
   fields: readonly TextField<Name>[];
   firstText: Record<Name, string>;
   /** Something besides the texts is still missing. */
@@ -67,7 +67,7 @@ export const TextForm = <Name extends string>({
         return index === 0 && aside ? (
           <div className="flex items-start gap-3" key={name}>
             <div className="min-w-0 flex-1">{field}</div>
-            {aside}
+            {aside(setText)}
           </div>
         ) : (
           field

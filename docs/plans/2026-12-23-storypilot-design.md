@@ -51,11 +51,11 @@ Project: the characters and places it uses
 
 There is no level for sequences, because a scene already is one place at one time.
 
-**Proposal:** each character, place and story belongs to a world, such as Real or Anime, which says how everything in it is drawn. See [Worlds](2026-12-28-worlds.md). So far only the Real world is built.
+**Proposal:** each character, place and story belongs to a world, such as Real or Anime, which says how everything in it is drawn. See [Worlds](2026-12-28-worlds.md). Real, Anime and Semi-realistic Webtoon are built.
 
 ### Looks
 
-- **They are flat lists.** "Coat, arm in a cast" is one look, not a coat with a condition below it. Every look is drawn from the identity sheet, so a face does not drift from look to look. A character without looks wears the basic outfit of its kind (woman or man) on that sheet, sent to Flow as an outfit picture, in place of any clothes its description names. A character without a kind wears the clothes of its description, or else a white T-shirt and jeans.
+- **They are flat lists.** "Coat, arm in a cast" is one look, not a coat with a condition below it. Every look is drawn from the identity sheet, so a face does not drift from look to look. A character without looks wears the basic outfit of its kind (such as woman, man or demon) on that sheet, sent to Flow as an outfit picture, in place of any clothes its description names. A character without a kind wears the clothes of its description, or else a white T-shirt and jeans.
 - **Each one is general or belongs to one story.** A broken arm stays out of the other stories. A look that a script adds starts in its story, and the user can let all stories use it (built, table `story_looks`).
 - **Looks that change the face** (a scar, another haircut) need new prompts, because the ones now forbid it. The script rules tell Gemini not to add them.
 - **A voice belongs to the character**, not to a look.
@@ -133,7 +133,7 @@ Making one picture is built: the extension and the Pictures card on the Connecti
 | 3. Place          | 9:16  | None, or the place before it changed |
 | 4. Shot           | 9:16  | Sheet of each person, then place     |
 
-- **A sheet** shows one person on a gray studio background: four full-body views, a large portrait and two smaller ones. The identity sheet shows the sportswear of the outfit picture for the character's kind (without a kind, the clothes of the description, or else a white T-shirt and jeans), and shots are drawn from it. An outfit sheet replaces those clothes and keeps the face.
+- **A sheet** shows one person on a gray studio background: four full-body views, a large portrait and two smaller ones. The identity sheet shows the basic outfit of the picture for the character's world and kind (without a kind, the clothes of the description, or else a white T-shirt and jeans), and shots are drawn from it. An outfit sheet replaces those clothes and keeps the face.
 - **The result.** Two people kept their face, clothes and place across four shots, judged by eye.
 - **Cost.** Flow showed 0 credits for Nano Banana 3 at 2K on an AI Pro account.
 - **Failures are common.** Five of ten pictures failed at first, without a charge, and all worked on a retry. The extension gives up after three failures.
@@ -353,6 +353,8 @@ The owner tried the work up to the script step on 2026-12-24 and said it works. 
 **Works in the app:** projects, stories with episodes, a library of characters with their looks and sheets, a library of places with their pictures, the script of an episode, the pictures of its places and shots, the services and installed [plugins](../plugins.md) with the choice for each work (only Vertex AI for voice was tried with a real key), the recordings of an episode and a voice sample, pairing, the MCP server, and the Pictures card. The Windows installer works too. The Video tab of an episode makes the finished video.
 
 **Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
+
+**Worlds (2026-12-28, step 3 of [Worlds](2026-12-28-worlds.md)):** Real, Anime and Semi-realistic Webtoon. A character, place or story belongs to one, which decides the kinds, the outfit pictures and the words of every picture. The two drawn worlds were tried by hand in Flow and in the app against the fake Flow page, not yet from the app on the real one. Own worlds are not built.
 
 **Characters:** they are in one library for the whole app. A project chooses from the library, and an episode chooses from its project. Each one has a name, a description and any number of looks. The user has Flow draw the identity sheet, looks at it and approves it. Only then can the outfit sheet of a look be drawn from it. A new identity sheet keeps the outfit sheets, but they have to be made again before they can be approved. A new description or outfit withdraws the approval of the sheets that show it. An episode keeps the sheet of its first shot and offers a newer one, which only the user can accept, because the shots with that character are then drawn again. An agent can write and change characters, but making and approving sheets has no command. Each one has a voice, which the user names and can hear first. The prompts are the ones tried by hand on 2026-12-23. From the app they were tested only with a copy of the Flow page.
 
