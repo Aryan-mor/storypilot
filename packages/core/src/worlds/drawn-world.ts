@@ -6,17 +6,19 @@ const FRAME = "Vertical portrait 9:16 frame.";
 
 /** The man and the woman of a drawn world, whose bodies have to stay adult. */
 export const DRAWN_PEOPLE = {
-  man: {
-    ...PEOPLE.man,
-    body: "An adult man with an adult face and natural adult body proportions.",
-  },
   woman: {
     ...PEOPLE.woman,
     body: "An adult woman with an adult face and natural adult body proportions.",
   },
+  man: {
+    ...PEOPLE.man,
+    body: "An adult man with an adult face and natural adult body proportions.",
+  },
 } as const;
 
 interface Drawing {
+  /** What the drawing is not. */
+  avoid?: string;
   /** How the backgrounds are drawn. */
   background: string;
   /** How faces are drawn. */
@@ -29,6 +31,7 @@ interface Drawing {
 }
 
 export const drawnWorld = ({
+  avoid = AVOID,
   background,
   face,
   kinds,
@@ -39,7 +42,7 @@ export const drawnWorld = ({
   name,
   kinds,
   pictureWord,
-  place: [style, background, FRAME, AVOID],
+  place: [style, background, FRAME, avoid],
   sheet: {
     identityDetails:
       "Show the character's age, build, skin tone, hair, eyes and facial features exactly as described, with every tattoo or scar at its exact body location.",
@@ -51,7 +54,7 @@ export const drawnWorld = ({
       "Layout: one single cohesive 60/40 master reference sheet of the same character: full-body views plus headshots.",
       ...SHEET_VIEWS,
       "Plain light-gray seamless background with soft even lighting; no scenery, no other people, no props, no text, no labels, no watermark.",
-      AVOID,
+      avoid,
     ],
     outfitTitle: () =>
       `Character model sheet of one adult character in another outfit. ${style} ${face}`,
@@ -61,6 +64,6 @@ export const drawnWorld = ({
   shot: {
     sameCharacters:
       "Each character is the same character as in their attached reference sheet: keep face, hairstyle, skin tone, build and wardrobe identical; draw them in the scene, never change their design.",
-    style: [style, face, background, FRAME, AVOID],
+    style: [style, face, background, FRAME, avoid],
   },
 });

@@ -4,11 +4,12 @@ import { projectIdSchema } from "@packages/db/projects/project-id";
 import { findProject } from "@packages/db/projects/query";
 import { deleteStory, insertStory, listStories, renameStory } from "@packages/db/stories/query";
 import { storyIdSchema } from "@packages/db/stories/story-id";
+import { worldIdSchema } from "@packages/db/worlds/world-id";
 import { defineCommand } from "../define-command";
 import { nameSchema } from "../name-schema";
 import { PROJECT_GONE, STORY_GONE } from "../problem";
 import { mustHaveNoPendingPost } from "../publish/delete-guard";
-import { worldSchema } from "../worlds/world-schema";
+import { mustFindWorld } from "../worlds/must-find-world";
 import { MAX_STORY_TITLE_LENGTH } from "./story-limits";
 
 const titleSchema = nameSchema("Give the story a title", MAX_STORY_TITLE_LENGTH);
@@ -21,9 +22,12 @@ export const STORY_COMMANDS = {
     input: z.object({
       projectId: projectIdSchema,
       title: titleSchema,
-      world: worldSchema.optional().describe("From worlds.list. Left out, it is real"),
+      world: worldIdSchema.optional().describe("From worlds.list. Left out, it is real"),
     }),
     run: ({ db }, { projectId, title, world }) => {
+      if (world) {
+        mustFindWorld(db, world);
+      }
       if (!findProject(db, projectId)) {
         throw new Error(PROJECT_GONE);
       }

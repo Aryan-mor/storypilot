@@ -55,16 +55,20 @@ const RemakeForm = ({ isBusy, onSubmit }: RemakeFormProps) => {
 
 interface RemakeDialogProps extends RemakeFormProps {
   control: DialogControl;
+  /** What happens to the new picture, when it does not wait for an approval. */
+  effect?: string;
   /** Which picture is made again. */
   title: string;
 }
 
-export const RemakeDialog = ({ control, isBusy, onSubmit, title }: RemakeDialogProps) => (
-  <FormDialog
-    control={control}
-    description="The new picture replaces this one and needs your approval."
-    title={`Make the ${title} again`}
-  >
+export const RemakeDialog = ({
+  control,
+  effect = "The new picture replaces this one and needs your approval.",
+  isBusy,
+  onSubmit,
+  title,
+}: RemakeDialogProps) => (
+  <FormDialog control={control} description={effect} title={`Make the ${title} again`}>
     {(finish) => (
       <RemakeForm isBusy={isBusy} onSubmit={async (note) => finish(await onSubmit(note))} />
     )}

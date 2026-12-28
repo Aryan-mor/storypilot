@@ -3,6 +3,7 @@ import {
   CalendarClock,
   Clapperboard,
   FolderKanban,
+  Globe,
   LayoutDashboard,
   MapPin,
   MessageCircleReply,
@@ -31,6 +32,13 @@ export const PROJECTS = {
   summary:
     "A project holds its stories, its characters and places, and the accounts they are posted to.",
   title: "Projects",
+} as const satisfies Section;
+
+export const WORLDS_SECTION = {
+  icon: Globe,
+  slug: "worlds",
+  summary: "How your stories are drawn, and the kinds of character in them.",
+  title: "Worlds",
 } as const satisfies Section;
 
 export const CHARACTERS = {
@@ -70,6 +78,7 @@ export const SCHEDULE = {
 
 export const STUDIO_SECTIONS: readonly Section[] = [
   PROJECTS,
+  WORLDS_SECTION,
   CHARACTERS,
   PLACES,
   STORIES,

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { WORLD_IDS, type WorldId } from "@packages/db/worlds/worlds";
+import { BUILT_IN_WORLDS } from "@packages/db/worlds/worlds";
 import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
 import { MAX_CHARACTER_NAME_LENGTH } from "../characters/character-limits";
 import { withNote } from "../pictures/with-note";
 import { changedPlacePrompt, placePrompt } from "../places/place-prompt";
 import { MAX_PEOPLE, TEXT_LENGTHS } from "../scripts/script-limits";
+import type { World } from "../worlds/world";
+import { WORLDS } from "../worlds/worlds";
 import { shotPrompt } from "./prompts";
 
 const long = (length: number): string => "x".repeat(length);
@@ -14,7 +16,7 @@ const PLACE = {
   name: long(TEXT_LENGTHS.placeName),
 };
 
-const longest = (world: WorldId): readonly (readonly [string, string])[] => [
+const longest = (world: World): readonly (readonly [string, string])[] => [
   [
     "shot",
     shotPrompt({
@@ -25,13 +27,13 @@ const longest = (world: WorldId): readonly (readonly [string, string])[] => [
       world,
     }),
   ],
-  ["place", placePrompt({ ...PLACE, world })],
-  ["changed place", changedPlacePrompt({ ...PLACE, world })],
+  ["place", placePrompt(world, PLACE)],
+  ["changed place", changedPlacePrompt(world, PLACE)],
 ];
 
 describe("prompts with the longest texts", () => {
-  it.each(WORLD_IDS)("fit in Flow in the %s world", (world) => {
-    for (const [name, prompt] of longest(world)) {
+  it.each(BUILT_IN_WORLDS)("fit in Flow in the %s world", (world) => {
+    for (const [name, prompt] of longest(WORLDS[world])) {
       expect(prompt.length, name).toBeLessThanOrEqual(MAX_PROMPT_LENGTH);
     }
   });

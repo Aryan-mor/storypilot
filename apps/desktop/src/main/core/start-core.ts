@@ -46,6 +46,7 @@ import {
   registerVoiceHandlers,
   showRecorderState,
 } from "../voice/voice-handlers";
+import { registerOutfitHandlers } from "../worlds/outfit-handlers";
 
 const MIGRATIONS = path.join(import.meta.dirname, "migrations");
 const FONTS = path.join(import.meta.dirname, "fonts");
@@ -102,6 +103,7 @@ export const startCore = async (): Promise<void> => {
   });
   registerPictureHandlers({ db, folder, pictures });
   registerCharacterHandlers({ db, folder, pictures });
+  registerOutfitHandlers({ db, folder, pictures });
   registerPlaceHandlers({ db, folder, pictures });
   const queue = createPictureQueue({ db, folder, onChange: showQueueState, pictures });
   registerStoryboardHandlers({ db, folder, queue });

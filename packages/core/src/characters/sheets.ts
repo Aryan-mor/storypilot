@@ -6,13 +6,19 @@ import { approveIdentity, saveIdentity } from "@packages/db/characters/query";
 import type { Character, Look } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
 import type { PictureName } from "@packages/db/pictures/picture-name";
-import type { Kind, WorldId } from "@packages/db/worlds/worlds";
+import {
+  isBuiltInKind,
+  isBuiltInWorld,
+  type BuiltInKind,
+  type BuiltInWorld,
+} from "@packages/db/worlds/worlds";
 import type { PictureFile } from "@packages/protocol/files";
 import { libraryFlowTarget } from "../library/library-flow-target";
 import { readPicture, savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
 import { REPLACED, type Problem } from "../problem";
+import { mustFindKind, mustFindWorld } from "../worlds/must-find-world";
 import { mustFindCharacter, mustFindLook } from "./must-find-character";
 import { sheetPrompt } from "./sheet-prompt";
 
@@ -20,10 +26,10 @@ import { sheetPrompt } from "./sheet-prompt";
 export type SheetId =
   { characterId: CharacterId; kind: "identity" } | { kind: "outfit"; lookId: LookId };
 
-export type ClothesFiles = Record<WorldId, Partial<Record<Kind, string>>>;
+export type ClothesFiles = Record<BuiltInWorld, Partial<Record<BuiltInKind, string>>>;
 
 interface SheetTools {
-  /** The path of the outfit picture of each kind in each world, a JPEG. */
+  /** The path of the outfit picture of each kind in each world of the app, a JPEG. */
   clothes: ClothesFiles;
   db: Database;
   /** Where the pictures are saved. */
@@ -58,7 +64,7 @@ const identityOrder = (db: Database, id: CharacterId): SheetOrder => {
       mustFindCharacter(db, id);
       saveIdentity(db, id, picture);
     },
-    prompt: sheetPrompt(character),
+    prompt: sheetPrompt(mustFindWorld(db, character.world), character),
     references: [],
   };
 };
@@ -72,7 +78,7 @@ const outfitOrder = (db: Database, id: LookId): SheetOrder => {
       mustFindLook(db, id);
       saveOutfit(db, id, { drawnFrom, picture });
     },
-    prompt: sheetPrompt(character, outfit),
+    prompt: sheetPrompt(mustFindWorld(db, character.world), character, outfit),
     references: [drawnFrom],
   };
 };
@@ -92,17 +98,24 @@ export const chooseSheet = async (
 };
 
 const readClothes = async (
-  clothes: ClothesFiles,
+  { clothes, db, folder }: Pick<SheetTools, "clothes" | "db" | "folder">,
   { kind, world }: Pick<Character, "kind" | "world">,
 ): Promise<PictureFile[]> => {
   if (!kind) {
     return [];
   }
-  const file = clothes[world][kind];
-  if (!file) {
-    throw new Error(`There is no outfit picture for the ${kind} of the ${world} world`);
+  if (isBuiltInWorld(world)) {
+    const file = isBuiltInKind(kind) ? clothes[world][kind] : undefined;
+    if (!file) {
+      throw new Error(`There is no outfit picture for the ${kind} of the ${world} world`);
+    }
+    return [{ bytes: new Uint8Array(await readFile(file)), mediaType: "image/jpeg" }];
   }
-  return [{ bytes: new Uint8Array(await readFile(file)), mediaType: "image/jpeg" }];
+  const { name, picture } = mustFindKind(db, kind);
+  if (!picture) {
+    throw new Error(`Give the kind "${name}" an outfit picture first, on the Worlds page`);
+  }
+  return [await readPicture(folder, picture)];
 };
 
 /** Has a sheet drawn, which then waits for the user's approval. */
@@ -114,7 +127,7 @@ export const startSheet = async (
 ): Promise<Problem | { ok: true }> => {
   const { clothesOf, keep, prompt, references } = orderOf(db, sheet);
   const files = await Promise.all(references.map((picture) => readPicture(folder, picture)));
-  const outfit = clothesOf ? await readClothes(clothes, clothesOf) : [];
+  const outfit = clothesOf ? await readClothes({ clothes, db, folder }, clothesOf) : [];
   return pictures.start({
     onSaved: keep,
     references: [...files, ...outfit],

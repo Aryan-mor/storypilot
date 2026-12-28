@@ -1,18 +1,18 @@
 import type { Character } from "@packages/db/characters/table";
-import type { Kind, WorldId } from "@packages/db/worlds/worlds";
+import type { Kind } from "@packages/db/worlds/worlds";
 import { oneLine } from "../pictures/one-line";
 import type { KindWords, World } from "../worlds/world";
-import { kindWords, WORLDS } from "../worlds/worlds";
+import { kindWords } from "../worlds/worlds";
 
 const PLAIN_CLOTHES = "a plain white T-shirt, dark blue jeans and white sneakers";
 
-type Dressed = Pick<Character, "description"> & { kind?: Kind | null; world: WorldId };
+type Dressed = Pick<Character, "description"> & { kind?: Kind | null };
 
 /**
  * How a character looks and what they wear on their own sheet. With a kind the outfit picture
  * decides, so the clothes that the description names are left out.
  */
-export const dressOf = ({ description, kind = null, world }: Dressed) =>
+export const dressOf = (world: World, { description, kind = null }: Dressed) =>
   kind
     ? {
         appearance: description.replace(/^Wears:[^\n]*/gm, "").trim(),
@@ -30,12 +30,16 @@ const clothingLine = (sheet: World["sheet"], words: KindWords | undefined): stri
 
 type SheetSubject = Dressed & Pick<Character, "name">;
 
-const openingLines = (character: SheetSubject, outfit: string | undefined): readonly string[] => {
-  const { kind = null, name, world } = character;
-  const { sheet } = WORLDS[world];
+const openingLines = (
+  world: World,
+  character: SheetSubject,
+  outfit: string | undefined,
+): readonly string[] => {
+  const { kind = null, name } = character;
+  const { sheet } = world;
   const words = kind ? kindWords(world, kind) : undefined;
   const looks = [
-    `Character description: ${dressOf(character).appearance}`,
+    `Character description: ${dressOf(world, character).appearance}`,
     ...(words?.body ? [words.body] : []),
   ];
   if (outfit === undefined) {
@@ -56,5 +60,5 @@ const openingLines = (character: SheetSubject, outfit: string | undefined): read
 };
 
 /** The outfit sheet, or without an outfit the identity sheet that it is drawn from. */
-export const sheetPrompt = (character: SheetSubject, outfit?: string): string =>
-  oneLine([...openingLines(character, outfit), ...WORLDS[character.world].sheet.lines]);
+export const sheetPrompt = (world: World, character: SheetSubject, outfit?: string): string =>
+  oneLine([...openingLines(world, character, outfit), ...world.sheet.lines]);

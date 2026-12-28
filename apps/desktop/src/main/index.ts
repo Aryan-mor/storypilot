@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog } from "electron";
 import { toProblem } from "@packages/core/problem";
+import { registerAboutHandlers } from "./about/about-handlers";
 import { startCore } from "./core/start-core";
 import { registerThemeHandler } from "./theme";
 import { openMainWindow } from "./window";
@@ -21,6 +22,7 @@ const focusExisting = (): void => {
 const start = async (): Promise<void> => {
   await app.whenReady();
   registerThemeHandler();
+  registerAboutHandlers();
   await startCore();
   await openMainWindow();
   app.on("activate", openIfNone);

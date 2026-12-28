@@ -7,7 +7,7 @@ import { insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import { findLibraryProject } from "@packages/db/library/query";
-import { KINDS, type Kind } from "@packages/db/worlds/worlds";
+import { BUILT_IN_KINDS, type BuiltInKind } from "@packages/db/worlds/worlds";
 import { splitFile, toFileInfo } from "@packages/protocol/files";
 import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
@@ -25,10 +25,10 @@ const LOOK = { name: "Coat", outfit: "A green coat" };
 type SheetKind = SheetId["kind"];
 
 /** Different lengths, so that a test can tell which one was sent. */
-const CLOTHES_BYTES: Record<Kind, number> = { demon: 7, man: 3, woman: 5 };
+const CLOTHES_BYTES: Record<BuiltInKind, number> = { demon: 7, man: 3, woman: 5 };
 
 let character: Character;
-let clothes: Record<Kind, string>;
+let clothes: Record<BuiltInKind, string>;
 let db: Database;
 let flow: FakeFlow;
 let folder: string;
@@ -41,7 +41,7 @@ beforeEach(async () => {
     woman: path.join(folder, "woman.jpg"),
   };
   await Promise.all(
-    KINDS.map((kind) => writeFile(clothes[kind], new Uint8Array(CLOTHES_BYTES[kind]))),
+    BUILT_IN_KINDS.map((kind) => writeFile(clothes[kind], new Uint8Array(CLOTHES_BYTES[kind]))),
   );
   db = openDatabase(":memory:", MIGRATIONS);
   character = insertCharacter(db, TEXT);
@@ -183,9 +183,9 @@ describe("character sheets", () => {
 });
 
 describe("the outfit picture", () => {
-  const update = (text: { description?: string; kind?: Kind }) =>
+  const update = (text: { description?: string; kind?: BuiltInKind }) =>
     runCommand({ db }, "characters.update", { ...TEXT, ...text, id: character.id });
-  const clothesInfo = (kind: Kind) => ({
+  const clothesInfo = (kind: BuiltInKind) => ({
     bytes: CLOTHES_BYTES[kind],
     mediaType: "image/jpeg",
   });

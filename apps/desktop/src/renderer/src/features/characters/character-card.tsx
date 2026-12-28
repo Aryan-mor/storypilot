@@ -2,9 +2,9 @@ import { ActionMenu } from "@/components/action-menu";
 import { DeleteDialog } from "@/components/delete-dialog";
 import { FormDialog } from "@/components/form-dialog";
 import { TextForm } from "@/components/text-form";
+import { useWorldName } from "@/features/worlds/use-worlds";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
-import { WORLDS } from "@packages/core/worlds/worlds";
 import { Card, CardContent } from "@packages/ui/components/card";
 import { LOOK_FIELDS } from "./character-fields";
 import { CharacterForm } from "./character-form";
@@ -117,6 +117,7 @@ const CharacterActions = ({
 
 export const CharacterCard = ({ character, isBusy, onChanged }: CharacterCardProps) => {
   const { description, id, looks, name, voice, world } = character;
+  const worldName = useWorldName();
 
   return (
     <Card className="gap-3 py-4">
@@ -133,7 +134,7 @@ export const CharacterCard = ({ character, isBusy, onChanged }: CharacterCardPro
             {description}
           </p>
           <p className="truncate text-left text-xs text-muted-foreground">
-            {WORLDS[world].name} ·{" "}
+            {worldName(world)} ·{" "}
             {voice ? (
               <>
                 Voice: <bdi>{voice}</bdi>

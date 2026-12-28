@@ -16,14 +16,13 @@ import type { Database } from "@packages/db/database";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { findEpisode } from "@packages/db/episodes/query";
 import { isInScript } from "@packages/db/scripts/query";
-import { KINDS } from "@packages/db/worlds/worlds";
+import { kindSchema, worldIdSchema } from "@packages/db/worlds/world-id";
 import { defineCommand } from "../define-command";
 import { addToCast } from "../episodes/choose-cast";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { nameSchema } from "../name-schema";
 import { mustFindStory } from "../stories/must-find-story";
 import { checkKind, worldOfNew } from "../worlds/check-world";
-import { worldSchema } from "../worlds/world-schema";
 import {
   MAX_CHARACTER_NAME_LENGTH,
   MAX_DESCRIPTION_LENGTH,
@@ -39,11 +38,9 @@ const TEXT = {
   name: nameSchema("Give the character a name", MAX_CHARACTER_NAME_LENGTH),
 };
 
-const KIND = z
-  .enum(KINDS)
-  .describe(
-    "Decides the basic outfit that the character wears on their own sheet. The world of the character has to have it, see worlds.list",
-  );
+const KIND = kindSchema.describe(
+  "Decides the basic outfit that the character wears on their own sheet. The world of the character has to have it, see worlds.list",
+);
 
 const describeCharacter = (
   db: Database,
@@ -82,15 +79,15 @@ export const CHARACTER_COMMANDS = {
       ...TEXT,
       episodeId: episodeIdSchema.optional(),
       kind: KIND,
-      world: worldSchema
+      world: worldIdSchema
         .optional()
         .describe("From worlds.list. Left out, it is that of the episode, or else real"),
     }),
     run: ({ db }, { episodeId, world, ...text }) => {
       const episode = episodeId ? mustFindEpisode(db, episodeId) : undefined;
       const storyWorld = episode && mustFindStory(db, episode.storyId).world;
-      const own = worldOfNew(world, storyWorld);
-      checkKind(own, text.kind);
+      const own = worldOfNew(db, world, storyWorld);
+      checkKind(db, own, text.kind);
       const character = insertCharacter(db, { ...text, world: own });
       if (episode) {
         addToCast(db, episode, character.id);
@@ -139,7 +136,7 @@ export const CHARACTER_COMMANDS = {
     run: ({ db }, { id, ...text }) => {
       const { description, kind, world } = mustFindCharacter(db, id);
       if (text.kind) {
-        checkKind(world, text.kind);
+        checkKind(db, world, text.kind);
       }
       if (description !== text.description || (text.kind && text.kind !== kind)) {
         withdrawIdentity(db, id);

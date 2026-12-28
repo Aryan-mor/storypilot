@@ -1,7 +1,6 @@
-import type { Kind } from "@packages/db/worlds/worlds";
-
 /** The words that a kind of character adds in one world. */
 export interface KindWords {
+  name: string;
   /** Says in words what the outfit picture shows. */
   clothes: string;
   /** What the description of a new character starts with. */
@@ -18,7 +17,7 @@ export interface KindWords {
 export interface World {
   name: string;
   /** The kinds that a character of this world can be. */
-  kinds: Partial<Record<Kind, KindWords>>;
+  kinds: Partial<Record<string, KindWords>>;
   /** What a script calls the pictures that it describes. */
   pictureWord: string;
   /** How places look. */

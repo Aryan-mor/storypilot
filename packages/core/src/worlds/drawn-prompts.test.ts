@@ -2,23 +2,25 @@ import { describe, expect, it } from "vitest";
 import { sheetPrompt } from "../characters/sheet-prompt";
 import { changedPlacePrompt, placePrompt } from "../places/place-prompt";
 import { shotPrompt } from "../storyboard/prompts";
+import { WORLDS } from "./worlds";
 
 const DESCRIPTION = "A tall person, 40, with gray hair.";
 const PLACE = { description: "A wooden hall.", name: "hall" };
 
 const prompts = (world: "anime" | "webtoon", kind: "woman" | "demon"): string[] => {
-  const person = { description: DESCRIPTION, kind, name: "Mina", world };
+  const person = { description: DESCRIPTION, kind, name: "Mina" };
+  const words = WORLDS[world];
   return [
-    sheetPrompt(person),
-    sheetPrompt(person, "A green coat"),
-    placePrompt({ ...PLACE, world }),
-    changedPlacePrompt({ ...PLACE, world }),
+    sheetPrompt(words, person),
+    sheetPrompt(words, person, "A green coat"),
+    placePrompt(words, PLACE),
+    changedPlacePrompt(words, PLACE),
     shotPrompt({
       names: ["Mina"],
       picture: "A wide shot from the door.",
       place: PLACE.name,
       time: "early morning",
-      world,
+      world: words,
     }),
   ];
 };

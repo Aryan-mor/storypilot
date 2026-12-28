@@ -1,11 +1,11 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { EmptyState } from "@/components/empty-state";
 import { ItemList, ItemRow } from "@/components/item-list";
+import { useWorldName } from "@/features/worlds/use-worlds";
 import { useWorldFilter, WorldFilter } from "@/features/worlds/world-filter";
 import { PageHeader } from "@/layout/page-header";
 import { PROJECTS, STORIES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
-import { WORLDS } from "@packages/core/worlds/worlds";
 import { Button } from "@packages/ui/components/button";
 import { NewStory } from "./new-story";
 import { StoryActions } from "./story-actions";
@@ -16,6 +16,7 @@ interface StoriesPageProps {
 }
 
 export const StoriesPage = ({ projects, stories }: StoriesPageProps) => {
+  const worldName = useWorldName();
   const router = useRouter();
   const reload = (): Promise<void> => router.invalidate();
   const projectNames = new Map(projects.map(({ id, name }) => [id, name]));
@@ -57,7 +58,7 @@ export const StoriesPage = ({ projects, stories }: StoriesPageProps) => {
               {shown.map((story) => (
                 <ItemRow
                   actions={<StoryActions onChanged={reload} story={story} />}
-                  detail={`${projectNames.get(story.projectId) ?? ""} · ${WORLDS[story.world].name}`}
+                  detail={`${projectNames.get(story.projectId) ?? ""} · ${worldName(story.world)}`}
                   key={story.id}
                   title={story.title}
                   to={`/${STORIES.slug}/${story.id}`}

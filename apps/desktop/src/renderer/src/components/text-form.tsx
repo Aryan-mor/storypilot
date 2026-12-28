@@ -9,6 +9,7 @@ import { ProblemText } from "./problem-text";
 export interface TextField<Name extends string> {
   hint?: string;
   isLong?: boolean;
+  isOptional?: boolean;
   label: string;
   maxLength: number;
   name: Name;
@@ -26,7 +27,7 @@ interface TextFormProps<Name extends string> {
   submitText: string;
 }
 
-/** A form of texts that all have to be filled in. */
+/** A form of texts. Those that are not optional have to be filled in. */
 export const TextForm = <Name extends string>({
   aside,
   fields,
@@ -46,9 +47,13 @@ export const TextForm = <Name extends string>({
 
   return (
     <form className="space-y-4" onSubmit={submit}>
-      {fields.map(({ hint, isLong = false, label, maxLength, name }, index) => {
+      {fields.map(({ hint, isLong = false, isOptional = false, label, maxLength, name }, index) => {
         const field = (
-          <Field key={name} label={label} {...(hint === undefined ? {} : { hint })}>
+          <Field
+            key={name}
+            label={isOptional ? `${label} (optional)` : label}
+            {...(hint === undefined ? {} : { hint })}
+          >
             {({ hintId, id }) => {
               const props = {
                 "aria-describedby": hint ? hintId : undefined,
@@ -75,7 +80,11 @@ export const TextForm = <Name extends string>({
       })}
       <ProblemText problem={problem} />
       <Button
-        disabled={isSaving || isMissing || fields.some(({ name }) => text[name].trim() === "")}
+        disabled={
+          isSaving ||
+          isMissing ||
+          fields.some(({ isOptional = false, name }) => !isOptional && text[name].trim() === "")
+        }
         type="submit"
       >
         {submitText}

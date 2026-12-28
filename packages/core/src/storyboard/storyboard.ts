@@ -34,7 +34,6 @@ import {
   saveEpisodePicture,
 } from "@packages/db/storyboard/query";
 import type { EpisodePicture } from "@packages/db/storyboard/table";
-import type { WorldId } from "@packages/db/worlds/worlds";
 import type { PictureFile } from "@packages/protocol/files";
 import { mustFindCharacter, mustFindLook } from "../characters/must-find-character";
 import { mustFindEpisode } from "../episodes/must-find-episode";
@@ -48,6 +47,8 @@ import {
 } from "../places/place-pictures";
 import { REPLACED } from "../problem";
 import { mustFindStory } from "../stories/must-find-story";
+import { mustFindWorld } from "../worlds/must-find-world";
+import type { World } from "../worlds/world";
 import { shotPrompt } from "./prompts";
 
 export type StoryboardItemId = ScriptPlaceId | ShotId;
@@ -154,7 +155,7 @@ interface Context {
   people: readonly StoryboardPerson[];
   places: ReadonlyMap<PlaceId, EpisodePlace>;
   saved: ReadonlyMap<string, EpisodePicture>;
-  world: WorldId;
+  world: World;
 }
 
 // The words of the script and not the whole prompt, so better prompts keep the saved pictures.
@@ -360,7 +361,7 @@ export const listDrawable = (db: Database, episodeId: EpisodeId): DrawableItem[]
     people: readPeople(db, episodeId, script),
     places: new Map(listEpisodePlaces(db, episodeId).map((place) => [place.id, place])),
     saved: new Map(listEpisodePictures(db, episodeId).map((row) => [row.key, row])),
-    world: mustFindStory(db, storyId).world,
+    world: mustFindWorld(db, mustFindStory(db, storyId).world),
   };
   const places = script.places.map((place) => readPlace(context, place));
   return [...places.map(({ item }) => item), ...shotItems(context, script.scenes, places)];

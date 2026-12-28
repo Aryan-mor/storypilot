@@ -51,7 +51,7 @@ Project: the characters and places it uses
 
 There is no level for sequences, because a scene already is one place at one time.
 
-**Proposal:** each character, place and story belongs to a world, such as Real or Anime, which says how everything in it is drawn. See [Worlds](2026-12-28-worlds.md). Real, Anime and Semi-realistic Webtoon are built.
+**Proposal:** each character, place and story belongs to a world, such as Real or Anime, which says how everything in it is drawn. See [Worlds](2026-12-28-worlds.md). Real, Anime and Semi-realistic Webtoon are built, and users can add their own.
 
 ### Looks
 
@@ -354,7 +354,7 @@ The owner tried the work up to the script step on 2026-12-24 and said it works. 
 
 **Stories and Flow projects:** the app saves the Flow project of each story. The first picture of a story makes the project, and later pictures go back to it. When Flow says "Project not found", the extension makes a new project and the story moves to it. Flow probably says the same when Chrome uses another Google account. When Flow does not open, the story keeps its project. A picture without a story goes to a separate project for tests. The Pictures card has a Story choice for this. A project that still has stories cannot be deleted. This was tested with a copy of the Flow page. On the real one only the "Project not found" page was seen, with an address that never existed.
 
-**Worlds (2026-12-28, step 3 of [Worlds](2026-12-28-worlds.md)):** Real, Anime and Semi-realistic Webtoon. A character, place or story belongs to one, which decides the kinds, the outfit pictures and the words of every picture. The two drawn worlds were tried by hand in Flow and in the app against the fake Flow page, not yet from the app on the real one. Own worlds are not built.
+**Worlds (2026-12-28, step 3 of [Worlds](2026-12-28-worlds.md)):** Real, Anime and Semi-realistic Webtoon. A character, place or story belongs to one, which decides the kinds, the outfit pictures and the words of every picture. The two drawn worlds were tried by hand in Flow and in the app against the fake Flow page, not yet from the app on the real one. Users add their own worlds and kinds on the Worlds page (step 4), tried only against the fake page.
 
 **Characters:** they are in one library for the whole app. A project chooses from the library, and an episode chooses from its project. Each one has a name, a description and any number of looks. The user has Flow draw the identity sheet, looks at it and approves it. Only then can the outfit sheet of a look be drawn from it. A new identity sheet keeps the outfit sheets, but they have to be made again before they can be approved. A new description or outfit withdraws the approval of the sheets that show it. An episode keeps the sheet of its first shot and offers a newer one, which only the user can accept, because the shots with that character are then drawn again. An agent can write and change characters, but making and approving sheets has no command. Each one has a voice, which the user names and can hear first. The prompts are the ones tried by hand on 2026-12-23. From the app they were tested only with a copy of the Flow page.
 

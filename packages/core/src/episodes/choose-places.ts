@@ -31,7 +31,7 @@ export const changePlaces = (
   const added = [...next].filter((id) => !old.has(id));
   const { projectId, world } = mustFindStory(db, episode.storyId);
   for (const id of added) {
-    checkWorld(mustFindPlace(db, id), world);
+    checkWorld(db, mustFindPlace(db, id), world);
   }
   for (const id of added) {
     addPlaceToProject(db, projectId, id);

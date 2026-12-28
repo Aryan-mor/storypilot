@@ -46,6 +46,8 @@ const ChoosePictureForm = ({ isBusy, onSubmit }: ChoosePictureFormProps) => {
 };
 
 interface ChoosePictureDialogOptions {
+  /** What happens to the picture, when it does not wait for an approval. */
+  effect?: string;
   isBusy: boolean;
   /** Which picture is chosen. */
   name: string;
@@ -55,6 +57,7 @@ interface ChoosePictureDialogOptions {
 
 /** The dialog that takes a picture of the user's own, for a button or a menu. */
 export const choosePictureDialog = ({
+  effect = "It replaces any picture that is there and needs your approval.",
   isBusy,
   name,
   onChoose,
@@ -63,6 +66,6 @@ export const choosePictureDialog = ({
   children: (finish) => (
     <ChoosePictureForm isBusy={isBusy} onSubmit={async (bytes) => finish(await onChoose(bytes))} />
   ),
-  description: `${BEST_SHAPES[shape]} PNG, JPEG or WebP picture fits best. It replaces any picture that is there and needs your approval.`,
+  description: `${BEST_SHAPES[shape]} PNG, JPEG or WebP picture fits best. ${effect}`,
   title: `Choose the ${name}`,
 });

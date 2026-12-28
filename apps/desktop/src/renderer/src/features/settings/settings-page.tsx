@@ -3,6 +3,7 @@ import { PageHeader } from "@/layout/page-header";
 import { Label } from "@packages/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@packages/ui/components/radio-group";
 import { THEMES, themeSchema, type Theme } from "../../../../shared/theme";
+import { AboutApp } from "./about-app";
 import { savedTheme, saveTheme } from "./theme-preference";
 
 const THEME_LABELS: Record<Theme, string> = {
@@ -22,7 +23,10 @@ export const SettingsPage = () => {
 
   return (
     <>
-      <PageHeader summary="How StoryPilot looks on this computer." title="Settings" />
+      <PageHeader
+        summary="How StoryPilot looks on this computer, and which version it is."
+        title="Settings"
+      />
       <h2 className="mb-4 font-medium" id="theme-heading">
         Theme
       </h2>
@@ -34,6 +38,7 @@ export const SettingsPage = () => {
           </Label>
         ))}
       </RadioGroup>
+      <AboutApp />
     </>
   );
 };

@@ -4,11 +4,11 @@ import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
 import { ProblemText } from "@/components/problem-text";
 import { EpisodeList } from "@/features/episodes/episode-list";
+import { useWorldName } from "@/features/worlds/use-worlds";
 import { PageHeader } from "@/layout/page-header";
 import { problemOf } from "@/lib/command-result";
 import { STORIES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
-import { WORLDS } from "@packages/core/worlds/worlds";
 import { Button } from "@packages/ui/components/button";
 
 interface StoryPageProps {
@@ -17,6 +17,7 @@ interface StoryPageProps {
 }
 
 export const StoryPage = ({ episodes, story }: StoryPageProps) => {
+  const worldName = useWorldName();
   const router = useRouter();
   const [problem, setProblem] = useState("");
   const reload = (): Promise<void> => router.invalidate();
@@ -49,7 +50,7 @@ export const StoryPage = ({ episodes, story }: StoryPageProps) => {
       <BackLink to={`/${STORIES.slug}`}>All stories</BackLink>
       <PageHeader
         action={isEmpty ? null : newEpisode}
-        summary={`World: ${WORLDS[story.world].name}. Each episode has its own characters, script and pictures. A new one starts with the characters of the last one.`}
+        summary={`World: ${worldName(story.world)}. Each episode has its own characters, script and pictures. A new one starts with the characters of the last one.`}
         title={story.title}
       />
       <div className="space-y-4">

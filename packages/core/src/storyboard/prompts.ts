@@ -1,6 +1,5 @@
-import type { WorldId } from "@packages/db/worlds/worlds";
 import { oneLine } from "../pictures/one-line";
-import { WORLDS } from "../worlds/worlds";
+import type { World } from "../worlds/world";
 
 export const NO_PEOPLE_LINE = "No people.";
 export const NO_TEXT_LINE = "Zero text, signs, labels, or watermarks.";
@@ -11,12 +10,12 @@ interface ShotWords {
   picture: string;
   place: string;
   time: string;
-  world: WorldId;
+  world: World;
 }
 
 /** The reference pictures are the sheet of each name, then the place. */
 export const shotPrompt = ({ names, picture, place, time, world }: ShotWords): string => {
-  const { sameCharacters, style } = WORLDS[world].shot;
+  const { sameCharacters, style } = world.shot;
   const references = [
     ...names.map((name) => `${name} outfit reference (turnaround sheet)`),
     `Location master reference (${place})`,

@@ -35,12 +35,17 @@ const animeEpisode = () => {
 
 describe("worlds", () => {
   it("are listed with their kinds", () => {
-    expect(run("worlds.list")).toEqual({
+    const kinds = (...ids: string[]) => ids.map((id) => expect.objectContaining({ id }) as unknown);
+    expect(run("worlds.list")).toMatchObject({
       ok: true,
       value: [
-        { id: "real", kinds: ["woman", "man"], name: "Real" },
-        { id: "anime", kinds: ["woman", "man", "demon"], name: "Anime" },
-        { id: "webtoon", kinds: ["woman", "man"], name: "Animation: Semi-realistic Webtoon" },
+        { id: "real", kinds: kinds("woman", "man"), name: "Real" },
+        { id: "anime", kinds: kinds("woman", "man", "demon"), name: "Anime" },
+        {
+          id: "webtoon",
+          kinds: kinds("woman", "man"),
+          name: "Animation: Semi-realistic Webtoon",
+        },
       ],
     });
   });

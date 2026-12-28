@@ -15,13 +15,13 @@ import {
 } from "@packages/db/places/query";
 import type { Place } from "@packages/db/places/table";
 import { isPlaceInScript } from "@packages/db/scripts/query";
+import { worldIdSchema } from "@packages/db/worlds/world-id";
 import { defineCommand } from "../define-command";
 import { addToPlaces } from "../episodes/choose-places";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { nameSchema } from "../name-schema";
 import { mustFindStory } from "../stories/must-find-story";
 import { worldOfNew } from "../worlds/check-world";
-import { worldSchema } from "../worlds/world-schema";
 import { mustFindPlace } from "./must-find-place";
 import { MAX_PLACE_DESCRIPTION_LENGTH, MAX_PLACE_NAME_LENGTH } from "./place-limits";
 import { readPlaceState } from "./place-pictures";
@@ -63,7 +63,7 @@ export const PLACE_COMMANDS = {
       ...TEXT,
       changedFromId: placeIdSchema.optional(),
       episodeId: episodeIdSchema.optional(),
-      world: worldSchema
+      world: worldIdSchema
         .optional()
         .describe(
           "From worlds.list. Left out, it is that of the episode or of the place before, or else real",
@@ -73,7 +73,7 @@ export const PLACE_COMMANDS = {
       const episode = episodeId ? mustFindEpisode(db, episodeId) : undefined;
       const storyWorld = episode && mustFindStory(db, episode.storyId).world;
       const before = changedFromId ? mustFindPlace(db, changedFromId) : undefined;
-      const own = worldOfNew(world, storyWorld, before?.world);
+      const own = worldOfNew(db, world, storyWorld, before?.world);
       checkName(db, text.name);
       const place = insertPlace(db, {
         ...text,

@@ -5,7 +5,7 @@ import { FormDialog } from "@/components/form-dialog";
 import { ItemRow } from "@/components/item-list";
 import { RenameDialog } from "@/components/rename-dialog";
 import { ProjectChannelsForm } from "@/features/publish/project-channels-form";
-import { withWorldName } from "@/features/worlds/world-names";
+import { useWithWorldName } from "@/features/worlds/world-names";
 import { problemOf } from "@/lib/command-result";
 import { CHARACTERS, PLACES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
@@ -29,6 +29,7 @@ export const ProjectRow = ({
   places,
   project: { id, name },
 }: ProjectRowProps) => {
+  const withWorldName = useWithWorldName();
   const chosenIds = characters
     .filter(({ projectIds }) => projectIds.includes(id))
     .map((character) => character.id);

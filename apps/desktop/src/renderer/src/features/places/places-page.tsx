@@ -6,13 +6,13 @@ import { ChromeStatus } from "@/features/chrome-work/chrome-status";
 import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
 import { PictureGrid } from "@/features/storyboard/picture-grid";
 import { PictureTile } from "@/features/storyboard/picture-tile";
+import { useWorldName } from "@/features/worlds/use-worlds";
 import { useWorldFilter, WorldFilter } from "@/features/worlds/world-filter";
 import { PageHeader } from "@/layout/page-header";
 import { problemOf } from "@/lib/command-result";
 import { PLACES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
 import type { Problem } from "@packages/core/problem";
-import { WORLDS } from "@packages/core/worlds/worlds";
 import { NewPlace } from "./new-place";
 import { placeActions } from "./place-actions";
 
@@ -24,6 +24,7 @@ interface PlacesPageProps {
 /** The library of places. */
 export const PlacesPage = ({ places, savedWork }: PlacesPageProps) => {
   const router = useRouter();
+  const worldName = useWorldName();
   const reload = (): Promise<void> => router.invalidate();
   const [problem, setProblem] = useState("");
   const { isBusy, work } = useChromeWork(savedWork);
@@ -68,7 +69,7 @@ export const PlacesPage = ({ places, savedWork }: PlacesPageProps) => {
                 isDrawing={false}
                 item={{ ...place, kind: "place", source: place.changedFrom, title: place.name }}
                 key={place.id}
-                label={WORLDS[place.world].name}
+                label={worldName(place.world)}
                 onApprove={(picture) => {
                   const input = { picture, placeId: place.id };
                   void finish(window.storypilot.places.approvePicture(input));

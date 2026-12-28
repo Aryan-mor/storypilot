@@ -1,8 +1,7 @@
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { brandedText } from "../branded-text";
 import { pictureNameSchema } from "../pictures/picture-name";
-import { worldColumn } from "../worlds/world-column";
-import { KINDS } from "../worlds/worlds";
+import { kindColumn, worldColumn } from "../worlds/world-column";
 import { characterIdSchema, lookIdSchema } from "./character-id";
 
 export const characterId = brandedText(characterIdSchema);
@@ -17,7 +16,7 @@ export const characters = sqliteTable("characters", {
   description: text("description").notNull(),
   id: characterId("id").primaryKey(),
   /** Empty for a character from before the app asked for it. */
-  kind: text("kind", { enum: KINDS }),
+  kind: kindColumn("kind"),
   name: text("name").notNull(),
   /** The newest identity sheet. An older one stays only as a file. */
   picture: pictureName("picture"),

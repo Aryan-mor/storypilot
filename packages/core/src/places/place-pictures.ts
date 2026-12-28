@@ -10,6 +10,7 @@ import { readPicture, savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
 import { REPLACED, type Problem } from "../problem";
+import { mustFindWorld } from "../worlds/must-find-world";
 import { mustFindPlace } from "./must-find-place";
 import { changedPlacePrompt, placePrompt } from "./place-prompt";
 
@@ -41,7 +42,12 @@ export const readPlaceState = (db: Database, place: Place): PlaceState => {
   if (!changedFromId) {
     return {
       changedFrom: null,
-      drawing: { drawnFrom: null, placeId: id, prompt: placePrompt(place), references: [] },
+      drawing: {
+        drawnFrom: null,
+        placeId: id,
+        prompt: placePrompt(mustFindWorld(db, place.world), place),
+        references: [],
+      },
       isOutdated: false,
       waitingFor: null,
     };
@@ -52,7 +58,7 @@ export const readPlaceState = (db: Database, place: Place): PlaceState => {
     drawing: before.picture && {
       drawnFrom: before.picture,
       placeId: id,
-      prompt: changedPlacePrompt(place),
+      prompt: changedPlacePrompt(mustFindWorld(db, place.world), place),
       references: [before.picture],
     },
     isOutdated: picture !== null && drawnFrom !== before.picture,

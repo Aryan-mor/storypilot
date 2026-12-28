@@ -19,6 +19,7 @@ import { SchedulePage } from "@/features/publish/schedule-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { StoriesPage } from "@/features/stories/stories-page";
 import { StoryPage } from "@/features/stories/story-page";
+import { WorldsPage } from "@/features/worlds/worlds-page";
 import { AppLayout } from "@/layout/app-layout";
 import { NotFoundPage } from "@/layout/not-found-page";
 import { valueOf } from "@/lib/command-result";
@@ -33,10 +34,16 @@ import {
   SCHEDULE,
   SETTINGS,
   STORIES,
+  WORLDS_SECTION,
 } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
 
-const rootRoute = createRootRoute({ component: AppLayout, notFoundComponent: NotFoundPage });
+const rootRoute = createRootRoute({
+  component: AppLayout,
+  // Many pages name worlds and kinds, so they are loaded with every page.
+  loader: async () => ({ worlds: valueOf(await window.storypilot.run("worlds.list", {})) }),
+  notFoundComponent: NotFoundPage,
+});
 
 const overviewRoute = createRoute({
   component: OverviewPage,
@@ -126,6 +133,17 @@ const placesRoute = createRoute({
     return { places, savedWork };
   },
   path: `/${PLACES.slug}`,
+});
+
+const worldsRoute = createRoute({
+  component: function WorldsRoute() {
+    return <WorldsPage {...worldsRoute.useLoaderData()} />;
+  },
+  // The progress starts from this data, so an old copy must not be shown first.
+  gcTime: 0,
+  getParentRoute: () => rootRoute,
+  loader: async () => ({ savedWork: await readChromeWork() }),
+  path: `/${WORLDS_SECTION.slug}`,
 });
 
 const storiesRoute = createRoute({
@@ -277,6 +295,7 @@ export const router = createRouter({
     settingsRoute,
     connectionsRoute,
     projectsRoute,
+    worldsRoute,
     charactersRoute,
     placesRoute,
     storiesRoute,

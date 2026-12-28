@@ -30,7 +30,7 @@ export const changeCast = (
   const added = [...next].filter((id) => !old.has(id));
   const { projectId, world } = mustFindStory(db, episode.storyId);
   for (const id of added) {
-    checkWorld(mustFindCharacter(db, id), world);
+    checkWorld(db, mustFindCharacter(db, id), world);
   }
   for (const id of added) {
     addToProject(db, projectId, id);

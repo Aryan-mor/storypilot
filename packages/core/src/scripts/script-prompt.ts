@@ -1,9 +1,9 @@
 import type { Language } from "@packages/db/episodes/languages";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
-import type { WorldId } from "@packages/db/worlds/worlds";
 import { dressOf } from "../characters/sheet-prompt";
-import { kindWords, WORLDS } from "../worlds/worlds";
+import type { World } from "../worlds/world";
+import { kindWords } from "../worlds/worlds";
 import { keyOf, lookKey, NARRATOR, personKey, type Cast } from "./cast";
 import { describeEnding, type Ending } from "./ending";
 import { placeKeyOf, type KnownPlaces } from "./known-places";
@@ -78,7 +78,7 @@ Rules for the pictures:
 - When the clothes or the condition of a person change for good, such as other clothes, a torn or wet coat, a bandage or a cast, add a new look to looks, at most ${MAX_LOOKS}. characterId is the key of the person, name is short and used once, and outfit says everything they wear from head to toe and their condition, because it is drawn from these words alone. Use the new look in every picture from then on. Face, hair and body never change. Leave looks empty when nobody changes, and never add one that is like a look above.
 - Name each vehicle or important thing with the same colour and words in every description and picture.
 - time locks the time of day, the light and the weather of the scene.
-- picture describes one ${WORLDS[world].pictureWord} vertical 9:16 still: first the framing and where the camera stands, then who is where, seated or standing, facing which way, what they do and feel, and which landmark is behind them.
+- picture describes one ${world.pictureWord} vertical 9:16 still: first the framing and where the camera stands, then who is where, seated or standing, facing which way, what they do and feel, and which landmark is behind them.
 - In picture, call the characters by their names. Do not describe their face or clothes, because reference pictures show them.
 - characters lists everyone in the picture once, at most ${MAX_PEOPLE}: the key of a person, such as "c1", when they wear what stands under Wears, the key of another look, such as "c1.2", or the exact name of a new look. A speaker can also be heard without being seen.
 - Keep each person on the same side of the frame during a scene, and say whether they are inside or outside a car or a room.
@@ -113,13 +113,13 @@ const ANSWER_FORM = `${ANSWER_START} The form is:
 
 ${JSON.stringify(EXAMPLE, undefined, 2)}`;
 
-const describeCast = (cast: Cast): string =>
+const describeCast = (world: World, cast: Cast): string =>
   cast.size === 0
     ? `There are no characters. Tell the story with the narrator only.`
     : `Characters:\n${[...cast]
         .map(([key, character]) => {
-          const { appearance, clothes } = dressOf(character);
-          const { kind, world } = character;
+          const { appearance, clothes } = dressOf(world, character);
+          const { kind } = character;
           const what = kind && kindWords(world, kind).inScript;
           return [
             `${key}: ${character.name}`,
@@ -148,14 +148,14 @@ export interface StoryBrief {
   language: Language;
   places: KnownPlaces;
   title: string;
-  world: WorldId;
+  world: World;
 }
 
-const describeStory = ({ cast, episodeNumber, idea, places, title }: StoryBrief): string =>
+const describeStory = ({ cast, episodeNumber, idea, places, title, world }: StoryBrief): string =>
   [
     `Title: ${title}\nEpisode: ${episodeNumber}`,
     `What happens:\n${idea}`,
-    describeCast(cast),
+    describeCast(world, cast),
     ...describePlaces(places),
   ].join("\n\n");
 
