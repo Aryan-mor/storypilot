@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./ui/theme.css";
+
+@source "./**/*.tsx";
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Outside a layer, to win over the font that Chrome gives to extension pages. */
+body {
+  /* Chrome sizes the popup to its content. */
+  min-height: 0;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+}
