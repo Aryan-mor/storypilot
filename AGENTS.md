@@ -65,15 +65,25 @@ changes.
 
 - **What we build and why:** [docs/plans/2026-12-23-storypilot-design.md](docs/plans/2026-12-23-storypilot-design.md).
 - **Language.** All code, UI text, docs and commits are in English.
-- **Packages.** `apps/desktop`: Electron app. `apps/extension`: Chrome extension. `apps/bridge`:
-  tabgate, the local API as a program in a terminal. `packages/core`:
-  commands, without Electron. `packages/bridge`: the server the extension connects to and the jobs for Gemini
-  and Flow, and the local API for programs (`src/api`), without Electron or a database. `packages/db`: SQLite tables and queries.
-  `packages/mcp`: offers the commands to agents. `packages/protocol`: messages between app and extension. `packages/ui`: shadcn/ui components, the
+- **Packages.** `apps/desktop`: Electron app. `packages/core`:
+  commands, without Electron. `packages/db`: SQLite tables and queries.
+  `packages/mcp`: offers the commands to agents. `packages/ui`: shadcn/ui components, the
   theme and the icon, no app logic. `packages/voice`: speech through the service the user chose. `packages/services`: the saved
   services, and pictures and chat answers from the ones that are not Chrome. `packages/render`: the finished
   video from pictures and speech, with ffmpeg. `packages/social`: the Postiz client, without Electron, and a
   stand-in Postiz for tests. Create a new package only when its first code lands.
+- **tabgate.** `vendor/tabgate` is a git subtree of [tabgate](https://github.com/Aryan-mor/tabgate) and part
+  of this workspace. `apps/extension`: the Chrome extension. `apps/bridge`: the local API as a program in a
+  terminal. `packages/bridge`: the server the extension connects to, the jobs for Gemini and Flow and the
+  local API for programs (`src/api`), without Electron or a database. `packages/protocol`: messages between
+  app and extension. Change them here, together with the code that uses them. Keep StoryPilot's own things
+  out of them, and write their commit messages for tabgate's readers too, because those appear there.
+- **Subtree sync.** Get changes with
+  `git subtree pull --prefix=vendor/tabgate https://github.com/Aryan-mor/tabgate.git main --squash -m "chore: update tabgate"`,
+  and publish with `git subtree push --prefix=vendor/tabgate https://github.com/Aryan-mor/tabgate.git main`,
+  which is a push to a public repo. Never rebase or squash-merge the commits that `git subtree` made. Run
+  pnpm from the root of StoryPilot. After a dependency change under `vendor/tabgate`, also run
+  `pnpm --dir vendor/tabgate install --lockfile-only`, because tabgate's CI installs from its own lockfile.
 - **Desktop folders.** `src/main` (window, system access), `src/preload` (the small API given to the
   UI), `src/renderer` (React), `src/shared` (types and schemas both sides use). In the renderer, one
   folder per feature in `src/features`.
@@ -94,7 +104,7 @@ changes.
   `pnpm --filter @packages/db db:generate --name <change>`. Never edit a migration that was released.
   `openDatabase` keeps foreign keys off while it migrates, so take the `PRAGMA foreign_keys` lines out of a
   generated one, and copy the data of a replaced column by hand.
-- **Extension.** Ask only for permissions that are used now. Register Chrome event listeners at the top
+- **Extension.** It is `vendor/tabgate/apps/extension`, and the paths in the next rule start there. Ask only for permissions that are used now. Register Chrome event listeners at the top
   level of `background.ts`.
 - **Page scripts.** `src/flow-page.ts` and `src/gemini-page.ts` are each built on their own as one plain
   file, because Chrome runs them inside the page. Everything they look for is in `page/selectors.ts` of
@@ -109,8 +119,8 @@ changes.
 - **Installer.** `apps/desktop/electron-builder.yml`. Vite bundles everything the app needs into `out`,
   so packages of the desktop app belong in `devDependencies`.
 - **Icon.** The source is `packages/ui/assets/icon.svg`. `apps/desktop/resources/icon.png` (window),
-  `icon.ico` (installer and shortcuts) and `apps/extension/public/icons` are exports of it, so make
-  them again when it changes.
+  `icon.ico` (installer and shortcuts) are exports of it, so make them again when it changes. The extension
+  has tabgate's own icon.
 - **Main and UI.** The UI has no Node access. Each new channel gets a constant and a type in
   `src/shared`, and the main process parses its input with Zod.
   Zod stays out of the renderer: import only types and plain constants there. API keys never reach

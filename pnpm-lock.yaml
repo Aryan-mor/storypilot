@@ -230,33 +230,11 @@ importers:
         specifier: ^8.72.2
         version: 8.77.0(@typescript/typescript6@6.0.2)(eslint@10.9.1(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
 
-  apps/bridge:
-    dependencies:
-      '@napi-rs/keyring':
-        specifier: ^2.1.3
-        version: 2.1.3
-    devDependencies:
-      '@packages/bridge':
-        specifier: workspace:*
-        version: link:../../packages/bridge
-      '@packages/protocol':
-        specifier: workspace:*
-        version: link:../../packages/protocol
-      vite:
-        specifier: ^8.4.5
-        version: 8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-
   apps/desktop:
     devDependencies:
       '@packages/bridge':
         specifier: workspace:*
-        version: link:../../packages/bridge
+        version: link:../../vendor/tabgate/packages/bridge
       '@packages/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -268,7 +246,7 @@ importers:
         version: link:../../packages/mcp
       '@packages/protocol':
         specifier: workspace:*
-        version: link:../../packages/protocol
+        version: link:../../vendor/tabgate/packages/protocol
       '@packages/services':
         specifier: workspace:*
         version: link:../../packages/services
@@ -327,100 +305,17 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  apps/extension:
-    dependencies:
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@packages/bridge':
-        specifier: workspace:*
-        version: link:../../packages/bridge
-      '@packages/protocol':
-        specifier: workspace:*
-        version: link:../../packages/protocol
-      '@packages/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-      '@tailwindcss/vite':
-        specifier: ^4.3.5
-        version: 4.3.5(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
-      '@types/chrome':
-        specifier: ^0.3.10
-        version: 0.3.10
-      '@types/react':
-        specifier: ^19.3.4
-        version: 19.3.4
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.4)
-      '@types/ws':
-        specifier: ^8.18.2
-        version: 8.18.2
-      '@vitejs/plugin-react':
-        specifier: ^6.4.0
-        version: 6.4.0(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
-      tailwindcss:
-        specifier: ^4.3.5
-        version: 4.3.5
-      vite:
-        specifier: ^8.4.5
-        version: 8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
-      ws:
-        specifier: ^8.23.4
-        version: 8.23.4
-
-  packages/bridge:
-    dependencies:
-      '@packages/protocol':
-        specifier: workspace:*
-        version: link:../protocol
-      image-size:
-        specifier: ^2.4.0
-        version: 2.4.0
-      ws:
-        specifier: ^8.23.4
-        version: 8.23.4
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@ai-sdk/openai':
-        specifier: ^4.0.143
-        version: 4.0.143(zod@4.6.7)
-      '@types/ws':
-        specifier: ^8.18.2
-        version: 8.18.2
-      ai:
-        specifier: ^7.1.17
-        version: 7.1.17(zod@4.6.7)
-      openai:
-        specifier: ^7.82.1
-        version: 7.82.1(google-auth-library@11.4.1(supports-color@7.2.0))(undici@7.30.5)(ws@8.23.4)(zod@4.6.7)
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
-
   packages/core:
     dependencies:
       '@packages/bridge':
         specifier: workspace:*
-        version: link:../bridge
+        version: link:../../vendor/tabgate/packages/bridge
       '@packages/db':
         specifier: workspace:*
         version: link:../db
       '@packages/protocol':
         specifier: workspace:*
-        version: link:../protocol
+        version: link:../../vendor/tabgate/packages/protocol
       '@packages/render':
         specifier: workspace:*
         version: link:../render
@@ -442,7 +337,7 @@ importers:
     dependencies:
       '@packages/protocol':
         specifier: workspace:*
-        version: link:../protocol
+        version: link:../../vendor/tabgate/packages/protocol
       '@packages/social':
         specifier: workspace:*
         version: link:../social
@@ -470,13 +365,13 @@ importers:
         version: 2.6.0
       '@packages/bridge':
         specifier: workspace:*
-        version: link:../bridge
+        version: link:../../vendor/tabgate/packages/bridge
       '@packages/core':
         specifier: workspace:*
         version: link:../core
       '@packages/protocol':
         specifier: workspace:*
-        version: link:../protocol
+        version: link:../../vendor/tabgate/packages/protocol
     devDependencies:
       '@modelcontextprotocol/client':
         specifier: ^2.6.0
@@ -484,16 +379,6 @@ importers:
       '@packages/db':
         specifier: workspace:*
         version: link:../db
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
-
-  packages/protocol:
-    dependencies:
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-    devDependencies:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
@@ -523,7 +408,7 @@ importers:
         version: 4.0.143(zod@4.6.7)
       '@packages/protocol':
         specifier: workspace:*
-        version: link:../protocol
+        version: link:../../vendor/tabgate/packages/protocol
       ai:
         specifier: ^7.1.17
         version: 7.1.17(zod@4.6.7)
@@ -665,6 +550,133 @@ importers:
       ai:
         specifier: ^7.1.17
         version: 7.1.17(zod@4.6.7)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+
+  vendor/tabgate/apps/bridge:
+    dependencies:
+      '@napi-rs/keyring':
+        specifier: ^2.1.3
+        version: 2.1.3
+    devDependencies:
+      '@packages/bridge':
+        specifier: workspace:*
+        version: link:../../packages/bridge
+      '@packages/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      vite:
+        specifier: ^8.4.5
+        version: 8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  vendor/tabgate/apps/extension:
+    dependencies:
+      '@radix-ui/react-label':
+        specifier: ^2.1.8
+        version: 2.1.21(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
+      input-otp:
+        specifier: ^1.5.0
+        version: 1.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      tailwind-merge:
+        specifier: ^3.7.3
+        version: 3.7.3
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@packages/bridge':
+        specifier: workspace:*
+        version: link:../../packages/bridge
+      '@packages/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      '@tailwindcss/vite':
+        specifier: ^4.3.5
+        version: 4.3.5(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      '@types/chrome':
+        specifier: ^0.3.10
+        version: 0.3.10
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
+      '@vitejs/plugin-react':
+        specifier: ^6.4.0
+        version: 6.4.0(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      tw-animate-css:
+        specifier: ^1.5.0
+        version: 1.5.0
+      vite:
+        specifier: ^8.4.5
+        version: 8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
+
+  vendor/tabgate/packages/bridge:
+    dependencies:
+      '@packages/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      image-size:
+        specifier: ^2.4.0
+        version: 2.4.0
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@ai-sdk/openai':
+        specifier: ^4.0.143
+        version: 4.0.143(zod@4.6.7)
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
+      ai:
+        specifier: ^7.1.17
+        version: 7.1.17(zod@4.6.7)
+      openai:
+        specifier: ^7.82.1
+        version: 7.82.1(google-auth-library@11.4.1(supports-color@7.2.0))(undici@7.30.5)(ws@8.23.4)(zod@4.6.7)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(vite@8.4.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+
+  vendor/tabgate/packages/protocol:
+    dependencies:
       zod:
         specifier: ^4.6.7
         version: 4.6.7

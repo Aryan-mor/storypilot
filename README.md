@@ -33,9 +33,9 @@ the other.
 
 To add the extension to Chrome:
 
-1. Run `pnpm --filter @apps/extension build`.
+1. Run `pnpm --filter @apps/extension build`. The extension is [tabgate](vendor/tabgate/README.md)'s.
 2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick
-   `apps/extension/dist`.
+   `vendor/tabgate/apps/extension/dist`. Remove an older StoryPilot extension if you have one.
    After a new build, press the reload button of the extension there.
 3. In StoryPilot, open **Connections** and choose **Pair extension**. Type the code in the extension.
 
@@ -45,26 +45,23 @@ while StoryPilot is open. The copied text contains a key, so keep it private.
 Your own programs can also use Gemini and Flow the way they use the OpenAI API: turn on **Local API**
 on the same page and copy the setup. It works while StoryPilot and Chrome are open, one request at a
 time, in your own Google account. It presses Flow's button for you, and Google may restrict an account
-that uses automation. [tabgate](apps/bridge/README.md) offers the same without StoryPilot.
+that uses automation. [tabgate](vendor/tabgate/apps/bridge/README.md) offers the same without StoryPilot.
 
 ## Layout
 
-| Path                | What                                                              |
-| ------------------- | ----------------------------------------------------------------- |
-| `apps/desktop`      | Electron app: main process, preload script, React UI              |
-| `apps/extension`    | Chrome extension: the connection to the app and pictures in Flow  |
-| `apps/bridge`       | tabgate: the local API as a program without StoryPilot            |
-| `packages/bridge`   | The connection to the extension, and the jobs for Gemini and Flow |
-| `packages/core`     | Commands the app can run                                          |
-| `packages/db`       | SQLite tables, queries and migrations                             |
-| `packages/mcp`      | MCP server that offers every command to the user's agent          |
-| `packages/protocol` | Messages between the app and the extension                        |
-| `packages/ui`       | shadcn/ui components, the theme and the icon                      |
-| `packages/voice`    | Speech through the voice service the user chose                   |
-| `packages/services` | Saved services and plugins, and pictures and answers from them    |
-| `examples/plugins`  | A small plugin to copy from                                       |
-| `packages/render`   | Vertical video with subtitles and a vote card, made with ffmpeg   |
-| `docs`              | Design and coding rules                                           |
+| Path                | What                                                               |
+| ------------------- | ------------------------------------------------------------------ |
+| `apps/desktop`      | Electron app: main process, preload script, React UI               |
+| `vendor/tabgate`    | The Chrome extension, the connection to it and the tabgate program |
+| `packages/core`     | Commands the app can run                                           |
+| `packages/db`       | SQLite tables, queries and migrations                              |
+| `packages/mcp`      | MCP server that offers every command to the user's agent           |
+| `packages/ui`       | shadcn/ui components, the theme and the icon                       |
+| `packages/voice`    | Speech through the voice service the user chose                    |
+| `packages/services` | Saved services and plugins, and pictures and answers from them     |
+| `examples/plugins`  | A small plugin to copy from                                        |
+| `packages/render`   | Vertical video with subtitles and a vote card, made with ffmpeg    |
+| `docs`              | Design and coding rules                                            |
 
 ## Checks
 

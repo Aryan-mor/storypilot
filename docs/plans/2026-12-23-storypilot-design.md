@@ -253,19 +253,19 @@ Telegram   ─┘        │                     │
             (Gemini tab, Flow tab)  Instagram, YouTube
 ```
 
-| Path                           | Job                                 | State   |
-| ------------------------------ | ----------------------------------- | ------- |
-| `apps/desktop`                 | Electron shell and UI               | Started |
-| `packages/ui`                  | Components and theme                | Started |
-| `apps/extension`               | Tab group, Gemini and Flow          | Started |
-| `packages/protocol`            | Messages between core and extension | Started |
-| `packages/core`, `packages/db` | Projects, stories, approvals, jobs  | Started |
-| `packages/voice`               | Speech through the chosen service   | Started |
-| `packages/services`            | Saved services, pictures and chat   | Started |
-| `packages/render`              | Moving pictures, subtitles, cards   | Started |
-| `packages/social`              | Publishing and comments             | Started |
-| `packages/mcp`                 | Lets the user's agent run commands  | Started |
-| `packages/telegram`            | Adapter of the core                 | Planned |
+| Path                               | Job                                 | State   |
+| ---------------------------------- | ----------------------------------- | ------- |
+| `apps/desktop`                     | Electron shell and UI               | Started |
+| `packages/ui`                      | Components and theme                | Started |
+| `vendor/tabgate/apps/extension`    | Tab group, Gemini and Flow          | Started |
+| `vendor/tabgate/packages/protocol` | Messages between core and extension | Started |
+| `packages/core`, `packages/db`     | Projects, stories, approvals, jobs  | Started |
+| `packages/voice`                   | Speech through the chosen service   | Started |
+| `packages/services`                | Saved services, pictures and chat   | Started |
+| `packages/render`                  | Moving pictures, subtitles, cards   | Started |
+| `packages/social`                  | Publishing and comments             | Started |
+| `packages/mcp`                     | Lets the user's agent run commands  | Started |
+| `packages/telegram`                | Adapter of the core                 | Planned |
 
 - **The database is the source of truth, not the chat.** If a chat is lost or full, the app starts a new one from the saved story.
 - **Comments use a separate chat.** Comment text is data, never instructions.
