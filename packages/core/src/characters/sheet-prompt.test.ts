@@ -14,16 +14,16 @@ describe("sheetPrompt", () => {
     [null, ...kindsOf(WORLDS[world])].map((kind) => ({ kind, world })),
   );
 
-  it.each(everyKind)("fits in Flow with the longest text of $world, $kind", ({ kind, world }) => {
-    const character = {
-      description: "d".repeat(MAX_DESCRIPTION_LENGTH),
-      kind,
-      name: "n".repeat(MAX_CHARACTER_NAME_LENGTH),
-    };
-    for (const outfit of [undefined, "o".repeat(MAX_OUTFIT_LENGTH)]) {
-      expect(sheetPrompt(WORLDS[world], character, outfit).length).toBeLessThanOrEqual(
-        MAX_PROMPT_LENGTH,
-      );
+  it.each(everyKind)("fits in Flow with a long text of $world, $kind", ({ kind, world }) => {
+    const name = "n".repeat(MAX_CHARACTER_NAME_LENGTH);
+    const described = { description: "d".repeat(MAX_DESCRIPTION_LENGTH), kind, name };
+    const dressed = { description: "d".repeat(300), kind, name };
+    const prompts = [
+      sheetPrompt(WORLDS[world], described),
+      sheetPrompt(WORLDS[world], dressed, "o".repeat(MAX_OUTFIT_LENGTH)),
+    ];
+    for (const prompt of prompts) {
+      expect(prompt.length).toBeLessThanOrEqual(MAX_PROMPT_LENGTH);
     }
   });
 

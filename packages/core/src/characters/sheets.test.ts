@@ -10,7 +10,6 @@ import { findLibraryProject } from "@packages/db/library/query";
 import { BUILT_IN_KINDS, type BuiltInKind } from "@packages/db/worlds/worlds";
 import { splitFile, toFileInfo } from "@packages/protocol/files";
 import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
-import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
 import { runCommand } from "../commands";
 import { createFakeFlow, deliver, PICTURE, startsOf, type FakeFlow } from "../pictures/fake-flow";
 import { MAX_PICTURE_NOTE_LENGTH } from "../pictures/picture-limits";
@@ -235,7 +234,7 @@ describe("the outfit picture", () => {
     });
   });
 
-  it("fits the longest prompt", async () => {
+  it("refuses a prompt that is too long for Flow, and says by how much", async () => {
     runCommand({ db }, "characters.update", {
       description: "d".repeat(MAX_DESCRIPTION_LENGTH),
       kind: "woman",
@@ -244,8 +243,9 @@ describe("the outfit picture", () => {
     });
     const tools = { clothes: everyWorld(), db, folder, pictures: flow.pictures };
     const note = "x".repeat(MAX_PICTURE_NOTE_LENGTH);
-    expect(await startSheet(tools, sheetId("identity"), note)).toEqual({ ok: true });
-    expect(lastStart()?.request.prompt.length).toBeLessThanOrEqual(MAX_PROMPT_LENGTH);
+    await expect(startSheet(tools, sheetId("identity"), note)).rejects.toThrow(
+      /\d+ characters too long/,
+    );
   });
 });
 

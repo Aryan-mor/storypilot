@@ -14,6 +14,7 @@ import {
   MAX_PLACES,
   OPTION_COUNT,
   TEXT_LENGTHS,
+  WANTED_PLACE_DESCRIPTION_LENGTH,
   WANTED_SECONDS,
   WANTED_SHOTS,
 } from "./script-limits";
@@ -86,7 +87,7 @@ Rules for the pictures:
 - No text, captions or watermarks in a picture.
 - motion is how the video moves over the still: ${MOTIONS.join(", ")}.
 
-Longest allowed texts, in characters: hook ${TEXT_LENGTHS.hook}, text ${TEXT_LENGTHS.lineText}, style ${TEXT_LENGTHS.style}, picture ${TEXT_LENGTHS.picture}, description ${TEXT_LENGTHS.placeDescription}, name ${TEXT_LENGTHS.placeName}, time ${TEXT_LENGTHS.time}, question ${TEXT_LENGTHS.question}, option ${TEXT_LENGTHS.option}. A shot has at most ${MAX_LINES} lines.`;
+Longest allowed texts, in characters: hook ${TEXT_LENGTHS.hook}, text ${TEXT_LENGTHS.lineText}, style ${TEXT_LENGTHS.style}, picture ${TEXT_LENGTHS.picture}, description ${WANTED_PLACE_DESCRIPTION_LENGTH}, name ${TEXT_LENGTHS.placeName}, time ${TEXT_LENGTHS.time}, question ${TEXT_LENGTHS.question}, option ${TEXT_LENGTHS.option}. A shot has at most ${MAX_LINES} lines.`;
 
 const CHECKS = `Before you answer, read the whole script three times and fix every problem you find.
 

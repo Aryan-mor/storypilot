@@ -9,11 +9,7 @@ import { listKinds, listOwnWorlds, setKindPicture } from "@packages/db/worlds/qu
 import { kindSchema } from "@packages/db/worlds/world-id";
 import { BUILT_IN_WORLDS } from "@packages/db/worlds/worlds";
 import { MAX_PROMPT_LENGTH, MAX_REFERENCES } from "@packages/protocol/limits";
-import {
-  MAX_CHARACTER_NAME_LENGTH,
-  MAX_DESCRIPTION_LENGTH,
-  MAX_OUTFIT_LENGTH,
-} from "../characters/character-limits";
+import { MAX_CHARACTER_NAME_LENGTH } from "../characters/character-limits";
 import { sheetPrompt, withFacePhoto } from "../characters/sheet-prompt";
 import { runCommand } from "../commands";
 import type { CoreContext } from "../define-command";
@@ -113,50 +109,53 @@ describe("worlds of the user", () => {
     expect(place).toContain("Warm desert light.");
   });
 
-  it.each(["drawing", "photo"])("fit in Flow with the longest words, as %s", (medium) => {
-    const long = (length: number): string => "x".repeat(length);
-    const { kindId, world } = makeWorld(
-      {
-        background: long(MAX_BACKGROUND_LENGTH),
-        face: long(MAX_FACE_LENGTH),
-        medium,
-        name: long(MAX_WORLD_NAME_LENGTH),
-        style: long(MAX_STYLE_LENGTH),
-      },
-      {
-        body: long(MAX_BODY_LENGTH),
-        clothes: long(MAX_CLOTHES_LENGTH),
-        firstDescription: "A person",
-        name: long(MAX_KIND_NAME_LENGTH),
-      },
-    );
-    const person = {
-      description: long(MAX_DESCRIPTION_LENGTH),
-      kind: kindSchema.parse(kindId),
-      name: long(MAX_CHARACTER_NAME_LENGTH),
-    };
-    const place = {
-      description: long(TEXT_LENGTHS.placeDescription),
-      name: long(TEXT_LENGTHS.placeName),
-    };
-    const prompts = [
-      sheetPrompt(world, person),
-      withFacePhoto(sheetPrompt(world, person), MAX_REFERENCES),
-      sheetPrompt(world, person, long(MAX_OUTFIT_LENGTH)),
-      placePrompt(world, place),
-      changedPlacePrompt(world, place),
-      shotPrompt({
-        names: Array.from({ length: MAX_PEOPLE }, () => long(MAX_CHARACTER_NAME_LENGTH)),
-        picture: long(TEXT_LENGTHS.picture),
-        place: long(TEXT_LENGTHS.placeName),
-        time: long(TEXT_LENGTHS.time),
-        world,
-      }),
-    ];
-    expect(Math.max(...prompts.map((prompt) => prompt.length))).toBeLessThanOrEqual(
-      MAX_PROMPT_LENGTH,
-    );
-  });
+  it.each(["drawing", "photo"])(
+    "fit a shot and a place with the longest words, and a usual sheet, as %s",
+    (medium) => {
+      const long = (length: number): string => "x".repeat(length);
+      const { kindId, world } = makeWorld(
+        {
+          background: long(MAX_BACKGROUND_LENGTH),
+          face: long(MAX_FACE_LENGTH),
+          medium,
+          name: long(MAX_WORLD_NAME_LENGTH),
+          style: long(MAX_STYLE_LENGTH),
+        },
+        {
+          body: long(MAX_BODY_LENGTH),
+          clothes: long(MAX_CLOTHES_LENGTH),
+          firstDescription: "A person",
+          name: long(MAX_KIND_NAME_LENGTH),
+        },
+      );
+      const person = {
+        description: long(300),
+        kind: kindSchema.parse(kindId),
+        name: long(MAX_CHARACTER_NAME_LENGTH),
+      };
+      const place = {
+        description: long(TEXT_LENGTHS.placeDescription),
+        name: long(TEXT_LENGTHS.placeName),
+      };
+      const prompts = [
+        sheetPrompt(world, person),
+        withFacePhoto(sheetPrompt(world, person), MAX_REFERENCES),
+        sheetPrompt(world, person, long(300)),
+        placePrompt(world, place),
+        changedPlacePrompt(world, place),
+        shotPrompt({
+          names: Array.from({ length: MAX_PEOPLE }, () => long(MAX_CHARACTER_NAME_LENGTH)),
+          picture: long(TEXT_LENGTHS.picture),
+          place: long(TEXT_LENGTHS.placeName),
+          time: long(TEXT_LENGTHS.time),
+          world,
+        }),
+      ];
+      expect(Math.max(...prompts.map((prompt) => prompt.length))).toBeLessThanOrEqual(
+        MAX_PROMPT_LENGTH,
+      );
+    },
+  );
 
   it("ask for an outfit without a person", () => {
     makeWorld();

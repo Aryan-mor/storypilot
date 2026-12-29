@@ -17,6 +17,9 @@ export const MAX_PEOPLE = MAX_REFERENCES - 1;
 export const MAX_LINES = 8;
 export const OPTION_COUNT = { max: 3, min: 2 } as const;
 
+/** What Gemini is told. The user may write a longer place, up to the limit of a place. */
+export const WANTED_PLACE_DESCRIPTION_LENGTH = 1000;
+
 /** In characters. A picture and its place share one prompt in Flow, which has a limit too. */
 export const TEXT_LENGTHS = {
   hook: 100,

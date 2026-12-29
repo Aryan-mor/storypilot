@@ -38,9 +38,10 @@ describe("prompts with the longest texts", () => {
     }
   });
 
-  it("says how much to shorten a note that does not fit", () => {
-    expect(() => withNote(long(MAX_PROMPT_LENGTH), "brighter")).toThrow(
-      /Shorten your text by \d+ characters/,
-    );
+  it("says how much to shorten a prompt that does not fit, with or without a note", () => {
+    const shorten = /\d+ characters too long/;
+    expect(() => withNote(long(MAX_PROMPT_LENGTH), "brighter")).toThrow(shorten);
+    expect(() => withNote(long(MAX_PROMPT_LENGTH + 1), undefined)).toThrow(shorten);
+    expect(withNote(long(MAX_PROMPT_LENGTH), undefined)).toHaveLength(MAX_PROMPT_LENGTH);
   });
 });

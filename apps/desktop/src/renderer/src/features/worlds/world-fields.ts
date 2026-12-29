@@ -34,6 +34,7 @@ export const worldFields = (medium: Medium): readonly TextField<keyof WorldText>
   },
   {
     hint: "For example: large eyes, small nose.",
+    isLong: true,
     isOptional: true,
     label: "Faces",
     maxLength: MAX_FACE_LENGTH,
@@ -59,12 +60,14 @@ export const KIND_FIELDS: readonly TextField<keyof KindText>[] = [
   },
   {
     hint: "In words, such as: a plain green tunic and bare feet. Its picture comes next.",
+    isLong: true,
     label: "Basic outfit",
     maxLength: MAX_CLOTHES_LENGTH,
     name: "clothes",
   },
   {
     hint: "What every body of this kind has, such as pointed ears or wings.",
+    isLong: true,
     isOptional: true,
     label: "Body",
     maxLength: MAX_BODY_LENGTH,
