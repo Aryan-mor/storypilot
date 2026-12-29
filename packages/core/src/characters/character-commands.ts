@@ -15,8 +15,10 @@ import {
 import type { Character, Look } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
+import { LANGUAGES } from "@packages/db/episodes/languages";
 import { findEpisode } from "@packages/db/episodes/query";
 import { isInScript } from "@packages/db/scripts/query";
+import { chooseCharacterVoice, listCharacterVoices } from "@packages/db/voices/query";
 import { kindSchema, worldIdSchema } from "@packages/db/worlds/world-id";
 import { defineCommand } from "../define-command";
 import { addToCast } from "../episodes/choose-cast";
@@ -50,6 +52,7 @@ const describeCharacter = (
   looks: readonly Look[] = listLooks(db, character.id),
 ) => ({
   ...character,
+  extraVoices: listCharacterVoices(db, character.id),
   looks: looks.map((look) => ({
     ...look,
     isOutdated: isOutdated(character, look),
@@ -65,11 +68,16 @@ export const CHARACTER_COMMANDS = {
     effect: "write",
     input: z.object({
       id: characterIdSchema,
+      language: z.enum(LANGUAGES).optional(),
       voice: nameSchema("Enter a voice", MAX_VOICE_LENGTH),
     }),
-    run: ({ db }, { id, voice }) => {
+    run: ({ db }, { id, language, voice }) => {
       mustFindCharacter(db, id);
-      chooseVoice(db, id, voice);
+      if (language) {
+        chooseCharacterVoice(db, id, language, voice);
+      } else {
+        chooseVoice(db, id, voice);
+      }
       return describeCharacter(db, mustFindCharacter(db, id));
     },
   }),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CharacterId } from "@packages/db/characters/character-id";
+import type { EpisodeEnding } from "@packages/db/scripts/endings";
 import type { PersonContent, ScriptContent } from "@packages/db/scripts/query";
 import { findPerson, NARRATOR, type Cast } from "./cast";
 import { createLooksSchema, createScriptSchema } from "./script-schema";
@@ -62,9 +63,18 @@ const parse = <Schema extends z.ZodType>(schema: Schema, value: unknown): z.outp
   return result.data;
 };
 
+const withEnding = (value: unknown, ending: EpisodeEnding): unknown =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? { ...value, ending }
+    : value;
+
 /** Reads the script of an answer. The error says where it cannot be used. */
-export const readScriptAnswer = (answer: string, cast: Cast): ScriptContent => {
-  const value = parseJson(answer);
+export const readScriptAnswer = (
+  answer: string,
+  cast: Cast,
+  ending: EpisodeEnding = "question",
+): ScriptContent => {
+  const value = withEnding(parseJson(answer), ending);
   // The pictures name the new looks, so those are read first.
   const looksSchema = createLooksSchema(z.string().transform(createReader(cast)));
   const { looks } = parse(z.object({ looks: looksSchema }), value);

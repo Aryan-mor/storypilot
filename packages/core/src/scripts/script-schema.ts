@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CharacterId } from "@packages/db/characters/character-id";
+import { EPISODE_ENDINGS } from "@packages/db/scripts/endings";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { PersonContent } from "@packages/db/scripts/query";
 import {
@@ -121,20 +122,30 @@ export const createScriptSchema = <
 
   return z
     .object({
+      ending: z
+        .enum(EPISODE_ENDINGS)
+        .default("question")
+        .describe("question, to_be_continued, or end_of_story. Missing means question."),
       hook: textSchema(TEXT_LENGTHS.hook, "A few words shown over the first picture"),
       looks: createLooksSchema(character),
       options: z
         .array(textSchema(TEXT_LENGTHS.option, "One way the story can go on"))
-        .min(OPTION_COUNT.min)
-        .max(OPTION_COUNT.max),
+        .max(OPTION_COUNT.max)
+        .default([])
+        .describe("2 or 3 ways the story can go on. Empty when the ending is not a question."),
       places: z
         .array(placeSchema)
         .max(MAX_PLACES)
         .describe("Only the new places. Scenes use the places of the episode by name."),
-      question: textSchema(TEXT_LENGTHS.question, "What the viewers vote on at the end"),
+      question: z
+        .string()
+        .trim()
+        .max(TEXT_LENGTHS.question)
+        .default("")
+        .describe("What the viewers vote on at the end. Empty when the ending is not a question."),
       scenes: z.array(sceneSchema).min(1),
     })
-    .superRefine(({ scenes }, context) => {
+    .superRefine(({ ending, options, question, scenes }, context) => {
       if (scenes.reduce((sum, { shots }) => sum + shots.length, 0) > MAX_SHOTS) {
         context.addIssue({
           code: "custom",
@@ -142,5 +153,25 @@ export const createScriptSchema = <
           path: ["scenes"],
         });
       }
-    });
+      if (ending !== "question") {
+        return;
+      }
+      if (question.length < 1) {
+        context.addIssue({
+          code: "custom",
+          message: "A question ending needs a question",
+          path: ["question"],
+        });
+      }
+      if (options.length < OPTION_COUNT.min || options.length > OPTION_COUNT.max) {
+        context.addIssue({
+          code: "custom",
+          message: `A question ending needs ${OPTION_COUNT.min} or ${OPTION_COUNT.max} options`,
+          path: ["options"],
+        });
+      }
+    })
+    .transform((script) =>
+      script.ending === "question" ? script : { ...script, options: [], question: "" },
+    );
 };

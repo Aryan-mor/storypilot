@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
+import type { Language } from "@packages/db/episodes/languages";
 import { draftKey, finishDraft, saveEpisodeRecording } from "@packages/db/recordings/query";
 import { recordingIdSchema } from "@packages/db/recordings/recording-file";
 import { cutRecording } from "@packages/render/clip";
@@ -27,7 +28,12 @@ export type RecordMode = (typeof RECORD_MODES)[number];
 
 export interface VoiceRecorder {
   /** Records one part. Without a key, everything of the episode that is missing and ready. */
-  record: (episodeId: EpisodeId, key?: string, mode?: RecordMode) => Problem | { ok: true };
+  record: (
+    episodeId: EpisodeId,
+    key?: string,
+    mode?: RecordMode,
+    language?: Language,
+  ) => Problem | { ok: true };
   state: () => RecorderState;
   stop: () => void;
 }
@@ -95,8 +101,8 @@ export const createVoiceRecorder = ({
     show(next);
   };
 
-  const findMissing = (episodeId: EpisodeId): VoicePart | undefined =>
-    listVoiceParts(db, episodeId).find(
+  const findMissing = (episodeId: EpisodeId, language?: Language): VoicePart | undefined =>
+    listVoiceParts(db, episodeId, language).find(
       ({ recording, waitingFor }) => recording === null && waitingFor === null,
     );
 
@@ -139,21 +145,29 @@ export const createVoiceRecorder = ({
     }
   };
 
-  const recordMissing = async (episodeId: EpisodeId, signal: AbortSignal): Promise<void> => {
-    for (let part = findMissing(episodeId); part; part = findMissing(episodeId)) {
+  const recordMissing = async (
+    episodeId: EpisodeId,
+    language: Language | undefined,
+    signal: AbortSignal,
+  ): Promise<void> => {
+    for (
+      let part = findMissing(episodeId, language);
+      part;
+      part = findMissing(episodeId, language)
+    ) {
       await recordPart(episodeId, part, "continue", signal);
     }
   };
 
   return {
-    record: (episodeId, key, mode = "again") => {
+    record: (episodeId, key, mode = "again", language) => {
       if (cancel) {
         return { ok: false, problem: BUSY };
       }
       const part =
         key === undefined
-          ? findMissing(episodeId)
-          : mustFindPart(listVoiceParts(db, episodeId), key);
+          ? findMissing(episodeId, language)
+          : mustFindPart(listVoiceParts(db, episodeId, language), key);
       const problem = part ? part.waitingFor : NOTHING;
       if (!part || problem) {
         return { ok: false, problem: problem ?? NOTHING };
@@ -161,7 +175,7 @@ export const createVoiceRecorder = ({
       cancel = runAbortable(
         (signal) =>
           key === undefined
-            ? recordMissing(episodeId, signal)
+            ? recordMissing(episodeId, language, signal)
             : recordPart(episodeId, part, mode, signal),
         () => {
           end({ state: "idle" });

@@ -17,10 +17,11 @@ import { keepScript } from "../scripts/keep-script";
 import { resolveLooks } from "../scripts/known-looks";
 import { readKnownPlaces, resolvePlaces } from "../scripts/known-places";
 import { approveEpisodeScript } from "../scripts/write-script";
-import { approvePictures, keepDrawing, listDrawable } from "../storyboard/storyboard";
+import { approvePictures, keepDrawing, keyOf, listDrawable } from "../storyboard/storyboard";
 import type { CutRecording } from "../voice/check-recording";
 import { createVoiceRecorder } from "../voice/recorder";
 import { approveRecordings, listVoiceParts } from "../voice/voice-parts";
+import { collectReel } from "./collect-reel";
 import { createVideoMaker, type VideoMaker } from "./video-maker";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
@@ -163,6 +164,31 @@ it("says what is missing", async () => {
   expect(render).not.toHaveBeenCalled();
 });
 
+it("keeps the video key words of a question ending", async () => {
+  await prepare();
+  const script = findScript(db, episodeId);
+  if (!script) {
+    throw new Error("No script");
+  }
+  const pictures = listDrawable(db, episodeId)
+    .filter(({ kind }) => kind === "shot")
+    .flatMap(({ picture }) => (picture ? [picture] : []));
+  const parts = listVoiceParts(db, episodeId);
+  const shots = script.scenes.flatMap(({ shots: ofScene }) => ofScene);
+  const words = [
+    "video",
+    "en",
+    script.hook,
+    script.question,
+    ...script.options,
+    ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
+    ...parts.map(({ recording }) => recording?.id ?? ""),
+  ];
+  expect(collectReel(db, episodeId, path.join(folder, "pictures")).ready?.key).toBe(
+    keyOf(words, pictures),
+  );
+});
+
 it("gives each shot the clips of its lines, also when one part speaks several shots", async () => {
   await prepare();
   await makeVideo();
@@ -173,7 +199,9 @@ it("gives each shot the clips of its lines, also when one part speaks several sh
     ["Two", "Three"],
   ]);
   expect(voice?.card.text).toContain("What now?");
-  expect(reel?.card.options.map(({ action }) => action)).toEqual(["like", "comment"]);
+  expect(
+    reel && "options" in reel.card ? reel.card.options.map(({ action }) => action) : [],
+  ).toEqual(["comment", "comment"]);
   const { video } = await maker.read(episodeId);
   expect(video).toMatchObject({ isCurrent: true });
   expect(await maker.find(episodeId)).toMatchObject({ key: video?.key });
@@ -193,7 +221,15 @@ it("keeps the old video, as not current, until a new one replaces it", async () 
   const after = (await maker.read(episodeId)).video;
   expect(after?.isCurrent).toBe(true);
   expect(after?.key).not.toBe(before?.key);
-  expect(await readdir(path.join(videos, episodeId))).toEqual([`${after?.key ?? ""}.mp4`]);
+  expect(await readdir(path.join(videos, episodeId))).toEqual([`en-${after?.key ?? ""}.mp4`]);
+});
+
+it("does not treat the English video as the Persian one", async () => {
+  await prepare();
+  await makeVideo();
+  expect((await maker.read(episodeId, "en")).video?.isCurrent).toBe(true);
+  expect((await maker.read(episodeId, "fa")).video).toBeNull();
+  expect(await maker.find(episodeId, "fa")).toBeUndefined();
 });
 
 it("leaves no work folder after a failure or a stop", async () => {

@@ -6,17 +6,32 @@ import type { Card } from "./reel";
 
 const card: Card = {
   options: [
-    { action: "like", text: "نامه رو بخونه." },
+    { action: "comment", text: "نامه رو بخونه." },
     { action: "comment", text: "نامه رو {پاره} کنه" },
   ],
   question: "مینا چی کار کنه؟",
 };
 
 describe("the vote card", () => {
-  it("tells the viewer how to vote for each option", () => {
+  it("asks once for a numbered comment, in Persian", () => {
     expect(cardNarration(card, "fa")).toBe(
-      "مینا چی کار کنه؟ برای گزینه‌ی اول لایک کن: نامه رو بخونه. برای گزینه‌ی دوم عدد ۲ رو کامنت بذار: نامه رو {پاره} کنه.",
+      "مینا چی کار کنه؟ با کامنت عدد گزینه رای بده. گزینه‌ی اول: نامه رو بخونه. گزینه‌ی دوم: نامه رو {پاره} کنه.",
     );
+    expect(cardNarration(card, "fa")).not.toContain("لایک");
+  });
+
+  it("asks once for a numbered comment, in English", () => {
+    const english: Card = {
+      options: [
+        { action: "comment", text: "Open it." },
+        { action: "comment", text: "Burn it" },
+      ],
+      question: "What now?",
+    };
+    expect(cardNarration(english, "en")).toBe(
+      "What now? Comment a number to vote. Option one: Open it. Option two: Burn it.",
+    );
+    expect(cardNarration(english, "en").toLowerCase()).not.toContain("like");
   });
 
   it("draws the question and four parts for each option", () => {
@@ -25,8 +40,10 @@ describe("the vote card", () => {
       .filter((line) => line.startsWith("Dialogue:"));
     expect(events).toHaveLength(9);
     expect(events[0]).toContain("0:01:00.00,0:01:05.50,Card");
+    expect(events[3]).toContain("کامنت کن ۱");
     expect(events[7]).toContain("کامنت کن ۲");
     expect(events[8]).toContain("(پاره)");
+    expect(events.join("\n")).not.toContain("لایک");
   });
 });
 
@@ -34,8 +51,8 @@ describe("a long vote card", () => {
   const long = "a letter that came late ".repeat(6).trim();
 
   it("gets smaller text, so that every line stays in its box", () => {
-    const options = (["like", "comment", "share"] as const).map((action) => ({
-      action,
+    const options = [0, 1, 2].map(() => ({
+      action: "comment" as const,
       text: long.slice(0, 80),
     }));
     const events = cardDocument({ options, question: long }, "en", { end: 5, start: 0 })
@@ -45,8 +62,32 @@ describe("a long vote card", () => {
       const [, size = "0", wrapped = ""] = /\\fs(\d+)\}([^{]*)$/.exec(event) ?? [];
       return Number(size) * wrapped.split(String.raw`\N`).length;
     };
-    expect(linesAndSize(events[0])).toBeLessThanOrEqual(300);
-    expect(linesAndSize(events[4])).toBeLessThanOrEqual(170);
+    expect(linesAndSize(events[0])).toBeLessThanOrEqual(320);
+    expect(linesAndSize(events[4])).toBeLessThanOrEqual(190);
+  });
+});
+
+describe("an end card", () => {
+  it.each([
+    ["en", "To be continued"],
+    ["fa", "ادامه دارد"],
+    ["en", "The End"],
+    ["fa", "پایان"],
+  ] as const)("shows and speaks only %s %s", (language, title) => {
+    const card = { title };
+    expect(cardNarration(card, language)).toBe(title);
+    const document = cardDocument(card, language, { end: 5, start: 0 });
+    for (const word of title.split(" ")) {
+      expect(document).toContain(word);
+    }
+    expect(document).toMatch(/\\bord\d+/);
+    expect(document).toMatch(/\\shad\d+/);
+    expect(document).not.toContain("Like");
+    expect(document).not.toContain("Comment");
+    expect(document).not.toContain("لایک");
+    expect(document).not.toContain("کامنت");
+    expect(document).not.toContain("{\\fs150}");
+    expect(document).toMatch(/\\fs\d+/);
   });
 });
 
@@ -59,5 +100,14 @@ describe("ASS text", () => {
     expect(wrapText("one two three", 7)).toBe(String.raw`one two\Nthree`);
     expect(wrapText("a letter that came late", 20)).toBe(String.raw`a letter that\Ncame late`);
     expect(wrapText("extraordinary", 5)).toBe("extraordinary");
+  });
+});
+
+describe("the vote card size", () => {
+  it("draws the question large enough to read on a phone", () => {
+    const document = cardDocument(card, "fa", { end: 5, start: 0 });
+    expect(document).toContain("{\\fs120}");
+    expect(document).toContain("\\fs80");
+    expect(document).not.toContain("{\\fs150}");
   });
 });

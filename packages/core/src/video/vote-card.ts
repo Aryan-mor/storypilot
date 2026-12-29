@@ -1,9 +1,9 @@
-import type { Language } from "@packages/db/episodes/languages";
-import type { Action, Card } from "@packages/render/reel";
+import { storyLanguage, type Language } from "@packages/db/episodes/languages";
+import type { EpisodeEnding } from "@packages/db/scripts/endings";
+import { endTitle } from "@packages/render/card-words";
+import type { Card } from "@packages/render/reel";
 
-/** What viewers do to vote for an option, by its position. */
-const ACTIONS_IN_ORDER = ["like", "comment", "share"] as const satisfies readonly Action[];
-const ARABIC_LETTER = /\p{Script=Arabic}/u;
+export { storyLanguage };
 
 export const voteCard = ({
   options,
@@ -11,17 +11,26 @@ export const voteCard = ({
 }: {
   options: readonly string[];
   question: string;
-}): Card => ({
-  options: options.map((text, position) => {
-    const action = ACTIONS_IN_ORDER[position];
-    if (!action) {
-      throw new Error("A vote has at most three options");
-    }
-    return { action, text };
-  }),
-  question,
-});
+}): Card => {
+  if (options.length > 3) {
+    throw new Error("A vote has at most three options");
+  }
+  return {
+    options: options.map((text) => ({ action: "comment", text })),
+    question,
+  };
+};
 
-/** An episode without a language is told apart by the letters of its question. */
-export const storyLanguage = (language: Language | null, question: string): Language =>
-  language ?? (ARABIC_LETTER.test(question) ? "fa" : "en");
+/** The vote card, or the title of a question-free ending. */
+export const endingCard = (
+  script: { ending?: EpisodeEnding; options: readonly string[]; question: string },
+  language: Language,
+): Card => {
+  const ending = script.ending ?? "question";
+  if (ending === "to_be_continued" || ending === "end_of_story") {
+    return { title: endTitle(ending, language) };
+  }
+  return voteCard(script);
+};
+
+export type { Language };

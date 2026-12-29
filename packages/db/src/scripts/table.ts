@@ -2,9 +2,11 @@ import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlit
 import { z } from "zod";
 import { brandedText } from "../branded-text";
 import { characterId, characters, lookId, looks } from "../characters/table";
+import { LANGUAGES } from "../episodes/languages";
 import { episodeId, episodes } from "../episodes/table";
 import { jsonText } from "../json-text";
 import { placeId, places } from "../places/table";
+import { EPISODE_ENDINGS } from "./endings";
 import { MOTIONS } from "./motions";
 import {
   sceneIdSchema,
@@ -26,6 +28,8 @@ export const scripts = sqliteTable("scripts", {
   /** Empty until the user approves this version. */
   approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  /** A question, a pause, or the last episode. Older rows are questions. */
+  ending: text("ending", { enum: EPISODE_ENDINGS }).notNull().default("question"),
   episodeId: episodeId("episode_id")
     .notNull()
     .unique()
@@ -164,5 +168,47 @@ export const shotLines = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.shotId, table.position] }),
     index("shot_lines_speaker_id_idx").on(table.speakerId),
+  ],
+);
+
+/**
+ * Spoken words of an extra language. The source script stays in `scripts` and `shot_lines`.
+ * Speakers and pictures stay those of the source.
+ */
+export const scriptVersions = sqliteTable(
+  "script_versions",
+  {
+    /** Empty until the user approves this language. */
+    approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
+    episodeId: episodeId("episode_id")
+      .notNull()
+      .references(() => episodes.id, { onDelete: "cascade" }),
+    hook: text("hook").notNull(),
+    language: text("language", { enum: LANGUAGES }).notNull(),
+    /** True after the source script changed and the owner still has to read these lines. */
+    needsReview: integer("needs_review", { mode: "boolean" }).notNull(),
+    options: texts("options").notNull(),
+    question: text("question").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.episodeId, table.language] })],
+);
+
+export const scriptVersionLines = sqliteTable(
+  "script_version_lines",
+  {
+    episodeId: episodeId("episode_id")
+      .notNull()
+      .references(() => episodes.id, { onDelete: "cascade" }),
+    language: text("language", { enum: LANGUAGES }).notNull(),
+    position: integer("position").notNull(),
+    shotId: shotId("shot_id")
+      .notNull()
+      .references(() => scriptShots.id, { onDelete: "cascade" }),
+    style: text("style").notNull(),
+    text: text("text").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.episodeId, table.language, table.shotId, table.position] }),
+    index("script_version_lines_shot_id_idx").on(table.shotId),
   ],
 );

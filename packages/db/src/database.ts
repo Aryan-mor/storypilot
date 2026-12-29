@@ -1,6 +1,8 @@
 import { drizzle } from "drizzle-orm/node-sqlite";
 import { migrate } from "drizzle-orm/node-sqlite/migrator";
 import { DatabaseSync } from "node:sqlite";
+import { backupBeforeMultilingual } from "./backup";
+import { adoptSourceLanguage } from "./posts/adopt-language";
 
 const connect = (client: DatabaseSync) => drizzle({ client });
 export type Database = ReturnType<typeof connect>;
@@ -23,8 +25,10 @@ export const openDatabase = (file: string, migrationsFolder: string): Database =
   // Off while tables change: replacing a table would delete every row that points to it.
   const client = new DatabaseSync(file, { enableForeignKeyConstraints: false });
   try {
+    backupBeforeMultilingual(client, file, migrationsFolder);
     const db = connect(client);
     migrate(db, { migrationsFolder });
+    adoptSourceLanguage(db);
     checkReferences(client);
     client.exec("PRAGMA foreign_keys = ON");
     return db;

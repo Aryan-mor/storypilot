@@ -13,12 +13,13 @@ interface CharacterCardProps {
 }
 
 const CharacterMenu = ({ character, onChanged }: Omit<CharacterCardProps, "isBusy">) => {
-  const { addLook, chooseVoice, edit, facePhoto, remove } = characterActions({
-    character,
-    onChanged,
-    onDeleted: onChanged,
-  });
-  const actions = [addLook, edit, chooseVoice, facePhoto, remove];
+  const { addLook, chooseVoice, edit, englishVoice, facePhoto, persianVoice, remove } =
+    characterActions({
+      character,
+      onChanged,
+      onDeleted: onChanged,
+    });
+  const actions = [addLook, edit, chooseVoice, persianVoice, englishVoice, facePhoto, remove];
   return <ActionMenu actions={actions} name={character.name} />;
 };
 

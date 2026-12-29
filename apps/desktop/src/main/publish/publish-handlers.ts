@@ -3,6 +3,7 @@ import type { ChatWriter } from "@packages/core/chat/chat-writer";
 import { attempt, toProblem } from "@packages/core/problem";
 import type { Publisher, PublishJob } from "@packages/core/publish/publisher";
 import { startText } from "@packages/core/publish/write-text";
+import { sourceLanguage } from "@packages/core/scripts/spoken-script";
 import type { Database } from "@packages/db/database";
 import { episodeIdSchema, type EpisodeId } from "@packages/db/episodes/episode-id";
 import { findEpisode } from "@packages/db/episodes/query";
@@ -23,6 +24,7 @@ import {
   openPostSchema,
   postizInputSchema,
   postKeySchema,
+  publishReadSchema,
   textWishSchema,
   type ProjectChannel,
   type Refreshed,
@@ -98,9 +100,9 @@ const refresh = async (
     const known = await client.channels();
     result.offChannels = known.filter(({ isOff }) => isOff).map(({ id }) => id);
     for (const { channelId } of channelsOfEpisode(db, episodeId)) {
-      const post = findPost(db, { channelId, episodeId });
+      const posts = listPosts(db, episodeId).filter((post) => post.channelId === channelId);
       // A channel with a post needs no time, and Postiz limits how often it is asked.
-      const needsSlot = !post || isFreeState(post.state);
+      const needsSlot = posts.length === 0 || posts.every(({ state }) => isFreeState(state));
       if (needsSlot && known.some(({ id }) => id === channelId)) {
         result.slots[channelId] = await client.nextSlot(channelId);
       }
@@ -146,8 +148,8 @@ export const registerPublishHandlers = (tools: PublishTools): void => {
   );
   ipcMain.handle(FORGET_POST_CHANNEL, (_event, input: unknown) =>
     attempt(async () => {
-      const { channelId, episodeId } = postKeySchema.parse(input);
-      await publisher.forget(episodeId, channelId);
+      const { channelId, episodeId, language } = postKeySchema.parse(input);
+      await publisher.forget(episodeId, channelId, language);
       return { ok: true };
     }),
   );
@@ -178,12 +180,16 @@ export const registerPublishHandlers = (tools: PublishTools): void => {
     listProjectChannels(db, projectIdSchema.parse(projectId)),
   );
   ipcMain.handle(READ_PUBLISH_CHANNEL, (_event, input: unknown) => {
-    const episodeId = episodeIdSchema.parse(input);
+    const parsed =
+      typeof input === "string"
+        ? { episodeId: episodeIdSchema.parse(input), language: undefined }
+        : publishReadSchema.parse(input);
+    const language = parsed.language ?? sourceLanguage(db, parsed.episodeId);
     return {
-      channels: channelsOfEpisode(db, episodeId),
+      channels: channelsOfEpisode(db, parsed.episodeId),
       isConnected: postiz.isConnected(),
       job: publisher.job(),
-      posts: listPosts(db, episodeId),
+      posts: listPosts(db, parsed.episodeId, language),
     };
   });
   ipcMain.handle(READ_SCHEDULE_CHANNEL, () => ({
@@ -199,15 +205,15 @@ export const registerPublishHandlers = (tools: PublishTools): void => {
   ipcMain.handle(STOP_PUBLISH_CHANNEL, publisher.stop);
   ipcMain.handle(TAKE_BACK_POST_CHANNEL, (_event, input: unknown) =>
     attempt(async () => {
-      const { channelId, episodeId } = postKeySchema.parse(input);
-      await publisher.takeBack(episodeId, channelId);
+      const { channelId, episodeId, language } = postKeySchema.parse(input);
+      await publisher.takeBack(episodeId, channelId, language);
       return { ok: true };
     }),
   );
   ipcMain.handle(WRITE_TEXT_CHANNEL, (_event, input: unknown) =>
     attempt(() => {
-      const { episodeId, notes } = textWishSchema.parse(input);
-      return startText({ chat, db }, episodeId, notes);
+      const { episodeId, language, notes } = textWishSchema.parse(input);
+      return startText({ chat, db }, episodeId, notes, language);
     }),
   );
 };

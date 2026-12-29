@@ -19,10 +19,19 @@ export interface CardOption {
 }
 
 /** The vote at the end, with two or three options. */
-export interface Card {
+export interface VoteCard {
   options: readonly CardOption[];
   question: string;
 }
+
+/** A title at the end, with no vote. */
+export interface TitleCard {
+  title: string;
+}
+
+export type Card = VoteCard | TitleCard;
+
+export const isVoteCard = (card: Card): card is VoteCard => "options" in card;
 
 export interface Reel {
   card: Card;

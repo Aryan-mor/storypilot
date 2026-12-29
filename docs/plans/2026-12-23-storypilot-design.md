@@ -44,7 +44,7 @@ Library (whole app)
 
 Project: the characters and places it uses
 └── Story: a series, with its Gemini chat and Flow project
-    └── Episode: idea, language, script, vote
+    └── Episode: idea, language, script, ending, and optional lines in the other language
         └── Scene: one place, time and light
             └── Shot: its people, each in one look
 ```
@@ -79,7 +79,7 @@ A place works like a character, with these differences (built):
 2. **Gemini sees only what was chosen.** A new episode starts with the characters and places of the one before, and the user can add others that the project uses. This keeps the message short, which is already near its limit for long scripts.
 3. **Gemini picks by short keys**, as it does for characters now. It can also propose a new place or look, but no new character.
 4. **Proposals enter the library when the user approves the script**, so a version that was not approved leaves nothing behind. Their pictures need approval as before.
-5. **The next episode starts where the last one ended.** The request says what happened in the episode before, where it ended, its last three shots, its vote, and the last look of each person. A place that changed is marked, so the story does not go back to the one before the change. Only the episode directly before counts, and only with an approved script.
+5. **The next episode starts where the last one ended.** The request says what happened in the episode before, where it ended, its last three shots, how it closed, and the last look of each person. A question ending also names its vote. A place that changed is marked, so the story does not go back to the one before the change. Only the episode directly before counts, and only with an approved script.
 6. **What an episode uses can be archived, not deleted.** Deleting a story removes only its own looks. Until archive is built, what a script uses simply cannot be deleted.
 7. **The same face in another role** is a copy of the character, made with "Duplicate".
 8. **Library pictures get their own Flow project**, because a character can exist before any story. The extension already uploads a missing reference to the project of the story.
@@ -118,7 +118,7 @@ The steps (**proposal**):
 2. **Script.** Gemini splits the story into scenes, shots and spoken lines. The user approves.
 3. **Pictures.** Flow draws each place empty, then one picture per shot from the character sheets and the place. Gemini checks that faces, clothes and places match, and the user approves.
 4. **Voice.** The app sends the lines to the voice service the user chose. The user can listen and redo a part.
-5. **Video.** The app moves slowly over each picture for as long as its lines last. It adds subtitles, music and the vote card, all with ffmpeg on the user's computer.
+5. **Video.** The app moves slowly over each picture for as long as its lines last. It adds subtitles, music and the end card, all with ffmpeg on the user's computer. A question ending uses the vote card.
 6. **Publish.** The user approves the caption and time.
 7. **Next episode.** The app counts the votes in the comments, and the winning option continues the story.
 
@@ -194,7 +194,8 @@ Built: `packages/voice`, the voice choice and the sample on the Connections page
 - **A failure or Stop keeps the lines that arrived.** Continue, or "Record all", asks only for the missing ones.
 - **One speaker with several lines** goes to Gemini as one request with a single voice, because Google's pages disagree on whether the setting for two speakers takes one. This was checked against the documentation and the AI SDK, not with a real key.
 - **Voice names belong to the service.** After a change of service, a name it does not know fails with the message of that service.
-- **The vote card** is recorded as its own part, in a fixed order: like, comment, share.
+- **The end card** is recorded as its own part. A question ending uses the vote card: every option is a numbered comment. To be continued and the end of the story speak only the title.
+- **A second language** keeps the same pictures. Its lines, approval, voices, recordings, video and publish text are saved apart. Extra-language recording waits until a narrator voice and each speaking character's voice of that language are chosen.
 
 **Keys.** A key is encrypted with the operating system's key storage and never sent back to the UI. A saved key goes only to the service and address it was saved for. Plain http is allowed only on the same computer.
 
@@ -226,7 +227,7 @@ Built on 2026-12-26, as [the video step](2026-12-26-video.md) describes. `packag
 - **Sound.** About -14 LUFS, the level SA uses for Instagram and YouTube. Music is optional, and the repo has none, because the license of SA's themes was not checked.
 - **Speed.** The 25-second sample took between 21 and 42 seconds on the owner's computer.
 
-The vote card is one more part to record, and option 1 is a like, option 2 a comment and option 3 a share. Each recorded line is saved as it arrives, and a recording whose lines cannot be told apart has to be made again. The cover picture moved to publishing.
+The vote card is one more part to record, and every option is a numbered comment. Each recorded line is saved as it arrives, and a recording whose lines cannot be told apart has to be made again. The cover picture moved to publishing.
 
 Tried with stand-in services, also in a packaged app. **Not tried:** the installer itself on a computer.
 
@@ -362,7 +363,7 @@ The owner tried the work up to the script step on 2026-12-24 and said it works. 
 
 **Limits of characters:** adults only, because the prompts ask for an adult actor, and a look cannot change the face or hair.
 
-**Script:** the page of an episode asks what happens and in which language. Gemini writes a hook, places, looks, scenes, shots, spoken lines and the vote, and the user approves the version they read or asks for changes. Every new version replaces the old one, gets new ids and needs approval again. The app sends the whole story each time and saves the chat only to go back to it, so a deleted chat is replaced by a new one. A script that cannot be used is explained and the old one stays. An agent can read and write a script, but asking Gemini and approving have no command. A character or a look in the script cannot be deleted. Shot count and speakers per scene are asked for, not enforced.
+**Script:** the page of an episode asks what happens, in which language, and how it ends: a question, to be continued, or the end of the story. Gemini writes a hook, places, looks, scenes, shots and spoken lines, and a vote when the ending is a question. The user approves the version they read or asks for changes. Changing only the ending keeps the saved script and withdraws approval. Every new version replaces the old one, gets new ids and needs approval again. The app sends the whole story each time and saves the chat only to go back to it, so a deleted chat is replaced by a new one. A script that cannot be used is explained and the old one stays. An agent can read and write a script, but asking Gemini and approving have no command. A character or a look in the script cannot be deleted. Shot count and speakers per scene are asked for, not enforced.
 
 **The check of a script (2026-12-24).** The pictures of the first real story showed problems that
 were in the text already. So the first request now carries checks as a writer, a director and a camera

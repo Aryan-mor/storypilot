@@ -6,9 +6,10 @@ const FONT = "Vazirmatn ExtraBold";
 const TEXT_COLOR = "#FFFFFF";
 const OUTLINE_COLOR = "#1B1424";
 const SHADOW_ALPHA = 0x70;
-const OUTLINE = 7;
-const SHADOW = 3;
-const SIDE_MARGIN = 90;
+export const OUTLINE = 7;
+export const SHADOW = 3;
+export const SIDE_MARGIN = 90;
+export const STYLE_SIZE = 68;
 /** Makes libass find right-to-left lines itself, so Persian punctuation lands on the left. */
 const AUTO_DIRECTION = -1;
 

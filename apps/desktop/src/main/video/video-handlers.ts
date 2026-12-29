@@ -2,8 +2,8 @@ import { ipcMain, shell } from "electron";
 import { readFile } from "node:fs/promises";
 import { attempt } from "@packages/core/problem";
 import type { VideoMaker } from "@packages/core/video/video-maker";
-import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import type { VideoJob } from "../../shared/video";
+import { videoInputSchema } from "../../shared/video";
 import {
   MAKE_VIDEO_CHANNEL,
   OPEN_VIDEO_CHANNEL,
@@ -19,7 +19,8 @@ export const showVideoState = (job: VideoJob): void => {
 };
 
 const mustFindFile = async (maker: VideoMaker, input: unknown): Promise<string> => {
-  const file = await maker.find(episodeIdSchema.parse(input));
+  const { episodeId, language } = videoInputSchema.parse(input);
+  const file = await maker.find(episodeId, language);
   if (!file) {
     throw new Error("There is no video of this episode yet");
   }
@@ -28,7 +29,10 @@ const mustFindFile = async (maker: VideoMaker, input: unknown): Promise<string> 
 
 export const registerVideoHandlers = (maker: VideoMaker): void => {
   ipcMain.handle(MAKE_VIDEO_CHANNEL, (_event, input: unknown) =>
-    attempt(() => maker.make(episodeIdSchema.parse(input))),
+    attempt(() => {
+      const { episodeId, language } = videoInputSchema.parse(input);
+      return maker.make(episodeId, language);
+    }),
   );
   ipcMain.handle(OPEN_VIDEO_CHANNEL, (_event, input: unknown) =>
     attempt(async () => ({
@@ -42,8 +46,9 @@ export const registerVideoHandlers = (maker: VideoMaker): void => {
       return { ok: true };
     }),
   );
-  ipcMain.handle(READ_VIDEO_CHANNEL, (_event, input: unknown) =>
-    maker.read(episodeIdSchema.parse(input)),
-  );
+  ipcMain.handle(READ_VIDEO_CHANNEL, (_event, input: unknown) => {
+    const { episodeId, language } = videoInputSchema.parse(input);
+    return maker.read(episodeId, language);
+  });
   ipcMain.handle(STOP_VIDEO_CHANNEL, maker.stop);
 };

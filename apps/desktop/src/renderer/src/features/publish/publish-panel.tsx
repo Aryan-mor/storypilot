@@ -66,6 +66,7 @@ interface PublishPanelProps {
   isBusy: boolean;
   /** The tab is in view, which is when Postiz is asked. */
   isOpen: boolean;
+  language: "en" | "fa";
   onChanged: () => Promise<void>;
   saved: PublishView;
   savedText: CommandOutput<"publish.getText">;
@@ -76,6 +77,7 @@ export const PublishPanel = ({
   episodeId,
   isBusy,
   isOpen,
+  language,
   onChanged,
   saved,
   savedText,
@@ -83,7 +85,7 @@ export const PublishPanel = ({
 }: PublishPanelProps) => {
   const job = usePublishJob(episodeId, saved.job);
   const { isAsking, refresh, refreshed } = useRefreshed(isOpen, episodeId, onChanged);
-  const text = useDraftText(episodeId, savedText, onChanged);
+  const text = useDraftText(episodeId, savedText, onChanged, language);
   const [problem, setProblem] = useState("");
   const taken = new Set(
     saved.posts
@@ -114,6 +116,7 @@ export const PublishPanel = ({
       })),
       coverMs,
       episodeId,
+      language,
       text: { caption, hashtags: toHashtags(hashtags), title },
       videoKey: video.key,
     });
@@ -123,7 +126,7 @@ export const PublishPanel = ({
 
   const write = async (notes?: string): Promise<string> => {
     text.reset();
-    const result = await window.storypilot.publish.writeText({ episodeId, notes });
+    const result = await window.storypilot.publish.writeText({ episodeId, language, notes });
     return problemOf(result);
   };
 
@@ -199,6 +202,7 @@ export const PublishPanel = ({
           coverMs={text.draft.coverMs}
           episodeId={episodeId}
           key={video.madeAt}
+          language={language}
           onChange={(coverMs) => {
             text.change({ coverMs });
           }}

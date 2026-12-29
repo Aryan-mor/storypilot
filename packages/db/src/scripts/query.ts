@@ -6,6 +6,7 @@ import type { Database } from "../database";
 import type { EpisodeId } from "../episodes/episode-id";
 import type { PlaceId } from "../places/place-id";
 import { listPlaces } from "../places/query";
+import { isQuestionEnding, type EpisodeEnding } from "./endings";
 import type { Motion } from "./motions";
 import {
   sceneIdSchema,
@@ -25,6 +26,7 @@ import {
   scripts,
   scriptScenes,
   scriptShots,
+  scriptVersions,
   shotCharacters,
   shotLines,
 } from "./table";
@@ -74,6 +76,8 @@ interface LookContent {
 }
 
 interface Content<Place, Look, Scene> {
+  /** Absent on an older caller, which still means a question. */
+  ending?: EpisodeEnding;
   hook: string;
   /** The looks that the script uses. */
   looks: readonly Look[];
@@ -97,6 +101,7 @@ export type SavedLook = LookContent & { id: ScriptLookId; lookId: LookId | null 
 
 export interface Script extends Content<SavedPlace, SavedLook, SavedScene> {
   approvedAt: Date | null;
+  ending: EpisodeEnding;
   id: ScriptId;
 }
 
@@ -125,6 +130,8 @@ export const findPersonLook = <Look extends Pick<SavedLook, "characterId" | "nam
 /** Replaces the script of an episode. The new version is not approved yet. */
 export const saveScript = (db: Database, episodeId: EpisodeId, content: ScriptContent): void => {
   const { hook, options, question } = content;
+  const ending = content.ending ?? "question";
+  const vote = isQuestionEnding(ending);
   const scriptId = scriptIdSchema.parse(randomUUID());
   const places = content.places.map((place) => ({
     ...place,
@@ -140,11 +147,12 @@ export const saveScript = (db: Database, episodeId: EpisodeId, content: ScriptCo
     tx.insert(scripts)
       .values({
         createdAt: new Date(),
+        ending,
         episodeId,
         hook,
         id: scriptId,
-        options: [...options],
-        question,
+        options: vote ? [...options] : [],
+        question: vote ? question : "",
       })
       .run();
     for (const [position, { changedFrom, description, id, name, placeId }] of places.entries()) {
@@ -302,11 +310,12 @@ export const findScript = (db: Database, episodeId: EpisodeId): Script | undefin
   if (!script) {
     return undefined;
   }
-  const { approvedAt, hook, id, options, question } = script;
+  const { approvedAt, ending, hook, id, options, question } = script;
   const places = listScriptPlaces(db, id);
   const savedLooks = listScriptLooks(db, id);
   return {
     approvedAt,
+    ending,
     hook,
     id,
     looks: savedLooks,
@@ -315,6 +324,96 @@ export const findScript = (db: Database, episodeId: EpisodeId): Script | undefin
     question,
     scenes: listScenes(db, id, places, savedLooks),
   };
+};
+
+const withdrawVersions = (
+  db: Pick<Database, "select" | "update">,
+  episodeId: EpisodeId,
+  options: readonly string[],
+  clearVote: boolean,
+): void => {
+  const versions = db
+    .select()
+    .from(scriptVersions)
+    .where(eq(scriptVersions.episodeId, episodeId))
+    .all();
+  for (const version of versions) {
+    const keepVote = !clearVote && version.options.length === options.length;
+    db.update(scriptVersions)
+      .set({
+        approvedAt: null,
+        needsReview: true,
+        options: keepVote ? version.options : [],
+        question: keepVote ? version.question : "",
+      })
+      .where(
+        and(eq(scriptVersions.episodeId, episodeId), eq(scriptVersions.language, version.language)),
+      )
+      .run();
+  }
+};
+
+/**
+ * Changes only how this script closes. The pictures and line ids stay. Approval of the script and of
+ * every extra language is withdrawn. A question-free ending drops the saved vote.
+ */
+export const setScriptEnding = (
+  db: Database,
+  episodeId: EpisodeId,
+  ending: EpisodeEnding,
+): void => {
+  const script = findScript(db, episodeId);
+  if (!script) {
+    throw new Error("This episode has no script yet");
+  }
+  if (script.ending === ending) {
+    return;
+  }
+  const clearVote = !isQuestionEnding(ending);
+  db.transaction((tx) => {
+    tx.update(scripts)
+      .set({
+        approvedAt: null,
+        ending,
+        ...(clearVote ? { options: [], question: "" } : {}),
+      })
+      .where(eq(scripts.episodeId, episodeId))
+      .run();
+    withdrawVersions(tx, episodeId, clearVote ? [] : script.options, clearVote);
+  });
+};
+
+/**
+ * Writes the vote of a question script. Approval of the script and of every extra language is withdrawn.
+ * The extra-language vote stays when it still has the same number of options.
+ */
+export const setScriptVote = (
+  db: Database,
+  episodeId: EpisodeId,
+  question: string,
+  options: readonly string[],
+): void => {
+  const script = findScript(db, episodeId);
+  if (!script) {
+    throw new Error("This episode has no script yet");
+  }
+  if (!isQuestionEnding(script.ending)) {
+    throw new Error("This episode has no vote");
+  }
+  const same =
+    script.question === question &&
+    script.options.length === options.length &&
+    script.options.every((option, index) => option === options[index]);
+  if (same) {
+    return;
+  }
+  db.transaction((tx) => {
+    tx.update(scripts)
+      .set({ approvedAt: null, options: [...options], question })
+      .where(eq(scripts.episodeId, episodeId))
+      .run();
+    withdrawVersions(tx, episodeId, options, false);
+  });
 };
 
 /** False when the episode now has another version than the one that was approved. */

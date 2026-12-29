@@ -34,6 +34,7 @@ const PEOPLE = [member("Mina", "woman"), member("Arman", "man"), member("Sam", n
 
 const BRIEF: StoryBrief = {
   cast: new Map(PEOPLE.map((person, index) => [`c${index + 1}`, person])),
+  ending: "question",
   episodeNumber: 2,
   idea: "The bread is gone.",
   language: "en",

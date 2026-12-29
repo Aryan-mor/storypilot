@@ -7,13 +7,20 @@ const STEP_MS = 100;
 interface CoverPickerProps {
   coverMs: number;
   episodeId: string;
+  language?: "en" | "fa";
   onChange: (coverMs: number) => void;
   /** Runs when the slider is let go. */
   onDone: () => void;
 }
 
 /** A slider over the video, for the frame that Instagram shows as the cover. */
-export const CoverPicker = ({ coverMs, episodeId, onChange, onDone }: CoverPickerProps) => {
+export const CoverPicker = ({
+  coverMs,
+  episodeId,
+  language,
+  onChange,
+  onDone,
+}: CoverPickerProps) => {
   const video = useRef<HTMLVideoElement>(null);
   const [url, setUrl] = useState("");
   const [problem, setProblem] = useState("");
@@ -22,7 +29,7 @@ export const CoverPicker = ({ coverMs, episodeId, onChange, onDone }: CoverPicke
   useEffect(() => {
     let isGone = false;
     let made = "";
-    void window.storypilot.video.open(episodeId).then((result) => {
+    void window.storypilot.video.open({ episodeId, language }).then((result) => {
       if (isGone) {
         return;
       }
@@ -37,7 +44,7 @@ export const CoverPicker = ({ coverMs, episodeId, onChange, onDone }: CoverPicke
       isGone = true;
       URL.revokeObjectURL(made);
     };
-  }, [episodeId]);
+  }, [episodeId, language]);
 
   useEffect(() => {
     if (video.current && lengthMs > 0) {

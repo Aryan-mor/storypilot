@@ -24,7 +24,7 @@ export interface Step {
 
 interface EpisodeParts {
   posts: readonly { state: PostState }[];
-  script: CommandOutput<"scripts.get">["script"];
+  script: { approvedAt: Date | string | null } | null;
   storyboard: CommandOutput<"storyboard.get">;
   video: VideoState["video"];
   voiceParts: CommandOutput<"voice.get">;

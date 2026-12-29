@@ -1,0 +1,122 @@
+import { z } from "zod";
+import type { Database } from "@packages/db/database";
+import type { EpisodeId } from "@packages/db/episodes/episode-id";
+import { otherLanguage, type Language } from "@packages/db/episodes/languages";
+import { isQuestionEnding } from "@packages/db/scripts/endings";
+import { findScript } from "@packages/db/scripts/query";
+import { findScriptVersion, saveScriptVersion } from "@packages/db/scripts/version-query";
+import type { ChatWriter } from "../chat/chat-writer";
+import { chatOf } from "../chat/story-chat";
+import { mustFindEpisode } from "../episodes/must-find-episode";
+import type { Problem } from "../problem";
+import { OPTION_COUNT, TEXT_LENGTHS } from "./script-limits";
+import { sourceLanguage } from "./spoken-script";
+
+const LANGUAGES = { en: "English", fa: "colloquial Persian" } as const;
+
+const answerSchema = z.object({
+  hook: z.string().trim().min(1).max(TEXT_LENGTHS.hook),
+  lines: z.array(
+    z.object({
+      style: z.string().trim().min(1).max(TEXT_LENGTHS.style),
+      text: z.string().trim().min(1).max(TEXT_LENGTHS.lineText),
+    }),
+  ),
+  options: z
+    .array(z.string().trim().min(1).max(TEXT_LENGTHS.option))
+    .max(OPTION_COUNT.max)
+    .default([]),
+  question: z.string().trim().max(TEXT_LENGTHS.question).default(""),
+});
+
+const sourceLines = (script: NonNullable<ReturnType<typeof findScript>>) =>
+  script.scenes.flatMap(({ shots }) =>
+    shots.flatMap((shot) =>
+      shot.lines.map((line, position) => ({
+        position,
+        shotId: shot.id,
+        speaker: line.speaker,
+        style: line.style,
+        text: line.text,
+      })),
+    ),
+  );
+
+const prompt = (
+  script: NonNullable<ReturnType<typeof findScript>>,
+  language: Language,
+  notes: string | undefined,
+): string =>
+  [
+    `Rewrite the spoken lines of this short video into ${LANGUAGES[language]}. Keep the same shots, the same speakers and the same order. Keep a similar length. Write how people speak, not a word-for-word translation. Picture directions stay unused.`,
+    `Hook: ${script.hook}`,
+    ...(isQuestionEnding(script.ending)
+      ? [`Vote: ${script.question}\n${script.options.map((option) => `- ${option}`).join("\n")}`]
+      : [
+          script.ending === "end_of_story"
+            ? "This episode is the end of the story. Do not add a question or options."
+            : "This episode stops so the story can go on later. Do not add a question or options.",
+        ]),
+    `Lines:\n${sourceLines(script)
+      .map((line, index) => `${String(index + 1)}. (${line.style}) ${line.text}`)
+      .join("\n")}`,
+    ...(notes ? [`Change this:\n${notes}`] : []),
+    isQuestionEnding(script.ending)
+      ? 'Answer with one JSON object in one code block and nothing else. Mark the code block as text (```text), not as json. The form is:\n\n{"hook":"...","question":"...","options":["..."],"lines":[{"style":"...","text":"..."}]}'
+      : 'Answer with one JSON object in one code block and nothing else. Mark the code block as text (```text), not as json. The form is:\n\n{"hook":"...","lines":[{"style":"...","text":"..."}]}',
+  ].join("\n\n");
+
+/** Has the chat write colloquial extra-language lines. Only the user starts this, in the app. */
+export const rewriteVersion = (
+  { chat, db }: { chat: ChatWriter; db: Database },
+  episodeId: EpisodeId,
+  notes?: string,
+): Problem | { ok: true } => {
+  const episode = mustFindEpisode(db, episodeId);
+  const script = findScript(db, episodeId);
+  if (!script?.approvedAt) {
+    throw new Error("Approve the script first");
+  }
+  const language = otherLanguage(sourceLanguage(db, episodeId));
+  const before = findScriptVersion(db, episodeId, language);
+  return chat.send({
+    onAnswer: (answer) => {
+      let value: unknown;
+      try {
+        value = JSON.parse(answer);
+      } catch {
+        throw new Error("The answer is cut off or not valid JSON. Ask again.");
+      }
+      const parsed = answerSchema.safeParse(value);
+      if (!parsed.success) {
+        throw new Error(`The lines cannot be used. ${z.prettifyError(parsed.error)}`);
+      }
+      const expected = sourceLines(script);
+      if (parsed.data.lines.length !== expected.length) {
+        throw new Error("The answer does not have a line for every line of the script");
+      }
+      const vote = isQuestionEnding(script.ending);
+      if (vote && parsed.data.question.trim() === "") {
+        throw new Error("The vote must have a question");
+      }
+      if (vote && parsed.data.options.length !== script.options.length) {
+        throw new Error("The vote must have the same number of options as the source script");
+      }
+      saveScriptVersion(db, episodeId, language, {
+        hook: parsed.data.hook,
+        lines: expected.map((line, index) => ({
+          position: line.position,
+          shotId: line.shotId,
+          style: parsed.data.lines[index]?.style ?? line.style,
+          text: parsed.data.lines[index]?.text ?? line.text,
+        })),
+        options: vote ? parsed.data.options : [],
+        question: vote ? parsed.data.question : "",
+      });
+      return undefined;
+    },
+    prompt: prompt(script, language, notes ?? (before ? "Write them again." : undefined)),
+    subject: "script",
+    target: chatOf(db, episode),
+  });
+};

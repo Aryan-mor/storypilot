@@ -1,12 +1,14 @@
 import path from "node:path";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
+import type { Language } from "@packages/db/episodes/languages";
 import { saveRecordingFiles } from "@packages/db/recordings/query";
 import { cutRecording, type Clip } from "@packages/render/clip";
 import { renderReel } from "@packages/render/render-reel";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { runAbortable } from "../run-abortable";
+import { sourceLanguage } from "../scripts/spoken-script";
 import { linesOfFiles, type CutRecording } from "../voice/check-recording";
 import { readRecording } from "../voice/recording-files";
 import type { VoicePart } from "../voice/voice-parts";
@@ -21,8 +23,8 @@ import {
 } from "./video-files";
 
 export type VideoJob =
-  | { done: number; episodeId: EpisodeId; state: "making"; total: number }
-  | { episodeId: EpisodeId; problem: string; state: "failed" }
+  | { done: number; episodeId: EpisodeId; language: Language; state: "making"; total: number }
+  | { episodeId: EpisodeId; language: Language; problem: string; state: "failed" }
   | { state: "idle" };
 
 export interface VideoState {
@@ -35,9 +37,9 @@ export interface VideoState {
 
 export interface VideoMaker {
   /** The file of the video of an episode, current or not. */
-  find: (episodeId: EpisodeId) => Promise<VideoFile | undefined>;
-  make: (episodeId: EpisodeId) => Problem | { ok: true };
-  read: (episodeId: EpisodeId) => Promise<VideoState>;
+  find: (episodeId: EpisodeId, language?: Language) => Promise<VideoFile | undefined>;
+  make: (episodeId: EpisodeId, language?: Language) => Problem | { ok: true };
+  read: (episodeId: EpisodeId, language?: Language) => Promise<VideoState>;
   removeLeftovers: () => Promise<void>;
   stop: () => void;
 }
@@ -73,7 +75,14 @@ export const createVideoMaker = ({
     show(next);
   };
 
-  const collect = (episodeId: EpisodeId) => collectReel(db, episodeId, folders.pictures);
+  const collect = (episodeId: EpisodeId, language?: Language) =>
+    collectReel(db, episodeId, folders.pictures, language);
+
+  const ofLanguage = (episodeId: EpisodeId, language?: Language) => {
+    const source = sourceLanguage(db, episodeId);
+    const wanted = language ?? source;
+    return { isSource: wanted === source, language: wanted };
+  };
 
   /** A clip for each line of a part. A file that cannot be cut is marked, so it is recorded again. */
   const cutPart = async (
@@ -119,7 +128,9 @@ export const createVideoMaker = ({
     }
     const [card] = await cutPart(episodeId, vote, signal);
     if (!card) {
-      throw new Error("The vote card has no narration");
+      throw new Error(
+        vote.title === "Vote" ? "The vote card has no narration" : "The end card has no narration",
+      );
     }
     // A part can begin or end inside a shot, so each shot takes as many clips as it has lines.
     const shots = reel.shots.map(({ lines }) => spoken.splice(0, lines.length));
@@ -142,7 +153,7 @@ export const createVideoMaker = ({
         {
           onPiece: (done, total) => {
             if (!signal.aborted) {
-              show({ done, episodeId, state: "making", total });
+              show({ done, episodeId, language: ready.language, state: "making", total });
             }
           },
           signal,
@@ -151,38 +162,63 @@ export const createVideoMaker = ({
       signal.throwIfAborted();
       // The episode can be deleted while its video is made.
       mustFindEpisode(db, episodeId);
-      await keepVideo(folders.videos, episodeId, ready.key, output);
+      const source = sourceLanguage(db, episodeId);
+      await keepVideo(
+        folders.videos,
+        episodeId,
+        ready.key,
+        output,
+        ready.language,
+        ready.language === source,
+      );
     } finally {
       await removeWorkFolder(workDir);
     }
   };
 
   return {
-    find: (episodeId) => findVideo(folders.videos, episodeId, collect(episodeId).ready?.key),
-    make: (episodeId) => {
+    find: (episodeId, language) => {
+      const { isSource, language: wanted } = ofLanguage(episodeId, language);
+      return findVideo(
+        folders.videos,
+        episodeId,
+        collect(episodeId, wanted).ready?.key,
+        wanted,
+        isSource,
+      );
+    },
+    make: (episodeId, language) => {
       if (cancel) {
         return { ok: false, problem: BUSY };
       }
-      const { missing, ready } = collect(episodeId);
+      const { language: wanted } = ofLanguage(episodeId, language);
+      const { missing, ready } = collect(episodeId, wanted);
       if (!ready) {
         return { ok: false, problem: missing.join(". ") };
       }
       // The vote card is a picture too.
-      show({ done: 0, episodeId, state: "making", total: ready.reel.shots.length + 1 });
+      show({
+        done: 0,
+        episodeId,
+        language: wanted,
+        state: "making",
+        total: ready.reel.shots.length + 1,
+      });
       cancel = runAbortable(
         (signal) => makeVideo(episodeId, ready, signal),
         () => {
           end({ state: "idle" });
         },
         (problem) => {
-          end({ episodeId, problem, state: "failed" });
+          end({ episodeId, language: wanted, problem, state: "failed" });
         },
       );
       return { ok: true };
     },
-    read: async (episodeId) => {
-      const { missing, ready } = collect(episodeId);
-      const file = await findVideo(folders.videos, episodeId, ready?.key);
+    read: async (episodeId, language) => {
+      const { isSource, language: wanted } = ofLanguage(episodeId, language);
+      const { missing, ready } = collect(episodeId, wanted);
+      const file = await findVideo(folders.videos, episodeId, ready?.key, wanted, isSource);
       const video = file
         ? { isCurrent: file.key === ready?.key, key: file.key, madeAt: file.madeAt }
         : null;

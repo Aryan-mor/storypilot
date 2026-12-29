@@ -20,8 +20,8 @@ interface PostRowProps {
 export const PostRow = ({ heading, onChanged, post, videoKey }: PostRowProps) => {
   const [problem, setProblem] = useState("");
   const [isBusy, setIsBusy] = useState(false);
-  const { channelId, episodeId, link, name, platform, postId, state } = post;
-  const key = { channelId, episodeId };
+  const { channelId, episodeId, language, link, name, platform, postId, state } = post;
+  const key = { channelId, episodeId, language };
   const canTakeBack = state === "draft" || (state === "waiting" && post.time > new Date());
   const needsLook = state === "failed" || state === "missing";
   const isOld = state === "waiting" && videoKey !== undefined && videoKey !== post.videoKey;

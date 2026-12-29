@@ -19,12 +19,13 @@ const progressOf = (job: VideoJob, episodeId: string): string => {
 
 interface VideoPanelProps {
   episodeId: string;
+  language?: "en" | "fa";
   onChanged: () => Promise<void>;
   saved: VideoState;
 }
 
-export const VideoPanel = ({ episodeId, onChanged, saved }: VideoPanelProps) => {
-  const job = useVideoJob(episodeId, saved);
+export const VideoPanel = ({ episodeId, language, onChanged, saved }: VideoPanelProps) => {
+  const job = useVideoJob(episodeId, saved, language);
   const [problem, setProblem] = useState("");
   const { missing, video } = saved;
   const isMaking = job.state === "making";
@@ -66,12 +67,12 @@ export const VideoPanel = ({ episodeId, onChanged, saved }: VideoPanelProps) => 
         <p className="text-sm font-medium">Something changed since this video was made.</p>
       ) : null}
       {/* A video that was made again has the same key, so the time starts a new player. */}
-      {video ? <VideoPlayer episodeId={episodeId} key={video.madeAt} /> : null}
+      {video ? <VideoPlayer episodeId={episodeId} key={video.madeAt} language={language} /> : null}
       <div className="flex flex-wrap gap-3">
         {video ? (
           <Button
             onClick={() => {
-              void run(window.storypilot.video.show(episodeId));
+              void run(window.storypilot.video.show({ episodeId, language }));
             }}
             variant="outline"
           >
@@ -82,7 +83,7 @@ export const VideoPanel = ({ episodeId, onChanged, saved }: VideoPanelProps) => 
           <Button
             disabled={isMaking}
             onClick={() => {
-              void run(window.storypilot.video.make(episodeId));
+              void run(window.storypilot.video.make({ episodeId, language }));
             }}
             variant={video?.isCurrent ? "outline" : "default"}
           >

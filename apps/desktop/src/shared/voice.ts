@@ -3,6 +3,7 @@ import { MAX_VOICE_LENGTH } from "@packages/core/characters/character-limits";
 import type { Problem } from "@packages/core/problem";
 import { RECORD_MODES, type RecorderState } from "@packages/core/voice/recorder";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
+import { LANGUAGES } from "@packages/db/episodes/languages";
 import { recordingIdSchema } from "@packages/db/recordings/recording-file";
 import { MAX_SAMPLE_LENGTH } from "./voice-limits";
 
@@ -22,6 +23,7 @@ export const recordInputSchema = z.object({
   episodeId: episodeIdSchema,
   /** Records this part. Without it, everything that is missing and ready is recorded. */
   key: z.string().optional(),
+  language: z.enum(LANGUAGES).optional(),
   mode: z.enum(RECORD_MODES).optional(),
 });
 export type RecordInput = z.input<typeof recordInputSchema>;
@@ -29,6 +31,7 @@ export type RecordInput = z.input<typeof recordInputSchema>;
 export const recordingApprovalSchema = z.object({
   episodeId: episodeIdSchema,
   /** The recordings that the user listened to. */
+  language: z.enum(LANGUAGES).optional(),
   recordings: z.array(z.object({ key: z.string(), recordingId: recordingIdSchema })).min(1),
 });
 export type RecordingApproval = z.input<typeof recordingApprovalSchema>;

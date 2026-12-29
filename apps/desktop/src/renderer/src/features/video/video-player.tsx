@@ -3,7 +3,13 @@ import { ProblemText } from "@/components/problem-text";
 import { Button } from "@packages/ui/components/button";
 
 /** Loads the video when the user asks to watch it, because the file is large. */
-export const VideoPlayer = ({ episodeId }: { episodeId: string }) => {
+export const VideoPlayer = ({
+  episodeId,
+  language,
+}: {
+  episodeId: string;
+  language?: "en" | "fa";
+}) => {
   const [url, setUrl] = useState("");
   const [problem, setProblem] = useState("");
 
@@ -15,7 +21,7 @@ export const VideoPlayer = ({ episodeId }: { episodeId: string }) => {
   );
 
   const load = async (): Promise<void> => {
-    const result = await window.storypilot.video.open(episodeId);
+    const result = await window.storypilot.video.open({ episodeId, language });
     if (!result.ok) {
       setProblem(result.problem);
       return;

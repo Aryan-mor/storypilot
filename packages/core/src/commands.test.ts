@@ -224,7 +224,10 @@ describe("runCommand", () => {
     expect(listed()).toMatchObject({ value: [{ idea: null, number: 1 }] });
     const second = runCommand(context, "episodes.create", { storyId: story?.id });
     expect(second).toMatchObject({ ok: true, value: { number: 2 } });
-    const id = second.ok && second.value && "id" in second.value ? second.value.id : undefined;
+    const id =
+      second.ok && typeof second.value === "object" && second.value !== null && "id" in second.value
+        ? second.value.id
+        : undefined;
     expect(runCommand(context, "episodes.delete", { id })).toMatchObject({ ok: true });
     expect(listed()).toMatchObject({ value: [{ number: 1 }] });
     expect(listStories(context.db)).toHaveLength(1);

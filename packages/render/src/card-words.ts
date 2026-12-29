@@ -1,60 +1,56 @@
-import type { Action, Card, Language } from "./reel";
+import { isVoteCard, type Card, type Language } from "./reel";
+
+/** Title of an end card that has no vote. */
+export const endTitle = (
+  ending: "end_of_story" | "to_be_continued",
+  language: Language,
+): string => {
+  if (ending === "end_of_story") {
+    return language === "fa" ? "پایان" : "The End";
+  }
+  return language === "fa" ? "ادامه دارد" : "To be continued";
+};
 
 interface CardWords {
-  /** What the narrator asks the viewer to do. */
-  asks: Record<Action, (number: string) => string>;
-  /** What the card shows. */
-  badges: Record<Action, (number: string) => string>;
+  badge: (number: string) => string;
   digits: string;
-  option: (ordinal: string, ask: string, text: string) => string;
+  option: (ordinal: string, text: string) => string;
   ordinals: readonly string[];
+  vote: string;
 }
 
 const CARD_WORDS: Record<Language, CardWords> = {
   en: {
-    asks: {
-      comment: (number) => `comment ${number}`,
-      like: () => "like",
-      share: () => "share",
-    },
-    badges: {
-      comment: (number) => `💬 Comment ${number}`,
-      like: () => "👍 Like",
-      share: () => "🔁 Share",
-    },
+    badge: (number) => `💬 Comment ${number}`,
     digits: "0123456789",
-    option: (ordinal, ask, text) => `For option ${ordinal}, ${ask}: ${text}.`,
+    option: (ordinal, text) => `Option ${ordinal}: ${text}.`,
     ordinals: ["one", "two", "three"],
+    vote: "Comment a number to vote.",
   },
   fa: {
-    asks: {
-      comment: (number) => `عدد ${number} رو کامنت بذار`,
-      like: () => "لایک کن",
-      share: () => "ریشیر کن",
-    },
-    badges: {
-      comment: (number) => `💬 کامنت کن ${number}`,
-      like: () => "👍 لایک",
-      share: () => "🔁 ریشیر",
-    },
+    badge: (number) => `💬 کامنت کن ${number}`,
     digits: "۰۱۲۳۴۵۶۷۸۹",
-    option: (ordinal, ask, text) => `برای گزینه‌ی ${ordinal} ${ask}: ${text}.`,
+    option: (ordinal, text) => `گزینه‌ی ${ordinal}: ${text}.`,
     ordinals: ["اول", "دوم", "سوم"],
+    vote: "با کامنت عدد گزینه رای بده.",
   },
 };
 
 const optionNumber = (position: number, language: Language): string =>
   CARD_WORDS[language].digits.charAt(position + 1);
 
-export const badgeText = (action: Action, position: number, language: Language): string =>
-  CARD_WORDS[language].badges[action](optionNumber(position, language));
+export const badgeText = (position: number, language: Language): string =>
+  CARD_WORDS[language].badge(optionNumber(position, language));
 
-/** What the narrator says over the card: the question, then how to vote for each option. */
-export const cardNarration = ({ options, question }: Card, language: Language): string => {
-  const { asks, option, ordinals } = CARD_WORDS[language];
-  const spoken = options.map(({ action, text }, position) => {
-    const ask = asks[action](optionNumber(position, language));
-    return option(ordinals[position] ?? "", ask, text.trim().replace(/[.!?؟…]+$/u, ""));
-  });
-  return [question.trim(), ...spoken].join(" ");
+/** What the narrator says over the card: the question and how to vote, or only the title. */
+export const cardNarration = (card: Card, language: Language): string => {
+  if (!isVoteCard(card)) {
+    return card.title;
+  }
+  const { options, question } = card;
+  const { option, ordinals, vote } = CARD_WORDS[language];
+  const spoken = options.map(({ text }, position) =>
+    option(ordinals[position] ?? "", text.trim().replace(/[.!?؟…]+$/u, "")),
+  );
+  return [question.trim(), vote, ...spoken].join(" ");
 };
