@@ -16,4 +16,11 @@ describe("buildTimeline", () => {
     expect(shots[0]).toEqual({ frames: 75, lineStarts: [], start: 0 });
     expect(card.frames).toBe(150);
   });
+
+  it("makes a longer video from longer clips and leaves a shorter timeline unchanged", () => {
+    const english = buildTimeline([[2], [1]], 6);
+    const persian = buildTimeline([[4], [3]], 8);
+    expect(persian.totalFrames).toBeGreaterThan(english.totalFrames);
+    expect(buildTimeline([[2], [1]], 6)).toEqual(english);
+  });
 });

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
+import type { Language } from "@packages/db/episodes/languages";
 import { isFreeState } from "@packages/db/posts/post-states";
 import {
   deletePost,
@@ -42,6 +43,7 @@ export interface Approval {
   channels: readonly { channelId: string; time: Date | null }[];
   coverMs: number;
   episodeId: EpisodeId;
+  language: Language;
   text: PostText;
   videoKey: string;
 }
@@ -54,14 +56,14 @@ export interface PublishVideo {
 
 export interface Publisher {
   /** The user says that a post that failed or is gone is not online, which frees its channel. */
-  forget: (episodeId: EpisodeId, channelId: string) => Promise<void>;
+  forget: (episodeId: EpisodeId, channelId: string, language: Language) => Promise<void>;
   job: () => PublishJob;
   publish: (approval: Approval) => Problem | { ok: true };
   /** Asks Postiz about all posts, or those of one episode. */
   refresh: (episodeId?: EpisodeId) => Promise<void>;
   /** Only before the first post is created. */
   stop: () => void;
-  takeBack: (episodeId: EpisodeId, channelId: string) => Promise<void>;
+  takeBack: (episodeId: EpisodeId, channelId: string, language: Language) => Promise<void>;
 }
 
 interface PublisherOptions {
@@ -69,14 +71,19 @@ interface PublisherOptions {
   db: Database;
   now?: () => Date;
   onChange: (job: PublishJob) => void;
-  video: (episodeId: EpisodeId) => Promise<PublishVideo | undefined>;
+  video: (episodeId: EpisodeId, language: Language) => Promise<PublishVideo | undefined>;
 }
 
 const BUSY = "StoryPilot is already scheduling. Wait a moment.";
 const TIME_OVER = "Its time is over. Pick another.";
 
-const findPostOrFail = (db: Database, episodeId: EpisodeId, channelId: string): EpisodePost => {
-  const post = findPost(db, { channelId, episodeId });
+const findPostOrFail = (
+  db: Database,
+  episodeId: EpisodeId,
+  channelId: string,
+  language: Language,
+): EpisodePost => {
+  const post = findPost(db, { channelId, episodeId, language });
   if (!post) {
     throw new Error("There is no such post anymore");
   }
@@ -105,11 +112,12 @@ export const createPublisher = ({
     show(next);
   };
 
-  const keyOf = (episodeId: EpisodeId, channelId: string): string => `${episodeId} ${channelId}`;
+  const keyOf = (episodeId: EpisodeId, channelId: string, language: Language): string =>
+    `${episodeId} ${channelId} ${language}`;
 
   const refresh = async (episodeId?: EpisodeId): Promise<void> => {
     const posts = listPosts(db, episodeId).filter(
-      (post) => !inFlight.has(keyOf(post.episodeId, post.channelId)),
+      (post) => !inFlight.has(keyOf(post.episodeId, post.channelId, post.language)),
     );
     if (posts.length > 0) {
       await syncPosts(db, client(), posts, now);
@@ -117,7 +125,7 @@ export const createPublisher = ({
   };
 
   /** The chosen channels of the project, each with its time. Refuses what has a post already. */
-  const chooseFree = ({ channels, episodeId }: Approval) => {
+  const chooseFree = ({ channels, episodeId, language }: Approval) => {
     const story = mustFindStory(db, mustFindEpisode(db, episodeId).storyId);
     const ofProject = listProjectChannels(db, story.projectId);
     return channels.map(({ channelId, time }) => {
@@ -125,7 +133,7 @@ export const createPublisher = ({
       if (!channel) {
         throw new Error("The channels of the project changed. Look again, then schedule.");
       }
-      const post = findPost(db, { channelId, episodeId });
+      const post = findPost(db, { channelId, episodeId, language });
       if (post && !isFreeState(post.state)) {
         throw new Error(`${channel.name} already has a post of this episode`);
       }
@@ -158,7 +166,7 @@ export const createPublisher = ({
     target: Channel,
     { media, postiz, uploadId }: Upload,
   ): Promise<boolean> => {
-    const { coverMs, episodeId, text, videoKey } = approval;
+    const { coverMs, episodeId, language, text, videoKey } = approval;
     mustFindEpisode(db, episodeId);
     const at = time ?? new Date(now().getTime() + NOW_DELAY_MS);
     if (at <= now()) {
@@ -172,6 +180,7 @@ export const createPublisher = ({
     const post: EpisodePost = {
       channelId: channel.channelId,
       episodeId,
+      language,
       link: null,
       name: channel.name,
       platform: channel.platform,
@@ -184,7 +193,7 @@ export const createPublisher = ({
       uploadId,
       videoKey,
     };
-    const flight = keyOf(episodeId, channel.channelId);
+    const flight = keyOf(episodeId, channel.channelId, language);
     inFlight.add(flight);
     // Saved before the request, so that a lost answer is checked before anything is sent again.
     savePost(db, post);
@@ -218,11 +227,11 @@ export const createPublisher = ({
   };
 
   const run = async (approval: Approval, signal: AbortSignal): Promise<string> => {
-    const { episodeId, videoKey } = approval;
+    const { episodeId, language, videoKey } = approval;
     // A post that arrived late at Postiz is found before anything is sent again.
     await refresh(episodeId);
     const chosen = chooseFree(approval);
-    const file = await video(episodeId);
+    const file = await video(episodeId, language);
     if (!file?.isCurrent || file.key !== videoKey) {
       throw new Error("The video changed. Look at it again, then schedule.");
     }
@@ -254,10 +263,10 @@ export const createPublisher = ({
   };
 
   return {
-    forget: async (episodeId, channelId) => {
+    forget: async (episodeId, channelId, language) => {
       // Best effort: Postiz may be gone for good.
       await refresh(episodeId).catch(() => undefined);
-      const post = findPostOrFail(db, episodeId, channelId);
+      const post = findPostOrFail(db, episodeId, channelId, language);
       if (post.state !== "failed" && post.state !== "missing") {
         throw new Error("This post changed. Look at it again.");
       }
@@ -277,7 +286,10 @@ export const createPublisher = ({
       }
       chooseFree(approval);
       // What the user saw is also what is kept.
-      saveEpisodeText(db, episodeId, { ...approval.text, coverMs: approval.coverMs });
+      saveEpisodeText(db, episodeId, approval.language, {
+        ...approval.text,
+        coverMs: approval.coverMs,
+      });
       show({ canStop: true, episodeId, state: "working", step: "checking" });
       cancel = runAbortable(
         (signal) => run(approval, signal),
@@ -297,9 +309,9 @@ export const createPublisher = ({
         end({ state: "idle" });
       }
     },
-    takeBack: async (episodeId, channelId) => {
+    takeBack: async (episodeId, channelId, language) => {
       await refresh(episodeId);
-      const post = findPostOrFail(db, episodeId, channelId);
+      const post = findPostOrFail(db, episodeId, channelId, language);
       if (isFreeState(post.state)) {
         return;
       }

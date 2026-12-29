@@ -27,11 +27,13 @@ let jobs: PublishJob[];
 let publisher: Publisher;
 let videoKey: string;
 let later: number;
+let askedLanguage: string | undefined;
 
 const approval = (...channelIds: string[]): Approval => ({
   channels: channelIds.map((channelId) => ({ channelId, time: TOMORROW })),
   coverMs: 1500,
   episodeId,
+  language: "en",
   text: TEXT,
   videoKey: "key-1",
 });
@@ -60,12 +62,16 @@ beforeEach(async () => {
   jobs = [];
   later = 0;
   videoKey = "key-1";
+  askedLanguage = undefined;
   publisher = createPublisher({
     client: () => createPostizClient({ address: fake.address, key: FAKE_KEY }),
     db,
     now: () => new Date(Date.now() + later),
     onChange: (job) => jobs.push(job),
-    video: () => Promise.resolve({ isCurrent: true, key: videoKey, path: file }),
+    video: (_episodeId, language) => {
+      askedLanguage = language;
+      return Promise.resolve({ isCurrent: true, key: videoKey, path: file });
+    },
   });
 });
 
@@ -78,6 +84,7 @@ afterEach(async () => {
 describe("publishing", () => {
   it("sends exactly what the user saw, once for each channel", async () => {
     expect(await publish(approval("ig", "yt"))).toEqual({ state: "idle" });
+    expect(askedLanguage).toBe("en");
 
     expect(states()).toEqual(["Story Gram waiting", "Story Tube waiting"]);
     expect(fake.uploads).toBe(1);
@@ -179,9 +186,16 @@ describe("publishing", () => {
     expect(fake.requests).toHaveLength(0);
   });
 
+  it("asks for the video of the language that is being scheduled", async () => {
+    expect(await publish({ ...approval("yt"), language: "fa" })).toEqual({ state: "idle" });
+    expect(askedLanguage).toBe("fa");
+    expect(listPosts(db, episodeId, "fa")).toHaveLength(1);
+    expect(listPosts(db, episodeId, "en")).toHaveLength(0);
+  });
+
   it("takes a waiting post back", async () => {
     await publish(approval("yt"));
-    await publisher.takeBack(episodeId, "yt");
+    await publisher.takeBack(episodeId, "yt", "en");
 
     expect(states()).toEqual([]);
     expect(fake.posts).toHaveLength(0);
@@ -191,7 +205,7 @@ describe("publishing", () => {
     await publish(approval("yt"));
     Object.assign(fake.posts[0] ?? {}, { releaseURL: "https://youtu.be/1", state: "PUBLISHED" });
 
-    await expect(publisher.takeBack(episodeId, "yt")).rejects.toThrow("no longer waits");
+    await expect(publisher.takeBack(episodeId, "yt", "en")).rejects.toThrow("no longer waits");
     expect(states()).toEqual(["Story Tube posted"]);
     expect(fake.posts).toHaveLength(1);
   });

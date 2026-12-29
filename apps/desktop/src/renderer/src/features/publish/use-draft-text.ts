@@ -29,6 +29,7 @@ export const useDraftText = (
   episodeId: string,
   saved: CommandOutput<"publish.getText">,
   onChanged: () => Promise<void>,
+  language?: "en" | "fa",
 ) => {
   const [edits, setEdits] = useState<Partial<DraftText>>({});
   const [problem, setProblem] = useState("");
@@ -52,6 +53,7 @@ export const useDraftText = (
     const result = await window.storypilot.run("publish.saveText", {
       coverMs,
       episodeId,
+      language,
       text: { caption, hashtags: toHashtags(hashtags), title },
     });
     setProblem(problemOf(result));

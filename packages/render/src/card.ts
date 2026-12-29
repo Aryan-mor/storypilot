@@ -9,7 +9,8 @@ import {
 } from "./ass";
 import { badgeText } from "./card-words";
 import { WIDTH } from "./format";
-import type { Action, Card, CardOption, Language } from "./reel";
+import { isVoteCard, type Card, type CardOption, type Language } from "./reel";
+import { fitTitle, titleAss } from "./title-fit";
 
 /** The largest a text may be: its size, the letters in a line at that size, and its height. */
 interface TextBox {
@@ -27,26 +28,22 @@ interface Layout {
 }
 
 const TWO_OPTIONS: Layout = {
-  badge: { height: 100, offset: -96, size: 68, width: 460 },
-  option: { height: 310, maxLetters: 26, offset: 52, size: 68, textHeight: 200 },
-  question: { maxLetters: 22, size: 96, textHeight: 400, y: 440 },
-  step: 360,
-  top: 820,
+  badge: { height: 112, offset: -108, size: 80, width: 520 },
+  option: { height: 330, maxLetters: 22, offset: 56, size: 80, textHeight: 220 },
+  question: { maxLetters: 18, size: 120, textHeight: 420, y: 420 },
+  step: 380,
+  top: 840,
 };
 const THREE_OPTIONS: Layout = {
-  badge: { height: 88, offset: -84, size: 60, width: 430 },
-  option: { height: 270, maxLetters: 28, offset: 46, size: 60, textHeight: 170 },
-  question: { maxLetters: 22, size: 88, textHeight: 300, y: 340 },
-  step: 305,
-  top: 640,
+  badge: { height: 100, offset: -96, size: 72, width: 500 },
+  option: { height: 290, maxLetters: 24, offset: 50, size: 72, textHeight: 190 },
+  question: { maxLetters: 18, size: 108, textHeight: 320, y: 320 },
+  step: 320,
+  top: 620,
 };
 
 const STYLE: Style = { alignment: MIDDLE_CENTER, bottomMargin: 0, name: "Card", size: 68 };
-const ACTION_COLORS: Record<Action, string> = {
-  comment: "#3DA5FF",
-  like: "#FF4D6D",
-  share: "#2ECC71",
-};
+const OPTION_COLORS = ["#FF4D6D", "#3DA5FF", "#2ECC71"] as const;
 const FADE_IN_MS = 300;
 const SIZE_STEP = 4;
 const MIN_SIZE = 32;
@@ -84,13 +81,13 @@ const drawing = (y: number, look: string, shape: string): string =>
   `{${place(y)}\\p1\\shad0${look}}${shape}{\\p0}`;
 
 const optionTexts = (
-  { action, text }: CardOption,
+  { text }: CardOption,
   position: number,
   language: Language,
   { badge, option, step, top }: Layout,
 ): string[] => {
   const y = top + position * step;
-  const color = assColor(ACTION_COLORS[action]);
+  const color = assColor(OPTION_COLORS[position] ?? OPTION_COLORS[0]);
   const panelLook = `\\bord${String(PANEL.border)}\\1c${assColor(PANEL.color)}\\1a${assAlpha(PANEL.alpha)}\\3c${color}`;
   return [
     drawing(y, panelLook, pill(PANEL.width, option.height, PANEL.radius)),
@@ -99,17 +96,23 @@ const optionTexts = (
       `\\bord0\\1c${color}`,
       pill(badge.width, badge.height, badge.height / 2),
     ),
-    `{${place(y + badge.offset)}\\fs${String(badge.size)}\\bord3\\shad0}${badgeText(action, position, language)}`,
+    `{${place(y + badge.offset)}\\fs${String(badge.size)}\\bord3\\shad0}${badgeText(position, language)}`,
     `{${place(y + option.offset)}}${fitText(text, option)}`,
   ];
 };
 
-/** The vote card: the question, then each option on a panel under what to do for it. */
+/** The vote card, or a title with no vote boxes. */
 export const cardDocument = (
-  { options, question }: Card,
+  card: Card,
   language: Language,
   window: Pick<TextEvent, "end" | "start">,
 ): string => {
+  if (!isVoteCard(card)) {
+    return assDocument(STYLE, [
+      { ...window, text: `{${place(960)}}${titleAss(fitTitle(card.title))}` },
+    ]);
+  }
+  const { options, question } = card;
   const layout = options.length > 2 ? THREE_OPTIONS : TWO_OPTIONS;
   const texts = [
     `{${place(layout.question.y)}}${fitText(question, layout.question)}`,

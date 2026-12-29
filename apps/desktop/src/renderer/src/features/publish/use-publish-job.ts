@@ -10,7 +10,7 @@ export const usePublishJob = (episodeId: string, saved: PublishJob): PublishJob 
     () => ({
       onState: window.storypilot.publish.onState,
       read: async (): Promise<PublishView["job"]> =>
-        (await window.storypilot.publish.read(episodeId)).job,
+        (await window.storypilot.publish.read({ episodeId })).job,
     }),
     [episodeId],
   );

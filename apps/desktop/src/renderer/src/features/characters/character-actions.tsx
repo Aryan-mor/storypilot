@@ -94,6 +94,31 @@ export const characterActions = ({ character, onChanged, onDeleted }: CharacterA
     label: "Voice",
   };
 
+  const extraVoice = (language: "en" | "fa", title: string): MenuAction => ({
+    dialog: (control) => (
+      <FormDialog
+        control={control}
+        description="This voice is only for that language. The source language keeps the voice above."
+        title={`${title} voice of ${name}`}
+      >
+        {(finish) => (
+          <VoiceForm
+            onSubmit={async (nextVoice) => {
+              const input = { id, language, voice: nextVoice };
+              const result = await window.storypilot.run("characters.chooseVoice", input);
+              await onChanged();
+              return finish(problemOf(result));
+            }}
+            savedVoice={
+              character.extraVoices.find((row) => row.language === language)?.voice ?? null
+            }
+          />
+        )}
+      </FormDialog>
+    ),
+    label: `${title} voice`,
+  });
+
   const facePhoto: MenuAction = {
     dialog: (control) => (
       <FormDialog
@@ -124,5 +149,13 @@ export const characterActions = ({ character, onChanged, onDeleted }: CharacterA
     label: "Delete",
   };
 
-  return { addLook, chooseVoice, edit, facePhoto, remove };
+  return {
+    addLook,
+    chooseVoice,
+    edit,
+    englishVoice: extraVoice("en", "English"),
+    facePhoto,
+    persianVoice: extraVoice("fa", "Persian"),
+    remove,
+  };
 };

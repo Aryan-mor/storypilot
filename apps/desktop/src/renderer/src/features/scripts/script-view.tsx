@@ -1,4 +1,5 @@
 import type { CommandOutput } from "@packages/core/commands";
+import { endingTitle } from "./script-form";
 
 type Script = NonNullable<CommandOutput<"scripts.get">["script"]>;
 type Scene = Script["scenes"][number];
@@ -46,7 +47,7 @@ interface ScriptViewProps extends NameOf {
 
 /** The whole script to read before approving it. */
 export const ScriptView = ({ nameOf, script }: ScriptViewProps) => {
-  const { hook, looks, options, places, question, scenes } = script;
+  const { ending, hook, looks, options, places, question, scenes } = script;
   const firstNumbers = scenes.map(
     (_scene, index) =>
       1 + scenes.slice(0, index).reduce((count, { shots }) => count + shots.length, 0),
@@ -111,15 +112,20 @@ export const ScriptView = ({ nameOf, script }: ScriptViewProps) => {
         </section>
       ))}
       <section className="space-y-1">
-        <h3 className="text-sm font-medium">Vote</h3>
-        <p className="text-left" dir="auto">
-          {question}
-        </p>
-        <ol className="list-inside list-decimal text-left" dir="auto">
-          {options.map((option) => (
-            <li key={option}>{option}</li>
-          ))}
-        </ol>
+        <h3 className="text-sm font-medium">Ending</h3>
+        <p>{endingTitle(ending)}</p>
+        {ending === "question" ? (
+          <>
+            <p className="text-left" dir="auto">
+              {question}
+            </p>
+            <ol className="list-inside list-decimal text-left" dir="auto">
+              {options.map((option) => (
+                <li key={option}>{option}</li>
+              ))}
+            </ol>
+          </>
+        ) : null}
       </section>
     </div>
   );

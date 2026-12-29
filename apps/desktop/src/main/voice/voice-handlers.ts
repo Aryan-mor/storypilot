@@ -70,8 +70,8 @@ interface VoiceTools {
 export const registerVoiceHandlers = ({ db, folder, recorder, speak }: VoiceTools): void => {
   ipcMain.handle(APPROVE_RECORDING_CHANNEL, (_event, input: unknown) =>
     attempt(() => {
-      const { episodeId, recordings } = recordingApprovalSchema.parse(input);
-      approveRecordings(db, episodeId, recordings);
+      const { episodeId, language, recordings } = recordingApprovalSchema.parse(input);
+      approveRecordings(db, episodeId, recordings, language);
       return { ok: true };
     }),
   );
@@ -83,8 +83,8 @@ export const registerVoiceHandlers = ({ db, folder, recorder, speak }: VoiceTool
   );
   ipcMain.handle(RECORD_VOICE_CHANNEL, (_event, input: unknown) =>
     attempt(() => {
-      const { episodeId, key, mode } = recordInputSchema.parse(input);
-      return recorder.record(episodeId, key, mode);
+      const { episodeId, key, language, mode } = recordInputSchema.parse(input);
+      return recorder.record(episodeId, key, mode, language);
     }),
   );
   ipcMain.handle(SPEAK_SAMPLE_CHANNEL, (_event, input: unknown) =>

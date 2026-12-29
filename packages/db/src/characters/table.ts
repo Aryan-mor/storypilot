@@ -1,5 +1,6 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { brandedText } from "../branded-text";
+import { LANGUAGES } from "../episodes/languages";
 import { pictureNameSchema } from "../pictures/picture-name";
 import { kindColumn, worldColumn } from "../worlds/world-column";
 import { characterIdSchema, lookIdSchema } from "./character-id";
@@ -51,3 +52,16 @@ export const looks = sqliteTable(
 );
 
 export type Look = typeof looks.$inferSelect;
+
+/** The voice of a character in an extra language. The source language stays on `characters.voice`. */
+export const characterVoices = sqliteTable(
+  "character_voices",
+  {
+    characterId: characterId("character_id")
+      .notNull()
+      .references(() => characters.id, { onDelete: "cascade" }),
+    language: text("language", { enum: LANGUAGES }).notNull(),
+    voice: text("voice").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.characterId, table.language] })],
+);

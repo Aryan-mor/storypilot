@@ -1,6 +1,7 @@
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import { PLATFORMS } from "@packages/social/channel";
+import { LANGUAGES } from "../episodes/languages";
 import { episodeId, episodes } from "../episodes/table";
 import { jsonText } from "../json-text";
 import { projectId, projects } from "../projects/table";
@@ -22,19 +23,24 @@ export const projectChannels = sqliteTable(
 
 export type ProjectChannel = typeof projectChannels.$inferSelect;
 
-/** What is written under the video of an episode. */
-export const episodeTexts = sqliteTable("episode_texts", {
-  caption: text("caption").notNull(),
-  /** Where the frame for the Instagram cover is in the video. */
-  coverMs: integer("cover_ms").notNull(),
-  episodeId: episodeId("episode_id")
-    .primaryKey()
-    .references(() => episodes.id, { onDelete: "cascade" }),
-  hashtags: jsonText(z.array(z.string().min(1)))("hashtags").notNull(),
-  title: text("title").notNull(),
-});
+/** What is written under the video of an episode, in one language. */
+export const episodeTexts = sqliteTable(
+  "episode_texts",
+  {
+    caption: text("caption").notNull(),
+    /** Where the frame for the Instagram cover is in the video. */
+    coverMs: integer("cover_ms").notNull(),
+    episodeId: episodeId("episode_id")
+      .notNull()
+      .references(() => episodes.id, { onDelete: "cascade" }),
+    hashtags: jsonText(z.array(z.string().min(1)))("hashtags").notNull(),
+    language: text("language", { enum: LANGUAGES }).notNull(),
+    title: text("title").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.episodeId, table.language] })],
+);
 
-/** One for each episode and channel: what StoryPilot last knew about its post. */
+/** One for each episode, channel and language: what StoryPilot last knew about its post. */
 export const episodePosts = sqliteTable(
   "episode_posts",
   {
@@ -42,6 +48,7 @@ export const episodePosts = sqliteTable(
     episodeId: episodeId("episode_id")
       .notNull()
       .references(() => episodes.id, { onDelete: "cascade" }),
+    language: text("language", { enum: LANGUAGES }).notNull(),
     link: text("link"),
     name: text("name").notNull(),
     platform: text("platform", { enum: PLATFORMS }).notNull(),
@@ -60,7 +67,7 @@ export const episodePosts = sqliteTable(
     videoKey: text("video_key").notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.episodeId, table.channelId] }),
+    primaryKey({ columns: [table.episodeId, table.channelId, table.language] }),
     index("episode_posts_state_idx").on(table.state),
   ],
 );

@@ -63,11 +63,12 @@ export const CharacterPage = ({ characterId, characters, savedWork }: CharacterP
     return <NotFoundPage />;
   }
   const { id, name, world } = character;
-  const { addLook, chooseVoice, edit, facePhoto, remove } = characterActions({
-    character,
-    onChanged: reload,
-    onDeleted: () => router.navigate({ to: `/${CHARACTERS.slug}` }),
-  });
+  const { addLook, chooseVoice, edit, englishVoice, facePhoto, persianVoice, remove } =
+    characterActions({
+      character,
+      onChanged: reload,
+      onDeleted: () => router.navigate({ to: `/${CHARACTERS.slug}` }),
+    });
 
   return (
     <>
@@ -78,6 +79,8 @@ export const CharacterPage = ({ characterId, characters, savedWork }: CharacterP
             <ActionButton action={addLook} icon={Plus} variant="default" />
             <ActionButton action={edit} icon={Pencil} />
             <ActionButton action={chooseVoice} icon={AudioLines} />
+            <ActionButton action={persianVoice} icon={AudioLines} />
+            <ActionButton action={englishVoice} icon={AudioLines} />
             <ActionButton action={facePhoto} icon={ScanFace} />
             <ActionMenu actions={[remove]} name={name} />
           </>

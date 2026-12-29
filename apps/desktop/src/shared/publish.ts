@@ -4,6 +4,7 @@ import { MAX_NOTES_LENGTH } from "@packages/core/publish/publish-limits";
 import type { PublishJob } from "@packages/core/publish/publisher";
 import { postTextSchema } from "@packages/core/publish/text-schema";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
+import { LANGUAGES } from "@packages/db/episodes/languages";
 import type { EpisodePost, ProjectChannel } from "@packages/db/posts/table";
 import { projectIdSchema } from "@packages/db/projects/project-id";
 import { apiKeySchema, baseUrlSchema } from "@packages/services/fields";
@@ -26,12 +27,17 @@ export const approvalSchema = z.object({
   channels: z.array(z.object({ channelId: z.string(), time: z.date().nullable() })),
   coverMs: z.number().int().nonnegative(),
   episodeId: episodeIdSchema,
+  language: z.enum(LANGUAGES),
   text: postTextSchema,
   videoKey: z.string().min(1),
 });
 export type ApprovalInput = z.input<typeof approvalSchema>;
 
-export const postKeySchema = z.object({ channelId: z.string(), episodeId: episodeIdSchema });
+export const postKeySchema = z.object({
+  channelId: z.string(),
+  episodeId: episodeIdSchema,
+  language: z.enum(LANGUAGES),
+});
 export type PostKey = z.input<typeof postKeySchema>;
 
 export const openPostSchema = postKeySchema.extend({ where: z.enum(["platform", "postiz"]) });
@@ -44,7 +50,13 @@ export const channelChoiceSchema = z.object({
 
 export const textWishSchema = z.object({
   episodeId: episodeIdSchema,
+  language: z.enum(LANGUAGES).optional(),
   notes: z.string().trim().max(MAX_NOTES_LENGTH).optional(),
+});
+
+export const publishReadSchema = z.object({
+  episodeId: episodeIdSchema,
+  language: z.enum(LANGUAGES).optional(),
 });
 
 /** The connection as the UI sees it. It never gets the key. */
@@ -96,7 +108,7 @@ export interface PublishApi {
   openPost: (input: OpenPost) => Done;
   /** Opens the page of Postiz where channels are connected. */
   openPostiz: () => Done;
-  read: (episodeId: string) => Promise<PublishView>;
+  read: (input: z.input<typeof publishReadSchema>) => Promise<PublishView>;
   readPostiz: () => Promise<PostizView>;
   readProjectChannels: (projectId: string) => Promise<ProjectChannel[]>;
   readSchedule: () => Promise<ScheduleView>;

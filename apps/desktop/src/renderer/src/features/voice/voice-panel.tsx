@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { FormDialogButton } from "@/components/form-dialog-button";
 import { JobRunning } from "@/components/job-progress";
 import { ProblemText } from "@/components/problem-text";
 import { StickyActions } from "@/components/sticky-actions";
-import { problemOf } from "@/lib/command-result";
+import { VoiceForm } from "@/features/characters/voice-form";
+import { problemOf, valueOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
 import type { Problem } from "@packages/core/problem";
 import { Button } from "@packages/ui/components/button";
@@ -28,8 +30,12 @@ const toApprove = (parts: Parts): HeardRecording[] =>
           : [],
       );
 
+const LANGUAGE_NAME = { en: "English", fa: "Persian" } as const;
+
 interface VoicePanelProps {
   episodeId: string;
+  isExtra?: boolean;
+  language?: "en" | "fa";
   onChanged: () => Promise<void>;
   onOpenScript: () => void;
   parts: Parts;
@@ -38,6 +44,8 @@ interface VoicePanelProps {
 
 export const VoicePanel = ({
   episodeId,
+  isExtra = false,
+  language,
   onChanged,
   onOpenScript,
   parts,
@@ -45,8 +53,18 @@ export const VoicePanel = ({
 }: VoicePanelProps) => {
   const recorder = useRecorderState(savedRecorder);
   const [problem, setProblem] = useState("");
+  const [narrator, setNarrator] = useState<string | null>(null);
   const isBusy = recorder.state === "recording";
   const isHere = recorder.state !== "idle" && recorder.episodeId === episodeId;
+
+  useEffect(() => {
+    if (!isExtra || !language) {
+      return;
+    }
+    void window.storypilot.run("voice.getNarrator", { language }).then((result) => {
+      setNarrator(valueOf(result));
+    });
+  }, [isExtra, language, parts]);
 
   const run = async (work: Promise<Problem | { ok: true }>): Promise<string> => {
     const nextProblem = problemOf(await work);
@@ -59,7 +77,7 @@ export const VoicePanel = ({
   };
 
   const approve = (recordings: HeardRecording[]): void => {
-    void finish(window.storypilot.voice.approve({ episodeId, recordings }));
+    void finish(window.storypilot.voice.approve({ episodeId, language, recordings }));
   };
 
   if (parts.length === 0) {
@@ -84,23 +102,53 @@ export const VoicePanel = ({
     <section aria-label="Voice" className="space-y-4">
       <div className="flex min-h-8 items-center justify-between gap-6">
         <p className="text-sm text-pretty text-muted-foreground">
-          The service that you chose for voice speaks the lines, with one request for each line. The
-          narrator has the voice that you chose under Connections. Listen to each part before you
-          approve it.
+          The service that you chose for voice speaks the lines, with one request for each line.{" "}
+          {isExtra && language
+            ? `The narrator has the ${LANGUAGE_NAME[language]} voice chosen here. Recording waits until that voice and each speaking character's ${LANGUAGE_NAME[language]} voice are chosen.`
+            : "The narrator has the voice that you chose under Connections."}{" "}
+          Listen to each part before you approve it.
         </p>
-        {missing.length > 0 ? (
-          <Button
-            className="shrink-0"
-            disabled={isBusy || !canRecord}
-            onClick={() => {
-              void finish(window.storypilot.voice.record({ episodeId }));
-            }}
-            size="sm"
-            variant="outline"
-          >
-            Record all
-          </Button>
-        ) : null}
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {isExtra && language ? (
+            <FormDialogButton
+              buttonText={
+                narrator
+                  ? `${LANGUAGE_NAME[language]} narrator`
+                  : `Choose ${LANGUAGE_NAME[language]} narrator`
+              }
+              description="This voice is only for this language. The source language keeps the voice under Connections."
+              isDisabled={isBusy}
+              title={`${LANGUAGE_NAME[language]} narrator voice`}
+              variant="outline"
+            >
+              {(finish) => (
+                <VoiceForm
+                  onSubmit={async (voice) => {
+                    const result = await window.storypilot.run("voice.chooseNarrator", {
+                      language,
+                      voice,
+                    });
+                    await onChanged();
+                    return finish(problemOf(result));
+                  }}
+                  savedVoice={narrator}
+                />
+              )}
+            </FormDialogButton>
+          ) : null}
+          {missing.length > 0 ? (
+            <Button
+              disabled={isBusy || !canRecord}
+              onClick={() => {
+                void finish(window.storypilot.voice.record({ episodeId, language }));
+              }}
+              size="sm"
+              variant="outline"
+            >
+              Record all
+            </Button>
+          ) : null}
+        </div>
       </div>
       {recorder.state === "recording" ? (
         <JobRunning
@@ -127,9 +175,13 @@ export const VoicePanel = ({
                 }
               }}
               onContinue={() => {
-                void finish(window.storypilot.voice.record({ episodeId, key, mode: "continue" }));
+                void finish(
+                  window.storypilot.voice.record({ episodeId, key, language, mode: "continue" }),
+                );
               }}
-              onRecord={(mode) => run(window.storypilot.voice.record({ episodeId, key, mode }))}
+              onRecord={(mode) =>
+                run(window.storypilot.voice.record({ episodeId, key, language, mode }))
+              }
               part={part}
             />
           );

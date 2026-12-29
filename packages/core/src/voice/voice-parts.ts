@@ -8,22 +8,27 @@ import {
   listEpisodeRecordings,
 } from "@packages/db/recordings/query";
 import type { RecordingFile, RecordingId } from "@packages/db/recordings/recording-file";
+import { isQuestionEnding } from "@packages/db/scripts/endings";
 import {
   findScript,
   type LineContent,
   type SavedScene,
   type Script,
 } from "@packages/db/scripts/query";
+import { findCharacterVoice, findNarratorVoice } from "@packages/db/voices/query";
 import { cardNarration } from "@packages/render/card-words";
 import { groupBySpeakers, MAX_CONVERSATION_SPEAKERS } from "@packages/voice/scene";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { RECORDING_REPLACED } from "../problem";
 import { NARRATOR } from "../scripts/cast";
+import { findSpokenScript, sourceLanguage } from "../scripts/spoken-script";
 import { keyOf, SCRIPT_FIRST } from "../storyboard/storyboard";
-import { storyLanguage, voteCard } from "../video/vote-card";
+import { endingCard, storyLanguage, voteCard } from "../video/vote-card";
 
 const UNCLEAR = "The lines in this recording cannot be told apart. Record it again.";
 const VOTE_STYLE = "friendly and lively, inviting viewers to vote";
+const END_STYLE = "calm and clear";
+const VERSION_FIRST = "Approve the lines of this language first";
 
 interface VoiceLine {
   /** Empty for the narrator. */
@@ -71,7 +76,17 @@ const partKey = (language: Language | null, lines: readonly VoiceLine[]): string
     [],
   );
 
-const partBlocker = (isScriptApproved: boolean, lines: readonly VoiceLine[]): string | null => {
+const extraKey = (language: Language, lines: readonly VoiceLine[]): string =>
+  keyOf(
+    [
+      "voice",
+      language,
+      ...lines.flatMap(({ speaker, style, text, voice }) => [speaker, voice ?? "", style, text]),
+    ],
+    [],
+  );
+
+const sourceBlocker = (isScriptApproved: boolean, lines: readonly VoiceLine[]): string | null => {
   if (!isScriptApproved) {
     return SCRIPT_FIRST;
   }
@@ -79,7 +94,25 @@ const partBlocker = (isScriptApproved: boolean, lines: readonly VoiceLine[]): st
   return mute ? `Choose a voice for ${mute.name} first, under Characters` : null;
 };
 
-const createLineReader = (
+const extraBlocker = (
+  isApproved: boolean,
+  language: Language,
+  narrator: string | undefined,
+  lines: readonly VoiceLine[],
+): string | null => {
+  if (!isApproved) {
+    return VERSION_FIRST;
+  }
+  if (!narrator) {
+    return `Choose a ${language === "fa" ? "Persian" : "English"} narrator voice first`;
+  }
+  const mute = lines.find(({ name, voice }) => name !== null && voice === null);
+  return mute
+    ? `Choose a ${language === "fa" ? "Persian" : "English"} voice for ${mute.name} first`
+    : null;
+};
+
+const createSourceReader = (
   db: Database,
   episodeId: EpisodeId,
 ): ((line: LineContent) => VoiceLine) => {
@@ -96,25 +129,80 @@ const createLineReader = (
   };
 };
 
-const voteLine = (script: Script, language: Language): VoiceLine => ({
+const createExtraReader = (
+  db: Database,
+  episodeId: EpisodeId,
+  language: Language,
+  narrator: string | undefined,
+): ((line: LineContent) => VoiceLine) => {
+  const cast = new Map(listCast(db, episodeId).map((character) => [character.id, character]));
+  return ({ speaker, style, text }) => {
+    if (speaker === null) {
+      return { name: null, speaker: NARRATOR, style, text, voice: narrator ?? null };
+    }
+    const character = cast.get(speaker);
+    if (!character) {
+      throw new Error("The script uses a character that is not in this episode");
+    }
+    return {
+      name: character.name,
+      speaker,
+      style,
+      text,
+      voice: findCharacterVoice(db, speaker, language) ?? null,
+    };
+  };
+};
+
+const voteLine = (script: Script, language: Language, voice: string | null): VoiceLine => ({
   name: null,
   speaker: NARRATOR,
   style: VOTE_STYLE,
   text: cardNarration(voteCard(script), language),
-  voice: null,
+  voice,
 });
+
+const closingPart = (
+  script: Script,
+  language: Language,
+  voice: string | null,
+): { line: VoiceLine; title: string } => {
+  if (isQuestionEnding(script.ending)) {
+    return { line: voteLine(script, language, voice), title: "Vote" };
+  }
+  const title = script.ending === "to_be_continued" ? "To be continued" : "The End";
+  return {
+    line: {
+      name: null,
+      speaker: NARRATOR,
+      style: END_STYLE,
+      text: cardNarration(endingCard(script, language), language),
+      voice,
+    },
+    title,
+  };
+};
 
 /**
  * The spoken parts of an episode in order, the vote card last. No part has more speakers than one request can speak, so
  * the parts are the same for every service.
  */
-export const listVoiceParts = (db: Database, episodeId: EpisodeId): VoicePart[] => {
-  const { language } = mustFindEpisode(db, episodeId);
+export const listVoiceParts = (
+  db: Database,
+  episodeId: EpisodeId,
+  language?: Language,
+): VoicePart[] => {
+  const episode = mustFindEpisode(db, episodeId);
+  const source = sourceLanguage(db, episodeId);
+  const wanted = language ?? source;
+  if (wanted !== source) {
+    return listExtraParts(db, episodeId, wanted);
+  }
   const script = findScript(db, episodeId);
   if (!script) {
     return [];
   }
-  const readLine = createLineReader(db, episodeId);
+  const readLine = createSourceReader(db, episodeId);
   const saved = new Map(listEpisodeRecordings(db, episodeId).map((row) => [row.key, row]));
 
   const toPart = (
@@ -140,7 +228,7 @@ export const listVoiceParts = (db: Database, episodeId: EpisodeId): VoicePart[] 
           }
         : null,
       title,
-      waitingFor: partBlocker(script.approvedAt !== null, lines),
+      waitingFor: sourceBlocker(script.approvedAt !== null, lines),
     };
   };
 
@@ -150,12 +238,63 @@ export const listVoiceParts = (db: Database, episodeId: EpisodeId): VoicePart[] 
     return groups.map((group, index) => {
       const scene = `Scene ${sceneIndex + 1}`;
       const title = groups.length > 1 ? `${scene}, part ${index + 1}` : scene;
-      return toPart(title, language, group);
+      return toPart(title, episode.language, group);
     });
   };
 
-  const spokenIn = storyLanguage(language, script.question);
-  const vote = toPart("Vote", spokenIn, [voteLine(script, spokenIn)]);
+  const spokenIn = storyLanguage(
+    episode.language,
+    script.question !== "" ? script.question : script.hook,
+  );
+  const closing = closingPart(script, spokenIn, null);
+  const vote = toPart(closing.title, spokenIn, [closing.line]);
+  return [...script.scenes.flatMap(readScene), vote];
+};
+
+const listExtraParts = (db: Database, episodeId: EpisodeId, language: Language): VoicePart[] => {
+  const script = findSpokenScript(db, episodeId, language);
+  if (!script) {
+    return [];
+  }
+  const narrator = findNarratorVoice(db, language);
+  const readLine = createExtraReader(db, episodeId, language, narrator);
+  const saved = new Map(listEpisodeRecordings(db, episodeId).map((row) => [row.key, row]));
+
+  const toPart = (title: string, lines: readonly VoiceLine[]): VoicePart => {
+    const key = extraKey(language, lines);
+    const row = saved.get(key);
+    const draft = saved.get(draftKey(key));
+    return {
+      draft: draft ? { files: draft.files, id: draft.id } : null,
+      draftLines: countSpokenLines(draft?.files ?? []),
+      key,
+      language,
+      lines,
+      recording: row
+        ? {
+            approvedAt: row.approvedAt,
+            files: row.files,
+            id: row.id,
+            isUnclear: row.files.some(({ isUnclear }) => isUnclear),
+          }
+        : null,
+      title,
+      waitingFor: extraBlocker(script.approvedAt !== null, language, narrator, lines),
+    };
+  };
+
+  const readScene = ({ shots }: SavedScene, sceneIndex: number): VoicePart[] => {
+    const lines = shots.flatMap((shot) => shot.lines).map(readLine);
+    const groups = groupBySpeakers(lines, MAX_CONVERSATION_SPEAKERS);
+    return groups.map((group, index) => {
+      const scene = `Scene ${sceneIndex + 1}`;
+      const title = groups.length > 1 ? `${scene}, part ${index + 1}` : scene;
+      return toPart(title, group);
+    });
+  };
+
+  const closing = closingPart(script, language, narrator ?? null);
+  const vote = toPart(closing.title, [closing.line]);
   return [...script.scenes.flatMap(readScene), vote];
 };
 
@@ -181,8 +320,9 @@ export const approveRecordings = (
   db: Database,
   episodeId: EpisodeId,
   heard: readonly HeardRecording[],
+  language?: Language,
 ): void => {
-  const parts = listVoiceParts(db, episodeId);
+  const parts = listVoiceParts(db, episodeId, language);
   db.transaction(() => {
     for (const { key, recordingId } of heard) {
       const { recording, waitingFor } = mustFindPart(parts, key);

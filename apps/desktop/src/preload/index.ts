@@ -71,7 +71,9 @@ import {
 } from "../shared/publish-channels";
 import {
   APPROVE_SCRIPT_CHANNEL,
+  APPROVE_VERSION_CHANNEL,
   CHANGE_SCRIPT_CHANNEL,
+  REWRITE_VERSION_CHANNEL,
   START_SCRIPT_CHANNEL,
 } from "../shared/script-channels";
 import {
@@ -210,7 +212,9 @@ const api: WindowApi = {
   run: (name, input) => ipcRenderer.invoke(RUN_COMMAND_CHANNEL, name, input),
   scripts: {
     approve: (input) => ipcRenderer.invoke(APPROVE_SCRIPT_CHANNEL, input),
+    approveVersion: (input) => ipcRenderer.invoke(APPROVE_VERSION_CHANNEL, input),
     change: (input) => ipcRenderer.invoke(CHANGE_SCRIPT_CHANNEL, input),
+    rewriteVersion: (input) => ipcRenderer.invoke(REWRITE_VERSION_CHANNEL, input),
     start: (input) => ipcRenderer.invoke(START_SCRIPT_CHANNEL, input),
   },
   services: {

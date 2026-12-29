@@ -1,9 +1,12 @@
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
+import type { Language } from "@packages/db/episodes/languages";
 import { describeEpisode } from "@packages/db/episodes/query";
 import type { Episode } from "@packages/db/episodes/table";
+import { isQuestionEnding } from "@packages/db/scripts/endings";
 import { approveScript, findScript } from "@packages/db/scripts/query";
 import type { ScriptId } from "@packages/db/scripts/script-id";
+import { approveScriptVersion, findScriptVersion } from "@packages/db/scripts/version-query";
 import { adoptLooks } from "../characters/adopt-looks";
 import type { ChatWriter } from "../chat/chat-writer";
 import { chatOf } from "../chat/story-chat";
@@ -19,6 +22,7 @@ import { resolveLooks } from "./known-looks";
 import { readKnownPlaces, resolvePlaces } from "./known-places";
 import { readScriptAnswer } from "./read-answer";
 import { changePrompt, reviewPrompt, writePrompt, type StoryBrief } from "./script-prompt";
+import { voteReady } from "./vote";
 
 export interface ScriptTools {
   chat: ChatWriter;
@@ -30,6 +34,7 @@ const toBrief = (db: Database, { id, number, storyId }: Episode, wish: ScriptWis
   return {
     ...wish,
     cast: readCast(db, id),
+    ending: wish.ending ?? "question",
     episodeNumber: number,
     places: readKnownPlaces(db, id),
     title,
@@ -50,10 +55,13 @@ const ask = (
   prompt: string,
   notes?: string,
 ): Problem | { ok: true } => {
-  const { cast, idea, language, places } = brief;
+  const { cast, ending, idea, language, places } = brief;
   const keep = (answer: string): void => {
-    const script = resolveLooks(cast, resolvePlaces(places, readScriptAnswer(answer, cast)));
-    keepScript(db, episode.id, { idea, language }, script);
+    const script = resolveLooks(
+      cast,
+      resolvePlaces(places, readScriptAnswer(answer, cast, ending)),
+    );
+    keepScript(db, episode.id, { ending, idea, language }, script);
   };
   return chat.send({
     onAnswer: (answer) => {
@@ -71,7 +79,7 @@ const ask = (
           keep(checked);
           return undefined;
         },
-        prompt: reviewPrompt(notes),
+        prompt: reviewPrompt(notes, brief.ending),
         target,
       };
     },
@@ -90,7 +98,7 @@ export const startScript = (
   const episode = mustFindEpisode(db, episodeId);
   if (!findScript(db, episodeId)) {
     // Keeps what the user typed. A script that is there still belongs to the old idea.
-    describeEpisode(db, episodeId, wish);
+    describeEpisode(db, episodeId, { idea: wish.idea, language: wish.language });
   }
   const brief = toBrief(db, episode, wish);
   return ask(tools, episode, brief, writePrompt(brief, readEnding(db, episode)));
@@ -109,7 +117,7 @@ export const changeScript = (
   if (!script || idea === null || language === null) {
     throw new Error("This episode has no script yet");
   }
-  const brief = toBrief(db, episode, { idea, language });
+  const brief = toBrief(db, episode, { ending: script.ending, idea, language });
   return ask(tools, episode, brief, changePrompt(brief, script, notes), notes);
 };
 
@@ -118,6 +126,13 @@ export const changeScript = (
  * command, because an agent could run it.
  */
 export const approveEpisodeScript = (db: Database, episodeId: EpisodeId, id: ScriptId): void => {
+  const script = findScript(db, episodeId);
+  if (script?.id !== id) {
+    throw new Error("This script was replaced. Read the new one first");
+  }
+  if (!voteReady(script)) {
+    throw new Error("A question ending needs a question and 2 or 3 options");
+  }
   db.transaction(() => {
     if (!approveScript(db, episodeId, id)) {
       throw new Error("This script was replaced. Read the new one first");
@@ -125,4 +140,41 @@ export const approveEpisodeScript = (db: Database, episodeId: EpisodeId, id: Scr
     adoptLooks(db, episodeId);
     adoptPlaces(db, episodeId);
   });
+};
+
+/**
+ * Only for the user's own click. This must never become a command, because an agent could run it.
+ */
+export const approveEpisodeVersion = (
+  db: Database,
+  episodeId: EpisodeId,
+  language: Language,
+): void => {
+  const version = findScriptVersion(db, episodeId, language);
+  if (!version) {
+    throw new Error("This language has no lines yet. Write them first");
+  }
+  const script = findScript(db, episodeId);
+  const expected = (script?.scenes ?? []).flatMap(({ shots }) =>
+    shots.flatMap((shot) => shot.lines.map((_line, position) => `${shot.id}:${String(position)}`)),
+  );
+  const saved = new Set(
+    version.lines.map(({ position, shotId }) => `${shotId}:${String(position)}`),
+  );
+  const voteComplete =
+    script !== undefined &&
+    (!isQuestionEnding(script.ending) ||
+      (version.question.trim() !== "" &&
+        version.options.length === script.options.length &&
+        version.options.every((option) => option.trim() !== "")));
+  const complete =
+    script !== undefined &&
+    expected.length > 0 &&
+    expected.every((key) => saved.has(key)) &&
+    version.hook.trim() !== "" &&
+    voteComplete;
+  if (!complete) {
+    throw new Error("Some lines of this language are missing. Write them again first");
+  }
+  approveScriptVersion(db, episodeId, language);
 };

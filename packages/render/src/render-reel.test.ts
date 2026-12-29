@@ -36,7 +36,7 @@ describe.skipIf(!hasFfmpeg)("renderReel", () => {
     const image = path.join(folder, "picture.png");
     await runFfmpeg(["-f", "lavfi", "-i", "color=c=teal:s=108x192", "-frames:v", "1", image]);
     reel = {
-      card: { options: [{ action: "like", text: "Open it" }], question: "What now?" },
+      card: { options: [{ action: "comment", text: "Open it" }], question: "What now?" },
       language: "en",
       shots: [1, 2, 3, 4].map(() => ({ image, lines: ["One"], motion: "push_in" as const })),
     };

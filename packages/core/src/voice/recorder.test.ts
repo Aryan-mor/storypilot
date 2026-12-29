@@ -192,7 +192,7 @@ it("records the vote card last, and again when an option changes", () => {
   expect(vote?.lines).toMatchObject([
     {
       name: null,
-      text: "What now? For option one, like: Open it. For option two, comment 2: Burn it.",
+      text: "What now? Comment a number to vote. Option one: Open it. Option two: Burn it.",
     },
   ]);
 

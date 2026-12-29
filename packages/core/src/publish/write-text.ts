@@ -1,13 +1,15 @@
 import { z } from "zod";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
+import type { Language } from "@packages/db/episodes/languages";
 import { findEpisodeText, saveEpisodeText } from "@packages/db/posts/query";
-import { findScript, type Script } from "@packages/db/scripts/query";
+import { isQuestionEnding } from "@packages/db/scripts/endings";
+import type { Script } from "@packages/db/scripts/query";
 import type { ChatWriter } from "../chat/chat-writer";
 import { chatOf } from "../chat/story-chat";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
-import { storyLanguage } from "../video/vote-card";
+import { findSpokenScript, sourceLanguage } from "../scripts/spoken-script";
 import { MAX_CAPTION_LENGTH, MAX_HASHTAGS, MAX_TITLE_LENGTH, MIN_HASHTAGS } from "./publish-limits";
 import { postTextSchema, type PostText } from "./text-schema";
 
@@ -21,6 +23,16 @@ const linesOf = (script: Script): string =>
     .flatMap(({ shots }) => shots.flatMap(({ lines }) => lines.map(({ text }) => text)))
     .join("\n");
 
+const textIntro = (ending: Script["ending"]): string => {
+  if (ending === "end_of_story") {
+    return "Write the text that stands under a short vertical video on Instagram and YouTube. The video tells a story with pictures and spoken lines, and this episode is the end of the story.";
+  }
+  if (ending === "to_be_continued") {
+    return "Write the text that stands under a short vertical video on Instagram and YouTube. The video tells a story with pictures and spoken lines, and it stops so the story can go on later.";
+  }
+  return "Write the text that stands under a short vertical video on Instagram and YouTube. The video tells a story with pictures and spoken lines, and the viewers vote on how it goes on.";
+};
+
 const prompt = (
   script: Script,
   language: keyof typeof LANGUAGES,
@@ -28,14 +40,20 @@ const prompt = (
   notes: string | undefined,
 ): string =>
   [
-    "Write the text that stands under a short vertical video on Instagram and YouTube. The video tells a story with pictures and spoken lines, and the viewers vote on how it goes on.",
+    textIntro(script.ending),
     `The spoken lines of the video:\n${linesOf(script)}`,
-    `The vote at the end:\n${script.question}\n${script.options.map((option) => `- ${option}`).join("\n")}`,
+    ...(isQuestionEnding(script.ending)
+      ? [
+          `The vote at the end:\n${script.question}\n${script.options.map((option) => `- ${option}`).join("\n")}`,
+        ]
+      : []),
     [
       "Rules:",
       `- Everything is in ${LANGUAGES[language]}. Hashtags can also be English.`,
       `- title: for YouTube, at most ${MAX_TITLE_LENGTH} characters. It makes people curious.`,
-      `- caption: at most ${WANTED_CAPTION_LENGTH} characters. It never gives away how the story ends, and it ends with the vote question.`,
+      isQuestionEnding(script.ending)
+        ? `- caption: at most ${WANTED_CAPTION_LENGTH} characters. It never gives away how the story ends, and it ends with the vote question. Do not ask the viewers to like. They vote by commenting a number.`
+        : `- caption: at most ${WANTED_CAPTION_LENGTH} characters. It never gives away how the story ends. Do not ask the viewers to like, comment or vote.`,
       `- hashtags: ${MIN_HASHTAGS} to ${MAX_HASHTAGS}, without spaces.`,
       "- Do not use the signs < and >.",
     ].join("\n"),
@@ -64,13 +82,15 @@ export const startText = (
   { chat, db }: { chat: ChatWriter; db: Database },
   episodeId: EpisodeId,
   notes?: string,
+  language?: Language,
 ): Problem | { ok: true } => {
   const episode = mustFindEpisode(db, episodeId);
-  const script = findScript(db, episodeId);
+  const wanted = language ?? sourceLanguage(db, episodeId);
+  const script = findSpokenScript(db, episodeId, wanted);
   if (!script) {
     throw new Error("This episode has no script yet");
   }
-  const saved = findEpisodeText(db, episodeId);
+  const saved = findEpisodeText(db, episodeId, wanted);
   const before = saved && {
     caption: saved.caption,
     hashtags: saved.hashtags,
@@ -78,15 +98,10 @@ export const startText = (
   };
   return chat.send({
     onAnswer: (answer) => {
-      saveEpisodeText(db, episodeId, readTextAnswer(answer));
+      saveEpisodeText(db, episodeId, wanted, readTextAnswer(answer));
       return undefined;
     },
-    prompt: prompt(
-      script,
-      storyLanguage(episode.language, script.question),
-      notes ? before : undefined,
-      notes,
-    ),
+    prompt: prompt(script, wanted, notes ? before : undefined, notes),
     subject: "text",
     target: chatOf(db, episode),
   });

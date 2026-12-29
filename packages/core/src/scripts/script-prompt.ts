@@ -1,4 +1,5 @@
 import type { Language } from "@packages/db/episodes/languages";
+import { isQuestionEnding, type EpisodeEnding } from "@packages/db/scripts/endings";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
 import { dressOf } from "../characters/sheet-prompt";
@@ -61,15 +62,30 @@ const EXAMPLE = {
   ],
 };
 
-const rules = ({ language, world }: StoryBrief): string => `Rules for the story:
-- hook, text, question and options are in ${LANGUAGE_RULES[language]}. Everything else is in English.
+const spokenFields = (ending: EpisodeEnding): string =>
+  isQuestionEnding(ending) ? "hook, text, question and options" : "hook and text";
+
+const closeRules = (ending: EpisodeEnding): string => {
+  if (ending === "to_be_continued") {
+    return `- The last line ends on a hook. It never asks the viewers to choose, vote or comment.
+- Do not include question or options.`;
+  }
+  if (ending === "end_of_story") {
+    return `- The last line resolves the story. It is not a cliffhanger, and it never asks the viewers to vote or comment.
+- Do not include question or options.`;
+  }
+  return `- The last line ends on the cliffhanger. It never names the options and never asks the viewers to vote or comment.
+- question is only the short question for the vote. options are ${OPTION_COUNT.min} or ${OPTION_COUNT.max} different ways the story can go on.`;
+};
+
+const rules = ({ ending, language, world }: StoryBrief): string => `Rules for the story:
+- ${spokenFields(ending)} are in ${LANGUAGE_RULES[language]}. Everything else is in English.
 - One thread that holds together: one situation, one or two places if possible (a changed place does not count), every line following the one before.
 - ${WANTED_SECONDS.min} to ${WANTED_SECONDS.max} seconds when spoken, in ${WANTED_SHOTS.min} to ${WANTED_SHOTS.max} shots. A shot is one still picture and has 1 to 3 short lines, never none.
 - A scene is one place at one time. Keep scenes short, with at most two different speakers in each, and count the narrator as one.
 - speaker is the key of a character, or "${NARRATOR}". Use only the characters listed above.
 - hook is a few strong words shown over the first picture.
-- The last line ends on the cliffhanger. It never names the options and never asks the viewers to vote or comment.
-- question is only the short question for the vote. options are ${OPTION_COUNT.min} or ${OPTION_COUNT.max} different ways the story can go on.
+${closeRules(ending)}
 
 Rules for the pictures:
 - Every picture is drawn alone, by an image model that remembers nothing. It gets only the text of that picture, the reference pictures of its people and the picture of its place.
@@ -89,12 +105,15 @@ Rules for the pictures:
 
 Longest allowed texts, in characters: hook ${TEXT_LENGTHS.hook}, text ${TEXT_LENGTHS.lineText}, style ${TEXT_LENGTHS.style}, picture ${TEXT_LENGTHS.picture}, description ${WANTED_PLACE_DESCRIPTION_LENGTH}, name ${TEXT_LENGTHS.placeName}, time ${TEXT_LENGTHS.time}, question ${TEXT_LENGTHS.question}, option ${TEXT_LENGTHS.option}. A shot has at most ${MAX_LINES} lines.`;
 
-const CHECKS = `Before you answer, read the whole script three times and fix every problem you find.
+const checks = (
+  ending: EpisodeEnding,
+): string => `Before you answer, read the whole script three times and fix every problem you find.
 
 As the writer:
 - Each shot follows from the one before. Nothing happens without a cause, and nobody knows or holds something that no earlier shot explains.
-- Each spoken line fits what its picture shows.
-- Each option leads the story a different way.
+- Each spoken line fits what its picture shows.${
+  isQuestionEnding(ending) ? "\n- Each option leads the story a different way." : ""
+}
 
 As the director:
 - Every event that the story depends on is visible in a picture, not only told in a line.
@@ -110,9 +129,39 @@ As the camera operator:
 const ANSWER_START =
   "Answer with the complete script as one JSON object in one code block, and nothing else. Mark the code block as text (```text), not as json.";
 
-const ANSWER_FORM = `${ANSWER_START} The form is:
+const exampleOf = (ending: EpisodeEnding): unknown =>
+  isQuestionEnding(ending)
+    ? EXAMPLE
+    : {
+        hook: EXAMPLE.hook,
+        looks: EXAMPLE.looks,
+        places: EXAMPLE.places,
+        scenes: EXAMPLE.scenes,
+      };
 
-${JSON.stringify(EXAMPLE, undefined, 2)}`;
+const answerForm = (ending: EpisodeEnding): string => `${ANSWER_START} The form is:
+
+${JSON.stringify(exampleOf(ending), undefined, 2)}`;
+
+const writeIntro = (ending: EpisodeEnding): string => {
+  if (ending === "to_be_continued") {
+    return "Write the script of a short vertical video. It is made of still pictures with spoken lines, and it stops on a hook so the story can go on later.";
+  }
+  if (ending === "end_of_story") {
+    return "Write the script of a short vertical video. It is made of still pictures with spoken lines, and it brings the story to its end.";
+  }
+  return "Write the script of a short vertical video. It is made of still pictures with spoken lines, and the viewers vote on how it goes on.";
+};
+
+const changeIntro = (ending: EpisodeEnding): string => {
+  if (ending === "to_be_continued") {
+    return "Change the script of a short vertical video. It is made of still pictures with spoken lines, and it stops on a hook so the story can go on later.";
+  }
+  if (ending === "end_of_story") {
+    return "Change the script of a short vertical video. It is made of still pictures with spoken lines, and it brings the story to its end.";
+  }
+  return "Change the script of a short vertical video. It is made of still pictures with spoken lines, and the viewers vote on how it goes on.";
+};
 
 const describeCast = (world: World, cast: Cast): string =>
   cast.size === 0
@@ -144,6 +193,7 @@ const describePlaces = (places: KnownPlaces): string[] => {
 
 export interface StoryBrief {
   cast: Cast;
+  ending: EpisodeEnding;
   episodeNumber: number;
   idea: string;
   language: Language;
@@ -163,16 +213,16 @@ const describeStory = ({ cast, episodeNumber, idea, places, title, world }: Stor
 /** Asks for a new script. */
 export const writePrompt = (brief: StoryBrief, before: Ending | null): string =>
   [
-    "Write the script of a short vertical video. It is made of still pictures with spoken lines, and the viewers vote on how it goes on.",
+    writeIntro(brief.ending),
     describeStory(brief),
     ...(before ? [describeEnding(brief.cast, brief.places, before)] : []),
     rules(brief),
-    CHECKS,
-    ANSWER_FORM,
+    checks(brief.ending),
+    answerForm(brief.ending),
   ].join("\n\n");
 
 const toAnswer = (
-  { cast, places: known }: StoryBrief,
+  { cast, ending, places: known }: StoryBrief,
   { hook, looks, options, places, question, scenes }: ScriptContent,
 ): string =>
   JSON.stringify({
@@ -184,7 +234,7 @@ const toAnswer = (
         name,
         outfit,
       })),
-    options,
+    ...(isQuestionEnding(ending) ? { options } : {}),
     places: places
       .filter(({ placeId }) => !placeId)
       .map(({ changedFrom, description, name }) => ({
@@ -192,7 +242,7 @@ const toAnswer = (
         description,
         name,
       })),
-    question,
+    ...(isQuestionEnding(ending) ? { question } : {}),
     scenes: scenes.map(({ place, shots, time }) => ({
       place: placeKeyOf(known, place),
       shots: shots.map(({ characters, lines, motion, picture }) => ({
@@ -218,7 +268,7 @@ const NEW_PARTS =
  */
 export const changePrompt = (brief: StoryBrief, script: ScriptContent, notes: string): string =>
   [
-    "Change the script of a short vertical video. It is made of still pictures with spoken lines, and the viewers vote on how it goes on.",
+    changeIntro(brief.ending),
     describeStory(brief),
     rules(brief),
     `The script now:\n${toAnswer(brief, script)}`,
@@ -231,11 +281,11 @@ export const changePrompt = (brief: StoryBrief, script: ScriptContent, notes: st
  * are the changes that the user asked for. The script is not repeated, because a long one would not
  * fit in one message.
  */
-export const reviewPrompt = (notes?: string): string =>
+export const reviewPrompt = (notes?: string, ending: EpisodeEnding = "question"): string =>
   [
     "Check the script that you just wrote, before its pictures are made. The story and the rules are the ones in my message before.",
     ...(notes ? [`I asked for these changes, and they win over the checks:\n${notes}`] : []),
-    CHECKS,
+    checks(ending),
     "Copy every text that has no problem word for word, because its picture may exist already. Change only what breaks a rule or a check. When nothing does, answer with the script as it is.",
     `${ANSWER_START} Use the same form as before.`,
   ].join("\n\n");

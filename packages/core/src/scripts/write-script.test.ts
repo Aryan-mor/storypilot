@@ -505,6 +505,21 @@ describe("the episode before", () => {
     expect(prompt).toContain("p2: burnt bakery (p1 after a change)");
   });
 
+  it("does not mention a vote after a question-free episode", () => {
+    const later = insertEpisode(db, story.id);
+    start({ ...WISH, ending: "to_be_continued" });
+    expect(lastPrompt()).toContain("it stops on a hook so the story can go on later");
+    answer({ ...ANSWER, options: undefined, question: undefined });
+    expect(savedScript()).toMatchObject({ ending: "to_be_continued", options: [], question: "" });
+    approveEpisodeScript(db, episode.id, savedScript().id);
+    startScript({ chat, db }, later.id, { idea: "She waits", language: "fa" });
+    const prompt = lastPrompt();
+    expect(prompt).toContain("Episode 1 came before this one");
+    expect(prompt).toContain("stopped so the story can go on from there");
+    expect(prompt).not.toContain("Its vote");
+    expect(prompt).not.toContain("مینا چه کند؟");
+  });
+
   it("is not sent for the first episode", () => {
     start();
     expect(lastPrompt()).not.toContain("came before this one");

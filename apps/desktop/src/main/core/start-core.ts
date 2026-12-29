@@ -155,9 +155,9 @@ export const startCore = async (): Promise<void> => {
     client: postiz.client,
     db,
     onChange: showPublishState,
-    video: async (episodeId) => {
-      const state = await video.read(episodeId);
-      const file = await video.find(episodeId);
+    video: async (episodeId, language) => {
+      const state = await video.read(episodeId, language);
+      const file = await video.find(episodeId, language);
       return state.video && file
         ? { isCurrent: state.video.isCurrent, key: file.key, path: file.path }
         : undefined;

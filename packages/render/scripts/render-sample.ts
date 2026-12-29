@@ -36,7 +36,7 @@ const [first = "", second = "", third = "", fourth = "", fifth = ""] = LINES.map
 const REEL: Reel = {
   card: {
     options: [
-      { action: "like", text: "نامه رو تا آخر بخونه" },
+      { action: "comment", text: "نامه رو تا آخر بخونه" },
       { action: "comment", text: "همین الان نامه رو بسوزونه" },
     ],
     question: "مینا چی کار کنه؟",

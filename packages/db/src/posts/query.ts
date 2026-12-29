@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database } from "../database";
 import type { EpisodeId } from "../episodes/episode-id";
+import type { Language } from "../episodes/languages";
 import { episodes } from "../episodes/table";
 import type { ProjectId } from "../projects/project-id";
 import { stories } from "../stories/table";
@@ -30,30 +31,57 @@ export const chooseProjectChannels = (
   });
 };
 
-export const findEpisodeText = (db: Database, episodeId: EpisodeId) =>
-  db.select().from(episodeTexts).where(eq(episodeTexts.episodeId, episodeId)).get();
+export const findEpisodeText = (db: Database, episodeId: EpisodeId, language: Language) =>
+  db
+    .select()
+    .from(episodeTexts)
+    .where(and(eq(episodeTexts.episodeId, episodeId), eq(episodeTexts.language, language)))
+    .get();
 
 /** Keeps the cover frame that is saved, unless a new one is given. */
 export const saveEpisodeText = (
   db: Database,
   episodeId: EpisodeId,
-  text: Omit<typeof episodeTexts.$inferInsert, "coverMs" | "episodeId"> & { coverMs?: number },
+  language: Language,
+  text: Omit<typeof episodeTexts.$inferInsert, "coverMs" | "episodeId" | "language"> & {
+    coverMs?: number;
+  },
 ): void => {
   db.insert(episodeTexts)
-    .values({ coverMs: 0, ...text, episodeId })
-    .onConflictDoUpdate({ set: text, target: episodeTexts.episodeId })
+    .values({ coverMs: 0, ...text, episodeId, language })
+    .onConflictDoUpdate({
+      set: text,
+      target: [episodeTexts.episodeId, episodeTexts.language],
+    })
     .run();
 };
 
-const oneOf = ({ channelId, episodeId }: Pick<EpisodePost, "channelId" | "episodeId">) =>
-  and(eq(episodePosts.episodeId, episodeId), eq(episodePosts.channelId, channelId));
+const oneOf = ({
+  channelId,
+  episodeId,
+  language,
+}: Pick<EpisodePost, "channelId" | "episodeId" | "language">) =>
+  and(
+    eq(episodePosts.episodeId, episodeId),
+    eq(episodePosts.channelId, channelId),
+    eq(episodePosts.language, language),
+  );
 
 /** All posts, or those of one episode, by their time. */
-export const listPosts = (db: Database, episodeId?: EpisodeId): EpisodePost[] =>
+export const listPosts = (
+  db: Database,
+  episodeId?: EpisodeId,
+  language?: Language,
+): EpisodePost[] =>
   db
     .select()
     .from(episodePosts)
-    .where(episodeId && eq(episodePosts.episodeId, episodeId))
+    .where(
+      and(
+        episodeId ? eq(episodePosts.episodeId, episodeId) : undefined,
+        language ? eq(episodePosts.language, language) : undefined,
+      ),
+    )
     .orderBy(asc(episodePosts.time), asc(episodePosts.name))
     .all();
 
@@ -74,13 +102,16 @@ export const listPostsWithEpisodes = (db: Database) =>
 
 export const findPost = (
   db: Database,
-  key: Pick<EpisodePost, "channelId" | "episodeId">,
+  key: Pick<EpisodePost, "channelId" | "episodeId" | "language">,
 ): EpisodePost | undefined => db.select().from(episodePosts).where(oneOf(key)).get();
 
 export const savePost = (db: Database, post: EpisodePost): void => {
   db.insert(episodePosts)
     .values(post)
-    .onConflictDoUpdate({ set: post, target: [episodePosts.episodeId, episodePosts.channelId] })
+    .onConflictDoUpdate({
+      set: post,
+      target: [episodePosts.episodeId, episodePosts.channelId, episodePosts.language],
+    })
     .run();
 };
 
@@ -101,7 +132,7 @@ export const updatePost = (db: Database, seen: EpisodePost, change: Partial<Epis
 
 export const deletePost = (
   db: Database,
-  key: Pick<EpisodePost, "channelId" | "episodeId">,
+  key: Pick<EpisodePost, "channelId" | "episodeId" | "language">,
 ): void => {
   db.delete(episodePosts).where(oneOf(key)).run();
 };

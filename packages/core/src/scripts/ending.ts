@@ -1,6 +1,7 @@
 import type { Database } from "@packages/db/database";
 import { listEpisodes } from "@packages/db/episodes/query";
 import type { Episode } from "@packages/db/episodes/table";
+import { isQuestionEnding } from "@packages/db/scripts/endings";
 import { findScript, type SavedShot, type Script } from "@packages/db/scripts/query";
 import { NARRATOR, personKey, readCast, type Cast } from "./cast";
 import { placeKeyOf, type KnownPlaces } from "./known-places";
@@ -55,15 +56,30 @@ const describeLastLooks = (cast: Cast, shots: readonly SavedShot[]): string[] =>
   });
 };
 
+const closeLines = (
+  ending: Script["ending"],
+  question: string,
+  options: readonly string[],
+): string[] => {
+  if (isQuestionEnding(ending)) {
+    return [`Its vote: ${question} (${options.join(" / ")})`];
+  }
+  if (ending === "end_of_story") {
+    return ["That episode was the end of the story."];
+  }
+  return ["That episode stopped so the story can go on from there."];
+};
+
 /** Tells Gemini where the story stands, with the keys of the new episode. */
 export const describeEnding = (
   cast: Cast,
   places: KnownPlaces,
-  { cast: oldCast, idea, number, script: { options, question, scenes } }: Ending,
+  { cast: oldCast, idea, number, script: { ending, options, question, scenes } }: Ending,
 ): string => {
   const shots = scenes.flatMap((scene) => scene.shots);
   const last = scenes.at(-1);
   const looks = describeLastLooks(cast, shots);
+  const close = closeLines(ending, question, options);
   return [
     `Episode ${number} came before this one:`,
     `What happened there: ${idea.slice(0, MAX_SHOWN_IDEA)}`,
@@ -73,7 +89,7 @@ export const describeEnding = (
       .slice(-SHOWN_SHOTS)
       .map((shot) => describeShot(oldCast, shot))
       .join("\n")}`,
-    `Its vote: ${question} (${options.join(" / ")})`,
+    ...close,
     "Go on from there. Places and people start as they were at the end, unless what happens now says otherwise.",
   ].join("\n");
 };

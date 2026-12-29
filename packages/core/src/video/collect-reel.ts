@@ -1,18 +1,21 @@
 import path from "node:path";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
+import type { Language } from "@packages/db/episodes/languages";
+import { isQuestionEnding } from "@packages/db/scripts/endings";
 import { findScript, type SavedShot, type Script } from "@packages/db/scripts/query";
 import type { Reel } from "@packages/render/reel";
-import { mustFindEpisode } from "../episodes/must-find-episode";
+import { findSpokenScript, sourceLanguage } from "../scripts/spoken-script";
 import { keyOf, listDrawable, SCRIPT_FIRST, type DrawableItem } from "../storyboard/storyboard";
 import { isPartReady } from "../voice/part-ready";
 import { listVoiceParts, type VoicePart } from "../voice/voice-parts";
-import { storyLanguage, voteCard } from "./vote-card";
+import { endingCard } from "./vote-card";
 
 /** Everything a video is made from. */
 export interface ReadyReel {
   /** The same for as long as the video would look and sound the same. */
   key: string;
+  language: Language;
   reel: Reel;
   /** The parts of the scenes, in order. */
   sceneParts: readonly VoicePart[];
@@ -35,15 +38,13 @@ const listMissing = (shots: readonly DrawableItem[], parts: readonly VoicePart[]
 
 interface Sources {
   items: readonly DrawableItem[];
+  language: Language;
   parts: readonly VoicePart[];
   picturesFolder: string;
   script: Script;
 }
 
-const toReel = (
-  { items, parts, picturesFolder, script }: Sources,
-  language: Reel["language"],
-): ReadyReel => {
+const toReel = ({ items, language, parts, picturesFolder, script }: Sources): ReadyReel => {
   const shots: readonly SavedShot[] = script.scenes.flatMap((scene) => scene.shots);
   const pictures = items.map(({ picture, title }) => {
     if (!picture) {
@@ -53,23 +54,37 @@ const toReel = (
   });
   const vote = parts.at(-1);
   if (!vote) {
-    throw new Error("The script has no vote");
+    throw new Error(
+      isQuestionEnding(script.ending) ? "The script has no vote" : "The script has no end card",
+    );
   }
-  const { hook, options, question } = script;
-  const words = [
-    "video",
-    language,
-    hook,
-    question,
-    ...options,
-    // A line can move to the next shot without a new picture or recording.
-    ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
-    ...parts.map(({ recording }) => recording?.id ?? ""),
-  ];
+  const { ending, hook, options, question } = script;
+  const card = endingCard(script, language);
+  const words = isQuestionEnding(ending)
+    ? [
+        "video",
+        language,
+        hook,
+        question,
+        ...options,
+        // A line can move to the next shot without a new picture or recording.
+        ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
+        ...parts.map(({ recording }) => recording?.id ?? ""),
+      ]
+    : [
+        "video",
+        language,
+        hook,
+        ending,
+        "title" in card ? card.title : "",
+        ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
+        ...parts.map(({ recording }) => recording?.id ?? ""),
+      ];
   return {
     key: keyOf(words, pictures),
+    language,
     reel: {
-      card: voteCard(script),
+      card,
       hook,
       language,
       shots: shots.map(({ lines, motion }, index) => ({
@@ -88,18 +103,32 @@ export const collectReel = (
   db: Database,
   episodeId: EpisodeId,
   picturesFolder: string,
+  language?: Language,
 ): ReelPlan => {
-  const { language } = mustFindEpisode(db, episodeId);
-  const script = findScript(db, episodeId);
-  if (!script?.approvedAt) {
+  const source = findScript(db, episodeId);
+  if (!source?.approvedAt) {
     return { missing: [SCRIPT_FIRST], ready: null };
   }
+  const wanted = language ?? sourceLanguage(db, episodeId);
+  const script = findSpokenScript(db, episodeId, wanted);
+  if (!script?.approvedAt) {
+    return {
+      missing: [
+        wanted === sourceLanguage(db, episodeId)
+          ? SCRIPT_FIRST
+          : "Approve the lines of this language first",
+      ],
+      ready: null,
+    };
+  }
   const items = listDrawable(db, episodeId).filter(({ kind }) => kind === "shot");
-  const parts = listVoiceParts(db, episodeId);
+  const parts = listVoiceParts(db, episodeId, wanted);
   const missing = listMissing(items, parts);
   if (missing.length > 0) {
     return { missing, ready: null };
   }
-  const sources = { items, parts, picturesFolder, script };
-  return { missing: [], ready: toReel(sources, storyLanguage(language, script.question)) };
+  return {
+    missing: [],
+    ready: toReel({ items, language: wanted, parts, picturesFolder, script }),
+  };
 };
