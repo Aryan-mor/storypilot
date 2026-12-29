@@ -33,7 +33,7 @@ export const CHILDREN = {
     ...CHILD_WORDS,
     name: "Girl",
     clothes:
-      "a loose yellow long-sleeved T-shirt under blue denim dungarees, white socks and sneakers",
+      "a loose plain light-grey crew-neck T-shirt with short sleeves, loose plain charcoal full-length cotton trousers and plain white sneakers, no logos or patterns",
     firstDescription:
       "8 years old, average height for that age, light olive skin, dark brown hair in two braids, brown eyes, round cheerful face, no marks.",
     inScript: "a girl, a child",
@@ -41,7 +41,8 @@ export const CHILDREN = {
   boy: {
     ...CHILD_WORDS,
     name: "Boy",
-    clothes: "a loose green hooded sweatshirt, blue jeans, white socks and sneakers",
+    clothes:
+      "a loose plain light-grey crew-neck T-shirt with short sleeves, loose plain charcoal full-length cotton trousers and plain white sneakers, no logos or patterns",
     firstDescription:
       "8 years old, average height for that age, light olive skin, short tousled dark brown hair, brown eyes, round cheerful face, no marks.",
     inScript: "a boy, a child",

@@ -329,7 +329,7 @@ describe("the sheet of a child", () => {
   it("goes without an outfit picture, with the clothes in words", async () => {
     expect(await startSheet(tools(), identity(girl().id))).toEqual({ ok: true });
     expect(lastStart()?.references).toEqual([]);
-    expect(lastStart()?.request.prompt).toContain("blue denim dungarees");
+    expect(lastStart()?.request.prompt).toContain("loose plain light-grey crew-neck T-shirt");
   });
 
   it("refuses a face photo and words that do not fit a child", async () => {
