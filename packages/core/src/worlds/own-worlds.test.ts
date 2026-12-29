@@ -254,8 +254,8 @@ describe("worlds of the user", () => {
     ).toEqual([
       ["Woman", PICTURE],
       ["Man", PICTURE],
-      ["Girl", null],
-      ["Boy", null],
+      ["Girl", PICTURE],
+      ["Boy", PICTURE],
       ["Demon", PICTURE],
     ]);
   });

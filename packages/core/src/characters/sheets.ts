@@ -23,7 +23,7 @@ import { checkChildWords } from "../worlds/child-safety";
 import { mustFindKind, mustFindWorld } from "../worlds/must-find-world";
 import { subjectOf } from "../worlds/subject-of";
 import { mustFindCharacter, mustFindLook } from "./must-find-character";
-import { sheetPrompt, withFacePhoto } from "./sheet-prompt";
+import { sheetPrompt, withClothesPicture, withFacePhoto } from "./sheet-prompt";
 
 /** The identity sheet of a character, or the outfit sheet of one of its looks. */
 export type SheetId =
@@ -112,7 +112,12 @@ const readClothes = async (
   { clothes, db, folder }: Pick<SheetTools, "clothes" | "db" | "folder">,
   { kind, world }: Pick<Character, "kind" | "world">,
 ): Promise<PictureFile[]> => {
-  if (!kind || subjectOf(mustFindWorld(db, world), kind) !== "adult") {
+  if (!kind) {
+    return [];
+  }
+  // An animal wears what its words say. A child wears the outfit picture of its kind, like an adult.
+  const subject = subjectOf(mustFindWorld(db, world), kind);
+  if (subject === "animal") {
     return [];
   }
   if (isBuiltInWorld(world) && isBuiltInKind(kind)) {
@@ -124,6 +129,10 @@ const readClothes = async (
   }
   const { name, picture } = mustFindKind(db, kind);
   if (!picture) {
+    // A child kind without one is still drawn, from the clothes in its words.
+    if (subject === "child") {
+      return [];
+    }
     throw new Error(`Give the kind "${name}" an outfit picture first, on the Worlds page`);
   }
   return [await readPicture(folder, picture)];
@@ -145,7 +154,8 @@ export const startSheet = async (
   const outfit = clothesOf ? await readClothes({ clothes, db, folder }, clothesOf) : [];
   const face = facePhoto ? [await read(facePhoto)] : [];
   const attached = [...files, ...outfit, ...face];
-  const text = facePhoto ? withFacePhoto(prompt, attached.length, subject) : prompt;
+  const dressed = outfit.length > 0 && subject === "child" ? withClothesPicture(prompt) : prompt;
+  const text = facePhoto ? withFacePhoto(dressed, attached.length, subject) : dressed;
   const whole = withNote(text, note);
   if (subject === "child") {
     checkChildWords(whole);

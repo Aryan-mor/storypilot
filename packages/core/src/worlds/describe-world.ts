@@ -10,8 +10,8 @@ import { kindsOf, kindWords, WORLDS } from "./worlds";
 const describeOwnKind = ({ createdAt: _at, picture, worldId: _worldId, ...kind }: OwnKind) => ({
   ...kind,
   isBuiltIn: false,
-  // A child and an animal are drawn from words, so a picture from before says nothing.
-  picture: kind.subject === "adult" ? picture : null,
+  // An animal is drawn from words, so a picture from before says nothing.
+  picture: kind.subject === "animal" ? null : picture,
 });
 
 export const describeOwnWorld = (db: Database, { createdAt: _createdAt, ...world }: OwnWorld) => ({

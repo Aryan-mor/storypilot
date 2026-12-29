@@ -83,6 +83,19 @@ const openingLines = (
 export const sheetPrompt = (world: World, character: SheetSubject, outfit?: string): string =>
   oneLine(openingLines(world, character, outfit));
 
+/**
+ * Points the locked outfit of a child's identity sheet at the outfit picture that goes with it
+ * as image 1, as the outfit of an adult already does. Without that picture the words stay.
+ */
+export const withClothesPicture = (prompt: string): string =>
+  prompt.replace(
+    /Outfit \(locked\): the child wears exactly (.+?), the same in every view,/,
+    "Outfit (locked): dress the child in exactly the outfit of image 1, $1, with the same cut, color and fabric, the same in every view,",
+  ) +
+  (prompt.includes("the child wears exactly")
+    ? " Use image 1 for clothing only, never its background or layout."
+    : "");
+
 /** Says which of the attached pictures shows the face. Short, because a prompt has its limit. */
 export const withFacePhoto = (prompt: string, image: number, subject: Subject = "adult"): string =>
   oneLine([

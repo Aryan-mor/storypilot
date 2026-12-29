@@ -13,6 +13,7 @@ import { Button } from "@packages/ui/components/button";
 import { Details } from "./details";
 import { KindForm } from "./kind-form";
 import { OutfitImage } from "./outfit-image";
+import { builtInOutfit } from "./outfit-pictures";
 import type { KindView } from "./use-worlds";
 
 interface KindTileProps {
@@ -23,8 +24,11 @@ interface KindTileProps {
 }
 
 const OutfitView = ({ kind, worldId }: KindTileProps) => {
-  const { name, picture, subject } = kind;
-  if (subject !== "adult") {
+  const { id, name, picture, subject } = kind;
+  const hasOutfit =
+    subject === "adult" ||
+    (subject === "child" && (picture !== null || builtInOutfit(worldId, id) !== undefined));
+  if (!hasOutfit) {
     return (
       <p className="p-3 text-center text-xs text-pretty text-muted-foreground">
         Drawn from words, without an outfit picture.

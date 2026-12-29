@@ -7,11 +7,13 @@ import { insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import { findLibraryProject } from "@packages/db/library/query";
+import { insertKind, setKindPicture } from "@packages/db/worlds/query";
 import { BUILT_IN_KINDS, type BuiltInKind } from "@packages/db/worlds/worlds";
 import { splitFile, toFileInfo } from "@packages/protocol/files";
 import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import { runCommand } from "../commands";
 import { createFakeFlow, deliver, PICTURE, startsOf, type FakeFlow } from "../pictures/fake-flow";
+import { savePicture } from "../pictures/picture-files";
 import { MAX_PICTURE_NOTE_LENGTH } from "../pictures/picture-limits";
 import { MAX_CHARACTER_NAME_LENGTH, MAX_DESCRIPTION_LENGTH } from "./character-limits";
 import { chooseFacePhoto } from "./face-photo";
@@ -326,10 +328,95 @@ describe("the sheet of a child", () => {
   const tools = () => ({ clothes: everyWorld(), db, folder, pictures: flow.pictures });
   const identity = (characterId: Character["id"]): SheetId => ({ characterId, kind: "identity" });
 
-  it("goes without an outfit picture, with the clothes in words", async () => {
-    expect(await startSheet(tools(), identity(girl().id))).toEqual({ ok: true });
+  it.each(["girl", "boy"] as const)(
+    "goes with the outfit picture of a %s, and the prompt points at image 1",
+    async (kind) => {
+      const { id } = insertCharacter(db, { description: "8 years old", kind, name: "Kim" });
+      expect(await startSheet(tools(), identity(id))).toEqual({ ok: true });
+      expect(lastStart()?.references).toEqual([
+        { bytes: CLOTHES_BYTES[kind], mediaType: "image/jpeg" },
+      ]);
+      const prompt = lastStart()?.request.prompt ?? "";
+      expect(prompt).toContain(
+        "dress the child in exactly the outfit of image 1, a loose plain light-grey crew-neck T-shirt",
+      );
+      expect(prompt).toContain("Use image 1 for clothing only, never its background or layout.");
+      expect(prompt).toContain("fully dressed in everyday children's clothes");
+      expect(prompt).toContain("natural child proportions");
+      expect(prompt).not.toContain("the child wears exactly");
+    },
+  );
+
+  it("takes the outfit picture of the world of the child", async () => {
+    const { id } = insertCharacter(db, {
+      description: "5 years old",
+      kind: "boy",
+      name: "Kim",
+      world: "anime",
+    });
+    const animeBoy = path.join(folder, "anime-boy.jpg");
+    await writeFile(animeBoy, new Uint8Array(13));
+    const clothes = { ...everyWorld(), anime: { ...everyWorld().anime, boy: animeBoy } };
+    expect(
+      await startSheet({ clothes, db, folder, pictures: flow.pictures }, identity(id)),
+    ).toEqual({ ok: true });
+    expect(lastStart()?.references).toEqual([{ bytes: 13, mediaType: "image/jpeg" }]);
+  });
+
+  it("goes with the outfit picture of a child kind of the user that has one", async () => {
+    const kind = insertKind(db, "real", {
+      body: "",
+      clothes: "a loose grey T-shirt, loose charcoal trousers and white sneakers",
+      firstDescription: "7 years old",
+      name: "Pupil",
+      subject: "child",
+    });
+    const picture = await savePicture(folder, "b".repeat(36), {
+      bytes: new Uint8Array(17),
+      mediaType: "image/jpeg",
+    });
+    setKindPicture(db, kind.id, picture);
+    const { id } = insertCharacter(db, { description: "7 years old", kind: kind.id, name: "Kim" });
+    expect(await startSheet(tools(), identity(id))).toEqual({ ok: true });
+    expect(lastStart()?.references).toEqual([{ bytes: 17, mediaType: "image/jpeg" }]);
+    expect(lastStart()?.request.prompt).toContain("outfit of image 1");
+  });
+
+  it("is still drawn from the clothes in words when a child kind of the user has no picture", async () => {
+    const kind = insertKind(db, "real", {
+      body: "",
+      clothes: "a loose grey T-shirt, loose charcoal trousers and white sneakers",
+      firstDescription: "7 years old",
+      name: "Pupil",
+      subject: "child",
+    });
+    const { id } = insertCharacter(db, { description: "7 years old", kind: kind.id, name: "Kim" });
+    expect(await startSheet(tools(), identity(id))).toEqual({ ok: true });
     expect(lastStart()?.references).toEqual([]);
-    expect(lastStart()?.request.prompt).toContain("loose plain light-grey crew-neck T-shirt");
+    expect(lastStart()?.request.prompt).toContain("the child wears exactly");
+    expect(lastStart()?.request.prompt).not.toContain("image 1");
+  });
+
+  it("does not go with an outfit sheet of a child, which copies the identity sheet", async () => {
+    const child = girl();
+    insertLook(db, child.id, LOOK);
+    const childIdentity = identity(child.id);
+    expect(await startSheet(tools(), childIdentity)).toEqual({ ok: true });
+    await deliver(flow);
+    const drawn = mustFindCharacter(db, child.id).picture;
+    if (!drawn) {
+      throw new Error("No identity sheet");
+    }
+    approveCharacterSheet(db, childIdentity, drawn);
+    const [childLook] = listLooks(db, child.id);
+    if (!childLook) {
+      throw new Error("No look");
+    }
+    expect(await startSheet(tools(), { kind: "outfit", lookId: childLook.id })).toEqual({
+      ok: true,
+    });
+    expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
+    expect(lastStart()?.request.prompt).not.toContain("outfit of image 1");
   });
 
   it("refuses a face photo and words that do not fit a child", async () => {

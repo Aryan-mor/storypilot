@@ -21,7 +21,8 @@ const readBuiltIn = ({ copyOutfit, db }: CoreContext, id: keyof typeof WORLDS): 
     .filter(isBuiltInKind)
     .map((kind) => {
       const { clothes, firstDescription, name, subject } = kindWords(world, kind);
-      const picture = subject === "adult" ? (copyOutfit?.(id, kind) ?? null) : null;
+      // An animal is drawn from words. A child takes the outfit picture that the app brings.
+      const picture = subject === "animal" ? null : (copyOutfit?.(id, kind) ?? null);
       return { body: bodies[kind] ?? "", clothes, firstDescription, name, picture, subject };
     });
   return {

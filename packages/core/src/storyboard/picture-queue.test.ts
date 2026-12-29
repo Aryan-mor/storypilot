@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -127,10 +127,16 @@ const drawThePlace = async (): Promise<void> => {
   flow.orders.length = 0;
 };
 
-/** The people here have no kind, so no outfit picture is read. */
-const NO_CLOTHES = { anime: {}, real: {}, webtoon: {} };
+/** The adults here have no kind, so only a child reads an outfit picture. */
+const CHILD_CLOTHES = path.join(tmpdir(), "storypilot-child-clothes.jpg");
+const NO_CLOTHES = {
+  anime: { boy: CHILD_CLOTHES, girl: CHILD_CLOTHES },
+  real: { boy: CHILD_CLOTHES, girl: CHILD_CLOTHES },
+  webtoon: { boy: CHILD_CLOTHES, girl: CHILD_CLOTHES },
+};
 
 beforeEach(async () => {
+  await writeFile(CHILD_CLOTHES, new Uint8Array(9));
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-queue-"));
   db = openDatabase(":memory:", MIGRATIONS);
   storyId = insertStory(db, insertProject(db, "Shop").id, "Letter").id;

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ActionMenu, type MenuAction } from "@/components/action-menu";
 import { OutfitImage } from "./outfit-image";
+import { builtInOutfit } from "./outfit-pictures";
 import type { WorldView } from "./use-worlds";
 import { WORLD_PATH } from "./world-actions";
 import { MEDIUM_TITLES } from "./world-fields";
@@ -17,9 +18,14 @@ export const WorldCard = ({ actions, world }: { actions: MenuAction[]; world: Wo
   return (
     <li className="relative flex flex-col gap-3 rounded-xl border bg-card p-3 shadow-panel transition-colors has-[a:hover]:bg-accent/60">
       <div className="flex h-28 items-center gap-1.5 overflow-hidden">
-        {/* A child and an animal have no outfit picture to show. */}
+        {/* An animal has no outfit picture to show, and neither has a child kind without one. */}
         {kinds
-          .filter(({ subject }) => subject === "adult")
+          .filter(
+            (kind) =>
+              kind.subject === "adult" ||
+              (kind.subject === "child" &&
+                (kind.picture !== null || builtInOutfit(id, kind.id) !== undefined)),
+          )
           .slice(0, SHOWN_OUTFITS)
           .map((kind) => (
             <div
