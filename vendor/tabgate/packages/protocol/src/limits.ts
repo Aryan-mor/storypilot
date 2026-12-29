@@ -8,7 +8,7 @@ export const HEARTBEAT_MS = 20_000;
 
 export const MAX_MESSAGE_BYTES = 64 * 1024;
 
-export const MAX_PROMPT_LENGTH = 4000;
+export const MAX_PROMPT_LENGTH = 10_000;
 export const MAX_PROBLEM_LENGTH = 500;
 export const MAX_REFERENCES = 5;
 export const MAX_ACCOUNTS = 5;

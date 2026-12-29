@@ -2,6 +2,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { generateImage } from "ai";
 import { APIError, toFile } from "openai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
 import { fakePng, startFakeExtension, TOKEN, type FakeExtension } from "../fake-extension";
 
 const model = "flow-image";
@@ -221,7 +222,7 @@ describe("a picture that fails", () => {
       () => fake.client.images.generate({ model, prompt, response_format: "url" }),
       () => fake.client.images.generate({ model: "gemini-web", prompt }),
       () => fake.client.images.generate({ model, prompt, size: "big" }),
-      () => fake.client.images.generate({ model, prompt: "a".repeat(4001) }),
+      () => fake.client.images.generate({ model, prompt: "a".repeat(MAX_PROMPT_LENGTH + 1) }),
       () => fake.client.images.edit({ image, mask: image, model, prompt }),
       () =>
         fake.client.images.edit({ image: Array.from({ length: 6 }, () => image), model, prompt }),
