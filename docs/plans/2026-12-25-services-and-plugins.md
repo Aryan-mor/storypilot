@@ -101,7 +101,7 @@ Its script runs with the Node inside Electron, so the user does not need Node. I
 
 - **Voice from a command or plugin.** The voice step is built (2026-12-26). A program would need to get the lines with their voices and styles, and write one sound file or more.
 - **A choice for each project.** The choice is for the whole app.
-- **A form for a plugin's own settings.** A plugin can read its own file or an environment variable.
+- **A form for a plugin's own settings.** A plugin can read its own file or an environment variable. Built later: [Chrome page and plugin settings](2026-12-29-chrome-page-and-plugin-settings.md).
 - **A list of plugins to download**, updates and signatures.
 - **A plugin that adds a website to the Chrome extension.** Chrome Web Store rules forbid code that is loaded later, so a ChatGPT page needs an adapter inside the extension, or a plugin with its own browser.
 

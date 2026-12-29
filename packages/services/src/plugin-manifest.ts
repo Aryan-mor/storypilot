@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { PLUGIN_WORKS, type PluginInfo } from "./service-types";
+import { MAX_PLUGIN_FIELDS, PLUGIN_WORKS, type PluginInfo } from "./service-types";
 
 const MANIFEST = "plugin.json";
 
@@ -12,6 +12,8 @@ const isInsidePath = (file: string): boolean =>
   // Also refuses `C:file.js`, which is relative to another drive.
   !file.includes(":") &&
   !file.split(/[\\/]/).includes("..");
+
+const NEWER = "This plugin needs a newer StoryPilot";
 
 const textUpTo = (field: string, length: number) => {
   const error = `${MANIFEST}: "${field}" must be a text of 1 to ${String(length)} characters`;
@@ -28,6 +30,43 @@ const ID_ERROR = `${MANIFEST}: "id" must be up to 40 lower-case letters, digits 
 const MAKES_ERROR = `${MANIFEST}: "makes" must be a list with "chat", "picture" or both`;
 const MAIN_ERROR = `${MANIFEST}: "main" must be a .js, .mjs or .cjs file inside the folder`;
 
+const KEY_ERROR = `${MANIFEST}: a setting "key" must be a letter, then up to 39 letters, digits or _`;
+const FIELD_ERROR = `${MANIFEST}: each of the "settings" must be an object with "key", "label" and "type"`;
+const OPTIONS_ERROR = `${MANIFEST}: "options" must be a list of 1 to 20 different texts`;
+const SETTINGS_ERROR = `${MANIFEST}: "settings" must be a list of up to ${String(MAX_PLUGIN_FIELDS)} with different keys`;
+
+const fieldText = {
+  hint: textUpTo("hint", 200).optional(),
+  key: z.string({ error: KEY_ERROR }).regex(/^[a-zA-Z]\w{0,39}$/, KEY_ERROR),
+  label: textUpTo("label", 60),
+};
+
+const typedSchema = z.object({ type: z.string() });
+
+const fieldSchema = z.discriminatedUnion(
+  "type",
+  [
+    z.object({ ...fieldText, type: z.enum(["secret", "text"]) }),
+    z.object({
+      ...fieldText,
+      options: z
+        .array(textUpTo("options", 100), { error: OPTIONS_ERROR })
+        .min(1, OPTIONS_ERROR)
+        .max(20, OPTIONS_ERROR)
+        .refine((options) => new Set(options).size === options.length, OPTIONS_ERROR),
+      type: z.literal("choice"),
+    }),
+  ],
+  // A field with a type of its own that is not one of these comes from a later version.
+  { error: ({ input }) => (typedSchema.safeParse(input).success ? NEWER : FIELD_ERROR) },
+);
+
+const settingsSchema = z
+  .array(fieldSchema, { error: SETTINGS_ERROR })
+  .max(MAX_PLUGIN_FIELDS, SETTINGS_ERROR)
+  .refine((fields) => new Set(fields.map(({ key }) => key)).size === fields.length, SETTINGS_ERROR)
+  .default([]);
+
 const manifestSchema = z.object(
   {
     id: z.string({ error: ID_ERROR }).regex(/^[a-z0-9][a-z0-9-]{0,39}$/, ID_ERROR),
@@ -36,12 +75,13 @@ const manifestSchema = z.object(
       .regex(/\.[cm]?js$/, MAIN_ERROR)
       .refine(isInsidePath, MAIN_ERROR),
     makes: z
-      .array(z.enum(PLUGIN_WORKS, { error: "This plugin needs a newer StoryPilot" }), {
+      .array(z.enum(PLUGIN_WORKS, { error: NEWER }), {
         error: MAKES_ERROR,
       })
       .min(1, MAKES_ERROR)
       .transform((works) => [...new Set(works)]),
     name: textUpTo("name", 60),
+    settings: settingsSchema,
     version: textUpTo("version", 20),
   },
   { error: `${MANIFEST} must hold one object` },

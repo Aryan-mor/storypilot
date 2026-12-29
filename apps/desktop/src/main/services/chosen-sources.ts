@@ -4,7 +4,6 @@ import type { PictureSource } from "@packages/core/pictures/picture-source";
 import { createRequestSource } from "@packages/core/pictures/request-source";
 import { makePicture } from "@packages/services/make-picture";
 import type { InstalledPlugin } from "@packages/services/plugin-manifest";
-import type { Program } from "@packages/services/run-command";
 import {
   FLOW_SERVICE,
   GEMINI_SERVICE,
@@ -13,6 +12,7 @@ import {
 } from "@packages/services/service-types";
 import type { Choice, Performer, ServiceStore } from "@packages/services/settings";
 import { writeAnswer } from "@packages/services/write-answer";
+import { settingValues, type PluginSettings } from "./plugin-settings";
 
 interface ChosenSourceTools {
   flow: PictureSource;
@@ -21,8 +21,9 @@ interface ChosenSourceTools {
   /** Aborted when the app quits, so that no program that it started goes on. */
   quit: AbortSignal;
   read: () => ServiceStore;
+  readSettings: () => PluginSettings;
   /** What runs the script of a plugin. */
-  runtime: Pick<Program, "env" | "file">;
+  runtime: { env: NodeJS.ProcessEnv; file: string };
 }
 
 /** A choice without its service starts nothing, and never uses another one instead. */
@@ -30,7 +31,17 @@ const missing = (problem: string) => ({ start: () => ({ ok: false as const, prob
 
 /** Who does each work, as chosen at the time of asking. */
 export const createChosenSources = (tools: ChosenSourceTools) => {
-  const { flow, gemini, plugins, quit, read, runtime } = tools;
+  const { flow, gemini, plugins, quit, read, readSettings, runtime } = tools;
+
+  /** The settings go in the environment, so that no secret is written into the job folder. */
+  const programOf = (plugin: InstalledPlugin) => ({
+    args: [plugin.main],
+    env: {
+      ...runtime.env,
+      STORYPILOT_SETTINGS: JSON.stringify(settingValues(readSettings(), plugin)),
+    },
+    file: runtime.file,
+  });
 
   const performerOf = ({ serviceId }: Choice, work: PluginWork): Performer | undefined => {
     const service = read().services.find(({ id }) => id === serviceId);
@@ -40,7 +51,7 @@ export const createChosenSources = (tools: ChosenSourceTools) => {
     const plugin = plugins().find(
       ({ id, makes }) => pluginServiceId(id) === serviceId && makes.includes(work),
     );
-    return plugin && { program: { ...runtime, args: [plugin.main] }, type: "plugin" };
+    return plugin && { program: programOf(plugin), type: "plugin" };
   };
 
   return {

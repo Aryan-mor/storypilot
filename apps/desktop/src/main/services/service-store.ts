@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { serviceStoreSchema } from "@packages/services/settings";
+import { serviceStoreSchema, type ServiceStore } from "@packages/services/settings";
 import { voiceSettingsSchema } from "@packages/voice/settings";
 import { createEncryptedStore } from "../encrypted-store";
 import { loadServices } from "./load-services";
-import { createServiceState, type ServiceState } from "./service-state";
+import { createSavedState, type SavedState } from "./saved-state";
+
+export type ServiceState = SavedState<ServiceStore>;
 
 /** Reads the saved services, once at start. */
 export const openServiceState = async (): Promise<ServiceState> => {
@@ -11,5 +13,5 @@ export const openServiceState = async (): Promise<ServiceState> => {
   const current = { ...store, backUp: () => store.backUp("services.unreadable.bin") };
   const old = createEncryptedStore("voice-settings.bin", voiceSettingsSchema);
   const initial = await loadServices({ current, old }, randomUUID());
-  return createServiceState(initial, current.write);
+  return createSavedState(initial, current.write);
 };

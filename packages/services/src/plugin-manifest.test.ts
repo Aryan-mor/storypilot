@@ -8,6 +8,9 @@ import { readPlugin } from "./plugin-manifest";
 const EXAMPLE = path.join(import.meta.dirname, "../../../examples/plugins/placeholder");
 const MANIFEST = { id: "one", main: "index.js", makes: ["picture"], name: "One", version: "1" };
 
+const FIELD = { key: "name", label: "Name", type: "text" };
+const withSettings = (settings: unknown) => ({ ...MANIFEST, settings });
+
 let folder: string;
 const readWith = async (manifest: unknown) => {
   const text = typeof manifest === "string" ? manifest : JSON.stringify(manifest);
@@ -24,7 +27,15 @@ afterAll(() => rm(folder, { force: true, recursive: true }));
 describe("a plugin folder", () => {
   it("is read, also when the file starts with a byte order mark", async () => {
     const plugin = await readWith(`\uFEFF${JSON.stringify(MANIFEST)}`);
-    expect(plugin).toEqual({ ...MANIFEST, main: path.join(folder, "index.js") });
+    expect(plugin).toEqual({ ...MANIFEST, main: path.join(folder, "index.js"), settings: [] });
+  });
+
+  it("is read with its settings", async () => {
+    const settings = [
+      { hint: "From your account", key: "apiKey", label: "API key", type: "secret" },
+      { key: "style", label: "Style", options: ["Photo", "Drawing"], type: "choice" },
+    ];
+    expect(await readWith({ ...MANIFEST, settings })).toMatchObject({ settings });
   });
 
   it.each([
@@ -40,6 +51,24 @@ describe("a plugin folder", () => {
     ["a way out with backslashes", { ...MANIFEST, main: String.raw`a\..\..\index.js` }, '"main"'],
     ["a full path", { ...MANIFEST, main: "/index.js" }, '"main"'],
     ["a drive", { ...MANIFEST, main: "C:index.js" }, '"main"'],
+    ["settings that are no list", withSettings({}), '"settings"'],
+    ["a setting that is no object", withSettings(["key"]), '"settings"'],
+    ["a bad key", withSettings([{ ...FIELD, key: "__proto__" }]), '"key"'],
+    ["no type", withSettings([{ key: "name", label: "Name" }]), '"settings"'],
+    ["no label", withSettings([{ ...FIELD, label: "" }]), '"label"'],
+    ["an unknown type", withSettings([{ ...FIELD, type: "file" }]), "needs a newer StoryPilot"],
+    ["a choice without options", withSettings([{ ...FIELD, type: "choice" }]), '"options"'],
+    [
+      "the same option twice",
+      withSettings([{ ...FIELD, options: ["a", "a"], type: "choice" }]),
+      '"options"',
+    ],
+    ["the same key twice", withSettings([FIELD, FIELD]), "different keys"],
+    [
+      "too many settings",
+      withSettings(Array.from({ length: 11 }, (_, at) => ({ ...FIELD, key: `k${String(at)}` }))),
+      "up to 10",
+    ],
   ])("is refused with %s", async (_name, manifest, message) => {
     await expect(readWith(manifest)).rejects.toThrow(message);
   });

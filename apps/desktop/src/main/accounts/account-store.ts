@@ -7,7 +7,7 @@ import type { Accounts } from "../../shared/accounts";
 const accountsFile = (): AccountsFile =>
   createAccountsFile(
     path.join(app.getPath("userData"), "google-accounts.json"),
-    "The list of Google accounts cannot be read. Save it again under Connections.",
+    "The list of Google accounts cannot be read. Save it again under Chrome.",
   );
 
 /** Read at once, so that each order gets the list as it is now. */

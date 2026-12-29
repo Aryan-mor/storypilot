@@ -33,8 +33,8 @@ const refuseLinks = async (source: string): Promise<boolean> => {
   return true;
 };
 
-const describePlugin = ({ id, makes, name, version }: InstalledPlugin): string =>
-  JSON.stringify([id, name, version, makes]);
+const describePlugin = ({ id, makes, name, settings, version }: InstalledPlugin): string =>
+  JSON.stringify([id, name, version, makes, settings]);
 
 /** Puts `staged` where `target` is. The old one stays when that fails. */
 const swap = async (staged: string, target: string, old: string): Promise<void> => {

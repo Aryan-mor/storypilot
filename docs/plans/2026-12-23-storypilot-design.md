@@ -289,7 +289,7 @@ Built: pairing, the connection, the tab group, making one picture in Flow and se
 - **Every connection starts with a proof from both sides**, made from the secret without sending it. The app goes first, so a program that takes the port while StoryPilot is closed gets nothing.
 - **Only this computer and only the paired extension can connect.** The app checks the address of the extension, so websites are refused.
 - **One browser at a time.** Pairing another one disconnects the first.
-- **The port is fixed at 47650.** If another program uses it, the Connections page says so.
+- **The port is fixed at 47650.** If another program uses it, the Chrome page says so.
 - **One picture.** The worker opens the story's Flow project, or StoryPilot's own one for tests, in a new tab of the group and passes the order to `flow-page.js` inside that page. A banner there shows the step and a Stop button. The result returns in parts that fit the 64 KiB message limit and is saved in the app's `pictures` folder.
 - **One message.** The worker opens the story's Gemini chat, or a new one, and `gemini-page.js` writes the message, presses Send and waits for the code block of the answer. Each message starts with a short id, so an older answer is never taken for the new one. The message is sent once and never again by itself.
 - **One job at a time.** A picture and a message to Gemini do not run together. A queue of pictures runs in the app, and the extension gets one order after another.
@@ -384,7 +384,7 @@ buttons that approve a whole step stay at the bottom of the window.
 StoryPilot keeps one tab per site and uses it again; after a failed or stopped job the tab is loaded
 again first. A job that got stuck before anything was sent (before Flow's button or Gemini's Send) is
 loaded again and tried once more. A warning, a price in credits, Stop and sign-in are never tried
-again. A list of allowed Google accounts can be saved under Connections; empty means the open one.
+again. A list of allowed Google accounts can be saved on the Chrome page; empty means the open one.
 StoryPilot reads the address from Google's account button, whose label was seen on the real Flow page
 (not yet on Gemini), and switches with `?authuser=`, which is a guess tested only on fake pages. With a
 list set the job stops when the address cannot be read.

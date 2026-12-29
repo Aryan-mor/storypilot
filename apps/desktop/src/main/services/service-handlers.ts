@@ -13,7 +13,7 @@ import {
 import { serviceInputSchema, type ServicesResult } from "../../shared/services";
 import type { PluginFolder } from "./plugin-folder";
 import { chooseService, removeService, saveService, toView, type Change } from "./service-settings";
-import type { ServiceState } from "./service-state";
+import type { ServiceState } from "./service-store";
 
 export const registerServiceHandlers = (
   { change, read }: ServiceState,

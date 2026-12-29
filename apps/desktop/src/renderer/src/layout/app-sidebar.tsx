@@ -8,7 +8,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@packages/ui/components/sidebar";
-import { NAV_GROUPS, type NavItem } from "./nav-items";
+import { useNavGroups, type NavItem } from "./nav-items";
 
 interface NavLinkProps {
   item: NavItem;
@@ -30,23 +30,26 @@ const NavLink = ({ item }: NavLinkProps) => {
   );
 };
 
-export const AppSidebar = () => (
-  <Sidebar
-    className="top-(--titlebar-height) h-(--content-height) pt-0"
-    collapsible="icon"
-    variant="inset"
-  >
-    <SidebarContent>
-      {NAV_GROUPS.map(({ items, title }) => (
-        <SidebarGroup key={title}>
-          <SidebarGroupLabel>{title}</SidebarGroupLabel>
-          <SidebarMenu className="gap-1.5">
-            {items.map((item) => (
-              <NavLink item={item} key={item.path} />
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
-      ))}
-    </SidebarContent>
-  </Sidebar>
-);
+export const AppSidebar = () => {
+  const groups = useNavGroups();
+  return (
+    <Sidebar
+      className="top-(--titlebar-height) h-(--content-height) pt-0"
+      collapsible="icon"
+      variant="inset"
+    >
+      <SidebarContent>
+        {groups.map(({ items, title }) => (
+          <SidebarGroup key={title}>
+            <SidebarGroupLabel>{title}</SidebarGroupLabel>
+            <SidebarMenu className="gap-1.5">
+              {items.map((item) => (
+                <NavLink item={item} key={item.path} />
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+    </Sidebar>
+  );
+};

@@ -77,9 +77,11 @@ import {
 import {
   CHOOSE_SERVICE_CHANNEL,
   INSTALL_PLUGIN_CHANNEL,
+  READ_PLUGIN_FORM_CHANNEL,
   READ_SERVICES_CHANNEL,
   REMOVE_PLUGIN_CHANNEL,
   REMOVE_SERVICE_CHANNEL,
+  SAVE_PLUGIN_FORM_CHANNEL,
   SAVE_SERVICE_CHANNEL,
 } from "../shared/service-channels";
 import {
@@ -215,9 +217,12 @@ const api: WindowApi = {
     choose: (work, choice) => ipcRenderer.invoke(CHOOSE_SERVICE_CHANNEL, work, choice),
     installPlugin: () => ipcRenderer.invoke(INSTALL_PLUGIN_CHANNEL),
     read: () => ipcRenderer.invoke(READ_SERVICES_CHANNEL),
+    readPluginForm: (pluginId) => ipcRenderer.invoke(READ_PLUGIN_FORM_CHANNEL, pluginId),
     remove: (id) => ipcRenderer.invoke(REMOVE_SERVICE_CHANNEL, id),
     removePlugin: (id) => ipcRenderer.invoke(REMOVE_PLUGIN_CHANNEL, id),
     save: (input) => ipcRenderer.invoke(SAVE_SERVICE_CHANNEL, input),
+    savePluginForm: (pluginId, input) =>
+      ipcRenderer.invoke(SAVE_PLUGIN_FORM_CHANNEL, pluginId, input),
   },
   setTheme: async (theme) => {
     await ipcRenderer.invoke(SET_THEME_CHANNEL, theme);

@@ -34,6 +34,8 @@ interface PerformerRowProps {
   /** Returns the problem, or an empty text when it worked. */
   onDelete: () => Promise<string>;
   serviceId: string;
+  /** Its own page, if it has one. */
+  to?: string | undefined;
 }
 
 /** A saved service or an installed plugin in the list. */
@@ -45,6 +47,7 @@ export const PerformerRow = ({
   name,
   onDelete,
   serviceId,
+  to,
 }: PerformerRowProps) => (
   <ItemRow
     actions={
@@ -69,5 +72,6 @@ export const PerformerRow = ({
     }
     detail={detail}
     title={name}
+    to={to}
   />
 );

@@ -3,6 +3,7 @@ import type { ServiceStore } from "@packages/services/settings";
 import type { VoiceSettings } from "@packages/voice/settings";
 import type { ServiceInput } from "../../shared/services";
 import { loadServices } from "./load-services";
+import { createSavedState } from "./saved-state";
 import {
   chooseService,
   chosenVoice,
@@ -13,7 +14,6 @@ import {
   toView,
   type Change,
 } from "./service-settings";
-import { createServiceState } from "./service-state";
 
 const ID = "3f0c4b1e-8f3a-4c57-9f0e-2d7b8a6c5e41";
 const input: ServiceInput = {
@@ -81,7 +81,7 @@ describe("saved services", () => {
 
   it("changes nothing that could not be saved, and takes changes one after another", async () => {
     const write = vi.fn(() => Promise.resolve()).mockRejectedValueOnce(new Error("Disk full"));
-    const state = createServiceState(EMPTY_STORE, write);
+    const state = createSavedState(EMPTY_STORE, write);
     const first = state.change((store) => saveService(store, input, ID));
     const second = state.change((store) => saveService(store, input, ID));
     await expect(first).rejects.toThrow("Disk full");
@@ -91,7 +91,13 @@ describe("saved services", () => {
 });
 
 describe("an installed plugin", () => {
-  const plugin = { id: "one", makes: ["picture" as const], name: "One", version: "1" };
+  const plugin = {
+    id: "one",
+    makes: ["picture" as const],
+    name: "One",
+    settings: [],
+    version: "1",
+  };
   const withPlugin = storeOf(
     chooseService(saved, [plugin], "picture", { modelId: "x", serviceId: "plugin:one" }),
   );

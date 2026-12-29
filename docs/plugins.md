@@ -28,13 +28,14 @@ my-plugin/
 }
 ```
 
-| Field     | Rule                                                                       |
-| --------- | -------------------------------------------------------------------------- |
-| `id`      | Up to 40 lower-case letters, digits and dashes. It does not start with `-` |
-| `name`    | 1 to 60 characters on one line                                             |
-| `version` | 1 to 20 characters on one line                                             |
-| `makes`   | `"picture"`, `"chat"` or both                                              |
-| `main`    | A `.js`, `.mjs` or `.cjs` file inside the folder                           |
+| Field      | Rule                                                                       |
+| ---------- | -------------------------------------------------------------------------- |
+| `id`       | Up to 40 lower-case letters, digits and dashes. It does not start with `-` |
+| `name`     | 1 to 60 characters on one line                                             |
+| `version`  | 1 to 20 characters on one line                                             |
+| `makes`    | `"picture"`, `"chat"` or both                                              |
+| `main`     | A `.js`, `.mjs` or `.cjs` file inside the folder                           |
+| `settings` | Optional. What to ask the user for, see [Settings](#settings)              |
 
 The script runs with the Node that is inside StoryPilot (Node 24), so users do not need Node. Name it
 `.mjs` to use `import`, or `.cjs` to use `require`. The folder may hold other files and a
@@ -91,11 +92,44 @@ A chat request:
 - StoryPilot does not try again by itself.
 - The job folder is deleted afterwards. Keep nothing there.
 
-## Own settings
+## Settings
 
-There is no settings form. Read an environment variable, or a file in the user's home folder, such as
-`~/.my-plugin.json`. A variable must be set before StoryPilot starts. Do not put a key in the plugin
-folder: installing again replaces it.
+A plugin with `settings` gets its own page in the menu, with its name, and StoryPilot draws the form.
+
+```json
+{
+  "settings": [
+    { "key": "apiKey", "label": "API key", "type": "secret", "hint": "From your account page" },
+    { "key": "address", "label": "Address", "type": "text" },
+    { "key": "style", "label": "Style", "type": "choice", "options": ["Photo", "Drawing"] }
+  ]
+}
+```
+
+| Field     | Rule                                                                                  |
+| --------- | ------------------------------------------------------------------------------------- |
+| `key`     | A letter, then up to 39 letters, digits or `_`. No two alike                          |
+| `label`   | 1 to 60 characters on one line                                                        |
+| `type`    | `"text"`, `"secret"` or `"choice"`                                                    |
+| `options` | For a choice: 1 to 20 different texts, up to 100 characters. The first is the default |
+| `hint`    | Optional, up to 200 characters on one line                                            |
+
+At most 10 settings. A value is one line of up to 1,000 characters.
+
+The script reads the values from the variable `STORYPILOT_SETTINGS`, a JSON object by key. A field
+that the user left empty is not in it, and a choice is always there. They are not in `request.json`,
+so that no key is written to the job folder.
+
+```js
+const settings = JSON.parse(process.env.STORYPILOT_SETTINGS ?? "{}");
+```
+
+A program that your script starts gets the variable too. Delete it from that program's environment
+if it must not see your keys.
+
+StoryPilot encrypts the values. A secret is never shown again. Installing a new version keeps the
+value of each field whose `key` and `type` stay the same, and removing the plugin deletes them all.
+There are no buttons or pages of your own: a plugin cannot draw anything in StoryPilot.
 
 ## Install and replace
 

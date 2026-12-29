@@ -8,6 +8,7 @@ import {
 import { Field } from "./field";
 
 interface OptionFieldProps<Option extends string> {
+  hint?: string | undefined;
   label: string;
   onChange: (option: Option) => void;
   options: readonly Option[];
@@ -19,6 +20,7 @@ interface OptionFieldProps<Option extends string> {
 
 /** A labelled list from which the user picks one. */
 export const OptionField = <Option extends string>({
+  hint,
   label,
   onChange,
   options,
@@ -30,10 +32,10 @@ export const OptionField = <Option extends string>({
     onChange(option);
   };
   return (
-    <Field label={label}>
-      {({ id }) => (
+    <Field hint={hint} label={label}>
+      {({ hintId, id }) => (
         <Select onValueChange={change} value={value}>
-          <SelectTrigger className="w-full" id={id}>
+          <SelectTrigger aria-describedby={hint ? hintId : undefined} className="w-full" id={id}>
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent>

@@ -3,7 +3,7 @@ import { Label } from "@packages/ui/components/label";
 
 interface FieldProps {
   children: (ids: { hintId: string; id: string }) => ReactNode;
-  hint?: string;
+  hint?: string | undefined;
   label: string;
 }
 

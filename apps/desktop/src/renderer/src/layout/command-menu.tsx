@@ -10,7 +10,7 @@ import {
   CommandItem,
   CommandList,
 } from "@packages/ui/components/command";
-import { NAV_GROUPS } from "./nav-items";
+import { useNavGroups } from "./nav-items";
 
 const SHORTCUT_KEY = "k";
 const SHORTCUT_LABEL = window.storypilot.platform === "darwin" ? "⌘K" : "Ctrl K";
@@ -33,6 +33,7 @@ const useShortcut = (onPress: () => void): void => {
 export const CommandMenu = () => {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
+  const groups = useNavGroups();
   const show = (): void => {
     setOpen(true);
   };
@@ -60,11 +61,14 @@ export const CommandMenu = () => {
         <CommandInput placeholder="Go to a page…" />
         <CommandList>
           <CommandEmpty>No page with that name.</CommandEmpty>
-          {NAV_GROUPS.map((group) => (
+          {groups.map((group) => (
             <CommandGroup heading={group.title} key={group.title}>
               {group.items.map((item) => (
                 <CommandItem
                   key={item.path}
+                  // A plugin can have the name of a page, so the path tells them apart.
+                  keywords={[item.title]}
+                  value={item.path}
                   onSelect={() => {
                     goTo(item.path);
                   }}

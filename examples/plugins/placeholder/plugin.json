@@ -3,5 +3,8 @@
   "name": "Placeholder",
   "version": "1.0.0",
   "makes": ["picture"],
-  "main": "index.mjs"
+  "main": "index.mjs",
+  "settings": [
+    { "key": "colour", "label": "Colour", "type": "choice", "options": ["Blue", "Green", "Red"] }
+  ]
 }

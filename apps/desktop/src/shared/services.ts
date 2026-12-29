@@ -38,6 +38,19 @@ export interface ServicesView {
 
 export type ServicesResult = (ServicesView & { ok: true }) | Problem;
 
+/** The saved settings of one plugin, without its secrets. */
+export interface PluginForm {
+  /** The keys of the secrets that are saved. */
+  savedSecrets: string[];
+  values: Record<string, string>;
+}
+
+/** By key. `null` removes a value, and an empty secret keeps the saved one. */
+export const pluginFormInputSchema = z.record(z.string(), z.string().nullable());
+export type PluginFormInput = z.infer<typeof pluginFormInputSchema>;
+
+export type PluginFormResult = (PluginForm & { ok: true }) | Problem;
+
 /** Not commands, because a command line and a plugin run programs, and a service costs money. */
 export interface ServicesApi {
   /** Without a choice, nobody does the work. Only voice can be left like that. */
@@ -45,7 +58,9 @@ export interface ServicesApi {
   /** The main process asks for the folder and whether to install it. */
   installPlugin: () => Promise<ServicesResult>;
   read: () => Promise<ServicesView>;
+  readPluginForm: (pluginId: string) => Promise<PluginFormResult>;
   remove: (id: string) => Promise<ServicesResult>;
   removePlugin: (id: string) => Promise<ServicesResult>;
   save: (input: ServiceInput) => Promise<ServicesResult>;
+  savePluginForm: (pluginId: string, input: PluginFormInput) => Promise<PluginFormResult>;
 }

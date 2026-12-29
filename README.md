@@ -37,13 +37,13 @@ To add the extension to Chrome:
 2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick
    `vendor/tabgate/apps/extension/dist`. Remove an older StoryPilot extension if you have one.
    After a new build, press the reload button of the extension there.
-3. In StoryPilot, open **Connections** and choose **Pair extension**. Type the code in the extension.
+3. In StoryPilot, open **Chrome** and choose **Pair extension**. Type the code in the extension.
 
-To connect an agent, open **Connections**, turn on **Your own agent** and copy the setup. It works
-while StoryPilot is open. The copied text contains a key, so keep it private.
+To connect an agent, open **Connections**, choose **Agents**, turn on **Your own agent** and copy the
+setup. It works while StoryPilot is open. The copied text contains a key, so keep it private.
 
 Your own programs can also use Gemini and Flow the way they use the OpenAI API: turn on **Local API**
-on the same page and copy the setup. It works while StoryPilot and Chrome are open, one request at a
+on the **Chrome** page and copy the setup. It works while StoryPilot and Chrome are open, one request at a
 time, in your own Google account. It presses Flow's button for you, and Google may restrict an account
 that uses automation. [tabgate](vendor/tabgate/apps/bridge/README.md) offers the same without StoryPilot.
 

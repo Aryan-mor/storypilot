@@ -53,11 +53,32 @@ export const MAX_MODEL_LENGTH = 200;
 export const PLUGIN_WORKS = ["chat", "picture"] as const;
 export type PluginWork = (typeof PLUGIN_WORKS)[number];
 
+export const PLUGIN_FIELD_TYPES = ["text", "secret", "choice"] as const;
+export type PluginFieldType = (typeof PLUGIN_FIELD_TYPES)[number];
+
+interface FieldText {
+  hint?: string | undefined;
+  /** The name under which the script gets the value. */
+  key: string;
+  label: string;
+}
+
+/** A value that a plugin asks the user for. */
+export type PluginField =
+  | (FieldText & { type: "secret" | "text" })
+  | (FieldText & { options: readonly string[]; type: "choice" });
+
+export const MAX_PLUGIN_FIELDS = 10;
+/** With the number of fields, this keeps the settings within what an environment variable holds. */
+export const MAX_SETTING_LENGTH = 1000;
+
 /** An installed plugin, as its manifest says. */
 export interface PluginInfo {
   id: string;
   makes: readonly PluginWork[];
   name: string;
+  /** A plugin with settings has its own page in the menu. */
+  settings: readonly PluginField[];
   version: string;
 }
 

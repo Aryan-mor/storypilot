@@ -11,7 +11,7 @@ interface PluginRowProps {
 }
 
 export const PluginRow = ({ choices, onChanged, plugin }: PluginRowProps) => {
-  const { id, makes, name, version } = plugin;
+  const { id, makes, name, settings, version } = plugin;
 
   const remove = async (): Promise<string> => {
     const result = await window.storypilot.services.removePlugin(id);
@@ -23,10 +23,11 @@ export const PluginRow = ({ choices, onChanged, plugin }: PluginRowProps) => {
     <PerformerRow
       choices={choices}
       detail={`Plugin ${version}. Can do: ${listOf(makes)}.`}
-      lost="Its installed files are deleted."
+      lost="Its installed files and saved settings are deleted."
       name={name}
       onDelete={remove}
       serviceId={pluginServiceId(id)}
+      to={settings.length > 0 ? `/plugins/${id}` : undefined}
     />
   );
 };

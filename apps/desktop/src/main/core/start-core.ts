@@ -47,6 +47,7 @@ import { sendToWindows } from "../send-to-windows";
 import { createChosenSources } from "../services/chosen-sources";
 import { createPluginFolder } from "../services/plugin-folder";
 import { registerPluginHandlers } from "../services/plugin-handlers";
+import { openPluginSettings } from "../services/plugin-settings-store";
 import { registerServiceHandlers } from "../services/service-handlers";
 import { openServiceState } from "../services/service-store";
 import { registerStoryboardHandlers, showQueueState } from "../storyboard/storyboard-handlers";
@@ -87,14 +88,15 @@ export const startCore = async (): Promise<void> => {
   const chrome = createChromeJobs(
     readAccounts,
     warnings,
-    () => "lift the warning in StoryPilot under Connections",
+    () => "lift the warning in StoryPilot under Chrome",
   );
   registerAccountHandlers();
   const services = await openServiceState();
   const plugins = createPluginFolder(path.join(app.getPath("userData"), "plugins"));
   await plugins.load();
   registerServiceHandlers(services, plugins);
-  registerPluginHandlers(services, plugins);
+  const pluginSettings = await openPluginSettings();
+  registerPluginHandlers(services, pluginSettings, plugins);
   const recordings = path.join(app.getPath("userData"), "recordings");
   const speak = createChosenSpeaker(services.read);
   const recorder = createVoiceRecorder({
@@ -119,6 +121,7 @@ export const startCore = async (): Promise<void> => {
     plugins: plugins.read,
     quit: quit.signal,
     read: services.read,
+    readSettings: pluginSettings.read,
     // The Node inside Electron, so that the user needs none.
     runtime: { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, file: process.execPath },
   });

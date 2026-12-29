@@ -45,7 +45,13 @@ export const toView = (
     voice: choices.voice,
   },
   // Without the path of the script, which the UI has no use for.
-  plugins: plugins.map(({ id, makes, name, version }) => ({ id, makes, name, version })),
+  plugins: plugins.map(({ id, makes, name, settings, version }) => ({
+    id,
+    makes,
+    name,
+    settings,
+    version,
+  })),
   services: services.map(toServiceView),
 });
 

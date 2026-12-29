@@ -10,7 +10,7 @@ interface ItemRowProps {
   detail: string;
   title: string;
   /** The page that the whole row leads to, if any. */
-  to?: string;
+  to?: string | undefined;
 }
 
 export const ItemRow = ({ actions, detail, title, to }: ItemRowProps) => {

@@ -8,11 +8,13 @@ import {
 } from "@tanstack/react-router";
 import { CharactersPage } from "@/features/characters/characters-page";
 import { readChromeWork } from "@/features/chrome-work/use-chrome-work";
+import { ChromePage } from "@/features/chrome/chrome-page";
 import { ConnectionsPage } from "@/features/connections/connections-page";
 import { EpisodePage } from "@/features/episodes/episode-page";
 import { OverviewPage } from "@/features/overview/overview-page";
 import { PlacesPage } from "@/features/places/places-page";
 import { PlannedPage } from "@/features/planned/planned-page";
+import { PluginPage } from "@/features/plugins/plugin-page";
 import { ProjectsPage } from "@/features/projects/projects-page";
 import { ChannelsPage } from "@/features/publish/channels-page";
 import { SchedulePage } from "@/features/publish/schedule-page";
@@ -28,6 +30,7 @@ import { valueOf } from "@/lib/command-result";
 import {
   ACCOUNTS,
   CHARACTERS,
+  CHROME,
   CONNECTIONS,
   findSection,
   OVERVIEW,
@@ -42,8 +45,14 @@ import type { CommandOutput } from "@packages/core/commands";
 
 const rootRoute = createRootRoute({
   component: AppLayout,
-  // Many pages name worlds and kinds, so they are loaded with every page.
-  loader: async () => ({ worlds: valueOf(await window.storypilot.run("worlds.list", {})) }),
+  // Many pages name worlds and kinds, and the menu names plugins, so they load with every page.
+  loader: async () => {
+    const [worlds, { plugins }] = await Promise.all([
+      window.storypilot.run("worlds.list", {}).then(valueOf),
+      window.storypilot.services.read(),
+    ]);
+    return { plugins, worlds };
+  },
   notFoundComponent: NotFoundPage,
 });
 
@@ -73,27 +82,56 @@ const connectionsRoute = createRoute({
   gcTime: 0,
   getParentRoute: () => rootRoute,
   loader: async () => {
-    const [accounts, extensionStatus, localApiState, mcpStatus, pictureState, services, stories] =
-      await Promise.all([
-        window.storypilot.accounts.read(),
-        window.storypilot.extension.read(),
-        window.storypilot.localApi.read(),
-        window.storypilot.mcp.read(),
-        window.storypilot.pictures.read(),
-        window.storypilot.services.read(),
-        window.storypilot.run("stories.list", {}).then(valueOf),
-      ]);
-    return {
-      accounts,
-      extensionStatus,
-      localApiState,
-      mcpStatus,
-      pictureState,
-      services,
-      stories,
-    };
+    const [mcpStatus, pictureState, services, stories] = await Promise.all([
+      window.storypilot.mcp.read(),
+      window.storypilot.pictures.read(),
+      window.storypilot.services.read(),
+      window.storypilot.run("stories.list", {}).then(valueOf),
+    ]);
+    return { mcpStatus, pictureState, services, stories };
   },
   path: `/${CONNECTIONS.slug}`,
+});
+
+const chromeRoute = createRoute({
+  component: function ChromeRoute() {
+    return <ChromePage {...chromeRoute.useLoaderData()} />;
+  },
+  // The cards start from this data, so an old copy must not be shown first.
+  gcTime: 0,
+  getParentRoute: () => rootRoute,
+  loader: async () => {
+    const [accounts, extensionStatus, localApiState] = await Promise.all([
+      window.storypilot.accounts.read(),
+      window.storypilot.extension.read(),
+      window.storypilot.localApi.read(),
+    ]);
+    return { accounts, extensionStatus, localApiState };
+  },
+  path: `/${CHROME.slug}`,
+});
+
+const pluginRoute = createRoute({
+  component: function PluginRoute() {
+    const { pluginId } = pluginRoute.useParams();
+    // A new form for each plugin, so nothing typed for one shows up in another.
+    return <PluginPage {...pluginRoute.useLoaderData()} key={pluginId} />;
+  },
+  gcTime: 0,
+  getParentRoute: () => rootRoute,
+  loader: async ({ params: { pluginId } }) => {
+    const [{ plugins }, result] = await Promise.all([
+      window.storypilot.services.read(),
+      window.storypilot.services.readPluginForm(pluginId),
+    ]);
+    const plugin = plugins.find(({ id, settings }) => id === pluginId && settings.length > 0);
+    if (!plugin || !result.ok) {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's way to show the not-found page
+      throw notFound();
+    }
+    return { form: result, plugin };
+  },
+  path: "/plugins/$pluginId",
 });
 
 const projectsRoute = createRoute({
@@ -312,6 +350,8 @@ export const router = createRouter({
     overviewRoute,
     settingsRoute,
     connectionsRoute,
+    chromeRoute,
+    pluginRoute,
     projectsRoute,
     worldsRoute,
     worldRoute,

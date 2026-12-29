@@ -92,7 +92,7 @@ changes.
   Each command is also an MCP tool: write its description for an agent and choose the right `effect`.
   Approving something must never be a command, because an agent could then do it.
 - **Services.** Adding, choosing, installing ([plugins](docs/plugins.md)) and removing them is never a command, because a command line runs
-  programs and a service costs money.
+  programs and a service costs money. The same goes for the settings of a plugin, which hold keys.
 - **Local API.** Turning it on or off, renewing its key and lifting a warning are never commands, so an
   agent cannot do them. A failure that the OpenAI libraries would repeat (408, 409, 429, 5xx) is used only
   when nothing was sent, or it carries `x-should-retry: false`.

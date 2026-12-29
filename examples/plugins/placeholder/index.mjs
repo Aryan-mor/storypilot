@@ -4,6 +4,9 @@ import { crc32, deflateSync } from "node:zlib";
 
 /** StoryPilot starts the plugin in a new folder that holds the request. */
 const request = JSON.parse(readFileSync("request.json", "utf8"));
+/** What the user saved on the plugin's page, by the keys in plugin.json. */
+const settings = JSON.parse(process.env.STORYPILOT_SETTINGS ?? "{}");
+const COLOURS = { Blue: [70, 90, 160], Green: [60, 130, 90], Red: [165, 70, 70] };
 
 /** One part of a PNG file: length, name, data and checksum. */
 const chunk = (name, data) => {
@@ -34,4 +37,5 @@ const draw = (width, height, [red, green, blue]) => {
 // "9:16" becomes 180 x 320.
 const [across, down] = request.shape.split(":").map(Number);
 const scale = 320 / Math.max(across, down);
-writeFileSync("picture.png", draw(across * scale, down * scale, [70, 90, 160]));
+const colour = COLOURS[settings.colour] ?? COLOURS.Blue;
+writeFileSync("picture.png", draw(across * scale, down * scale, colour));
