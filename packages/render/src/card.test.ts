@@ -106,8 +106,8 @@ describe("ASS text", () => {
 describe("the vote card size", () => {
   it("draws the question large enough to read on a phone", () => {
     const document = cardDocument(card, "fa", { end: 5, start: 0 });
-    expect(document).toContain("{\\fs120}");
+    expect(document).toContain("{\\fs150}");
+    expect(document).toContain("\\fs120");
     expect(document).toContain("\\fs80");
-    expect(document).not.toContain("{\\fs150}");
   });
 });

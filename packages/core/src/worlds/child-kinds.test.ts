@@ -43,6 +43,7 @@ const member = (world: World, kind: Kind, name: string): CastMember =>
   }) as unknown as CastMember;
 
 const brief = (world: World, kind: Kind, idea = "The bread is gone."): StoryBrief => ({
+  ending: "question",
   cast: new Map([["c1", member(world, kind, "Kim")]]),
   episodeNumber: 1,
   idea,

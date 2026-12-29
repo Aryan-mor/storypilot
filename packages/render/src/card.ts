@@ -29,15 +29,15 @@ interface Layout {
 
 const TWO_OPTIONS: Layout = {
   badge: { height: 112, offset: -108, size: 80, width: 520 },
-  option: { height: 330, maxLetters: 22, offset: 56, size: 80, textHeight: 220 },
-  question: { maxLetters: 18, size: 120, textHeight: 420, y: 420 },
+  option: { height: 330, maxLetters: 15, offset: 56, size: 120, textHeight: 220 },
+  question: { maxLetters: 14, size: 150, textHeight: 420, y: 420 },
   step: 380,
   top: 840,
 };
 const THREE_OPTIONS: Layout = {
   badge: { height: 100, offset: -96, size: 72, width: 500 },
-  option: { height: 290, maxLetters: 24, offset: 50, size: 72, textHeight: 190 },
-  question: { maxLetters: 18, size: 108, textHeight: 320, y: 320 },
+  option: { height: 290, maxLetters: 16, offset: 50, size: 108, textHeight: 190 },
+  question: { maxLetters: 14, size: 135, textHeight: 320, y: 320 },
   step: 320,
   top: 620,
 };
