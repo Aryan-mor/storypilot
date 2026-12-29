@@ -249,10 +249,14 @@ describe("worlds of the user", () => {
     context = { ...context, copyOutfit: () => PICTURE };
     run("worlds.clone", { id: "anime" });
     const [world] = listOwnWorlds(context.db);
-    expect(world && listKinds(context.db, world.id).map(({ picture }) => picture)).toEqual([
-      PICTURE,
-      PICTURE,
-      PICTURE,
+    expect(
+      world && listKinds(context.db, world.id).map(({ name, picture }) => [name, picture]),
+    ).toEqual([
+      ["Woman", PICTURE],
+      ["Man", PICTURE],
+      ["Girl", null],
+      ["Boy", null],
+      ["Demon", PICTURE],
     ]);
   });
 });

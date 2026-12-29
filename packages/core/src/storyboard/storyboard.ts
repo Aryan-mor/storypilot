@@ -34,6 +34,7 @@ import {
   saveEpisodePicture,
 } from "@packages/db/storyboard/query";
 import type { EpisodePicture } from "@packages/db/storyboard/table";
+import type { Subject } from "@packages/db/worlds/worlds";
 import type { PictureFile } from "@packages/protocol/files";
 import { mustFindCharacter, mustFindLook } from "../characters/must-find-character";
 import { mustFindEpisode } from "../episodes/must-find-episode";
@@ -45,9 +46,11 @@ import {
   readPlaceState,
   type PlaceDrawing,
 } from "../places/place-pictures";
-import { REPLACED } from "../problem";
+import { REPLACED, toProblem } from "../problem";
 import { mustFindStory } from "../stories/must-find-story";
+import { checkChildWords } from "../worlds/child-safety";
 import { mustFindWorld } from "../worlds/must-find-world";
+import { subjectOf } from "../worlds/subject-of";
 import type { World } from "../worlds/world";
 import { shotPrompt } from "./prompts";
 
@@ -111,6 +114,8 @@ interface ShotDrawing {
   /** The same for as long as the picture would be drawn from the same words and references. */
   key: string;
   kind: "shot";
+  /** A child is in it, so what the user adds to the prompt is checked too. */
+  hasChild?: boolean;
   /** The character sheets among the references. */
   sheets: readonly UsedSheet[];
   /** The place among the references. */
@@ -155,6 +160,7 @@ interface Context {
   people: readonly StoryboardPerson[];
   places: ReadonlyMap<PlaceId, EpisodePlace>;
   saved: ReadonlyMap<string, EpisodePicture>;
+  subjects: ReadonlyMap<CharacterId, Subject>;
   world: World;
 }
 
@@ -256,6 +262,16 @@ const shotDrawing = (
   return { key, kind: "shot", place, prompt, references, sheets };
 };
 
+/** Said instead of thrown, so that the other pictures of the episode can still be read. */
+const unsafeWords = (prompt: string): string | null => {
+  try {
+    checkChildWords(prompt);
+    return null;
+  } catch (error) {
+    return toProblem(error).problem;
+  }
+};
+
 const shotItem = (context: Context, { number, place, shot, time }: ShotSource): DrawableItem => {
   const { item, used } = place;
   const people = shot.characters
@@ -264,10 +280,12 @@ const shotItem = (context: Context, { number, place, shot, time }: ShotSource): 
   const sheets = people.flatMap(({ characterId, lookId, picture }) =>
     picture ? [{ characterId, lookId, picture }] : [],
   );
+  const subjects = people.map(({ characterId }) => context.subjects.get(characterId) ?? "adult");
   const prompt = shotPrompt({
     names: people.map(({ name }) => name),
     picture: shot.picture,
     place: item.title,
+    subjects,
     time,
     world: context.world,
   });
@@ -276,18 +294,19 @@ const shotItem = (context: Context, { number, place, shot, time }: ShotSource): 
       ? shotDrawing([shot.picture, time], prompt, sheets, used)
       : null;
   const row = drawing ? context.saved.get(drawing.key) : undefined;
+  const hasChild = subjects.includes("child");
   return {
     ...NOTHING_DRAWN,
     approvedAt: row?.approvedAt ?? null,
     description: shot.picture,
-    drawing,
+    drawing: drawing && { ...drawing, hasChild },
     id: shot.id,
     isReady: row !== undefined && row.approvedAt !== null,
     kind: "shot",
     picture: row?.picture ?? null,
     source: item.title,
     title: `Shot ${number}`,
-    waitingFor: shotBlocker(context, people, item),
+    waitingFor: shotBlocker(context, people, item) ?? (hasChild ? unsafeWords(prompt) : null),
   };
 };
 
@@ -354,6 +373,7 @@ export const listDrawable = (db: Database, episodeId: EpisodeId): DrawableItem[]
     return [];
   }
   const { storyId } = mustFindEpisode(db, episodeId);
+  const world = mustFindWorld(db, mustFindStory(db, storyId).world);
   const context = {
     db,
     isScriptApproved: script.approvedAt !== null,
@@ -361,7 +381,8 @@ export const listDrawable = (db: Database, episodeId: EpisodeId): DrawableItem[]
     people: readPeople(db, episodeId, script),
     places: new Map(listEpisodePlaces(db, episodeId).map((place) => [place.id, place])),
     saved: new Map(listEpisodePictures(db, episodeId).map((row) => [row.key, row])),
-    world: mustFindWorld(db, mustFindStory(db, storyId).world),
+    subjects: new Map(listCast(db, episodeId).map(({ id, kind }) => [id, subjectOf(world, kind)])),
+    world,
   };
   const places = script.places.map((place) => readPlace(context, place));
   return [...places.map(({ item }) => item), ...shotItems(context, script.scenes, places)];

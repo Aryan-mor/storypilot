@@ -2,11 +2,12 @@ import { asc, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { Database } from "../database";
 import type { PictureName } from "../pictures/picture-name";
-import { ownKinds, ownWorlds, type OwnKind, type OwnWorld } from "./table";
+import { addedKinds, ownKinds, ownWorlds, type OwnKind, type OwnWorld } from "./table";
 import { ownKindIdSchema, ownWorldIdSchema, type OwnKindId, type OwnWorldId } from "./world-id";
+import { isBuiltInWorld, type WorldId } from "./worlds";
 
 export type WorldText = Pick<OwnWorld, "background" | "face" | "medium" | "name" | "style">;
-export type KindText = Pick<OwnKind, "body" | "clothes" | "firstDescription" | "name">;
+export type KindText = Pick<OwnKind, "body" | "clothes" | "firstDescription" | "name" | "subject">;
 
 // A copy makes several at once, so the row number breaks a tie.
 const IN_ADDED_ORDER = sql`rowid`;
@@ -33,21 +34,31 @@ export const deleteOwnWorld = (db: Database, id: OwnWorldId): void => {
   db.delete(ownWorlds).where(eq(ownWorlds.id, id)).run();
 };
 
-/** The kinds of one world, in the order they were added. */
-export const listKinds = (db: Database, worldId: OwnWorldId): OwnKind[] =>
-  db
+/** The kinds that the user made for one world, in the order they were added. */
+export const listKinds = (db: Database, worldId: WorldId): OwnKind[] => {
+  if (isBuiltInWorld(worldId)) {
+    return db
+      .select()
+      .from(addedKinds)
+      .where(eq(addedKinds.worldId, worldId))
+      .orderBy(asc(addedKinds.createdAt), IN_ADDED_ORDER)
+      .all();
+  }
+  return db
     .select()
     .from(ownKinds)
     .where(eq(ownKinds.worldId, worldId))
     .orderBy(asc(ownKinds.createdAt), IN_ADDED_ORDER)
     .all();
+};
 
 export const findKind = (db: Database, id: OwnKindId): OwnKind | undefined =>
-  db.select().from(ownKinds).where(eq(ownKinds.id, id)).get();
+  db.select().from(ownKinds).where(eq(ownKinds.id, id)).get() ??
+  db.select().from(addedKinds).where(eq(addedKinds.id, id)).get();
 
 export const insertKind = (
   db: Database,
-  worldId: OwnWorldId,
+  worldId: WorldId,
   text: KindText,
   picture: PictureName | null = null,
 ): OwnKind => {
@@ -56,20 +67,32 @@ export const insertKind = (
     createdAt: new Date(),
     id: ownKindIdSchema.parse(randomUUID()),
     picture,
-    worldId,
   };
-  db.insert(ownKinds).values(kind).run();
-  return kind;
+  if (isBuiltInWorld(worldId)) {
+    db.insert(addedKinds)
+      .values({ ...kind, worldId })
+      .run();
+  } else {
+    db.insert(ownKinds)
+      .values({ ...kind, worldId })
+      .run();
+  }
+  return { ...kind, worldId };
 };
 
+// An id is in one of the two tables, so the other one is not touched.
 export const updateKind = (db: Database, id: OwnKindId, text: KindText): void => {
   db.update(ownKinds).set(text).where(eq(ownKinds.id, id)).run();
+  db.update(addedKinds).set(text).where(eq(addedKinds.id, id)).run();
 };
 
 export const setKindPicture = (db: Database, id: OwnKindId, picture: PictureName): void => {
   db.update(ownKinds).set({ picture }).where(eq(ownKinds.id, id)).run();
+  db.update(addedKinds).set({ picture }).where(eq(addedKinds.id, id)).run();
 };
 
+/** The database refuses one that a character has. */
 export const deleteKind = (db: Database, id: OwnKindId): void => {
   db.delete(ownKinds).where(eq(ownKinds.id, id)).run();
+  db.delete(addedKinds).where(eq(addedKinds.id, id)).run();
 };

@@ -11,6 +11,7 @@ import {
   isBuiltInWorld,
   type BuiltInKind,
   type BuiltInWorld,
+  type Subject,
 } from "@packages/db/worlds/worlds";
 import type { PictureFile } from "@packages/protocol/files";
 import { libraryFlowTarget } from "../library/library-flow-target";
@@ -18,7 +19,9 @@ import { readPicture, savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
 import { REPLACED, type Problem } from "../problem";
+import { checkChildWords } from "../worlds/child-safety";
 import { mustFindKind, mustFindWorld } from "../worlds/must-find-world";
+import { subjectOf } from "../worlds/subject-of";
 import { mustFindCharacter, mustFindLook } from "./must-find-character";
 import { sheetPrompt, withFacePhoto } from "./sheet-prompt";
 
@@ -45,6 +48,7 @@ interface SheetOrder {
   keep: (picture: PictureName) => void;
   prompt: string;
   references: readonly PictureName[];
+  subject: Subject;
 }
 
 const approvedIdentity = ({ approvedAt, picture }: Character): PictureName => {
@@ -60,6 +64,7 @@ export const isOutdated = (character: Character, { drawnFrom, picture }: Look): 
 
 const identityOrder = (db: Database, id: CharacterId): SheetOrder => {
   const character = mustFindCharacter(db, id);
+  const world = mustFindWorld(db, character.world);
   return {
     clothesOf: character,
     facePhoto: character.facePhoto,
@@ -67,8 +72,9 @@ const identityOrder = (db: Database, id: CharacterId): SheetOrder => {
       mustFindCharacter(db, id);
       saveIdentity(db, id, picture);
     },
-    prompt: sheetPrompt(mustFindWorld(db, character.world), character),
+    prompt: sheetPrompt(world, character),
     references: [],
+    subject: subjectOf(world, character.kind),
   };
 };
 
@@ -76,13 +82,15 @@ const outfitOrder = (db: Database, id: LookId): SheetOrder => {
   const { characterId, outfit } = mustFindLook(db, id);
   const character = mustFindCharacter(db, characterId);
   const drawnFrom = approvedIdentity(character);
+  const world = mustFindWorld(db, character.world);
   return {
     keep: (picture) => {
       mustFindLook(db, id);
       saveOutfit(db, id, { drawnFrom, picture });
     },
-    prompt: sheetPrompt(mustFindWorld(db, character.world), character, outfit),
+    prompt: sheetPrompt(world, character, outfit),
     references: [drawnFrom],
+    subject: subjectOf(world, character.kind),
   };
 };
 
@@ -104,11 +112,11 @@ const readClothes = async (
   { clothes, db, folder }: Pick<SheetTools, "clothes" | "db" | "folder">,
   { kind, world }: Pick<Character, "kind" | "world">,
 ): Promise<PictureFile[]> => {
-  if (!kind) {
+  if (!kind || subjectOf(mustFindWorld(db, world), kind) !== "adult") {
     return [];
   }
-  if (isBuiltInWorld(world)) {
-    const file = isBuiltInKind(kind) ? clothes[world][kind] : undefined;
+  if (isBuiltInWorld(world) && isBuiltInKind(kind)) {
+    const file = clothes[world][kind];
     if (!file) {
       throw new Error(`There is no outfit picture for the ${kind} of the ${world} world`);
     }
@@ -128,17 +136,24 @@ export const startSheet = async (
   /** What to do differently this time. */
   note?: string,
 ): Promise<Problem | { ok: true }> => {
-  const { clothesOf, facePhoto, keep, prompt, references } = orderOf(db, sheet);
+  const { clothesOf, facePhoto, keep, prompt, references, subject } = orderOf(db, sheet);
+  if (subject === "child" && facePhoto) {
+    throw new Error("A child is drawn from words only. Remove the face photo first");
+  }
   const read = (picture: PictureName) => readPicture(folder, picture);
   const files = await Promise.all(references.map(read));
   const outfit = clothesOf ? await readClothes({ clothes, db, folder }, clothesOf) : [];
   const face = facePhoto ? [await read(facePhoto)] : [];
   const attached = [...files, ...outfit, ...face];
-  const text = facePhoto ? withFacePhoto(prompt, attached.length) : prompt;
+  const text = facePhoto ? withFacePhoto(prompt, attached.length, subject) : prompt;
+  const whole = withNote(text, note);
+  if (subject === "child") {
+    checkChildWords(whole);
+  }
   return pictures.start({
     onSaved: keep,
     references: attached,
-    request: { prompt: withNote(text, note), shape: "16:9", size: "2k" },
+    request: { prompt: whole, shape: "16:9", size: "2k" },
     target: libraryFlowTarget(db),
   });
 };

@@ -17,20 +17,24 @@ export const WorldCard = ({ actions, world }: { actions: MenuAction[]; world: Wo
   return (
     <li className="relative flex flex-col gap-3 rounded-xl border bg-card p-3 shadow-panel transition-colors has-[a:hover]:bg-accent/60">
       <div className="flex h-28 items-center gap-1.5 overflow-hidden">
-        {kinds.slice(0, SHOWN_OUTFITS).map((kind) => (
-          <div
-            className="flex aspect-[9/16] h-full items-center justify-center overflow-hidden rounded-md border bg-muted"
-            key={kind.id}
-            title={kind.name}
-          >
-            <OutfitImage
-              alt={`Outfit of ${kind.name}`}
-              className="size-full object-contain"
-              kind={kind}
-              worldId={id}
-            />
-          </div>
-        ))}
+        {/* A child and an animal have no outfit picture to show. */}
+        {kinds
+          .filter(({ subject }) => subject === "adult")
+          .slice(0, SHOWN_OUTFITS)
+          .map((kind) => (
+            <div
+              className="flex aspect-[9/16] h-full items-center justify-center overflow-hidden rounded-md border bg-muted"
+              key={kind.id}
+              title={kind.name}
+            >
+              <OutfitImage
+                alt={`Outfit of ${kind.name}`}
+                className="size-full object-contain"
+                kind={kind}
+                worldId={id}
+              />
+            </div>
+          ))}
         {kinds.length === 0 ? <p className="text-sm text-muted-foreground">No kinds yet.</p> : null}
       </div>
       <div className="flex items-start gap-2">

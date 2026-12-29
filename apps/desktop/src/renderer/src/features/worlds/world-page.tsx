@@ -2,7 +2,6 @@ import { useRouter } from "@tanstack/react-router";
 import { ActionMenu } from "@/components/action-menu";
 import { BackLink } from "@/components/back-link";
 import { FormDialogButton } from "@/components/form-dialog-button";
-import { TextForm } from "@/components/text-form";
 import { ChromeStatus } from "@/features/chrome-work/chrome-status";
 import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
 import { NotFoundPage } from "@/layout/not-found-page";
@@ -10,23 +9,22 @@ import { PageHeader } from "@/layout/page-header";
 import { problemOf } from "@/lib/command-result";
 import { WORLDS_SECTION } from "@/sections";
 import { Details } from "./details";
+import { KindForm } from "./kind-form";
 import { KindTile } from "./kind-tile";
 import { useWorlds, type WorldView } from "./use-worlds";
 import { cloneDialog, useOpenWorld, useWorldActions } from "./world-actions";
 import { worldSummary } from "./world-card";
-import { KIND_FIELDS } from "./world-fields";
 
 const AddKind = ({ world }: { world: WorldView }) => {
   const router = useRouter();
   return (
     <FormDialogButton
       buttonText="Add kind"
-      description="A kind of character in this world, such as woman, man or elf. Its outfit picture comes next."
+      description="A kind of character in this world, such as old man, elf, dog or cat."
       title={`New kind in ${world.name}`}
     >
       {(finish) => (
-        <TextForm
-          fields={KIND_FIELDS}
+        <KindForm
           firstText={{ body: "", clothes: "", firstDescription: "", name: "" }}
           onSubmit={async (text) => {
             const input = { ...text, worldId: world.id };
@@ -66,13 +64,11 @@ export const WorldPage = ({ savedWork, worldId }: WorldPageProps) => {
       <PageHeader
         action={
           <div className="flex items-center gap-1">
+            <AddKind world={world} />
             {isBuiltIn ? (
               <FormDialogButton buttonText="Clone" {...cloneDialog(world, openWorld)} />
             ) : (
-              <>
-                <AddKind world={world} />
-                <ActionMenu actions={actionsOf(world)} name={name} />
-              </>
+              <ActionMenu actions={actionsOf(world)} name={name} />
             )}
           </div>
         }
@@ -106,7 +102,6 @@ export const WorldPage = ({ savedWork, worldId }: WorldPageProps) => {
               {kinds.map((kind) => (
                 <KindTile
                   isBusy={isBusy}
-                  isOwn={!isBuiltIn}
                   key={kind.id}
                   kind={kind}
                   onChanged={reload}

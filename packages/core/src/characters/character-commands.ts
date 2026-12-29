@@ -29,12 +29,13 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_VOICE_LENGTH,
 } from "./character-limits";
+import { checkChildText } from "./check-child-text";
 import { mustFindCharacter } from "./must-find-character";
 import { isOutdated } from "./sheets";
 
 const TEXT = {
   description: nameSchema("Describe how the character looks", MAX_DESCRIPTION_LENGTH).describe(
-    "Age, build, skin, hair, eyes, face and marks. Other clothes are looks. Adults only.",
+    "Age, build, skin, hair, eyes, face and marks. Other clothes are looks. An adult, unless the kind is for a child (subject child in worlds.list) or an animal. For a child give age, height, skin, hair, eyes and face only.",
   ),
   name: nameSchema("Give the character a name", MAX_CHARACTER_NAME_LENGTH),
 };
@@ -89,6 +90,7 @@ export const CHARACTER_COMMANDS = {
       const storyWorld = episode && mustFindStory(db, episode.storyId).world;
       const own = worldOfNew(db, world, storyWorld);
       checkKind(db, own, text.kind);
+      checkChildText(db, { kind: text.kind, world: own }, text.name, text.description);
       const character = insertCharacter(db, { ...text, world: own });
       if (episode) {
         addToCast(db, episode, character.id);
@@ -150,6 +152,7 @@ export const CHARACTER_COMMANDS = {
       if (text.kind) {
         checkKind(db, world, text.kind);
       }
+      checkChildText(db, { kind: text.kind ?? kind, world }, text.name, text.description);
       if (description !== text.description || (text.kind && text.kind !== kind)) {
         withdrawIdentity(db, id);
       }

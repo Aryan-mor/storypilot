@@ -14,6 +14,7 @@ import { isLookInScript } from "@packages/db/scripts/query";
 import { defineCommand } from "../define-command";
 import { nameSchema } from "../name-schema";
 import { MAX_LOOK_NAME_LENGTH, MAX_OUTFIT_LENGTH } from "./character-limits";
+import { checkChildText } from "./check-child-text";
 import { mustFindCharacter, mustFindLook } from "./must-find-character";
 
 export const outfitSchema = nameSchema(
@@ -40,8 +41,9 @@ export const LOOK_COMMANDS = {
     effect: "write",
     input: z.object({ ...TEXT, characterId: characterIdSchema }),
     run: ({ db }, { characterId, ...text }) => {
-      mustFindCharacter(db, characterId);
+      const character = mustFindCharacter(db, characterId);
       checkName(db, characterId, text.name);
+      checkChildText(db, character, text.name, text.outfit);
       return insertLook(db, characterId, text);
     },
   }),
@@ -78,6 +80,7 @@ export const LOOK_COMMANDS = {
     run: ({ db }, { id, ...text }) => {
       const { characterId, outfit } = mustFindLook(db, id);
       checkName(db, characterId, text.name, id);
+      checkChildText(db, mustFindCharacter(db, characterId), text.name, text.outfit);
       if (outfit !== text.outfit) {
         withdrawLook(db, id);
       }

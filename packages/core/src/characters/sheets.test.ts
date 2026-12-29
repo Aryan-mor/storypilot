@@ -25,7 +25,13 @@ const LOOK = { name: "Coat", outfit: "A green coat" };
 type SheetKind = SheetId["kind"];
 
 /** Different lengths, so that a test can tell which one was sent. */
-const CLOTHES_BYTES: Record<BuiltInKind, number> = { demon: 7, man: 3, woman: 5 };
+const CLOTHES_BYTES: Record<BuiltInKind, number> = {
+  boy: 11,
+  demon: 7,
+  girl: 9,
+  man: 3,
+  woman: 5,
+};
 
 let character: Character;
 let clothes: Record<BuiltInKind, string>;
@@ -36,7 +42,9 @@ let folder: string;
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "storypilot-sheets-"));
   clothes = {
+    boy: path.join(folder, "boy.jpg"),
     demon: path.join(folder, "demon.jpg"),
+    girl: path.join(folder, "girl.jpg"),
     man: path.join(folder, "man.jpg"),
     woman: path.join(folder, "woman.jpg"),
   };
@@ -309,6 +317,27 @@ describe("choosing the user's own picture", () => {
     await choose("outfit");
     approve("outfit");
     expect(isOutdated(mustFindCharacter(db, character.id), look())).toBe(false);
+    expect(startsOf(flow)).toEqual([]);
+  });
+});
+
+describe("the sheet of a child", () => {
+  const girl = () => insertCharacter(db, { description: "8 years old", kind: "girl", name: "Kim" });
+  const tools = () => ({ clothes: everyWorld(), db, folder, pictures: flow.pictures });
+  const identity = (characterId: Character["id"]): SheetId => ({ characterId, kind: "identity" });
+
+  it("goes without an outfit picture, with the clothes in words", async () => {
+    expect(await startSheet(tools(), identity(girl().id))).toEqual({ ok: true });
+    expect(lastStart()?.references).toEqual([]);
+    expect(lastStart()?.request.prompt).toContain("blue denim dungarees");
+  });
+
+  it("refuses a face photo and words that do not fit a child", async () => {
+    const { id } = girl();
+    await expect(startSheet(tools(), identity(id), "in a swimsuit")).rejects.toThrow("swimsuit");
+    await expect(
+      chooseFacePhoto({ db, folder }, id, { bytes: new Uint8Array(11), mediaType: "image/png" }),
+    ).rejects.toThrow("without a photo");
     expect(startsOf(flow)).toEqual([]);
   });
 });

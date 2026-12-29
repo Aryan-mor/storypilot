@@ -2,9 +2,11 @@ import type { Language } from "@packages/db/episodes/languages";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
 import { dressOf } from "../characters/sheet-prompt";
+import { checkChildWords } from "../worlds/child-safety";
+import { subjectOf } from "../worlds/subject-of";
 import type { World } from "../worlds/world";
 import { kindWords } from "../worlds/worlds";
-import { keyOf, lookKey, NARRATOR, personKey, type Cast } from "./cast";
+import { keyOf, lookKey, NARRATOR, personKey, type Cast, type CastMember } from "./cast";
 import { describeEnding, type Ending } from "./ending";
 import { placeKeyOf, type KnownPlaces } from "./known-places";
 import {
@@ -114,7 +116,25 @@ const ANSWER_FORM = `${ANSWER_START} The form is:
 
 ${JSON.stringify(EXAMPLE, undefined, 2)}`;
 
-const describeCast = (world: World, cast: Cast): string =>
+const childrenOf = ({ cast, world }: StoryBrief): CastMember[] =>
+  [...cast.values()].filter(({ kind }) => subjectOf(world, kind) === "child");
+
+const fitsChild = (text: string): boolean => {
+  try {
+    checkChildWords(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Beside a child, the small outfit of an adult's own sheet is not named. */
+const wornBy = (clothes: string, hasChild: boolean): string =>
+  !hasChild || fitsChild(clothes)
+    ? clothes
+    : "a reference outfit that is not for this story, so give them a new look with everyday clothes";
+
+const describeCast = (world: World, cast: Cast, hasChild: boolean): string =>
   cast.size === 0
     ? `There are no characters. Tell the story with the narrator only.`
     : `Characters:\n${[...cast]
@@ -126,13 +146,34 @@ const describeCast = (world: World, cast: Cast): string =>
             `${key}: ${character.name}`,
             ...(what ? [`Kind: ${what}`] : []),
             `Appearance: ${appearance}`,
-            `Wears: ${clothes}`,
+            `Wears: ${wornBy(clothes, hasChild)}`,
             ...character.looks.map(
               (look, index) => `${lookKey(key, index)}, ${look.name}: ${look.outfit}`,
             ),
           ].join("\n  ");
         })
         .join("\n")}`;
+
+/** What the writer is told about the children of the cast. Also refuses words that do not fit them. */
+const childRules = (brief: StoryBrief, ...notes: readonly string[]): string[] => {
+  const children = childrenOf(brief);
+  if (children.length === 0) {
+    return [];
+  }
+  const texts = children.flatMap(({ description, looks, name }) => [
+    name,
+    description,
+    ...looks.flatMap((look) => [look.name, look.outfit]),
+  ]);
+  checkChildWords(brief.title, brief.idea, ...texts, ...notes);
+  const names = children.map(({ name }) => name).join(", ");
+  return [
+    `Rules for children, which come before all others:
+- Each of these is a child: ${names}.
+- In every line and picture a child is fully dressed in everyday children's clothes, does ordinary things that children do, and is calm and natural in how they sit and stand.
+- In a picture with a child, every person is fully dressed. When what a person wears shows less, give them a new look with ordinary everyday clothes and use it there.`,
+  ];
+};
 
 const describePlaces = (places: KnownPlaces): string[] => {
   const lines = [...places].map(([key, { changedFromId, description, name }]) => {
@@ -152,13 +193,15 @@ export interface StoryBrief {
   world: World;
 }
 
-const describeStory = ({ cast, episodeNumber, idea, places, title, world }: StoryBrief): string =>
-  [
+const describeStory = (brief: StoryBrief): string => {
+  const { cast, episodeNumber, idea, places, title, world } = brief;
+  return [
     `Title: ${title}\nEpisode: ${episodeNumber}`,
     `What happens:\n${idea}`,
-    describeCast(world, cast),
+    describeCast(world, cast, childrenOf(brief).length > 0),
     ...describePlaces(places),
   ].join("\n\n");
+};
 
 /** Asks for a new script. */
 export const writePrompt = (brief: StoryBrief, before: Ending | null): string =>
@@ -167,6 +210,7 @@ export const writePrompt = (brief: StoryBrief, before: Ending | null): string =>
     describeStory(brief),
     ...(before ? [describeEnding(brief.cast, brief.places, before)] : []),
     rules(brief),
+    ...childRules(brief),
     CHECKS,
     ANSWER_FORM,
   ].join("\n\n");
@@ -221,6 +265,7 @@ export const changePrompt = (brief: StoryBrief, script: ScriptContent, notes: st
     "Change the script of a short vertical video. It is made of still pictures with spoken lines, and the viewers vote on how it goes on.",
     describeStory(brief),
     rules(brief),
+    ...childRules(brief, notes),
     `The script now:\n${toAnswer(brief, script)}`,
     `Change this, and keep everything else as it is:\n${notes}`,
     `${ANSWER_START} Use the same form as the script now. ${NEW_PARTS}`,

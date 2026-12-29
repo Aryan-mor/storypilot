@@ -13,6 +13,7 @@ export const ANIME = drawnWorld({
     ...DRAWN_PEOPLE,
     demon: {
       name: "Demon",
+      subject: "adult",
       clothes:
         "a plain dark charcoal sleeveless tunic with a simple belt and loose dark trousers, with bare feet",
       firstDescription:

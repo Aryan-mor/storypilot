@@ -1,5 +1,5 @@
 import type { Character } from "@packages/db/characters/table";
-import type { Kind } from "@packages/db/worlds/worlds";
+import type { Kind, Subject } from "@packages/db/worlds/worlds";
 import { oneLine } from "../pictures/one-line";
 import type { KindWords, World } from "../worlds/world";
 import { kindWords } from "../worlds/worlds";
@@ -16,7 +16,8 @@ export const dressOf = (world: World, { description, kind = null }: Dressed) =>
   kind
     ? {
         appearance: description.replace(/^Wears:[^\n]*/gm, "").trim(),
-        clothes: kindWords(world, kind).clothes,
+        // Only an animal can have none.
+        clothes: kindWords(world, kind).clothes || "nothing",
       }
     : {
         appearance: description,
@@ -30,14 +31,31 @@ const clothingLine = (sheet: World["sheet"], words: KindWords | undefined): stri
 
 type SheetSubject = Dressed & Pick<Character, "name">;
 
+const POSES: Record<Subject, string> = {
+  adult: "Relaxed neutral A-pose.",
+  animal: "Natural standing pose.",
+  child: "Relaxed neutral standing pose.",
+};
+
+const sheetOf = (world: World, subject: Subject): World["sheet"] =>
+  subject === "adult" ? world.sheet : world.variants[subject].sheet;
+
+const outfitLine = (subject: Subject, outfit: string): string => {
+  const line = `Outfit: ${outfit}. Every view wears exactly this outfit, in place of the clothes in image 1 and in the description.`;
+  return subject === "adult"
+    ? `${line} Tattoos and marks the outfit covers stay hidden; marks on exposed skin stay visible exactly where they are.`
+    : line;
+};
+
 const openingLines = (
   world: World,
   character: SheetSubject,
   outfit: string | undefined,
 ): readonly string[] => {
   const { kind = null, name } = character;
-  const { sheet } = world;
   const words = kind ? kindWords(world, kind) : undefined;
+  const subject = words?.subject ?? "adult";
+  const sheet = sheetOf(world, subject);
   const looks = [
     `Character description: ${dressOf(world, character).appearance}`,
     ...(words?.body ? [words.body] : []),
@@ -48,24 +66,26 @@ const openingLines = (
       ...looks,
       ...(words?.bareBody ? [words.bareBody] : []),
       sheet.identityDetails,
-      `${clothingLine(sheet, words)} Relaxed neutral A-pose.`,
+      `${clothingLine(sheet, words)} ${POSES[subject]}`,
+      ...sheet.lines,
     ];
   }
   return [
     sheet.outfitTitle(name),
     sheet.sameCharacter,
     ...looks,
-    `Outfit: ${outfit}. Every view wears exactly this outfit, in place of the clothes in image 1 and in the description. Tattoos and marks the outfit covers stay hidden; marks on exposed skin stay visible exactly where they are.`,
+    outfitLine(subject, outfit),
+    ...sheet.lines,
   ];
 };
 
 /** The outfit sheet, or without an outfit the identity sheet that it is drawn from. */
 export const sheetPrompt = (world: World, character: SheetSubject, outfit?: string): string =>
-  oneLine([...openingLines(world, character, outfit), ...world.sheet.lines]);
+  oneLine(openingLines(world, character, outfit));
 
 /** Says which of the attached pictures shows the face. Short, because a prompt has its limit. */
-export const withFacePhoto = (prompt: string, image: number): string =>
+export const withFacePhoto = (prompt: string, image: number, subject: Subject = "adult"): string =>
   oneLine([
     prompt,
-    `Image ${image} is a photo of this person: show that same face in this art style, not prettier, plus what the description adds. Copy nothing else.`,
+    `Image ${image} is a photo of this ${subject === "animal" ? "animal" : "person"}: show that same face in this art style, not prettier, plus what the description adds. Copy nothing else.`,
   ]);

@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { insertCharacter } from "@packages/db/characters/query";
+import { insertCharacter, updateCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
@@ -643,5 +643,39 @@ describe("picture queue", () => {
 
     await queue.draw(episodeId, { itemId: place?.id });
     expect((await nextStart(2))?.request.prompt).not.toContain("round window");
+  });
+});
+
+describe("shots with a child", () => {
+  beforeEach(() => {
+    updateCharacter(db, mina.id, { description: "8 years old", kind: "girl", name: "Mina" });
+  });
+
+  it("are not drawn from words that do not fit a child", async () => {
+    writeScript("Mina in a bikini");
+    approveTheScript();
+    await approveSheet();
+    await drawThePlace();
+
+    expect(board().shots.map(({ waitingFor }) => waitingFor)).toEqual([
+      null,
+      'Words about a child cannot say "bikini". Change them',
+    ]);
+  });
+
+  it("refuse such words in what the user wants different", async () => {
+    approveTheScript();
+    await approveSheet();
+    await drawThePlace();
+    const itemId = board().shots[0]?.id;
+    if (!itemId) {
+      throw new Error("There is no shot");
+    }
+
+    expect(await queue.draw(episodeId, { itemId, note: "a swimsuit" })).toMatchObject({
+      ok: false,
+      problem: 'Words about a child cannot say "swimsuit". Change them',
+    });
+    expect(startsOf(flow)).toEqual([]);
   });
 });

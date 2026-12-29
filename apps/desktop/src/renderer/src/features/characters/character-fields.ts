@@ -15,7 +15,7 @@ const OUTFIT: TextField<"outfit"> = {
 };
 
 const DESCRIPTION_HINT =
-  "Age, build, skin, hair, eyes, face and marks. Adults only. The sheet shows the basic outfit of the kind; add other clothes as a look.";
+  "Age, build, skin, hair, eyes, face and marks. Adults only, except for a kind for a child. The sheet shows the basic outfit of the kind; add other clothes as a look.";
 
 const characterFields = (hint: string): readonly TextField<"description" | "name">[] => [
   { label: "Name", maxLength: MAX_CHARACTER_NAME_LENGTH, name: "name" },

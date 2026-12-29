@@ -1,4 +1,5 @@
-import { PEOPLE, SHEET_VIEWS } from "./shared-words";
+import { CHILDREN, PEOPLE, SHEET_VIEWS } from "./shared-words";
+import { subjectWords } from "./subject-words";
 import type { World } from "./world";
 
 const LOOK = [
@@ -6,9 +7,14 @@ const LOOK = [
   "Zero anime, manga, cartoon, illustration, cel-shading, painterly or 3D-render cues; no CGI gloss and no plastic or airbrushed AI hyperrealism.",
 ] as const;
 
+const ANIMAL_LOOK = [
+  "Grounded photorealistic 35mm cinema film still, vertical portrait 9:16 frame: candid film-frame framing, true-to-life proportions and textures, shallow depth of field, natural light.",
+  LOOK[1],
+] as const;
+
 export const REAL: World = {
   name: "Real",
-  kinds: PEOPLE,
+  kinds: { ...PEOPLE, ...CHILDREN },
   pictureWord: "photorealistic",
   place: LOOK,
   sheet: {
@@ -35,4 +41,12 @@ export const REAL: World = {
       "Each character is the same real person as in their attached references: keep face, hairstyle, skin tone, build and wardrobe identical; photograph them in the scene, never redraw or restyle them.",
     style: LOOK,
   },
+  variants: subjectWords({
+    avoid: "Not a drawing, cartoon or 3D render, and no plastic or airbrushed look.",
+    sheet: {
+      animal: "Photorealistic studio animal photography with true-to-life color.",
+      child: "Photorealistic family photography with natural skin texture and true-to-life color.",
+    },
+    shot: { animal: ANIMAL_LOOK, child: LOOK },
+  }),
 };

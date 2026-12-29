@@ -1,7 +1,10 @@
 import type { OwnKind, OwnWorld } from "@packages/db/worlds/table";
 import { oneLine } from "../pictures/one-line";
-import { drawnWorld } from "./drawn-world";
+import { drawnSubjects, drawnWorld, type DrawnLook } from "./drawn-world";
 import { REAL } from "./real";
+import { CHILD_BODY } from "./shared-words";
+import { subjectWords } from "./subject-words";
+import { WEBTOON_LOOK, WEBTOON_PLAIN_LOOK } from "./webtoon";
 import type { KindWords, World } from "./world";
 
 /** Added for every kind and world of the user, because characters are adults in every world. */
@@ -26,12 +29,32 @@ const sentence = (text: string): string => (text === "" || /[.!?]$/.test(text) ?
 /** For words that a prompt puts in the middle of a sentence. */
 export const phrase = (text: string): string => text.replace(/[.!?\s]+$/, "");
 
-const ownKindWords = ({ body, clothes, firstDescription, name }: OwnKind): KindWords => ({
-  body: oneLine([sentence(body), ADULT_BODY]).trim(),
-  clothes: phrase(clothes),
-  firstDescription,
-  inScript: phrase(name),
-  name,
+const bodyOf = ({ body, subject }: OwnKind): string => {
+  const always = { adult: ADULT_BODY, animal: "", child: CHILD_BODY }[subject];
+  return oneLine([sentence(body), always]).trim();
+};
+
+const ownKindWords = (kind: OwnKind): KindWords => {
+  const { clothes, firstDescription, name, subject } = kind;
+  const what = { adult: "", animal: ", an animal", child: ", a child" }[subject];
+  return {
+    body: bodyOf(kind),
+    clothes: phrase(clothes),
+    firstDescription,
+    inScript: `${phrase(name)}${what}`,
+    name,
+    subject,
+  };
+};
+
+export const ownKindsById = (kinds: readonly OwnKind[]): World["kinds"] =>
+  Object.fromEntries(kinds.map((kind) => [kind.id, ownKindWords(kind)]));
+
+/** A copy of the webtoon world keeps its words about romance away from children. */
+const plainLook = ({ background, face, style }: DrawnLook): DrawnLook => ({
+  background,
+  face: face === WEBTOON_LOOK.face ? WEBTOON_PLAIN_LOOK.face : face,
+  style: style === WEBTOON_LOOK.style ? WEBTOON_PLAIN_LOOK.style : style,
 });
 
 /** The words of a world of the user, put together like those of a drawn world of the app. */
@@ -43,7 +66,7 @@ export const ownWorld = (
   const words = {
     avoid,
     background: sentence(background),
-    kinds: Object.fromEntries(kinds.map((kind) => [kind.id, ownKindWords(kind)])),
+    kinds: ownKindsById(kinds),
     name,
     pictureWord,
     style: oneLine([lead, sentence(style), ADULTS]).trim(),
@@ -56,12 +79,20 @@ export const ownWorld = (
   const placeStyle = oneLine([emptyLead, sentence(style)]).trim();
   const { place } = drawnWorld({ ...words, face: "", style: placeStyle });
   const sheet = { ...withFace.sheet, outfitTitle: withoutFace.sheet.outfitTitle };
+  const plain = plainLook({
+    background: sentence(background),
+    face: sentence(face),
+    style: sentence(style),
+  });
+  const otherStyle = oneLine([emptyLead, plain.style]).trim();
+  const variants = subjectWords(drawnSubjects({ ...plain, style: otherStyle }, avoid));
   return medium === "photo"
     ? {
         ...withFace,
         place,
         sheet: { ...sheet, sameCharacter: REAL.sheet.sameCharacter },
         shot: { ...withoutFace.shot, sameCharacters: REAL.shot.sameCharacters },
+        variants,
       }
-    : { ...withFace, place, sheet, shot: withoutFace.shot };
+    : { ...withFace, place, sheet, shot: withoutFace.shot, variants };
 };

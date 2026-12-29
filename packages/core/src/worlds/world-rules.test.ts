@@ -39,11 +39,11 @@ describe("worlds", () => {
     expect(run("worlds.list")).toMatchObject({
       ok: true,
       value: [
-        { id: "real", kinds: kinds("woman", "man"), name: "Real" },
-        { id: "anime", kinds: kinds("woman", "man", "demon"), name: "Anime" },
+        { id: "real", kinds: kinds("woman", "man", "girl", "boy"), name: "Real" },
+        { id: "anime", kinds: kinds("woman", "man", "girl", "boy", "demon"), name: "Anime" },
         {
           id: "webtoon",
-          kinds: kinds("woman", "man"),
+          kinds: kinds("woman", "man", "girl", "boy"),
           name: "Animation: Semi-realistic Webtoon",
         },
       ],

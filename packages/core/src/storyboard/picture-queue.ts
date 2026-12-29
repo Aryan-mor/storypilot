@@ -9,6 +9,7 @@ import { BUSY, type PictureMaker, type PictureOutcome } from "../pictures/pictur
 import { withNote } from "../pictures/with-note";
 import { toProblem, type Problem } from "../problem";
 import { storyFlowTarget } from "../stories/flow-target";
+import { checkChildWords } from "../worlds/child-safety";
 import {
   keepDrawing,
   listDrawable,
@@ -151,6 +152,10 @@ export const createPictureQueue = ({
       if (run !== current) {
         return { ok: true };
       }
+      const prompt = withNote(drawing.prompt, note);
+      if (drawing.kind === "shot" && drawing.hasChild) {
+        checkChildWords(prompt);
+      }
       const started = pictures.start({
         onEnd: (outcome) => {
           finish(current, outcome);
@@ -160,7 +165,7 @@ export const createPictureQueue = ({
           keepDrawing(db, episodeId, drawing, picture);
         },
         references,
-        request: { prompt: withNote(drawing.prompt, note), shape: "9:16", size: "2k" },
+        request: { prompt, shape: "9:16", size: "2k" },
         target:
           drawing.kind === "place"
             ? libraryFlowTarget(db)

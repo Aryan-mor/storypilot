@@ -3,6 +3,7 @@ import { insertKind, insertOwnWorld, listKinds, type KindText } from "@packages/
 import type { OwnWorld } from "@packages/db/worlds/table";
 import { isBuiltInKind, isBuiltInWorld, type WorldId } from "@packages/db/worlds/worlds";
 import type { CoreContext } from "../define-command";
+import { listAddedKinds } from "./added-kinds";
 import { BUILT_IN_COPIES } from "./built-in-copies";
 import { mustFindOwnWorld } from "./must-find-world";
 import { checkWorldName, copyName } from "./world-names";
@@ -13,17 +14,18 @@ interface Source {
   words: Omit<OwnWorld, "createdAt" | "id">;
 }
 
-const readBuiltIn = ({ copyOutfit }: CoreContext, id: keyof typeof WORLDS): Source => {
+const readBuiltIn = ({ copyOutfit, db }: CoreContext, id: keyof typeof WORLDS): Source => {
   const world = WORLDS[id];
   const { bodies, ...words } = BUILT_IN_COPIES[id];
+  const shipped = kindsOf(world)
+    .filter(isBuiltInKind)
+    .map((kind) => {
+      const { clothes, firstDescription, name, subject } = kindWords(world, kind);
+      const picture = subject === "adult" ? (copyOutfit?.(id, kind) ?? null) : null;
+      return { body: bodies[kind] ?? "", clothes, firstDescription, name, picture, subject };
+    });
   return {
-    kinds: kindsOf(world)
-      .filter(isBuiltInKind)
-      .map((kind) => {
-        const { clothes, firstDescription, name } = kindWords(world, kind);
-        const picture = copyOutfit?.(id, kind) ?? null;
-        return { body: bodies[kind] ?? "", clothes, firstDescription, name, picture };
-      }),
+    kinds: [...shipped, ...listAddedKinds(db, id)],
     words: { ...words, name: world.name },
   };
 };
@@ -45,8 +47,8 @@ export const cloneWorld = (context: CoreContext, id: WorldId, name?: string): Ow
   const { kinds, words } = readSource(context, id);
   return db.transaction(() => {
     const world = insertOwnWorld(db, { ...words, name: name ?? copyName(db, words.name) });
-    for (const { body, clothes, firstDescription, name: kindName, picture } of kinds) {
-      const text = { body, clothes, firstDescription, name: kindName };
+    for (const { body, clothes, firstDescription, name: kindName, picture, subject } of kinds) {
+      const text = { body, clothes, firstDescription, name: kindName, subject };
       insertKind(db, world.id, text, picture);
     }
     return world;

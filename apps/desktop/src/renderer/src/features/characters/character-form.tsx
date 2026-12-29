@@ -17,8 +17,13 @@ const isUntouched = (description: string, worlds: readonly WorldView[]): boolean
   description === "" ||
   worlds.some(({ kinds }) => kinds.some((kind) => kind.firstDescription === description));
 
-const OutfitPreview = ({ kind, world }: { kind: KindView; world: WorldId }) =>
-  kind.picture || builtInOutfit(world, kind.id) ? (
+const OutfitPreview = ({ kind, world }: { kind: KindView; world: WorldId }) => {
+  if (kind.subject !== "adult") {
+    return kind.clothes ? (
+      <p className="text-xs text-pretty text-muted-foreground">Wears {kind.clothes}</p>
+    ) : null;
+  }
+  return kind.picture || builtInOutfit(world, kind.id) ? (
     <OutfitImage
       alt="The outfit on the sheet"
       className="w-full rounded-md"
@@ -30,6 +35,7 @@ const OutfitPreview = ({ kind, world }: { kind: KindView; world: WorldId }) =>
       Give this kind an outfit picture on the Worlds page before its sheet is drawn.
     </p>
   );
+};
 
 interface CharacterFormProps {
   firstKind?: Kind | null;

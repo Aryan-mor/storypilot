@@ -6,27 +6,31 @@ import { FormDialog } from "@/components/form-dialog";
 import { FormDialogButton } from "@/components/form-dialog-button";
 import { ProblemText } from "@/components/problem-text";
 import { RemakeDialog } from "@/components/remake-dialog";
-import { TextForm } from "@/components/text-form";
 import { ZoomablePicture } from "@/components/zoomable-picture";
 import { problemOf } from "@/lib/command-result";
 import type { WorldId } from "@packages/db/worlds/worlds";
 import { Button } from "@packages/ui/components/button";
 import { Details } from "./details";
+import { KindForm } from "./kind-form";
 import { OutfitImage } from "./outfit-image";
 import type { KindView } from "./use-worlds";
-import { KIND_FIELDS } from "./world-fields";
 
 interface KindTileProps {
   isBusy: boolean;
-  /** False for the kinds of the worlds that come with the app. */
-  isOwn: boolean;
   kind: KindView;
   onChanged: () => Promise<void>;
   worldId: WorldId;
 }
 
 const OutfitView = ({ kind, worldId }: KindTileProps) => {
-  const { name, picture } = kind;
+  const { name, picture, subject } = kind;
+  if (subject !== "adult") {
+    return (
+      <p className="p-3 text-center text-xs text-pretty text-muted-foreground">
+        Drawn from words, without an outfit picture.
+      </p>
+    );
+  }
   if (picture) {
     return (
       <ZoomablePicture
@@ -52,7 +56,7 @@ const OutfitView = ({ kind, worldId }: KindTileProps) => {
   );
 };
 
-type OwnKindProps = Omit<KindTileProps, "isOwn" | "worldId">;
+type OwnKindProps = Omit<KindTileProps, "worldId">;
 
 const outfitName = (kind: KindView): string => `outfit of ${kind.name}`;
 
@@ -108,19 +112,19 @@ const pictureActions = (props: OwnKindProps): MenuAction[] => {
 
 const KindMenu = (props: OwnKindProps) => {
   const { kind, onChanged } = props;
-  const { body, clothes, firstDescription, id, name, picture } = kind;
+  const { body, clothes, firstDescription, id, name, picture, subject } = kind;
   const actions: MenuAction[] = [
     ...(picture ? pictureActions(props) : []),
     {
       dialog: (control) => (
         <FormDialog
           control={control}
-          description="After a new outfit or body, the sheets of its characters need your approval again. When you change the outfit, also draw or choose its picture again."
+          description="After a new outfit, body or what it is, the sheets of its characters need your approval again. When you change the outfit of an adult, also draw or choose its picture again."
           title={`Edit ${name}`}
         >
           {(finish) => (
-            <TextForm
-              fields={KIND_FIELDS}
+            <KindForm
+              firstSubject={subject}
               firstText={{ body, clothes, firstDescription, name }}
               onSubmit={async (text) => {
                 const result = await window.storypilot.run("worlds.updateKind", { ...text, id });
@@ -185,8 +189,8 @@ const FirstOutfit = (props: OwnKindProps) => {
 
 /** Everything about a kind of a world. */
 export const KindTile = (props: KindTileProps) => {
-  const { isOwn, kind } = props;
-  const { body, clothes, firstDescription, name, picture } = kind;
+  const { kind } = props;
+  const { body, clothes, firstDescription, isBuiltIn, name, picture, subject } = kind;
 
   return (
     <li aria-label={name} className="flex gap-4 rounded-xl border bg-card p-3 shadow-panel">
@@ -198,7 +202,7 @@ export const KindTile = (props: KindTileProps) => {
           <h3 className="min-w-0 truncate font-medium" title={name}>
             <bdi>{name}</bdi>
           </h3>
-          {isOwn ? <KindMenu {...props} /> : null}
+          {isBuiltIn ? null : <KindMenu {...props} />}
         </div>
         <Details
           entries={[
@@ -207,7 +211,7 @@ export const KindTile = (props: KindTileProps) => {
             ["Body", body],
           ]}
         />
-        {isOwn && !picture ? <FirstOutfit {...props} /> : null}
+        {isBuiltIn || subject !== "adult" || picture ? null : <FirstOutfit {...props} />}
       </div>
     </li>
   );

@@ -7,8 +7,17 @@ export const WEBTOON_LOOK = {
     "Richly painted semi-realistic 2D webtoon illustration, like a premium romance webtoon cover: fine dark line art, deep painterly shading with soft strong shadows and glowing highlights, rich colours, high contrast.",
 } as const;
 
+/** The same art without the words about romance and grown-up faces. */
+export const WEBTOON_PLAIN_LOOK = {
+  background: WEBTOON_LOOK.background,
+  face: "Large bright eyes, simple soft features, glossy hair strands with painted highlights.",
+  style:
+    "Richly painted semi-realistic 2D webtoon illustration, like a warm family story: fine dark line art, deep painterly shading with soft shadows and glowing highlights, rich colours.",
+} as const;
+
 export const WEBTOON = drawnWorld({
   ...WEBTOON_LOOK,
+  others: WEBTOON_PLAIN_LOOK,
   kinds: DRAWN_PEOPLE,
   name: "Animation: Semi-realistic Webtoon",
   pictureWord: "webtoon-style",

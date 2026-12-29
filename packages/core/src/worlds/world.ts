@@ -1,3 +1,5 @@
+import type { Subject } from "@packages/db/worlds/worlds";
+
 /** The words that a kind of character adds in one world. */
 export interface KindWords {
   name: string;
@@ -11,6 +13,8 @@ export interface KindWords {
   bareBody?: string;
   /** Tells the script writer what this character is, when a name does not show it. */
   inScript?: string;
+  /** A child and an animal are drawn with other words than an adult. */
+  subject: Subject;
 }
 
 /** The words that a world puts into the prompts. */
@@ -38,4 +42,6 @@ export interface World {
     sameCharacters: string;
     style: readonly string[];
   };
+  /** The words for a sheet or a shot that shows a child or an animal. */
+  variants: Record<Exclude<Subject, "adult">, Pick<World, "sheet" | "shot">>;
 }

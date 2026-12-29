@@ -1,3 +1,4 @@
+import type { Subject } from "@packages/db/worlds/worlds";
 import { oneLine } from "../pictures/one-line";
 import type { World } from "../worlds/world";
 
@@ -9,13 +10,42 @@ interface ShotWords {
   names: readonly string[];
   picture: string;
   place: string;
+  /** What each of them is, in the order of the names. Left out, all are adults. */
+  subjects?: readonly Subject[];
   time: string;
   world: World;
 }
 
+const TRAITS: Record<Subject, string> = {
+  adult: "face, body, hair and clothing",
+  animal: "shape, coat, colours and markings",
+  child: "face, hair, size and clothing",
+};
+
+/** A child decides the words of the whole picture. An animal among adults keeps their style. */
+const wordsOf = ({ shot, variants }: World, subjects: readonly Subject[]): World["shot"] => {
+  if (subjects.includes("child")) {
+    return variants.child.shot;
+  }
+  if (!subjects.includes("animal")) {
+    return shot;
+  }
+  const { sameCharacters } = variants.animal.shot;
+  return subjects.every((subject) => subject === "animal")
+    ? variants.animal.shot
+    : { sameCharacters, style: shot.style };
+};
+
 /** The reference pictures are the sheet of each name, then the place. */
-export const shotPrompt = ({ names, picture, place, time, world }: ShotWords): string => {
-  const { sameCharacters, style } = world.shot;
+export const shotPrompt = ({
+  names,
+  picture,
+  place,
+  subjects = [],
+  time,
+  world,
+}: ShotWords): string => {
+  const { sameCharacters, style } = wordsOf(world, subjects);
   const references = [
     ...names.map((name) => `${name} outfit reference (turnaround sheet)`),
     `Location master reference (${place})`,
@@ -27,7 +57,8 @@ export const shotPrompt = ({ names, picture, place, time, world }: ShotWords): s
           `Characters: ${names.join("; ")}.`,
           sameCharacters,
           ...names.map(
-            (name, index) => `${name}: face, body, hair and clothing from Image ${index + 1}.`,
+            (name, index) =>
+              `${name}: ${TRAITS[subjects[index] ?? "adult"]} from Image ${index + 1}.`,
           ),
         ];
   return oneLine([

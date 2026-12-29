@@ -98,7 +98,7 @@ export const characterActions = ({ character, onChanged, onDeleted }: CharacterA
     dialog: (control) => (
       <FormDialog
         control={control}
-        description="The identity sheet is drawn with this face, so use a clear photo of an adult. It changes only drawings from now on: the sheets you have stay as they are."
+        description="The identity sheet is drawn with this face, so use a clear photo of an adult or an animal. A child is drawn from words only. It changes only drawings from now on: the sheets you have stay as they are."
         title={`Face photo of ${name}`}
       >
         {(finish) => <FacePhotoForm character={character} finish={finish} onChanged={onChanged} />}
