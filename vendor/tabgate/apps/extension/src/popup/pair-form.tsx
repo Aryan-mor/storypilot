@@ -58,7 +58,7 @@ export const PairForm = () => {
         </p>
       ) : (
         <p className="text-sm text-pretty text-muted-foreground">
-          Type pair in tabgate, or get a code in StoryPilot under Connections.
+          Type pair in tabgate, or get a code in StoryPilot under Chrome.
         </p>
       )}
     </div>
