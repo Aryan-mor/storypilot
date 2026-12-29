@@ -5,9 +5,11 @@ import { listCast, listCharacters, listProjectsOf } from "@packages/db/character
 import { closeDatabase, openDatabase } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import { insertEpisode } from "@packages/db/episodes/query";
+import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import { listPlaces } from "@packages/db/places/query";
 import { insertProject } from "@packages/db/projects/query";
 import { insertStory, listStories } from "@packages/db/stories/query";
+import { saveEpisodePicture } from "@packages/db/storyboard/query";
 import { runCommand } from "./commands";
 import type { CoreContext } from "./define-command";
 import { MAX_PROJECT_NAME_LENGTH } from "./projects/project-limits";
@@ -229,6 +231,28 @@ describe("runCommand", () => {
     expect(runCommand(context, "episodes.create", { storyId: MISSING_ID })).toEqual({
       ok: false,
       problem: "This story no longer exists",
+    });
+  });
+
+  it("shows on a story and its episodes the first picture drawn in the earliest episode", () => {
+    const { id: projectId } = insertProject(context.db, "Shop");
+    const story = insertStory(context.db, projectId, "Letter");
+    const [first, second] = [
+      insertEpisode(context.db, story.id),
+      insertEpisode(context.db, story.id),
+    ];
+    const picture = (digit: string) => pictureNameSchema.parse(`${digit.repeat(36)}.png`);
+    const listed = () => runCommand(context, "stories.list", {});
+    expect(listed()).toMatchObject({ value: [{ cover: null, episodeCount: 2 }] });
+
+    saveEpisodePicture(context.db, second.id, "shot:1", picture("a"));
+    expect(listed()).toMatchObject({ value: [{ cover: picture("a") }] });
+
+    saveEpisodePicture(context.db, first.id, "shot:1", picture("b"));
+    saveEpisodePicture(context.db, first.id, "shot:2", picture("c"));
+    expect(listed()).toMatchObject({ value: [{ cover: picture("b") }] });
+    expect(runCommand(context, "episodes.list", { storyId: story.id })).toMatchObject({
+      value: [{ cover: picture("b") }, { cover: picture("a") }],
     });
   });
 

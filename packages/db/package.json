@@ -35,6 +35,7 @@
     "./scripts/motions": "./src/scripts/motions.ts",
     "./scripts/query": "./src/scripts/query.ts",
     "./scripts/script-id": "./src/scripts/script-id.ts",
+    "./stories/covers": "./src/stories/covers.ts",
     "./stories/query": "./src/stories/query.ts",
     "./stories/story-id": "./src/stories/story-id.ts",
     "./stories/table": "./src/stories/table.ts",

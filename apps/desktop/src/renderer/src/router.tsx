@@ -6,12 +6,14 @@ import {
   notFound,
   useRouter,
 } from "@tanstack/react-router";
+import { CharacterPage } from "@/features/characters/character-page";
 import { CharactersPage } from "@/features/characters/characters-page";
 import { readChromeWork } from "@/features/chrome-work/use-chrome-work";
 import { ChromePage } from "@/features/chrome/chrome-page";
 import { ConnectionsPage } from "@/features/connections/connections-page";
 import { EpisodePage } from "@/features/episodes/episode-page";
 import { OverviewPage } from "@/features/overview/overview-page";
+import { PlacePage } from "@/features/places/place-page";
 import { PlacesPage } from "@/features/places/places-page";
 import { PlannedPage } from "@/features/planned/planned-page";
 import { PluginPage } from "@/features/plugins/plugin-page";
@@ -24,7 +26,7 @@ import { StoryPage } from "@/features/stories/story-page";
 import { WORLD_PATH } from "@/features/worlds/world-actions";
 import { WorldPage } from "@/features/worlds/world-page";
 import { WorldsPage } from "@/features/worlds/worlds-page";
-import { AppLayout } from "@/layout/app-layout";
+import { AppLayout, SCROLL_AREA } from "@/layout/app-layout";
 import { NotFoundPage } from "@/layout/not-found-page";
 import { valueOf } from "@/lib/command-result";
 import {
@@ -57,8 +59,19 @@ const rootRoute = createRootRoute({
 });
 
 const overviewRoute = createRoute({
-  component: OverviewPage,
+  component: function OverviewRoute() {
+    return <OverviewPage {...overviewRoute.useLoaderData()} />;
+  },
   getParentRoute: () => rootRoute,
+  loader: async () => {
+    const [characters, places, projects, stories] = await Promise.all([
+      window.storypilot.run("characters.list", {}).then(valueOf),
+      window.storypilot.run("places.list", {}).then(valueOf),
+      window.storypilot.run("projects.list", {}).then(valueOf),
+      window.storypilot.run("stories.list", {}).then(valueOf),
+    ]);
+    return { characters, places, projects, stories };
+  },
   path: OVERVIEW.path,
 });
 
@@ -140,12 +153,13 @@ const projectsRoute = createRoute({
   },
   getParentRoute: () => rootRoute,
   loader: async () => {
-    const [characters, places, projects] = await Promise.all([
+    const [characters, places, projects, stories] = await Promise.all([
       window.storypilot.run("characters.list", {}).then(valueOf),
       window.storypilot.run("places.list", {}).then(valueOf),
       window.storypilot.run("projects.list", {}).then(valueOf),
+      window.storypilot.run("stories.list", {}).then(valueOf),
     ]);
-    return { characters, places, projects };
+    return { characters, places, projects, stories };
   },
   path: `/${PROJECTS.slug}`,
 });
@@ -167,6 +181,30 @@ const charactersRoute = createRoute({
   path: `/${CHARACTERS.slug}`,
 });
 
+const characterRoute = createRoute({
+  component: function CharacterRoute() {
+    const { characterId } = characterRoute.useParams();
+    return (
+      <CharacterPage
+        {...characterRoute.useLoaderData()}
+        characterId={characterId}
+        key={characterId}
+      />
+    );
+  },
+  // The progress starts from this data, so an old copy must not be shown first.
+  gcTime: 0,
+  getParentRoute: () => rootRoute,
+  loader: async () => {
+    const [characters, savedWork] = await Promise.all([
+      window.storypilot.run("characters.list", {}).then(valueOf),
+      readChromeWork(),
+    ]);
+    return { characters, savedWork };
+  },
+  path: `/${CHARACTERS.slug}/$characterId`,
+});
+
 const placesRoute = createRoute({
   component: function PlacesRoute() {
     return <PlacesPage {...placesRoute.useLoaderData()} />;
@@ -182,6 +220,24 @@ const placesRoute = createRoute({
     return { places, savedWork };
   },
   path: `/${PLACES.slug}`,
+});
+
+const placeRoute = createRoute({
+  component: function PlaceRoute() {
+    const { placeId } = placeRoute.useParams();
+    return <PlacePage {...placeRoute.useLoaderData()} key={placeId} placeId={placeId} />;
+  },
+  // The progress starts from this data, so an old copy must not be shown first.
+  gcTime: 0,
+  getParentRoute: () => rootRoute,
+  loader: async () => {
+    const [places, savedWork] = await Promise.all([
+      window.storypilot.run("places.list", {}).then(valueOf),
+      readChromeWork(),
+    ]);
+    return { places, savedWork };
+  },
+  path: `/${PLACES.slug}/$placeId`,
 });
 
 const worldsRoute = createRoute({
@@ -346,6 +402,9 @@ const plannedRoute = createRoute({
 /** Hash history, because the packaged app loads from a file and has no server paths. */
 export const router = createRouter({
   history: createHashHistory(),
+  // A new page starts at its top, and going back returns to where the user was.
+  scrollRestoration: true,
+  scrollToTopSelectors: [`[data-scroll-restoration-id="${SCROLL_AREA}"]`],
   routeTree: rootRoute.addChildren([
     overviewRoute,
     settingsRoute,
@@ -356,7 +415,9 @@ export const router = createRouter({
     worldsRoute,
     worldRoute,
     charactersRoute,
+    characterRoute,
     placesRoute,
+    placeRoute,
     storiesRoute,
     storyRoute,
     episodeRoute,

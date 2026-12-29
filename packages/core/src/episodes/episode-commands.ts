@@ -3,6 +3,7 @@ import { characterIdSchema } from "@packages/db/characters/character-id";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { deleteEpisode, insertEpisode, listEpisodes } from "@packages/db/episodes/query";
 import { placeIdSchema } from "@packages/db/places/place-id";
+import { listCovers } from "@packages/db/stories/covers";
 import { storyIdSchema } from "@packages/db/stories/story-id";
 import { defineCommand } from "../define-command";
 import { mustHaveNoPendingPost } from "../publish/delete-guard";
@@ -51,9 +52,16 @@ export const EPISODE_COMMANDS = {
     },
   }),
   "episodes.list": defineCommand({
-    description: "List the episodes of a story in order, with the idea and the language of each.",
+    description:
+      "List the episodes of a story in order, with the idea and the language of each. cover is the file name of one of the drawn pictures of an episode, or null.",
     effect: "read",
     input: z.object({ storyId: storyIdSchema }),
-    run: ({ db }, { storyId }) => listEpisodes(db, storyId),
+    run: ({ db }, { storyId }) => {
+      const covers = listCovers(db).episodes;
+      return listEpisodes(db, storyId).map((episode) => ({
+        ...episode,
+        cover: covers.get(episode.id) ?? null,
+      }));
+    },
   }),
 };

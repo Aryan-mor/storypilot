@@ -2,6 +2,7 @@ import { z } from "zod";
 import { insertEpisode, listEpisodes } from "@packages/db/episodes/query";
 import { projectIdSchema } from "@packages/db/projects/project-id";
 import { findProject } from "@packages/db/projects/query";
+import { listCovers } from "@packages/db/stories/covers";
 import { deleteStory, insertStory, listStories, renameStory } from "@packages/db/stories/query";
 import { storyIdSchema } from "@packages/db/stories/story-id";
 import { worldIdSchema } from "@packages/db/worlds/world-id";
@@ -50,10 +51,18 @@ export const STORY_COMMANDS = {
     },
   }),
   "stories.list": defineCommand({
-    description: "List the stories of one project, or of all projects, newest first.",
+    description:
+      "List the stories of one project, or of all projects, newest first. episodeCount is how many episodes a story has. cover is the file name of one of its drawn pictures, or null.",
     effect: "read",
     input: z.object({ projectId: projectIdSchema.optional() }),
-    run: ({ db }, { projectId }) => listStories(db, projectId),
+    run: ({ db }, { projectId }) => {
+      const covers = listCovers(db).stories;
+      return listStories(db, projectId).map((story) => ({
+        ...story,
+        cover: covers.get(story.id) ?? null,
+        episodeCount: listEpisodes(db, story.id).length,
+      }));
+    },
   }),
   "stories.rename": defineCommand({
     description: "Change the title of a story.",

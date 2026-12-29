@@ -1,4 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
+import { Film, Plus } from "lucide-react";
 import { useState } from "react";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
@@ -41,6 +42,7 @@ export const StoryPage = ({ episodes, story }: StoryPageProps) => {
       }}
       size="sm"
     >
+      <Plus />
       New episode
     </Button>
   );
@@ -56,7 +58,9 @@ export const StoryPage = ({ episodes, story }: StoryPageProps) => {
       <div className="space-y-4">
         <ProblemText problem={problem} />
         {isEmpty ? (
-          <EmptyState action={newEpisode}>No episodes yet.</EmptyState>
+          <EmptyState action={newEpisode} icon={Film}>
+            No episodes yet.
+          </EmptyState>
         ) : (
           <EpisodeList episodes={episodes} onChanged={reload} storyId={story.id} />
         )}

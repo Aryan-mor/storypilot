@@ -6,13 +6,14 @@ import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
 import { CHANGED_PLACE_FIELDS, PLACE_FIELDS } from "./place-fields";
 
-type Place = CommandOutput<"places.create">;
+export type Place = CommandOutput<"places.create">;
 
 /** What the user can do with a place, apart from its picture. */
 export const placeActions = (
   { changedFrom, description, id, name }: Place,
   onChanged: () => Promise<void>,
-): MenuAction[] => [
+  onDeleted: () => Promise<void> = onChanged,
+): [edit: MenuAction, addChanged: MenuAction, remove: MenuAction] => [
   {
     dialog: (control) => (
       <FormDialog
@@ -68,7 +69,7 @@ export const placeActions = (
         name={name}
         onDelete={async () => {
           const result = await window.storypilot.run("places.delete", { id });
-          await onChanged();
+          await (result.ok ? onDeleted() : onChanged());
           return problemOf(result);
         }}
       />

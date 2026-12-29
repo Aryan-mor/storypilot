@@ -1,3 +1,4 @@
+import { PictureImage } from "@/components/picture-image";
 import { SavedPicture } from "@/components/saved-picture";
 import type { WorldId } from "@packages/db/worlds/worlds";
 import { builtInOutfit } from "./outfit-pictures";
@@ -21,5 +22,7 @@ export const OutfitImage = ({
     return <SavedPicture alt={alt} className={className} key={picture} name={picture} />;
   }
   const builtIn = builtInOutfit(worldId, id);
-  return builtIn ? <img alt={alt} className={className} src={builtIn} /> : null;
+  return builtIn ? (
+    <PictureImage alt={alt} className={className} mediaType="image/jpeg" src={builtIn} />
+  ) : null;
 };

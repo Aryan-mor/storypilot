@@ -1,6 +1,8 @@
+import { Film } from "lucide-react";
 import { ActionMenu } from "@/components/action-menu";
+import { CardPicture } from "@/components/card-picture";
 import { DeleteDialog } from "@/components/delete-dialog";
-import { ItemList, ItemRow } from "@/components/item-list";
+import { Gallery, GalleryCard } from "@/components/gallery";
 import { problemOf } from "@/lib/command-result";
 import { STORIES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
@@ -20,11 +22,11 @@ export const EpisodeList = ({ episodes, onChanged, storyId }: EpisodeListProps) 
   };
 
   return (
-    <ItemList>
+    <Gallery size="large">
       {episodes.map((episode) => {
         const title = episodeTitle(episode);
         return (
-          <ItemRow
+          <GalleryCard
             actions={
               <ActionMenu
                 actions={[
@@ -44,13 +46,15 @@ export const EpisodeList = ({ episodes, onChanged, storyId }: EpisodeListProps) 
                 name={title}
               />
             }
-            detail={episode.idea ?? "Nothing written yet"}
+            detail={<bdi>{episode.idea ?? "Nothing written yet"}</bdi>}
             key={episode.id}
+            picture={<CardPicture alt={title} icon={Film} picture={episode.cover} />}
+            shape="cover"
             title={title}
             to={`/${STORIES.slug}/${storyId}/episodes/${episode.id}`}
           />
         );
       })}
-    </ItemList>
+    </Gallery>
   );
 };

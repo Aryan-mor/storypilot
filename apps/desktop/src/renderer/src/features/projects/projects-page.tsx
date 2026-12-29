@@ -1,22 +1,23 @@
 import { useRouter } from "@tanstack/react-router";
+import { FolderKanban } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialogButton } from "@/components/form-dialog-button";
-import { ItemList } from "@/components/item-list";
 import { NameForm } from "@/components/name-form";
 import { PageHeader } from "@/layout/page-header";
 import { problemOf } from "@/lib/command-result";
 import { PROJECTS } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
 import { MAX_PROJECT_NAME_LENGTH } from "@packages/core/projects/project-limits";
-import { ProjectRow } from "./project-row";
+import { ProjectCard } from "./project-card";
 
 interface ProjectsPageProps {
   characters: CommandOutput<"characters.list">;
   places: CommandOutput<"places.list">;
   projects: CommandOutput<"projects.list">;
+  stories: CommandOutput<"stories.list">;
 }
 
-export const ProjectsPage = ({ characters, places, projects }: ProjectsPageProps) => {
+export const ProjectsPage = ({ characters, places, projects, stories }: ProjectsPageProps) => {
   const router = useRouter();
   const reload = (): Promise<void> => router.invalidate();
   const isEmpty = projects.length === 0;
@@ -52,19 +53,22 @@ export const ProjectsPage = ({ characters, places, projects }: ProjectsPageProps
         title={PROJECTS.title}
       />
       {isEmpty ? (
-        <EmptyState action={newProject}>No projects yet.</EmptyState>
+        <EmptyState action={newProject} icon={FolderKanban}>
+          No projects yet.
+        </EmptyState>
       ) : (
-        <ItemList>
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
           {projects.map((project) => (
-            <ProjectRow
+            <ProjectCard
               characters={characters}
               key={project.id}
               onChanged={reload}
               places={places}
               project={project}
+              stories={stories}
             />
           ))}
-        </ItemList>
+        </ul>
       )}
     </>
   );

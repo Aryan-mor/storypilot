@@ -18,6 +18,8 @@ const CHANGED_PLACE_QUESTION =
 interface PictureTileProps {
   /** What the user can do besides making the picture again. */
   actions?: readonly MenuAction[];
+  /** False where the page says it beside the picture. */
+  hasWords?: boolean;
   isBusy: boolean;
   isDrawing: boolean;
   item: Omit<StoryboardItem, "id" | "isReady" | "newPicture">;
@@ -32,6 +34,7 @@ interface PictureTileProps {
 
 export const PictureTile = ({
   actions = [],
+  hasWords = true,
   isBusy,
   isDrawing,
   item,
@@ -79,14 +82,16 @@ export const PictureTile = ({
           title={title}
         />
         {label ? <p className="text-xs text-muted-foreground">{label}</p> : null}
-        {changedFrom ? (
+        {hasWords && changedFrom ? (
           <p className="line-clamp-1 text-xs text-muted-foreground" title={changedFrom}>
             Made from: <bdi>{changedFrom}</bdi>
           </p>
         ) : null}
-        <p className="line-clamp-2 text-xs text-pretty text-muted-foreground" title={description}>
-          {description}
-        </p>
+        {hasWords ? (
+          <p className="line-clamp-2 text-xs text-pretty text-muted-foreground" title={description}>
+            {description}
+          </p>
+        ) : null}
       </div>
       {/* Without a picture, the reason stands in its place. */}
       {picture && note ? <p className="text-xs text-pretty">{note}</p> : null}

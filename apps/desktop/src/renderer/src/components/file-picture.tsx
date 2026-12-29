@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PictureImage } from "@/components/picture-image";
 import type { PictureFile } from "@packages/protocol/files";
 
 interface FilePictureProps {
@@ -20,5 +21,7 @@ export const FilePicture = ({ alt, className, file }: FilePictureProps) => {
     };
   }, [file]);
 
-  return url ? <img alt={alt} className={className} src={url} /> : null;
+  return url ? (
+    <PictureImage alt={alt} className={className} mediaType={file.mediaType} src={url} />
+  ) : null;
 };

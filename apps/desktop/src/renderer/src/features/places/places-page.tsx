@@ -1,20 +1,21 @@
 import { useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { MapPin } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
-import { ProblemText } from "@/components/problem-text";
+import { Gallery } from "@/components/gallery";
+import { SearchField } from "@/components/search-field";
+import { Toolbar } from "@/components/toolbar";
 import { ChromeStatus } from "@/features/chrome-work/chrome-status";
 import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
-import { PictureGrid } from "@/features/storyboard/picture-grid";
-import { PictureTile } from "@/features/storyboard/picture-tile";
 import { useWorldName } from "@/features/worlds/use-worlds";
 import { useWorldFilter, WorldFilter } from "@/features/worlds/world-filter";
 import { PageHeader } from "@/layout/page-header";
-import { problemOf } from "@/lib/command-result";
+import { countText } from "@/lib/count-text";
+import { matchesSearch } from "@/lib/matches-search";
+import { useKeptState } from "@/lib/use-kept-state";
 import { PLACES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
-import type { Problem } from "@packages/core/problem";
 import { NewPlace } from "./new-place";
-import { placeActions } from "./place-actions";
+import { PlaceTile } from "./place-tile";
 
 interface PlacesPageProps {
   places: CommandOutput<"places.list">;
@@ -26,21 +27,12 @@ export const PlacesPage = ({ places, savedWork }: PlacesPageProps) => {
   const router = useRouter();
   const worldName = useWorldName();
   const reload = (): Promise<void> => router.invalidate();
-  const [problem, setProblem] = useState("");
-  const { isBusy, work } = useChromeWork(savedWork);
-  const { filter, firstWorld, setFilter, shown } = useWorldFilter(places);
+  const { work } = useChromeWork(savedWork);
+  const { filter, firstWorld, setFilter, shown } = useWorldFilter("places", places);
+  const [search, setSearch] = useKeptState("places.search", "");
+  const found = shown.filter(({ name }) => matchesSearch(name, search));
   const newPlace = <NewPlace firstWorld={firstWorld} onChanged={reload} />;
   const isEmpty = places.length === 0;
-
-  const run = async (job: Promise<Problem | { ok: true }>): Promise<string> => {
-    const nextProblem = problemOf(await job);
-    await reload();
-    return nextProblem;
-  };
-
-  const finish = async (job: Promise<Problem | { ok: true }>): Promise<void> => {
-    setProblem(await run(job));
-  };
 
   return (
     <>
@@ -49,43 +41,31 @@ export const PlacesPage = ({ places, savedWork }: PlacesPageProps) => {
         summary={PLACES.summary}
         title={PLACES.title}
       />
-      <div className="space-y-4">
+      <div className="space-y-5">
         <ChromeStatus work={work} />
-        <ProblemText problem={problem} />
-        {isEmpty ? null : <WorldFilter onChange={setFilter} value={filter} />}
-        {!isEmpty && shown.length === 0 ? (
-          <EmptyState action={newPlace}>No places in this world yet.</EmptyState>
-        ) : null}
         {isEmpty ? (
-          <EmptyState action={newPlace}>
+          <EmptyState action={newPlace} icon={MapPin}>
             No places yet. The ones that a script needs are added when you approve it.
           </EmptyState>
         ) : (
-          <PictureGrid>
-            {shown.map((place) => (
-              <PictureTile
-                actions={placeActions(place, reload)}
-                isBusy={isBusy}
-                isDrawing={false}
-                item={{ ...place, kind: "place", source: place.changedFrom, title: place.name }}
-                key={place.id}
-                label={worldName(place.world)}
-                onApprove={(picture) => {
-                  const input = { picture, placeId: place.id };
-                  void finish(window.storypilot.places.approvePicture(input));
-                }}
-                onChoose={(bytes) =>
-                  run(window.storypilot.places.choosePicture({ bytes, placeId: place.id }))
-                }
-                onDraw={() => {
-                  void finish(window.storypilot.places.startPicture({ placeId: place.id }));
-                }}
-                onRemake={(note) =>
-                  run(window.storypilot.places.startPicture({ note, placeId: place.id }))
-                }
-              />
-            ))}
-          </PictureGrid>
+          <>
+            <Toolbar count={countText(found.length, "place")}>
+              <SearchField label="Search by name" onChange={setSearch} value={search} />
+              <WorldFilter onChange={setFilter} value={filter} />
+            </Toolbar>
+            {found.length === 0 ? (
+              <EmptyState action={newPlace} icon={MapPin}>
+                {shown.length === 0
+                  ? "No places in this world yet."
+                  : "No place matches. Change the search or the world."}
+              </EmptyState>
+            ) : null}
+            <Gallery>
+              {found.map((place) => (
+                <PlaceTile key={place.id} place={place} worldName={worldName(place.world)} />
+              ))}
+            </Gallery>
+          </>
         )}
       </div>
     </>
