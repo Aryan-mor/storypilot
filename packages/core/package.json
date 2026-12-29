@@ -10,6 +10,7 @@
   "exports": {
     "./characters/character-limits": "./src/characters/character-limits.ts",
     "./characters/face-photo": "./src/characters/face-photo.ts",
+    "./characters/look-reference": "./src/characters/look-reference.ts",
     "./characters/sheets": "./src/characters/sheets.ts",
     "./chat/answer-source": "./src/chat/answer-source.ts",
     "./chat/chat-source": "./src/chat/chat-source.ts",

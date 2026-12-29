@@ -5,6 +5,7 @@ import type { Broadcasts } from "../shared/broadcasts";
 import {
   APPROVE_SHEET_CHANNEL,
   CHOOSE_FACE_PHOTO_CHANNEL,
+  CHOOSE_LOOK_REFERENCE_CHANNEL,
   CHOOSE_SHEET_CHANNEL,
   START_SHEET_CHANNEL,
 } from "../shared/character-channels";
@@ -143,6 +144,7 @@ const api: WindowApi = {
   characters: {
     approveSheet: (input) => ipcRenderer.invoke(APPROVE_SHEET_CHANNEL, input),
     chooseFacePhoto: (input) => ipcRenderer.invoke(CHOOSE_FACE_PHOTO_CHANNEL, input),
+    chooseLookReference: (input) => ipcRenderer.invoke(CHOOSE_LOOK_REFERENCE_CHANNEL, input),
     chooseSheet: (input) => ipcRenderer.invoke(CHOOSE_SHEET_CHANNEL, input),
     startSheet: (input) => ipcRenderer.invoke(START_SHEET_CHANNEL, input),
   },

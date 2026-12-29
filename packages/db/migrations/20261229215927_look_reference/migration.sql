@@ -1,0 +1,1 @@
+ALTER TABLE `looks` ADD `reference_picture` text;

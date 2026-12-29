@@ -18,6 +18,8 @@ export interface TextField<Name extends string> {
 interface TextFormProps<Name extends string> {
   /** Another input, right of the first field, which may fill in texts. */
   aside?: (setText: Dispatch<SetStateAction<Record<Name, string>>>) => ReactNode;
+  /** Inputs that are not texts, above the button. */
+  extra?: ReactNode;
   fields: readonly TextField<Name>[];
   firstText: Record<Name, string>;
   /** Something besides the texts is still missing. */
@@ -30,6 +32,7 @@ interface TextFormProps<Name extends string> {
 /** A form of texts. Those that are not optional have to be filled in. */
 export const TextForm = <Name extends string>({
   aside,
+  extra,
   fields,
   firstText,
   isMissing = false,
@@ -65,7 +68,16 @@ export const TextForm = <Name extends string>({
                 },
                 value: text[name],
               };
-              return isLong ? <Textarea className="max-h-60" {...props} /> : <Input {...props} />;
+              return isLong ? (
+                <>
+                  <Textarea className="max-h-60" {...props} />
+                  <p className="text-end text-xs text-muted-foreground tabular-nums">
+                    {text[name].length} / {maxLength}
+                  </p>
+                </>
+              ) : (
+                <Input {...props} />
+              );
             }}
           </Field>
         );
@@ -78,6 +90,7 @@ export const TextForm = <Name extends string>({
           field
         );
       })}
+      {extra}
       <ProblemText problem={problem} />
       <Button
         disabled={

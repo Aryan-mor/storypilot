@@ -23,7 +23,12 @@ import { checkChildWords } from "../worlds/child-safety";
 import { mustFindKind, mustFindWorld } from "../worlds/must-find-world";
 import { subjectOf } from "../worlds/subject-of";
 import { mustFindCharacter, mustFindLook } from "./must-find-character";
-import { sheetPrompt, withClothesPicture, withFacePhoto } from "./sheet-prompt";
+import {
+  sheetPrompt,
+  withClothesPicture,
+  withFacePhoto,
+  withReferencePicture,
+} from "./sheet-prompt";
 
 /** The identity sheet of a character, or the outfit sheet of one of its looks. */
 export type SheetId =
@@ -40,12 +45,19 @@ interface SheetTools {
   pictures: PictureMaker;
 }
 
+/** A picture that the user chose, and the words that say what it is. */
+interface OwnPicture {
+  describe: (prompt: string, image: number, subject: Subject) => string;
+  name: "face photo" | "reference picture";
+  picture: PictureName;
+}
+
 interface SheetOrder {
   /** Whose outfit picture goes to the service after the other references. */
   clothesOf?: Pick<Character, "kind" | "world">;
-  /** Goes to the service last, so that the outfit stays image 1. */
-  facePhoto?: PictureName | null;
   keep: (picture: PictureName) => void;
+  /** Goes to the service last, so that the outfit or the identity sheet stays image 1. */
+  own?: OwnPicture | undefined;
   prompt: string;
   references: readonly PictureName[];
   subject: Subject;
@@ -58,6 +70,12 @@ const approvedIdentity = ({ approvedAt, picture }: Character): PictureName => {
   return picture;
 };
 
+const ownPicture = (
+  name: OwnPicture["name"],
+  picture: PictureName | null,
+  describe: OwnPicture["describe"],
+): OwnPicture | undefined => (picture ? { describe, name, picture } : undefined);
+
 /** The outfit sheet shows the face of an older identity sheet. */
 export const isOutdated = (character: Character, { drawnFrom, picture }: Look): boolean =>
   picture !== null && drawnFrom !== character.picture;
@@ -67,11 +85,11 @@ const identityOrder = (db: Database, id: CharacterId): SheetOrder => {
   const world = mustFindWorld(db, character.world);
   return {
     clothesOf: character,
-    facePhoto: character.facePhoto,
     keep: (picture) => {
       mustFindCharacter(db, id);
       saveIdentity(db, id, picture);
     },
+    own: ownPicture("face photo", character.facePhoto, withFacePhoto),
     prompt: sheetPrompt(world, character),
     references: [],
     subject: subjectOf(world, character.kind),
@@ -79,7 +97,7 @@ const identityOrder = (db: Database, id: CharacterId): SheetOrder => {
 };
 
 const outfitOrder = (db: Database, id: LookId): SheetOrder => {
-  const { characterId, outfit } = mustFindLook(db, id);
+  const { characterId, outfit, referencePicture } = mustFindLook(db, id);
   const character = mustFindCharacter(db, characterId);
   const drawnFrom = approvedIdentity(character);
   const world = mustFindWorld(db, character.world);
@@ -88,6 +106,7 @@ const outfitOrder = (db: Database, id: LookId): SheetOrder => {
       mustFindLook(db, id);
       saveOutfit(db, id, { drawnFrom, picture });
     },
+    own: ownPicture("reference picture", referencePicture, withReferencePicture),
     prompt: sheetPrompt(world, character, outfit),
     references: [drawnFrom],
     subject: subjectOf(world, character.kind),
@@ -145,17 +164,17 @@ export const startSheet = async (
   /** What to do differently this time. */
   note?: string,
 ): Promise<Problem | { ok: true }> => {
-  const { clothesOf, facePhoto, keep, prompt, references, subject } = orderOf(db, sheet);
-  if (subject === "child" && facePhoto) {
-    throw new Error("A child is drawn from words only. Remove the face photo first");
+  const { clothesOf, keep, own, prompt, references, subject } = orderOf(db, sheet);
+  if (subject === "child" && own) {
+    throw new Error(`A child is drawn from words only. Remove the ${own.name} first`);
   }
   const read = (picture: PictureName) => readPicture(folder, picture);
   const files = await Promise.all(references.map(read));
   const outfit = clothesOf ? await readClothes({ clothes, db, folder }, clothesOf) : [];
-  const face = facePhoto ? [await read(facePhoto)] : [];
-  const attached = [...files, ...outfit, ...face];
+  const chosen = own ? [await read(own.picture)] : [];
+  const attached = [...files, ...outfit, ...chosen];
   const dressed = outfit.length > 0 && subject === "child" ? withClothesPicture(prompt) : prompt;
-  const text = facePhoto ? withFacePhoto(dressed, attached.length, subject) : dressed;
+  const text = own ? own.describe(dressed, attached.length, subject) : dressed;
   const whole = withNote(text, note);
   if (subject === "child") {
     checkChildWords(whole);

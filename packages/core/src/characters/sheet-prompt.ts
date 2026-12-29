@@ -102,3 +102,9 @@ export const withFacePhoto = (prompt: string, image: number, subject: Subject = 
     prompt,
     `Image ${image} is a photo of this ${subject === "animal" ? "animal" : "person"}: show that same face in this art style, not prettier, plus what the description adds. Copy nothing else.`,
   ]);
+
+export const withReferencePicture = (prompt: string, image: number): string =>
+  oneLine([
+    prompt,
+    `Image ${image} is a reference for the outfit: take from it the clothes, accessories and condition that the Outfit text leaves open, in this art style; where they differ, the text wins. Never copy its face, hair, body, pose or background.`,
+  ]);

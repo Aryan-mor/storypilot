@@ -117,6 +117,7 @@ describe("the tools", () => {
       ["characters_update", false, false],
       ["looks_create", false, false],
       ["looks_delete", false, true],
+      ["looks_removeReference", false, false],
       ["looks_share", false, false],
       ["looks_update", false, false],
       ["places_create", false, false],

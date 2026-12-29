@@ -2,10 +2,9 @@ import type { MenuAction } from "@/components/action-menu";
 import { ConfirmForm } from "@/components/confirm-form";
 import { DeleteDialog } from "@/components/delete-dialog";
 import { FormDialog } from "@/components/form-dialog";
-import { TextForm } from "@/components/text-form";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
-import { LOOK_FIELDS } from "./character-fields";
+import { LookForm } from "./look-form";
 import { SheetPanel } from "./sheet-panel";
 
 type Character = CommandOutput<"characters.create">;
@@ -25,20 +24,11 @@ export const LookPanel = ({ character, isBusy, look, onChanged }: LookPanelProps
     dialog: (control) => (
       <FormDialog
         control={control}
-        description="After a new outfit, its sheet needs your approval again."
+        description="After a new outfit or reference picture, its sheet needs your approval again."
         title="Edit look"
       >
         {(finish) => (
-          <TextForm
-            fields={LOOK_FIELDS}
-            firstText={{ name, outfit }}
-            onSubmit={async (text) => {
-              const result = await window.storypilot.run("looks.update", { ...text, id });
-              await onChanged();
-              return finish(problemOf(result));
-            }}
-            submitText="Save"
-          />
+          <LookForm character={character} finish={finish} look={look} onChanged={onChanged} />
         )}
       </FormDialog>
     ),

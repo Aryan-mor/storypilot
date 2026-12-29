@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_WORLDS } from "@packages/db/worlds/worlds";
 import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
+import { MAX_PICTURE_NOTE_LENGTH } from "../pictures/picture-limits";
+import { withNote } from "../pictures/with-note";
 import { kindsOf, WORLDS } from "../worlds/worlds";
 import {
   MAX_CHARACTER_NAME_LENGTH,
   MAX_DESCRIPTION_LENGTH,
   MAX_OUTFIT_LENGTH,
 } from "./character-limits";
-import { sheetPrompt } from "./sheet-prompt";
+import { sheetPrompt, withReferencePicture } from "./sheet-prompt";
 
 describe("sheetPrompt", () => {
   const everyKind = BUILT_IN_WORLDS.flatMap((world) =>
@@ -17,10 +19,11 @@ describe("sheetPrompt", () => {
   it.each(everyKind)("fits in Flow with a long text of $world, $kind", ({ kind, world }) => {
     const name = "n".repeat(MAX_CHARACTER_NAME_LENGTH);
     const described = { description: "d".repeat(MAX_DESCRIPTION_LENGTH), kind, name };
-    const dressed = { description: "d".repeat(300), kind, name };
+    const outfit = "o".repeat(MAX_OUTFIT_LENGTH);
+    const note = "n".repeat(MAX_PICTURE_NOTE_LENGTH);
     const prompts = [
-      sheetPrompt(WORLDS[world], described),
-      sheetPrompt(WORLDS[world], dressed, "o".repeat(MAX_OUTFIT_LENGTH)),
+      withNote(sheetPrompt(WORLDS[world], described), note),
+      withNote(withReferencePicture(sheetPrompt(WORLDS[world], described, outfit), 2), note),
     ];
     for (const prompt of prompts) {
       expect(prompt.length).toBeLessThanOrEqual(MAX_PROMPT_LENGTH);

@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { Field } from "@/components/field";
 import type { FormDialogProps } from "@/components/form-dialog";
+import { PictureFileField } from "@/components/picture-file-field";
 import { ProblemText } from "@/components/problem-text";
 import { useSaving } from "@/lib/use-saving";
-import { PICTURE_MEDIA_TYPES } from "@packages/protocol/picture-options";
 import { Button } from "@packages/ui/components/button";
-import { Input } from "@packages/ui/components/input";
 
 const BEST_SHAPES = { tall: "A tall 9:16", wide: "A wide 16:9" } as const;
 
@@ -26,18 +24,7 @@ export const ChoosePictureForm = ({ isBusy = false, onSubmit }: ChoosePictureFor
 
   return (
     <form className="space-y-4" onSubmit={submit}>
-      <Field label="Picture file">
-        {({ id }) => (
-          <Input
-            accept={PICTURE_MEDIA_TYPES.join(",")}
-            id={id}
-            onChange={(event) => {
-              setFile(event.target.files?.[0]);
-            }}
-            type="file"
-          />
-        )}
-      </Field>
+      <PictureFileField label="Picture file" onChange={setFile} />
       <ProblemText problem={problem} />
       <Button disabled={isBusy || isSaving || !file} type="submit">
         Use this picture

@@ -5,6 +5,7 @@ import {
   deleteLook,
   insertLook,
   listLooks,
+  setLookReference,
   shareLook,
   updateLook,
   withdrawLook,
@@ -60,6 +61,17 @@ export const LOOK_COMMANDS = {
         );
       }
       deleteLook(db, id);
+    },
+  }),
+  "looks.removeReference": defineCommand({
+    description:
+      "Stop drawing the outfit sheet of a look after the user's reference picture. It withdraws the user's approval of the sheet. The picture file is kept, but only the user can set one again.",
+    effect: "write",
+    input: z.object({ id: lookIdSchema }),
+    run: ({ db }, { id }) => {
+      mustFindLook(db, id);
+      setLookReference(db, id, null);
+      withdrawLook(db, id);
     },
   }),
   "looks.share": defineCommand({

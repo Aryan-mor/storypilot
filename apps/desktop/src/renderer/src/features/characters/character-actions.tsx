@@ -1,12 +1,11 @@
 import type { MenuAction } from "@/components/action-menu";
 import { DeleteDialog } from "@/components/delete-dialog";
 import { FormDialog } from "@/components/form-dialog";
-import { TextForm } from "@/components/text-form";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
-import { LOOK_FIELDS } from "./character-fields";
 import { CharacterForm } from "./character-form";
 import { FacePhotoForm } from "./face-photo-form";
+import { LookForm } from "./look-form";
 import { VoiceForm } from "./voice-form";
 
 export type Character = CommandOutput<"characters.create">;
@@ -28,19 +27,7 @@ export const characterActions = ({ character, onChanged, onDeleted }: CharacterA
         description="Another outfit or condition of the same person. Scripts can use it when the story calls for it."
         title={`New look of ${name}`}
       >
-        {(finish) => (
-          <TextForm
-            fields={LOOK_FIELDS}
-            firstText={{ name: "", outfit: "" }}
-            onSubmit={async (text) => {
-              const input = { ...text, characterId: id };
-              const result = await window.storypilot.run("looks.create", input);
-              await onChanged();
-              return finish(problemOf(result));
-            }}
-            submitText="Add look"
-          />
-        )}
+        {(finish) => <LookForm character={character} finish={finish} onChanged={onChanged} />}
       </FormDialog>
     ),
     label: "Add look",

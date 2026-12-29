@@ -1,5 +1,6 @@
 import { ipcMain } from "electron";
 import { chooseFacePhoto } from "@packages/core/characters/face-photo";
+import { chooseLookReference } from "@packages/core/characters/look-reference";
 import { approveCharacterSheet, chooseSheet, startSheet } from "@packages/core/characters/sheets";
 import type { PictureMaker } from "@packages/core/pictures/picture-maker";
 import { attempt, type Problem } from "@packages/core/problem";
@@ -7,12 +8,14 @@ import type { Database } from "@packages/db/database";
 import {
   APPROVE_SHEET_CHANNEL,
   CHOOSE_FACE_PHOTO_CHANNEL,
+  CHOOSE_LOOK_REFERENCE_CHANNEL,
   CHOOSE_SHEET_CHANNEL,
   START_SHEET_CHANNEL,
 } from "../../shared/character-channels";
 import {
   approvalInputSchema,
   chooseFacePhotoInputSchema,
+  chooseLookReferenceInputSchema,
   chooseSheetInputSchema,
   drawSheetInputSchema,
 } from "../../shared/characters";
@@ -42,6 +45,12 @@ const chooseFace = (tools: CharacterTools, input: unknown): Promise<Problem | { 
     return chooseFacePhoto(tools, characterId, bytes);
   });
 
+const chooseReference = (tools: CharacterTools, input: unknown): Promise<Problem | { ok: true }> =>
+  attempt(() => {
+    const { bytes, lookId } = chooseLookReferenceInputSchema.parse(input);
+    return chooseLookReference(tools, lookId, bytes);
+  });
+
 const approve = (db: Database, input: unknown): Promise<Problem | { ok: true }> =>
   attempt(() => {
     const { picture, sheet } = approvalInputSchema.parse(input);
@@ -52,6 +61,9 @@ const approve = (db: Database, input: unknown): Promise<Problem | { ok: true }> 
 export const registerCharacterHandlers = (tools: CharacterTools): void => {
   ipcMain.handle(APPROVE_SHEET_CHANNEL, (_event, input: unknown) => approve(tools.db, input));
   ipcMain.handle(CHOOSE_FACE_PHOTO_CHANNEL, (_event, input: unknown) => chooseFace(tools, input));
+  ipcMain.handle(CHOOSE_LOOK_REFERENCE_CHANNEL, (_event, input: unknown) =>
+    chooseReference(tools, input),
+  );
   ipcMain.handle(CHOOSE_SHEET_CHANNEL, (_event, input: unknown) => choose(tools, input));
   ipcMain.handle(START_SHEET_CHANNEL, (_event, input: unknown) => start(tools, input));
 };

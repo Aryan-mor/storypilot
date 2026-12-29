@@ -11,6 +11,7 @@ import { keyOf, lookKey, NARRATOR, personKey, type Cast, type CastMember } from 
 import { describeEnding, type Ending } from "./ending";
 import { placeKeyOf, type KnownPlaces } from "./known-places";
 import {
+  KNOWN_OUTFIT_LENGTH,
   MAX_LINES,
   MAX_LOOKS,
   MAX_PEOPLE,
@@ -183,6 +184,9 @@ const wornBy = (clothes: string, hasChild: boolean): string =>
     ? clothes
     : "a reference outfit that is not for this story, so give them a new look with everyday clothes";
 
+const briefly = (outfit: string): string =>
+  outfit.length > KNOWN_OUTFIT_LENGTH ? `${outfit.slice(0, KNOWN_OUTFIT_LENGTH)}…` : outfit;
+
 const describeCast = (world: World, cast: Cast, hasChild: boolean): string =>
   cast.size === 0
     ? `There are no characters. Tell the story with the narrator only.`
@@ -197,7 +201,7 @@ const describeCast = (world: World, cast: Cast, hasChild: boolean): string =>
             `Appearance: ${appearance}`,
             `Wears: ${wornBy(clothes, hasChild)}`,
             ...character.looks.map(
-              (look, index) => `${lookKey(key, index)}, ${look.name}: ${look.outfit}`,
+              (look, index) => `${lookKey(key, index)}, ${look.name}: ${briefly(look.outfit)}`,
             ),
           ].join("\n  ");
         })

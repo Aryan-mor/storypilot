@@ -47,6 +47,8 @@ export const looks = sqliteTable(
     outfit: text("outfit").notNull(),
     /** The newest outfit sheet. An older one stays only as a file. */
     picture: pictureName("picture"),
+    /** A picture of the user's own that the outfit sheet is drawn after. */
+    referencePicture: pictureName("reference_picture"),
   },
   (table) => [index("looks_character_id_idx").on(table.characterId)],
 );

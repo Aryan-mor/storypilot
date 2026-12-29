@@ -57,6 +57,7 @@ export const newLook = (characterId: CharacterId, text: LookText): Look => ({
   drawnFrom: null,
   id: lookIdSchema.parse(randomUUID()),
   picture: null,
+  referencePicture: null,
 });
 
 export const insertLook = (db: Database, characterId: CharacterId, text: LookText): Look => {
@@ -77,6 +78,10 @@ export const shareLook = (db: Database, id: LookId): void => {
 
 export const updateLook = (db: Database, id: LookId, text: LookText): void => {
   db.update(looks).set(text).where(eq(looks.id, id)).run();
+};
+
+export const setLookReference = (db: Database, id: LookId, picture: PictureName | null): void => {
+  db.update(looks).set({ referencePicture: picture }).where(eq(looks.id, id)).run();
 };
 
 export const deleteLook = (db: Database, id: LookId): void => {

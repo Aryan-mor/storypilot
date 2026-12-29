@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { insertLook, listLooks } from "@packages/db/characters/look-query";
+import { insertLook, listLooks, setLookReference } from "@packages/db/characters/look-query";
 import { insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
@@ -17,12 +17,15 @@ import { savePicture } from "../pictures/picture-files";
 import { MAX_PICTURE_NOTE_LENGTH } from "../pictures/picture-limits";
 import { MAX_CHARACTER_NAME_LENGTH, MAX_DESCRIPTION_LENGTH } from "./character-limits";
 import { chooseFacePhoto } from "./face-photo";
+import { chooseLookReference } from "./look-reference";
 import { mustFindCharacter } from "./must-find-character";
 import { approveCharacterSheet, chooseSheet, isOutdated, startSheet, type SheetId } from "./sheets";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
 const TEXT = { description: "A tall woman, 40", name: "Mina" };
 const LOOK = { name: "Coat", outfit: "A green coat" };
+
+const PHOTO = { bytes: new Uint8Array(11), mediaType: "image/png" } as const;
 
 type SheetKind = SheetId["kind"];
 
@@ -244,7 +247,7 @@ describe("the outfit picture", () => {
     });
   });
 
-  it("refuses a prompt that is too long for Flow, and says by how much", async () => {
+  it("sends the longest description with the longest note", async () => {
     runCommand({ db }, "characters.update", {
       description: "d".repeat(MAX_DESCRIPTION_LENGTH),
       kind: "woman",
@@ -253,14 +256,46 @@ describe("the outfit picture", () => {
     });
     const tools = { clothes: everyWorld(), db, folder, pictures: flow.pictures };
     const note = "x".repeat(MAX_PICTURE_NOTE_LENGTH);
-    await expect(startSheet(tools, sheetId("identity"), note)).rejects.toThrow(
-      /\d+ characters too long/,
-    );
+    await expect(startSheet(tools, sheetId("identity"), note)).resolves.toEqual({ ok: true });
+  });
+});
+
+describe("a reference picture of a look", () => {
+  const chooseReference = () => chooseLookReference({ db, folder }, look().id, PHOTO);
+
+  const dress = async (): Promise<void> => {
+    await make("identity");
+    approve("identity");
+    await make("outfit");
+  };
+
+  it("goes to the service after the identity sheet, and the prompt says what it is for", async () => {
+    await chooseReference();
+    await dress();
+    expect(lastStart()?.references).toEqual([toFileInfo(PICTURE), toFileInfo(PHOTO)]);
+    expect(lastStart()?.request.prompt).toContain("Image 2 is a reference for the outfit");
+  });
+
+  it("withdraws the approval of the sheet when it is set or removed", async () => {
+    await dress();
+    approve("outfit");
+    await chooseReference();
+    expect(sheet("outfit").approvedAt).toBeNull();
+    approve("outfit");
+    runCommand({ db }, "looks.removeReference", { id: look().id });
+    expect(sheet("outfit").approvedAt).toBeNull();
+  });
+
+  it("is not sent after the user removed it", async () => {
+    await chooseReference();
+    runCommand({ db }, "looks.removeReference", { id: look().id });
+    await dress();
+    expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
+    expect(lastStart()?.request.prompt).not.toContain("reference for the outfit");
   });
 });
 
 describe("a face photo", () => {
-  const PHOTO = { bytes: new Uint8Array(11), mediaType: "image/png" } as const;
   const FACE_LINE = "is a photo of this person";
 
   const choosePhoto = () => chooseFacePhoto({ db, folder }, character.id, PHOTO);
@@ -426,5 +461,28 @@ describe("the sheet of a child", () => {
       chooseFacePhoto({ db, folder }, id, { bytes: new Uint8Array(11), mediaType: "image/png" }),
     ).rejects.toThrow("without a photo");
     expect(startsOf(flow)).toEqual([]);
+  });
+
+  it("refuses a reference picture for a look, also one that was saved before", async () => {
+    const child = girl();
+    insertLook(db, child.id, LOOK);
+    const [childLook] = listLooks(db, child.id);
+    if (!childLook) {
+      throw new Error("No look");
+    }
+    await expect(chooseLookReference({ db, folder }, childLook.id, PHOTO)).rejects.toThrow(
+      "without a reference picture",
+    );
+    expect(await startSheet(tools(), identity(child.id))).toEqual({ ok: true });
+    await deliver(flow);
+    const drawn = mustFindCharacter(db, child.id).picture;
+    if (!drawn) {
+      throw new Error("No identity sheet");
+    }
+    approveCharacterSheet(db, identity(child.id), drawn);
+    setLookReference(db, childLook.id, await savePicture(folder, "c".repeat(36), PHOTO));
+    await expect(startSheet(tools(), { kind: "outfit", lookId: childLook.id })).rejects.toThrow(
+      "Remove the reference picture first",
+    );
   });
 });

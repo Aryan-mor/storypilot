@@ -126,12 +126,12 @@ The steps (**proposal**):
 
 Making one picture is built: the extension and the Pictures card on the Connections page. All four steps below are in the app, on the page of each story. They come from YS (`packages/images`, style `cinematic-realistic`) and were done by hand in Flow on 2026-12-23.
 
-| Step              | Shape | Reference pictures, in this order    |
-| ----------------- | ----- | ------------------------------------ |
-| 1. Identity sheet | 16:9  | The outfit picture of the kind       |
-| 2. Outfit sheet   | 16:9  | The identity sheet (only for a look) |
-| 3. Place          | 9:16  | None, or the place before it changed |
-| 4. Shot           | 9:16  | Sheet of each person, then place     |
+| Step                        | Shape | Reference pictures, in this order                              |
+| --------------------------- | ----- | -------------------------------------------------------------- |
+| 1. Identity sheet           | 16:9  | The outfit picture of the kind                                 |
+| 2. Outfit sheet (of a look) | 16:9  | The identity sheet, then the reference picture if there is one |
+| 3. Place                    | 9:16  | None, or the place before it changed                           |
+| 4. Shot                     | 9:16  | Sheet of each person, then place                               |
 
 - **A sheet** shows one person on a gray studio background: four full-body views, a large portrait and two smaller ones. The identity sheet shows the basic outfit of the picture for the character's world and kind (without a kind, the clothes of the description, or else a white T-shirt and jeans), and shots are drawn from it. An outfit sheet replaces those clothes and keeps the face.
 - **The result.** Two people kept their face, clothes and place across four shots, judged by eye.
@@ -357,7 +357,7 @@ The owner tried the work up to the script step on 2026-12-24 and said it works. 
 
 **Worlds (2026-12-28, step 3 of [Worlds](2026-12-28-worlds.md)):** Real, Anime and Semi-realistic Webtoon. A character, place or story belongs to one, which decides the kinds, the outfit pictures and the words of every picture. The two drawn worlds were tried by hand in Flow and in the app against the fake Flow page, not yet from the app on the real one. Users add their own worlds and kinds on the Worlds page (step 4), tried only against the fake page.
 
-**Characters:** they are in one library for the whole app. A project chooses from the library, and an episode chooses from its project. Each one has a name, a description and any number of looks. The user has Flow draw the identity sheet, looks at it and approves it. Only then can the outfit sheet of a look be drawn from it. A new identity sheet keeps the outfit sheets, but they have to be made again before they can be approved. A new description or outfit withdraws the approval of the sheets that show it. An episode keeps the sheet of its first shot and offers a newer one, which only the user can accept, because the shots with that character are then drawn again. An agent can write and change characters, but making and approving sheets has no command. Each one has a voice, which the user names and can hear first. The prompts are the ones tried by hand on 2026-12-23. From the app they were tested only with a copy of the Flow page.
+**Characters:** they are in one library for the whole app. A project chooses from the library, and an episode chooses from its project. Each one has a name, a description and any number of looks. The user has Flow draw the identity sheet, looks at it and approves it. Only then can the outfit sheet of a look be drawn from it. A new identity sheet keeps the outfit sheets, but they have to be made again before they can be approved. A new description or outfit withdraws the approval of the sheets that show it. An episode keeps the sheet of its first shot and offers a newer one, which only the user can accept, because the shots with that character are then drawn again. An agent can write and change characters, but making and approving sheets has no command. Each one has a voice, which the user names and can hear first. The prompts are the ones tried by hand on 2026-12-23. From the app they were tested only with a copy of the Flow page. Since 2026-12-29 an outfit can be 4000 characters and a look can have a reference picture of the user's own, which goes to Flow after the identity sheet for the clothes and condition, never the face. A picture prompt can then be 10,000 characters; how much the real Flow takes is not measured.
 
 **Places:** they are in the library too, with one picture each. The Places page adds, changes, draws and approves them. A project and an episode choose from them like characters, also before there is a script. A new description or picture withdraws the approval of the place and of those that changed from it. A changed place has to be drawn again before it can be approved. The Places tab shows the newest picture of the library, while the shots keep the one they were drawn from, and a notice offers the newer one. An agent can write and choose places, but drawing and approving have no command.
 

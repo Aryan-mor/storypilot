@@ -28,6 +28,12 @@ export const chooseFacePhotoInputSchema = z.object({
 });
 export type ChooseFacePhotoInput = z.input<typeof chooseFacePhotoInputSchema>;
 
+export const chooseLookReferenceInputSchema = z.object({
+  bytes: chosenPictureSchema,
+  lookId: lookIdSchema,
+});
+export type ChooseLookReferenceInput = z.input<typeof chooseLookReferenceInputSchema>;
+
 export const approvalInputSchema = z.object({
   /** The picture that the user looked at. */
   picture: pictureNameSchema,
@@ -39,6 +45,7 @@ export type ApprovalInput = z.input<typeof approvalInputSchema>;
 export interface CharactersApi {
   approveSheet: (input: ApprovalInput) => Promise<Problem | { ok: true }>;
   chooseFacePhoto: (input: ChooseFacePhotoInput) => Promise<Problem | { ok: true }>;
+  chooseLookReference: (input: ChooseLookReferenceInput) => Promise<Problem | { ok: true }>;
   chooseSheet: (input: ChooseSheetInput) => Promise<Problem | { ok: true }>;
   startSheet: (input: DrawSheetInput) => Promise<Problem | { ok: true }>;
 }
