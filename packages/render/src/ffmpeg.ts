@@ -4,17 +4,23 @@ import { buffer, text } from "node:stream/consumers";
 interface FfmpegOptions {
   cwd?: string;
   input?: Uint8Array;
+  /** `info` keeps filter summaries such as loudness on stderr. */
+  log?: "error" | "info";
   /** Ends the process. */
   signal?: AbortSignal | undefined;
 }
 
-/** Runs the ffmpeg found on the PATH and returns what it writes to its output. */
-export const runFfmpeg = async (
+interface FfmpegResult {
+  log: string;
+  output: Buffer;
+}
+
+const run = async (
   args: readonly string[],
-  { cwd, input, signal }: FfmpegOptions = {},
-): Promise<Buffer> => {
+  { cwd, input, log = "error", signal }: FfmpegOptions = {},
+): Promise<FfmpegResult> => {
   signal?.throwIfAborted();
-  const child = spawn("ffmpeg", ["-hide_banner", "-v", "error", "-y", ...args], {
+  const child = spawn("ffmpeg", ["-hide_banner", "-v", log, "-y", ...args], {
     cwd,
     signal,
     windowsHide: true,
@@ -43,5 +49,17 @@ export const runFfmpeg = async (
   if (code !== 0) {
     throw new Error(`ffmpeg failed: ${problems.trim()}`);
   }
-  return output;
+  return { log: problems, output };
 };
+
+/** Runs the ffmpeg found on the PATH and returns what it writes to its output. */
+export const runFfmpeg = async (
+  args: readonly string[],
+  options: FfmpegOptions = {},
+): Promise<Buffer> => (await run(args, options)).output;
+
+/** Runs ffmpeg and returns stderr, where measurement filters write their summary. */
+export const readFfmpegLog = async (
+  args: readonly string[],
+  options: FfmpegOptions = {},
+): Promise<string> => (await run(args, { ...options, log: "info" })).log;

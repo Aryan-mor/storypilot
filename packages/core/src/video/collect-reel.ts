@@ -4,6 +4,7 @@ import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
 import { isQuestionEnding } from "@packages/db/scripts/endings";
 import { findScript, type SavedShot, type Script } from "@packages/db/scripts/query";
+import { LINE_LOUDNESS_LUFS, LINE_TRUE_PEAK_DB, QUIET_OFFSET_LU } from "@packages/render/loudness";
 import type { Reel } from "@packages/render/reel";
 import { findSpokenScript, sourceLanguage } from "../scripts/spoken-script";
 import { keyOf, listDrawable, SCRIPT_FIRST, type DrawableItem } from "../storyboard/storyboard";
@@ -64,6 +65,10 @@ const toReel = ({ items, language, parts, picturesFolder, script }: Sources): Re
     ? [
         "video",
         language,
+        "line-loudness",
+        String(LINE_LOUDNESS_LUFS),
+        String(QUIET_OFFSET_LU),
+        String(LINE_TRUE_PEAK_DB),
         hook,
         question,
         ...options,
@@ -74,6 +79,10 @@ const toReel = ({ items, language, parts, picturesFolder, script }: Sources): Re
     : [
         "video",
         language,
+        "line-loudness",
+        String(LINE_LOUDNESS_LUFS),
+        String(QUIET_OFFSET_LU),
+        String(LINE_TRUE_PEAK_DB),
         hook,
         ending,
         "title" in card ? card.title : "",

@@ -6,6 +6,7 @@ import type { Clip } from "./clip";
 import { lineCues, type Cue } from "./cues";
 import { runFfmpeg } from "./ffmpeg";
 import { FPS, SAMPLE_RATE } from "./format";
+import { normalizeVoice, type LineLoudness } from "./loudness";
 import type { Reel } from "./reel";
 import { soundFilter, voiceTrack, type PlacedClip } from "./sound";
 import { subtitlesDocument } from "./subtitles";
@@ -26,6 +27,8 @@ export interface RenderPaths {
 }
 
 export interface RenderOptions {
+  /** Overrides the per-line loudness defaults. */
+  loudness?: LineLoudness;
   /** Ends every ffmpeg process of this video. */
   signal?: AbortSignal | undefined;
   /** Called after each picture and after the vote card is made. */
@@ -204,14 +207,18 @@ export const renderReel = async (
   // ffmpeg runs inside the work folder, so no filter holds a Windows path that needs escaping.
   await copyFonts(fontsDir, path.join(workDir, "fonts"));
 
+  const spoken = await normalizeVoice(voice, {
+    loudness: options.loudness,
+    signal: options.signal,
+  });
   const timeline = buildTimeline(
-    voice.shots.map((clips) => clips.map(clipSeconds)),
-    clipSeconds(voice.card),
+    spoken.shots.map((clips) => clips.map(clipSeconds)),
+    clipSeconds(spoken.card),
   );
   const pieces = listPieces(reel, timeline);
   await Promise.all([
-    writeTexts(reel, voice, timeline, workDir),
-    writeVoice(voice, timeline, workDir),
+    writeTexts(reel, spoken, timeline, workDir),
+    writeVoice(spoken, timeline, workDir),
   ]);
   await renderPieces(pieces, workDir, options);
   const seconds = toSeconds(timeline.totalFrames);

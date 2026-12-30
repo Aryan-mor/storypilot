@@ -13,7 +13,12 @@ import { buildTimeline } from "./timeline";
 const FONTS = path.resolve(import.meta.dirname, "../assets/fonts");
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 
-const clip: Clip = { samples: new Int16Array(SAMPLE_RATE), spans: [], text: "One" };
+const clip: Clip = {
+  samples: new Float32Array(SAMPLE_RATE),
+  spans: [],
+  style: "calm",
+  text: "One",
+};
 
 let folder: string;
 let reel: Reel;

@@ -3,7 +3,8 @@ import { chunkWords, lineCues, splitSentences } from "./cues";
 import { SAMPLE_RATE } from "./format";
 
 const clipOf = (text: string, ...spans: [number, number][]) => ({
-  samples: new Int16Array(),
+  samples: new Float32Array(),
+  style: "",
   spans: spans.map(([start, end]) => ({ end: end * SAMPLE_RATE, start: start * SAMPLE_RATE })),
   text,
 });

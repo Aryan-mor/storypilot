@@ -11,6 +11,7 @@ import { insertProject } from "@packages/db/projects/query";
 import { findScript } from "@packages/db/scripts/query";
 import { insertStory } from "@packages/db/stories/query";
 import type { Clip } from "@packages/render/clip";
+import { LINE_LOUDNESS_LUFS, LINE_TRUE_PEAK_DB, QUIET_OFFSET_LU } from "@packages/render/loudness";
 import type { renderReel } from "@packages/render/render-reel";
 import { readCast } from "../scripts/cast";
 import { keepScript } from "../scripts/keep-script";
@@ -36,7 +37,9 @@ let maker: VideoMaker;
 let videos: string;
 
 const clipsOf: CutRecording = (_audio, lines) =>
-  Promise.resolve(lines.map((text): Clip => ({ samples: new Int16Array(1), spans: [], text })));
+  Promise.resolve(
+    lines.map((text): Clip => ({ samples: new Float32Array(1), spans: [], style: "", text })),
+  );
 
 const renderWell: typeof renderReel = async (_reel, _voice, { output }, options) => {
   options?.onPiece?.(1, 1);
@@ -178,6 +181,10 @@ it("keeps the video key words of a question ending", async () => {
   const words = [
     "video",
     "en",
+    "line-loudness",
+    String(LINE_LOUDNESS_LUFS),
+    String(QUIET_OFFSET_LU),
+    String(LINE_TRUE_PEAK_DB),
     script.hook,
     script.question,
     ...script.options,
@@ -198,7 +205,12 @@ it("gives each shot the clips of its lines, also when one part speaks several sh
     ["One"],
     ["Two", "Three"],
   ]);
+  expect(voice?.shots.map((clips) => clips.map(({ style }) => style))).toEqual([
+    ["calm"],
+    ["calm", "calm"],
+  ]);
   expect(voice?.card.text).toContain("What now?");
+  expect(voice?.card.style).toBe("friendly and lively, inviting viewers to vote");
   expect(
     reel && "options" in reel.card ? reel.card.options.map(({ action }) => action) : [],
   ).toEqual(["comment", "comment"]);

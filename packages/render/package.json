@@ -11,6 +11,7 @@
   "exports": {
     "./card-words": "./src/card-words.ts",
     "./clip": "./src/clip.ts",
+    "./loudness": "./src/loudness.ts",
     "./reel": "./src/reel.ts",
     "./render-reel": "./src/render-reel.ts"
   },
