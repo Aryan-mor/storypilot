@@ -46,6 +46,9 @@ export const NewStory = ({ firstProject, firstWorld, onChanged, projects }: NewS
             {(world) => (
               <NewStoryForm
                 onSubmit={async (title, languages) => {
+                  if (languages.originalLanguage === "") {
+                    return "Choose the original language";
+                  }
                   const result = await window.storypilot.run("stories.create", {
                     languages: languages.languages,
                     originalLanguage: languages.originalLanguage,

@@ -180,6 +180,17 @@ export const startCore = async (): Promise<void> => {
 
   const mcp = await openMcpLink({
     context,
+    services: {
+      chat,
+      clothes: CLOTHES_FILES,
+      folder,
+      pictures,
+      postiz,
+      publisher,
+      queue,
+      recorder,
+      video,
+    },
     onChange: () => {
       sendToWindows(DATA_CHANGED_CHANNEL, undefined);
     },

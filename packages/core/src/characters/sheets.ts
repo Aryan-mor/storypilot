@@ -197,8 +197,11 @@ const approveLook = (db: Database, id: LookId, picture: PictureName): boolean =>
   return approveOutfit(db, id, picture);
 };
 
-/** Only for the user's own click. This must never become a command, because an agent could run it. */
+/** For the user's click, or their agent through the MCP tool for it. Never a command. */
 export const approveCharacterSheet = (db: Database, sheet: SheetId, picture: PictureName): void => {
+  if (sheet.kind === "identity") {
+    mustFindCharacter(db, sheet.characterId);
+  }
   const isApproved =
     sheet.kind === "identity"
       ? approveIdentity(db, sheet.characterId, picture)

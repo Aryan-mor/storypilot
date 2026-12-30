@@ -11,7 +11,8 @@ import { Label } from "@packages/ui/components/label";
 
 export interface LanguageChoice {
   languages: Language[];
-  originalLanguage: Language;
+  /** "" while an old story still waits for the user to choose its original language. */
+  originalLanguage: Language | "";
 }
 
 export const defaultLanguageChoice = (): LanguageChoice => ({
@@ -46,9 +47,10 @@ export const LanguageFields = ({
     if (languages.length === 0) {
       return;
     }
-    const originalLanguage = languages.includes(value.originalLanguage)
-      ? value.originalLanguage
-      : (languages[0] ?? value.originalLanguage);
+    const originalLanguage =
+      value.originalLanguage !== "" && languages.includes(value.originalLanguage)
+        ? value.originalLanguage
+        : (languages[0] ?? value.originalLanguage);
     onChange({ languages, originalLanguage });
   };
 
@@ -93,6 +95,7 @@ export const LanguageFields = ({
           });
         }}
         options={value.languages}
+        placeholder="Choose the original language"
         titleOf={languageName}
         value={value.originalLanguage}
       />

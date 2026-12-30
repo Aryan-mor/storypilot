@@ -13,7 +13,7 @@ import { chatOf } from "../chat/story-chat";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { mustFindStory } from "../stories/must-find-story";
-import { mustEpisodeLanguage } from "../stories/story-languages";
+import { mustEpisodeLanguage, mustOriginalLanguage } from "../stories/story-languages";
 import { adoptPlaces } from "../storyboard/adopt-places";
 import { mustFindWorld } from "../worlds/must-find-world";
 import { readCast } from "./cast";
@@ -101,7 +101,10 @@ export const startScript = (
 ): Problem | { ok: true } => {
   const { db } = tools;
   const episode = mustFindEpisode(db, episodeId);
-  const language = mustFindStory(db, episode.storyId).originalLanguage;
+  const language = mustOriginalLanguage(mustFindStory(db, episode.storyId));
+  if (wish.language !== undefined) {
+    mustEpisodeLanguage(db, episodeId, wish.language);
+  }
   const nextWish = { ...wish, language };
   if (!findScript(db, episodeId)) {
     // Keeps what the user typed. A script that is there still belongs to the old idea.
@@ -129,10 +132,11 @@ export const changeScript = (
 };
 
 /**
- * Its new looks and places enter the library too. Only for the user's own click. This must never become a
- * command, because an agent could run it.
+ * Its new looks and places enter the library too. For the user's click, or their agent through the
+ * MCP tool for it. Never a command.
  */
 export const approveEpisodeScript = (db: Database, episodeId: EpisodeId, id: ScriptId): void => {
+  mustFindEpisode(db, episodeId);
   const script = findScript(db, episodeId);
   if (script?.id !== id) {
     throw new Error("This script was replaced. Read the new one first");
@@ -149,9 +153,7 @@ export const approveEpisodeScript = (db: Database, episodeId: EpisodeId, id: Scr
   });
 };
 
-/**
- * Only for the user's own click. This must never become a command, because an agent could run it.
- */
+/** For the user's click, or their agent through the MCP tool for it. Never a command. */
 export const approveEpisodeVersion = (
   db: Database,
   episodeId: EpisodeId,

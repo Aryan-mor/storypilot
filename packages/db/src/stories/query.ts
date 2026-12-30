@@ -10,15 +10,6 @@ import { DEFAULT_WORLD, type WorldId } from "../worlds/worlds";
 import { storyIdSchema, type StoryId } from "./story-id";
 import { stories, storyLooks, type Story, type StoryLanguages } from "./table";
 
-const readyStory = (story: Story): Story => {
-  if (story.languages.length === 0 || !story.languages.includes(story.originalLanguage)) {
-    throw new Error(
-      `The episodes of "${story.title}" do not agree on one original language. Choose it before opening this story.`,
-    );
-  }
-  return story;
-};
-
 /** Newest first. All stories when no project is given. */
 export const listStories = (db: Database, projectId?: ProjectId): Story[] =>
   db
@@ -26,12 +17,10 @@ export const listStories = (db: Database, projectId?: ProjectId): Story[] =>
     .from(stories)
     .where(projectId && eq(stories.projectId, projectId))
     .orderBy(desc(stories.createdAt), stories.id)
-    .all()
-    .map(readyStory);
+    .all();
 
 export const findStory = (db: Database, id: StoryId): Story | undefined => {
-  const story = db.select().from(stories).where(eq(stories.id, id)).get();
-  return story ? readyStory(story) : undefined;
+  return db.select().from(stories).where(eq(stories.id, id)).get();
 };
 
 export const insertStory = (

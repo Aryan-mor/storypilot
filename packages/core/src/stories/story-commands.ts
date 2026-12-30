@@ -104,7 +104,7 @@ export const STORY_COMMANDS = {
   }),
   "stories.list": defineCommand({
     description:
-      "List the stories of one project, or of all projects, newest first. episodeCount is how many episodes a story has. cover is the file name of one of its drawn pictures, or null. originalLanguage is the language of the scripts. languages are the languages of the story, original first.",
+      "List the stories of one project, or of all projects, newest first. episodeCount is how many episodes a story has. cover is the file name of one of its drawn pictures, or null. originalLanguage is the language of the scripts. languages are the languages of the story, original first. originalLanguage is null only for an old story whose episodes disagree on it: choose it with stories_setLanguages.",
     effect: "read",
     input: z.object({ projectId: projectIdSchema.optional() }),
     run: ({ db }, { projectId }) => {
@@ -131,7 +131,7 @@ export const STORY_COMMANDS = {
   }),
   "stories.setLanguages": defineCommand({
     description:
-      "Change the languages of a story. languages always includes the original. A language can be removed only when nothing has been made in it. The original cannot change once an episode has a script. Changing the original marks every other language for review.",
+      "Change the languages of a story. languages always includes the original. A language can be removed only when nothing has been made in it. The original cannot change once an episode has a script, except when it is still null. Changing the original marks every other language for review.",
     effect: "write",
     input: z.object({
       id: storyIdSchema,
@@ -141,7 +141,12 @@ export const STORY_COMMANDS = {
     run: ({ db }, { id, languages, originalLanguage }) => {
       const story = mustFindStory(db, id);
       const next = orderedLanguages(originalLanguage, languages);
-      if (originalLanguage !== story.originalLanguage && storyHasScript(db, id)) {
+      // An old story whose episodes disagree has no original yet, so choosing one is allowed.
+      if (
+        story.originalLanguage !== null &&
+        originalLanguage !== story.originalLanguage &&
+        storyHasScript(db, id)
+      ) {
         throw new Error("The original language cannot change once an episode has a script");
       }
       for (const language of story.languages) {
@@ -156,7 +161,7 @@ export const STORY_COMMANDS = {
       if (!saved) {
         throw new Error(STORY_GONE);
       }
-      if (originalLanguage !== story.originalLanguage) {
+      if (story.originalLanguage !== null && originalLanguage !== story.originalLanguage) {
         markOtherVersionsForReview(db, id);
       }
       return saved;

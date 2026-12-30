@@ -55,7 +55,7 @@ export const StoryPage = ({ episodes, story }: StoryPageProps) => {
       <BackLink to={`/${STORIES.slug}`}>All stories</BackLink>
       <PageHeader
         action={isEmpty ? null : newEpisode}
-        summary={`World: ${worldName(story.world)}. Languages: ${story.languages.map((language) => languageName(language)).join(", ")}. Original: ${languageName(story.originalLanguage)}. Each episode has its own characters, script and pictures. A new one starts with the characters of the last one.`}
+        summary={`World: ${worldName(story.world)}. Languages: ${story.languages.map((language) => languageName(language)).join(", ")}. Original: ${story.originalLanguage === null ? "not chosen yet" : languageName(story.originalLanguage)}. Each episode has its own characters, script and pictures. A new one starts with the characters of the last one.`}
         title={story.title}
       />
       <div className="space-y-4">

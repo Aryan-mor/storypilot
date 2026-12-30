@@ -27,7 +27,8 @@ export const stories = sqliteTable(
     /** Ordered languages of the story. Always includes the original. */
     languages: jsonText(z.array(languageSchema).min(1))("languages").notNull(),
     /** The language the scripts are written in. */
-    originalLanguage: text("original_language", { enum: LANGUAGES }).notNull(),
+    /** Empty only for an old story whose episodes disagree on it, until the user chooses it. */
+    originalLanguage: text("original_language", { enum: LANGUAGES }),
     projectId: projectId("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "restrict" }),

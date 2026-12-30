@@ -14,6 +14,17 @@ import { mustFindStory } from "./must-find-story";
 export const LANGUAGE_NOT_IN_STORY = (language: Language): string =>
   `This story does not use ${languageName(language)}`;
 
+export const ORIGINAL_NOT_CHOSEN =
+  "The episodes of this story do not agree on one original language. Choose it in the story's languages first";
+
+/** The original language of a story. Throws while an old story still waits for the user to choose it. */
+export const mustOriginalLanguage = (story: Story): Language => {
+  if (story.originalLanguage === null) {
+    throw new Error(ORIGINAL_NOT_CHOSEN);
+  }
+  return story.originalLanguage;
+};
+
 export const mustStoryLanguage = (story: Story, language: Language): void => {
   if (!story.languages.includes(language)) {
     throw new Error(LANGUAGE_NOT_IN_STORY(language));
@@ -41,7 +52,7 @@ export const languagesInUse = (db: Database): Language[] => {
   const ordered: Language[] = [];
   for (const story of listStories(db)) {
     const languages = [
-      story.originalLanguage,
+      ...(story.originalLanguage === null ? [] : [story.originalLanguage]),
       ...story.languages.filter((language) => language !== story.originalLanguage),
     ];
     for (const language of languages) {
@@ -75,7 +86,7 @@ const episodeHasLanguageWork = (
 export const languageIsUsed = (db: Database, storyId: StoryId, language: Language): boolean => {
   const story = mustFindStory(db, storyId);
   return listEpisodes(db, storyId).some((episode) =>
-    episodeHasLanguageWork(db, episode.id, language, story.originalLanguage),
+    episodeHasLanguageWork(db, episode.id, language, mustOriginalLanguage(story)),
   );
 };
 

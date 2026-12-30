@@ -80,8 +80,6 @@ it("gives existing stories English and Persian, keeps their work, and lists disa
   expect(storiesWithDisagreeingLanguages(db)).toEqual([
     { id: MIXED, languages: ["en", "fa"], title: "Mixed" },
   ]);
-  expect(() => findStory(db, MIXED)).toThrow("Mixed");
-  expect(() => listStories(db)).toThrow("Mixed");
   expect(findScript(db, ENGLISH_EPISODE)).toMatchObject({
     approvedAt: new Date(2),
     hook: "A letter",
@@ -108,4 +106,13 @@ it("gives existing stories English and Persian, keeps their work, and lists disa
       .prepare("SELECT key FROM episode_recordings WHERE episode_id = ?")
       .get(ENGLISH_EPISODE),
   ).toEqual({ key: "voice-key" });
+});
+
+it("lists and opens a story whose episodes disagree, with no original until one is chosen", () => {
+  expect(listStories(db).map(({ title }) => title)).toEqual(["Carwash", "Mixed", "East Lynne"]);
+  expect(findStory(db, MIXED)).toMatchObject({
+    languages: ["en", "fa"],
+    originalLanguage: null,
+    title: "Mixed",
+  });
 });

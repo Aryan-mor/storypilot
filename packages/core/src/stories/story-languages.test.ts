@@ -171,3 +171,33 @@ it("refuses to remove a language that already has work, and allows one that does
     problem: "The original language cannot change once an episode has a script",
   });
 });
+
+it("lets a story without an original be listed and opened, and choose its original", () => {
+  const story = createStory("Mixed", { languages: ["en", "fa"], originalLanguage: "en" });
+  const episode = insertEpisode(db, story.id);
+  saveSource(episode.id);
+  db.$client.prepare("UPDATE stories SET original_language = NULL WHERE id = ?").run(story.id);
+  expect(runCommand({ db }, "stories.list", {})).toMatchObject({
+    ok: true,
+    value: [{ originalLanguage: null, title: "Mixed" }],
+  });
+  expect(runCommand({ db }, "voice.get", { episodeId: episode.id })).toMatchObject({ ok: true });
+  expect(
+    runCommand({ db }, "scripts.save", { episodeId: episode.id, idea: "A letter", script: SCRIPT }),
+  ).toEqual({
+    ok: false,
+    problem:
+      "The episodes of this story do not agree on one original language. Choose it in the story's languages first",
+  });
+  expect(
+    runCommand({ db }, "stories.setLanguages", {
+      id: story.id,
+      languages: ["fa", "en"],
+      originalLanguage: "fa",
+    }),
+  ).toMatchObject({ ok: true, value: { languages: ["fa", "en"], originalLanguage: "fa" } });
+  expect(runCommand({ db }, "stories.list", {})).toMatchObject({
+    ok: true,
+    value: [{ originalLanguage: "fa" }],
+  });
+});

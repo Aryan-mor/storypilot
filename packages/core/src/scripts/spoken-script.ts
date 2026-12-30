@@ -5,10 +5,11 @@ import { findScript, type SavedShot, type Script } from "@packages/db/scripts/qu
 import { findScriptVersion, type ScriptVersion } from "@packages/db/scripts/version-query";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { mustFindStory } from "../stories/must-find-story";
+import { mustOriginalLanguage } from "../stories/story-languages";
 
 export const sourceLanguage = (db: Database, episodeId: EpisodeId): Language => {
   const episode = mustFindEpisode(db, episodeId);
-  return episode.language ?? mustFindStory(db, episode.storyId).originalLanguage;
+  return episode.language ?? mustOriginalLanguage(mustFindStory(db, episode.storyId));
 };
 
 const overlayShot = (shot: SavedShot, version: ScriptVersion): SavedShot => ({

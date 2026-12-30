@@ -9,7 +9,11 @@ import { shotIdSchema } from "@packages/db/scripts/script-id";
 import { findScriptVersion, saveScriptVersion } from "@packages/db/scripts/version-query";
 import { defineCommand } from "../define-command";
 import { mustFindEpisode } from "../episodes/must-find-episode";
-import { mustEpisodeLanguage, storyOfEpisode } from "../stories/story-languages";
+import {
+  mustEpisodeLanguage,
+  mustOriginalLanguage,
+  storyOfEpisode,
+} from "../stories/story-languages";
 import { readCast } from "./cast";
 import { keepScript } from "./keep-script";
 import { resolveLooks } from "./known-looks";
@@ -18,7 +22,7 @@ import { MAX_IDEA_LENGTH, OPTION_COUNT, TEXT_LENGTHS } from "./script-limits";
 import { createScriptSchema } from "./script-schema";
 import { sourceLanguage } from "./spoken-script";
 
-const scriptSchema = createScriptSchema({
+export const scriptSchema = createScriptSchema({
   character: characterIdSchema.describe("The id of a character of this episode"),
   person: z.object({
     id: characterIdSchema.describe("The id of a character of this episode"),
@@ -92,7 +96,7 @@ export const SCRIPT_COMMANDS = {
   }),
   "scripts.save": defineCommand({
     description:
-      "Write the script of an episode. It replaces the whole script, gives every part a new id and withdraws the user's approval, so the user has to read and approve it in the app. Use the places of the episode and the looks of its characters by name, and list only new ones in places and looks. A shot whose picture would be drawn from the same words keeps its picture. script.ending is question, to_be_continued, or end_of_story. Missing ending means question. A question ending needs a question and 2 or 3 options. The other endings need neither.",
+      "Write the script of an episode. It replaces the whole script, gives every part a new id and withdraws the user's approval, so it has to be approved again. Use the places of the episode and the looks of its characters by name, and list only new ones in places and looks. A shot whose picture would be drawn from the same words keeps its picture. script.ending is question, to_be_continued, or end_of_story. Missing ending means question. A question ending needs a question and 2 or 3 options. The other endings need neither. Before you write one, read help_get with topic script: the director rules and the self-check.",
     // The old version is gone for good.
     effect: "delete",
     input: z.object({
@@ -104,7 +108,7 @@ export const SCRIPT_COMMANDS = {
       episodeId: episodeIdSchema,
     }),
     run: ({ db }, { idea, language, script, episodeId }) => {
-      const original = storyOfEpisode(db, episodeId).originalLanguage;
+      const original = mustOriginalLanguage(storyOfEpisode(db, episodeId));
       if (language !== undefined && language !== original) {
         throw new Error("The script is written in the original language of the story");
       }
@@ -164,7 +168,7 @@ export const SCRIPT_COMMANDS = {
   }),
   "scripts.saveVersion": defineCommand({
     description:
-      "Save the extra-language spoken lines of an episode. The pictures stay those of the source script. The lines must keep the same shots, speakers and order. This withdraws the user's approval of that language, so the user has to read and approve it in the app. question and options are required only when the source ending is a question.",
+      "Save the extra-language spoken lines of an episode. The pictures stay those of the source script. The lines must keep the same shots, speakers and order. This withdraws the user's approval of that language, so it has to be approved again. question and options are required only when the source ending is a question.",
     effect: "write",
     input: z.object({
       episodeId: episodeIdSchema,

@@ -25,7 +25,7 @@ import { NewPictureNotice } from "./new-picture-notice";
 import { PlacesPanel } from "./places-panel";
 
 const languagesOf = (story: CommandOutput<"stories.list">[number]): Language[] => [
-  story.originalLanguage,
+  ...(story.originalLanguage === null ? [] : [story.originalLanguage]),
   ...story.languages.filter((language) => language !== story.originalLanguage),
 ];
 
@@ -78,7 +78,8 @@ export const EpisodePage = ({
   const { isBusy, work } = useChromeWork(savedWork);
   const reload = useCallback((): Promise<void> => router.invalidate(), [router]);
   const languages = languagesOf(story);
-  const source = story.originalLanguage;
+  // Until an old story gets its original language, its first language stands in for the tabs.
+  const source = story.originalLanguage ?? languages[0] ?? "en";
   const [spoken, setSpoken] = useState<Language>(source);
   const [version, setVersion] = useState<CommandOutput<"scripts.getVersion">>(null);
   const [extraParts, setExtraParts] = useState(voiceParts);

@@ -281,6 +281,10 @@ export const createPublisher = ({
       if (channels.length === 0) {
         return { ok: false, problem: "Choose a channel" };
       }
+      // Each would be sent, and the row of one post can hold only one of them.
+      if (new Set(channels.map(({ channelId }) => channelId)).size < channels.length) {
+        return { ok: false, problem: "A channel is listed twice" };
+      }
       if (channels.some(({ time }) => time !== null && time <= now())) {
         return { ok: false, problem: TIME_OVER };
       }

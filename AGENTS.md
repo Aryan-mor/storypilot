@@ -67,7 +67,7 @@ changes.
 - **Language.** All code, UI text, docs and commits are in English.
 - **Packages.** `apps/desktop`: Electron app. `packages/core`:
   commands, without Electron. `packages/db`: SQLite tables and queries.
-  `packages/mcp`: offers the commands to agents. `packages/ui`: shadcn/ui components, the
+  `packages/mcp`: offers the commands and the app's jobs to agents. `packages/ui`: shadcn/ui components, the
   theme and the icon, no app logic. `packages/voice`: speech through the service the user chose. `packages/services`: the saved
   services, and pictures and chat answers from the ones that are not Chrome. `packages/render`: the finished
   video from pictures and speech, with ffmpeg. `packages/social`: the Postiz client, without Electron, and a
@@ -90,13 +90,17 @@ changes.
 - **Commands.** Everything the user can do with saved data is a command in `packages/core`, made with
   `defineCommand`. The UI calls it with `window.storypilot.run`, so it needs no channel of its own.
   Each command is also an MCP tool: write its description for an agent and choose the right `effect`.
-  Approving something must never be a command, because an agent could then do it.
+- **Agents.** A new feature that the user can use in the app gets, in the same change, its MCP tool, its agent
+  help (`packages/mcp/src/help/help-topics.ts`) and a test, through the same code as the UI. A job, which is no
+  command, is a tool in `packages/mcp`. Sign-ins, keys, plugins and connections stay out of MCP, because they
+  open the user's accounts, run programs or cost money, and so does lifting a warning. Anything else that stays
+  out gets its reason in `apps/desktop/src/main/mcp/mcp-coverage.test.ts`.
 - **Services.** Adding, choosing, installing ([plugins](docs/plugins.md)) and removing them is never a command, because a command line runs
   programs and a service costs money. The same goes for the settings of a plugin, which hold keys.
 - **Local API.** Turning it on or off, renewing its key and lifting a warning are never commands, so an
   agent cannot do them. A failure that the OpenAI libraries would repeat (408, 409, 429, 5xx) is used only
   when nothing was sent, or it carries `x-should-retry: false`.
-- **Publishing.** Scheduling, taking back and connecting Postiz are never commands: they act on the user's
+- **Publishing.** Connecting Postiz is never a command: it acts on the user's
   channels. A post is saved as "sending" before its request, and nothing is sent to that channel again until
   Postiz was asked. A post carries the id of its upload in its settings.
 - **Database.** SQLite, so ids are `text` columns made with `brandedText`, and the UUID comes from code

@@ -10,6 +10,7 @@ import { isQuestionEnding, type EpisodeEnding } from "@packages/db/scripts/endin
 import { saveScript, type ScriptContent } from "@packages/db/scripts/query";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { mustFindStory } from "../stories/must-find-story";
+import { mustOriginalLanguage } from "../stories/story-languages";
 import { peopleOf } from "./cast";
 import { keepOrDropVersions, snapshotVersions } from "./keep-versions";
 
@@ -65,7 +66,7 @@ export const keepScript = (
   checkCharacters(db, episodeId, script);
   checkLooks(db, episode, script);
   checkPlaces(db, episodeId, script);
-  const language = wish.language ?? mustFindStory(db, episode.storyId).originalLanguage;
+  const language = wish.language ?? mustOriginalLanguage(mustFindStory(db, episode.storyId));
   describeEpisode(db, episodeId, { idea: wish.idea, language });
   const saved = withEnding(wish, script);
   const before = snapshotVersions(db, episodeId);

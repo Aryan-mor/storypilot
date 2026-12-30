@@ -49,19 +49,19 @@ that uses automation. [tabgate](vendor/tabgate/apps/bridge/README.md) offers the
 
 ## Layout
 
-| Path                | What                                                               |
-| ------------------- | ------------------------------------------------------------------ |
-| `apps/desktop`      | Electron app: main process, preload script, React UI               |
-| `vendor/tabgate`    | The Chrome extension, the connection to it and the tabgate program |
-| `packages/core`     | Commands the app can run                                           |
-| `packages/db`       | SQLite tables, queries and migrations                              |
-| `packages/mcp`      | MCP server that offers every command to the user's agent           |
-| `packages/ui`       | shadcn/ui components, the theme and the icon                       |
-| `packages/voice`    | Speech through the voice service the user chose                    |
-| `packages/services` | Saved services and plugins, and pictures and answers from them     |
-| `examples/plugins`  | A small plugin to copy from                                        |
-| `packages/render`   | Vertical video with subtitles and a vote card, made with ffmpeg    |
-| `docs`              | Design and coding rules                                            |
+| Path                | What                                                                        |
+| ------------------- | --------------------------------------------------------------------------- |
+| `apps/desktop`      | Electron app: main process, preload script, React UI                        |
+| `vendor/tabgate`    | The Chrome extension, the connection to it and the tabgate program          |
+| `packages/core`     | Commands the app can run                                                    |
+| `packages/db`       | SQLite tables, queries and migrations                                       |
+| `packages/mcp`      | MCP server that offers every command and the app's jobs to the user's agent |
+| `packages/ui`       | shadcn/ui components, the theme and the icon                                |
+| `packages/voice`    | Speech through the voice service the user chose                             |
+| `packages/services` | Saved services and plugins, and pictures and answers from them              |
+| `examples/plugins`  | A small plugin to copy from                                                 |
+| `packages/render`   | Vertical video with subtitles and a vote card, made with ffmpeg             |
+| `docs`              | Design and coding rules                                                     |
 
 ## Checks
 

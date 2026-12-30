@@ -38,7 +38,7 @@ const checkName = (db: Database, characterId: CharacterId, name: string, id?: Lo
 export const LOOK_COMMANDS = {
   "looks.create": defineCommand({
     description:
-      "Add a look to a character: another outfit or condition of the same person. Face, hair and body stay the same. All stories can use it. The user makes and approves its sheet in the app.",
+      "Add a look to a character: another outfit or condition of the same person. Face, hair and body stay the same. All stories can use it. Its sheet is drawn and approved afterwards, by the user in the app or with looks_drawSheet and looks_approveSheet.",
     effect: "write",
     input: z.object({ ...TEXT, characterId: characterIdSchema }),
     run: ({ db }, { characterId, ...text }) => {
@@ -65,7 +65,7 @@ export const LOOK_COMMANDS = {
   }),
   "looks.removeReference": defineCommand({
     description:
-      "Stop drawing the outfit sheet of a look after the user's reference picture. It withdraws the user's approval of the sheet. The picture file is kept, but only the user can set one again.",
+      "Stop drawing the outfit sheet of a look after the user's reference picture. It withdraws the user's approval of the sheet. The picture file is kept, and looks_chooseReference or the app can set one again.",
     effect: "write",
     input: z.object({ id: lookIdSchema }),
     run: ({ db }, { id }) => {

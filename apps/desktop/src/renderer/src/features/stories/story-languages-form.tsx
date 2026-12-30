@@ -22,9 +22,12 @@ export const StoryLanguagesForm = ({
 }: StoryLanguagesFormProps) => {
   const [choice, setChoice] = useState<LanguageChoice>({
     languages: [...story.languages],
-    originalLanguage: story.originalLanguage,
+    originalLanguage: story.originalLanguage ?? "",
   });
   const { isSaving, problem, submit } = useSaving(async () => {
+    if (choice.originalLanguage === "") {
+      return finish("Choose the original language");
+    }
     const result = await window.storypilot.run("stories.setLanguages", {
       id: story.id,
       languages: choice.languages,
@@ -40,9 +43,18 @@ export const StoryLanguagesForm = ({
         This story uses {story.languages.map((language) => languageName(language)).join(", ")}. A
         language can be removed only when nothing has been made in it.
       </p>
-      <LanguageFields lockedOriginal={hasScript} onChange={setChoice} value={choice} />
+      {story.originalLanguage === null ? (
+        <p className="text-sm text-muted-foreground">
+          The episodes of this story do not agree on one original language. Choose it here.
+        </p>
+      ) : null}
+      <LanguageFields
+        lockedOriginal={hasScript && story.originalLanguage !== null}
+        onChange={setChoice}
+        value={choice}
+      />
       <ProblemText problem={problem} />
-      <Button disabled={isSaving} type="submit">
+      <Button disabled={isSaving || choice.originalLanguage === ""} type="submit">
         Save languages
       </Button>
     </form>
