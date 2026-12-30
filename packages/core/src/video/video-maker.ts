@@ -1,4 +1,4 @@
-import path from "node:path";
+﻿import path from "node:path";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
@@ -12,6 +12,7 @@ import type { Problem } from "../problem";
 import { runAbortable } from "../run-abortable";
 import { sourceLanguage } from "../scripts/spoken-script";
 import { mustFindStory } from "../stories/must-find-story";
+import { mustEpisodeLanguage } from "../stories/story-languages";
 import { linesOfFiles, type CutRecording } from "../voice/check-recording";
 import { readRecording } from "../voice/recording-files";
 import type { VoicePart } from "../voice/voice-parts";
@@ -84,6 +85,7 @@ export const createVideoMaker = ({
   const ofLanguage = (episodeId: EpisodeId, language?: Language) => {
     const source = sourceLanguage(db, episodeId);
     const wanted = language ?? source;
+    mustEpisodeLanguage(db, episodeId, wanted);
     return { isSource: wanted === source, language: wanted };
   };
 

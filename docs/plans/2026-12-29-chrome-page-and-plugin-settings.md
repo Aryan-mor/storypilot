@@ -2,10 +2,14 @@
 
 Built on 2026-12-29.
 
+**Changed on 2026-12-30:** the Chrome page and the Local API are gone. tabgate is connected under
+**Connections > Services**, and its own page does the pairing, see [StoryPilot and tabgate](../tabgate.md).
+The plugin settings stay as described.
+
 ## Why
 
 The Connections page had nine cards under each other, and it started with the pairing of the
-extension. Since the extension became [tabgate](../../vendor/tabgate/README.md), pairing it is its
+extension. Since the extension became [tabgate](https://github.com/Aryan-mor/tabgate), pairing it is its
 own subject. Plugins had no way to ask the user for anything.
 
 ## Choices

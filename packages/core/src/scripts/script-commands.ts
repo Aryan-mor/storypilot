@@ -1,8 +1,8 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 import { characterIdSchema } from "@packages/db/characters/character-id";
 import type { Database } from "@packages/db/database";
 import { episodeIdSchema, type EpisodeId } from "@packages/db/episodes/episode-id";
-import { LANGUAGES, otherLanguage } from "@packages/db/episodes/languages";
+import { LANGUAGES, languageSchema, type Language } from "@packages/db/episodes/languages";
 import { EPISODE_ENDINGS, isQuestionEnding } from "@packages/db/scripts/endings";
 import {
   findScript,
@@ -18,6 +18,11 @@ import {
 } from "@packages/db/scripts/version-query";
 import { defineCommand } from "../define-command";
 import { mustFindEpisode } from "../episodes/must-find-episode";
+import {
+  mustEpisodeLanguage,
+  mustOriginalLanguage,
+  storyOfEpisode,
+} from "../stories/story-languages";
 import { readCast } from "./cast";
 import { keepScript } from "./keep-script";
 import { resolveLooks } from "./known-looks";
@@ -26,7 +31,7 @@ import { MAX_IDEA_LENGTH, OPTION_COUNT, TEXT_LENGTHS } from "./script-limits";
 import { createScriptSchema } from "./script-schema";
 import { sourceLanguage } from "./spoken-script";
 
-const scriptSchema = createScriptSchema({
+export const scriptSchema = createScriptSchema({
   character: characterIdSchema.describe("The id of a character of this episode"),
   person: z.object({
     id: characterIdSchema.describe("The id of a character of this episode"),
@@ -58,7 +63,7 @@ const versionLineSchema = z.object({
 const mustMatchSource = (
   db: Database,
   episodeId: EpisodeId,
-  language: (typeof LANGUAGES)[number],
+  language: Language,
   lines: readonly z.infer<typeof versionLineSchema>[],
   options: readonly string[],
   question: string,
@@ -67,11 +72,9 @@ const mustMatchSource = (
   if (!script) {
     throw new Error("This episode has no script yet");
   }
+  mustEpisodeLanguage(db, episodeId, language);
   if (language === sourceLanguage(db, episodeId)) {
     throw new Error("The source language is the script itself");
-  }
-  if (language !== otherLanguage(sourceLanguage(db, episodeId))) {
-    throw new Error("This episode can only add the other language");
   }
   const shots = script.scenes.flatMap(({ shots: ofScene }) => ofScene);
   const expected = shots.flatMap((shot) =>
@@ -102,21 +105,27 @@ export const SCRIPT_COMMANDS = {
   }),
   "scripts.save": defineCommand({
     description:
-      "Write the script of an episode. It replaces the whole script, gives every part a new id and withdraws the user's approval, so the user has to read and approve it in the app. Use the places of the episode and the looks of its characters by name, and list only new ones in places and looks. A shot whose picture would be drawn from the same words keeps its picture. script.ending is question, to_be_continued, or end_of_story. Missing ending means question. A question ending needs a question and 2 or 3 options. The other endings need neither. Keep the spoken length at least minSeconds of the story, and the whole finished video, including pauses and the end card, at most maxSeconds (stories.get). A to_be_continued script may include teaser, a short closing question. Other endings ignore it.",
+      "Write the script of an episode. It replaces the whole script, gives every part a new id and withdraws the user's approval, so it has to be approved again. Use the places of the episode and the looks of its characters by name, and list only new ones in places and looks. A shot whose picture would be drawn from the same words keeps its picture. script.ending is question, to_be_continued, or end_of_story. Missing ending means question. A question ending needs a question and 2 or 3 options. The other endings need neither. Keep the spoken length at least minSeconds of the story, and the whole finished video, including pauses and the end card, at most maxSeconds (stories.get). A to_be_continued script may include teaser, a short closing question. Other endings ignore it. Before you write one, read help_get with topic script: the director rules and the self-check.",
     // The old version is gone for good.
     effect: "delete",
     input: z.object({
       idea: z.string().trim().min(1).max(MAX_IDEA_LENGTH).describe("What happens in the episode"),
-      language: z.enum(LANGUAGES).describe("The language of the spoken lines"),
+      language: languageSchema
+        .optional()
+        .describe("The language of the spoken lines. Left out, the original language of the story"),
       script: scriptSchema,
       episodeId: episodeIdSchema,
     }),
     run: ({ db }, { idea, language, script, episodeId }) => {
+      const original = mustOriginalLanguage(storyOfEpisode(db, episodeId));
+      if (language !== undefined && language !== original) {
+        throw new Error("The script is written in the original language of the story");
+      }
       const resolved = resolveLooks(
         readCast(db, episodeId),
         resolvePlaces(readKnownPlaces(db, episodeId), script),
       );
-      keepScript(db, episodeId, { ending: script.ending, idea, language }, resolved);
+      keepScript(db, episodeId, { ending: script.ending, idea, language: original }, resolved);
       return readScript(db, episodeId);
     },
   }),
@@ -174,9 +183,7 @@ export const SCRIPT_COMMANDS = {
         setScriptTeaser(db, episodeId, teaser);
         return readScript(db, episodeId);
       }
-      if (language !== otherLanguage(sourceLanguage(db, episodeId))) {
-        throw new Error("This episode can only add the other language");
-      }
+      mustEpisodeLanguage(db, episodeId, language);
       setVersionTeaser(db, episodeId, language, teaser);
       return findScriptVersion(db, episodeId, language) ?? null;
     },
@@ -185,8 +192,9 @@ export const SCRIPT_COMMANDS = {
     description:
       "Read the extra-language spoken lines of an episode: ending, hook, vote, teaser, and each line with its shot id and position. null when that language is not written yet. A version without approvedAt still waits for the user. needsReview means the source script changed and the owner must read the lines again. question and options are empty when the source ending is not a question. teaser is empty when the source ending is not to_be_continued.",
     effect: "read",
-    input: z.object({ episodeId: episodeIdSchema, language: z.enum(LANGUAGES) }),
+    input: z.object({ episodeId: episodeIdSchema, language: languageSchema }),
     run: ({ db }, { episodeId, language }) => {
+      mustEpisodeLanguage(db, episodeId, language);
       const version = findScriptVersion(db, episodeId, language);
       if (!version) {
         return null;
@@ -201,12 +209,12 @@ export const SCRIPT_COMMANDS = {
   }),
   "scripts.saveVersion": defineCommand({
     description:
-      "Save the extra-language spoken lines of an episode. The pictures stay those of the source script. The lines must keep the same shots, speakers and order. Keep a similar spoken length, and keep the whole finished video within maxSeconds of the story (stories.get). This withdraws the user's approval of that language, so the user has to read and approve it in the app. question and options are required only when the source ending is a question. teaser is the translated closing question when the source ending is to_be_continued.",
+      "Save the extra-language spoken lines of an episode. The pictures stay those of the source script. The lines must keep the same shots, speakers and order. Keep a similar spoken length, and keep the whole finished video within maxSeconds of the story (stories.get). This withdraws the user's approval of that language, so it has to be approved again. question and options are required only when the source ending is a question. teaser is the translated closing question when the source ending is to_be_continued.",
     effect: "write",
     input: z.object({
       episodeId: episodeIdSchema,
       hook: z.string().trim().min(1).max(TEXT_LENGTHS.hook),
-      language: z.enum(LANGUAGES),
+      language: languageSchema,
       lines: z.array(versionLineSchema).min(1),
       options: z
         .array(z.string().trim().min(1).max(TEXT_LENGTHS.option))

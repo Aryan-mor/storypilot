@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readdir, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import type { Language } from "@packages/db/episodes/languages";
+import { LANGUAGES, type Language } from "@packages/db/episodes/languages";
 
 const WORK_PREFIX = "work-";
 const EXTENSION = ".mp4";
-const LANGUAGE_FILE = /^(en|fa)-(.+)$/;
+const LANGUAGE_FILE = new RegExp(`^(${LANGUAGES.join("|")})-(.+)$`);
 
 /** A finished video: its file, when it was made, and the key of what it was made from. */
 export interface VideoFile {
@@ -42,7 +42,7 @@ export const removeLeftovers = async (videos: string): Promise<void> => {
 const fileLanguage = (name: string): Language | "legacy" => {
   const match = LANGUAGE_FILE.exec(path.basename(name, EXTENSION));
   const language = match?.[1];
-  return language === "en" || language === "fa" ? language : "legacy";
+  return LANGUAGES.find((code) => code === language) ?? "legacy";
 };
 
 const fileKey = (name: string): string => {

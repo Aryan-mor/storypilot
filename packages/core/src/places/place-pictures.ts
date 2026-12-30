@@ -4,8 +4,8 @@ import type { PictureName } from "@packages/db/pictures/picture-name";
 import type { PlaceId } from "@packages/db/places/place-id";
 import { approvePlace, savePlacePicture } from "@packages/db/places/query";
 import type { Place } from "@packages/db/places/table";
-import type { PictureFile } from "@packages/protocol/files";
-import { libraryFlowTarget } from "../library/library-flow-target";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import { libraryPictureProject } from "../library/library-picture-project";
 import { readPicture, savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
@@ -118,11 +118,11 @@ export const startPlacePicture = async (
     },
     references,
     request: { prompt: withNote(drawing.prompt, note), shape: "9:16", size: "2k" },
-    target: libraryFlowTarget(db),
+    target: libraryPictureProject(db),
   });
 };
 
-/** Only for the user's own click. This must never become a command, because an agent could run it. */
+/** For the user's click, or their agent through the MCP tool for it. Never a command. */
 export const approvePlacePicture = (db: Database, id: PlaceId, picture: PictureName): void => {
   const { changedFrom, isOutdated, waitingFor } = readPlaceState(db, mustFindPlace(db, id));
   if (waitingFor) {

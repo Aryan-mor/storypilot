@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import type { Language } from "@packages/db/episodes/languages";
+import { languageWriting, type Language } from "@packages/db/episodes/languages";
 import { findEpisodeText, saveEpisodeText } from "@packages/db/posts/query";
 import { isQuestionEnding } from "@packages/db/scripts/endings";
 import type { Script } from "@packages/db/scripts/query";
@@ -10,10 +10,9 @@ import { chatOf } from "../chat/story-chat";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { findSpokenScript, sourceLanguage } from "../scripts/spoken-script";
+import { mustEpisodeLanguage } from "../stories/story-languages";
 import { MAX_CAPTION_LENGTH, MAX_HASHTAGS, MAX_TITLE_LENGTH, MIN_HASHTAGS } from "./publish-limits";
 import { postTextSchema, type PostText } from "./text-schema";
-
-const LANGUAGES = { en: "English", fa: "colloquial Persian" } as const;
 
 // Room for the hashtags.
 const WANTED_CAPTION_LENGTH = MAX_CAPTION_LENGTH / 4;
@@ -35,7 +34,7 @@ const textIntro = (ending: Script["ending"]): string => {
 
 const prompt = (
   script: Script,
-  language: keyof typeof LANGUAGES,
+  language: Language,
   before: PostText | undefined,
   notes: string | undefined,
 ): string =>
@@ -49,7 +48,7 @@ const prompt = (
       : []),
     [
       "Rules:",
-      `- Everything is in ${LANGUAGES[language]}. Hashtags can also be English.`,
+      `- Everything is in ${languageWriting(language)}. Hashtags can also be English.`,
       `- title: for YouTube, at most ${MAX_TITLE_LENGTH} characters. It makes people curious.`,
       isQuestionEnding(script.ending)
         ? `- caption: at most ${WANTED_CAPTION_LENGTH} characters. It never gives away how the story ends, and it ends with the vote question. Do not ask the viewers to like. They vote by commenting a number.`
@@ -86,6 +85,7 @@ export const startText = (
 ): Problem | { ok: true } => {
   const episode = mustFindEpisode(db, episodeId);
   const wanted = language ?? sourceLanguage(db, episodeId);
+  mustEpisodeLanguage(db, episodeId, wanted);
   const script = findSpokenScript(db, episodeId, wanted);
   if (!script) {
     throw new Error("This episode has no script yet");

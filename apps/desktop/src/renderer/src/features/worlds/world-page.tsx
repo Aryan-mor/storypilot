@@ -2,8 +2,8 @@ import { useRouter } from "@tanstack/react-router";
 import { ActionMenu } from "@/components/action-menu";
 import { BackLink } from "@/components/back-link";
 import { FormDialogButton } from "@/components/form-dialog-button";
-import { ChromeStatus } from "@/features/chrome-work/chrome-status";
-import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
+import { useWork, type Work } from "@/features/work/use-work";
+import { WorkStatus } from "@/features/work/work-status";
 import { NotFoundPage } from "@/layout/not-found-page";
 import { PageHeader } from "@/layout/page-header";
 import { problemOf } from "@/lib/command-result";
@@ -40,7 +40,7 @@ const AddKind = ({ world }: { world: WorldView }) => {
 };
 
 interface WorldPageProps {
-  savedWork: ChromeWork;
+  savedWork: Work;
   worldId: string;
 }
 
@@ -48,7 +48,7 @@ interface WorldPageProps {
 export const WorldPage = ({ savedWork, worldId }: WorldPageProps) => {
   const router = useRouter();
   const reload = (): Promise<void> => router.invalidate();
-  const { isBusy, work } = useChromeWork(savedWork);
+  const { isBusy, work } = useWork(savedWork);
   const world = useWorlds().find(({ id }) => id === worldId);
   const actionsOf = useWorldActions();
   const openWorld = useOpenWorld();
@@ -76,7 +76,7 @@ export const WorldPage = ({ savedWork, worldId }: WorldPageProps) => {
         title={name}
       />
       <div className="space-y-8">
-        <ChromeStatus work={work} />
+        <WorkStatus work={work} />
         <section aria-labelledby="look-heading">
           <h2 className="mb-2 font-medium" id="look-heading">
             Look

@@ -1,6 +1,6 @@
 import { integer, sqliteTable } from "drizzle-orm/sqlite-core";
-import { flowProjectPathSchema } from "@packages/protocol/flow-project";
 import { brandedText } from "../branded-text";
+import { flowProjectPathSchema } from "../stories/google-paths";
 
 /** At most one row, with what the whole library shares. */
 export const library = sqliteTable("library", {

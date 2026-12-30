@@ -7,8 +7,8 @@ import { listOf } from "./service-details";
 
 /** What happens to each work when its service or plugin is gone. */
 const AFTER_DELETE = {
-  chat: "Chat goes back to Gemini in Chrome.",
-  picture: "Pictures go back to Google Flow in Chrome.",
+  chat: "Chat goes back to Gemini through tabgate.",
+  picture: "Pictures go back to Google Flow through tabgate.",
   voice: "Voice is left without a choice.",
 } as const satisfies Record<Work, string>;
 

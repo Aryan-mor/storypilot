@@ -1,9 +1,9 @@
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { geminiChatPathSchema } from "@packages/protocol/chat";
-import { flowProjectPathSchema } from "@packages/protocol/flow-project";
+import { z } from "zod";
 import { brandedText } from "../branded-text";
 import { lookId, looks } from "../characters/table";
-import { LANGUAGES } from "../episodes/languages";
+import { LANGUAGES, languageSchema, type Language } from "../episodes/languages";
+import { jsonText } from "../json-text";
 import { projectId, projects } from "../projects/table";
 import { MUSIC_TRACKS, STORY_PACES, SUBTITLE_STYLES } from "../scripts/style-enums";
 import { worldColumn } from "../worlds/world-column";
@@ -15,6 +15,7 @@ import {
   DEFAULT_PACE,
   DEFAULT_SUBTITLE_STYLE,
 } from "./defaults";
+import { flowProjectPathSchema, geminiChatPathSchema } from "./google-paths";
 import { storyIdSchema } from "./story-id";
 
 export {
@@ -39,6 +40,11 @@ export const stories = sqliteTable(
     /** Where Gemini keeps the conversation of this story. Set the first time it writes a script. */
     geminiChatPath: geminiChatPath("gemini_chat_path"),
     id: storyId("id").primaryKey(),
+    /** Ordered languages of the story. Always includes the original. */
+    languages: jsonText(z.array(languageSchema).min(1))("languages").notNull(),
+    /** The language the scripts are written in. */
+    /** Empty only for an old story whose episodes disagree on it, until the user chooses it. */
+    originalLanguage: text("original_language", { enum: LANGUAGES }),
     /** Pause between spoken lines of a shot, in milliseconds. */
     lineGapMs: integer("line_gap_ms").notNull().default(DEFAULT_LINE_GAP_MS),
     /** Longest finished video of an episode, including the end card. */
@@ -65,6 +71,12 @@ export const stories = sqliteTable(
 
 export type Story = typeof stories.$inferSelect;
 
+export interface StoryLanguages {
+  languages: readonly Language[];
+  originalLanguage: Language;
+}
+
+/** The looks that belong to one story, because its script added them. All others are for every story. */
 /**
  * Looks that belong only to this story, and not to the project. Deleting the story deletes
  * them too.

@@ -1,8 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pictureNameSchema, type PictureName } from "@packages/db/pictures/picture-name";
-import type { PictureFile } from "@packages/protocol/files";
-import { PICTURE_EXTENSIONS, PICTURE_MEDIA_TYPES } from "@packages/protocol/picture-options";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import { PICTURE_EXTENSIONS, PICTURE_MEDIA_TYPES } from "@packages/pictures/picture-options";
 
 export const savePicture = async (
   folder: string,

@@ -8,8 +8,6 @@ import {
 } from "@tanstack/react-router";
 import { CharacterPage } from "@/features/characters/character-page";
 import { CharactersPage } from "@/features/characters/characters-page";
-import { readChromeWork } from "@/features/chrome-work/use-chrome-work";
-import { ChromePage } from "@/features/chrome/chrome-page";
 import { ConnectionsPage } from "@/features/connections/connections-page";
 import { EpisodePage } from "@/features/episodes/episode-page";
 import { OverviewPage } from "@/features/overview/overview-page";
@@ -21,8 +19,10 @@ import { ProjectsPage } from "@/features/projects/projects-page";
 import { ChannelsPage } from "@/features/publish/channels-page";
 import { SchedulePage } from "@/features/publish/schedule-page";
 import { SettingsPage } from "@/features/settings/settings-page";
+import { extraLanguagesOf } from "@/features/stories/extra-languages";
 import { StoriesPage } from "@/features/stories/stories-page";
 import { StoryPage } from "@/features/stories/story-page";
+import { readWork } from "@/features/work/use-work";
 import { WORLD_PATH } from "@/features/worlds/world-actions";
 import { WorldPage } from "@/features/worlds/world-page";
 import { WorldsPage } from "@/features/worlds/worlds-page";
@@ -32,7 +32,6 @@ import { valueOf } from "@/lib/command-result";
 import {
   ACCOUNTS,
   CHARACTERS,
-  CHROME,
   CONNECTIONS,
   findSection,
   OVERVIEW,
@@ -95,33 +94,16 @@ const connectionsRoute = createRoute({
   gcTime: 0,
   getParentRoute: () => rootRoute,
   loader: async () => {
-    const [mcpStatus, pictureState, services, stories] = await Promise.all([
+    const [mcpStatus, pictureState, services, stories, tabgateState] = await Promise.all([
       window.storypilot.mcp.read(),
       window.storypilot.pictures.read(),
       window.storypilot.services.read(),
       window.storypilot.run("stories.list", {}).then(valueOf),
+      window.storypilot.tabgate.read(),
     ]);
-    return { mcpStatus, pictureState, services, stories };
+    return { mcpStatus, pictureState, services, stories, tabgateState };
   },
   path: `/${CONNECTIONS.slug}`,
-});
-
-const chromeRoute = createRoute({
-  component: function ChromeRoute() {
-    return <ChromePage {...chromeRoute.useLoaderData()} />;
-  },
-  // The cards start from this data, so an old copy must not be shown first.
-  gcTime: 0,
-  getParentRoute: () => rootRoute,
-  loader: async () => {
-    const [accounts, extensionStatus, localApiState] = await Promise.all([
-      window.storypilot.accounts.read(),
-      window.storypilot.extension.read(),
-      window.storypilot.localApi.read(),
-    ]);
-    return { accounts, extensionStatus, localApiState };
-  },
-  path: `/${CHROME.slug}`,
 });
 
 const pluginRoute = createRoute({
@@ -174,7 +156,7 @@ const charactersRoute = createRoute({
   loader: async () => {
     const [characters, savedWork] = await Promise.all([
       window.storypilot.run("characters.list", {}).then(valueOf),
-      readChromeWork(),
+      readWork(),
     ]);
     return { characters, savedWork };
   },
@@ -196,11 +178,12 @@ const characterRoute = createRoute({
   gcTime: 0,
   getParentRoute: () => rootRoute,
   loader: async () => {
-    const [characters, savedWork] = await Promise.all([
+    const [characters, savedWork, stories] = await Promise.all([
       window.storypilot.run("characters.list", {}).then(valueOf),
-      readChromeWork(),
+      readWork(),
+      window.storypilot.run("stories.list", {}).then(valueOf),
     ]);
-    return { characters, savedWork };
+    return { characters, extraLanguages: extraLanguagesOf(stories), savedWork };
   },
   path: `/${CHARACTERS.slug}/$characterId`,
 });
@@ -215,7 +198,7 @@ const placesRoute = createRoute({
   loader: async () => {
     const [places, savedWork] = await Promise.all([
       window.storypilot.run("places.list", {}).then(valueOf),
-      readChromeWork(),
+      readWork(),
     ]);
     return { places, savedWork };
   },
@@ -233,7 +216,7 @@ const placeRoute = createRoute({
   loader: async () => {
     const [places, savedWork] = await Promise.all([
       window.storypilot.run("places.list", {}).then(valueOf),
-      readChromeWork(),
+      readWork(),
     ]);
     return { places, savedWork };
   },
@@ -254,7 +237,7 @@ const worldRoute = createRoute({
   // The progress starts from this data, so an old copy must not be shown first.
   gcTime: 0,
   getParentRoute: () => rootRoute,
-  loader: async () => ({ savedWork: await readChromeWork() }),
+  loader: async () => ({ savedWork: await readWork() }),
   path: WORLD_PATH,
 });
 
@@ -273,7 +256,7 @@ const storiesRoute = createRoute({
   path: `/${STORIES.slug}`,
 });
 
-const findStory = async (storyId: string): Promise<CommandOutput<"stories.rename">> => {
+const findStory = async (storyId: string): Promise<CommandOutput<"stories.list">[number]> => {
   const stories = valueOf(await window.storypilot.run("stories.list", {}));
   const story = stories.find(({ id }) => id === storyId);
   if (!story) {
@@ -339,7 +322,7 @@ const episodeRoute = createRoute({
       window.storypilot.run("scripts.get", { episodeId }).then(valueOf),
       window.storypilot.run("publish.getText", { episodeId }).then(valueOf),
       window.storypilot.video.read({ episodeId }),
-      readChromeWork(),
+      readWork(),
       window.storypilot.run("storyboard.get", { episodeId }).then(valueOf),
       window.storypilot.run("voice.get", { episodeId }).then(valueOf),
     ]);
@@ -410,7 +393,6 @@ export const router = createRouter({
     overviewRoute,
     settingsRoute,
     connectionsRoute,
-    chromeRoute,
     pluginRoute,
     projectsRoute,
     worldsRoute,

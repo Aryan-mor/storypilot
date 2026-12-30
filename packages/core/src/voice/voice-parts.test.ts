@@ -39,6 +39,8 @@ const episodeWith = (language: "en" | "fa" | null, question: string): EpisodeId 
   chooseVoice(db, mina.id, "Kore");
   if (language) {
     describeEpisode(db, episode.id, { idea: "A letter", language });
+  } else {
+    describeEpisode(db, episode.id, { idea: "A letter", language: null });
   }
   saveScript(db, episode.id, {
     hook: "A letter",
@@ -70,7 +72,7 @@ const episodeWith = (language: "en" | "fa" | null, question: string): EpisodeId 
 
 it.each([
   [null, "What now?", "en"],
-  [null, "مینا چی کار کنه؟", "fa"],
+  [null, "مینا چی کار کنه؟", "en"],
   ["en", "What now?", "en"],
   ["fa", "مینا چی کار کنه؟", "fa"],
 ] as const)("keeps source recording keys for language %s", (language, question, spoken) => {

@@ -97,7 +97,11 @@ it("saves a question-free script without a vote, in English and Persian", () => 
     question: "",
   });
 
-  const persian = insertEpisode(db, storyId).id;
+  const persianStory = insertStory(db, insertProject(db, "نامه").id, "نامه", undefined, {
+    languages: ["fa"],
+    originalLanguage: "fa",
+  });
+  const persian = insertEpisode(db, persianStory.id).id;
   describeEpisode(db, persian, { idea: "نامه", language: "fa" });
   expect(
     runCommand({ db }, "scripts.save", {

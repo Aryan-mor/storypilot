@@ -25,7 +25,10 @@ export const episodePictures = sqliteTable(
 
 export type EpisodePicture = typeof episodePictures.$inferSelect;
 
-/** At most one row. It exists while pictures are drawn, and stays when the drawing paused. */
+/**
+ * The queue's row exists while pictures are drawn, and stays when the drawing paused. A second row
+ * holds a warning of Flow until it is lifted.
+ */
 export const pictureQueue = sqliteTable("picture_queue", {
   /** Stays empty after the episode was deleted, so a warning is not lost with it. */
   episodeId: episodeId("episode_id").references(() => episodes.id, { onDelete: "set null" }),

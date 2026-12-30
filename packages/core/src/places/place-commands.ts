@@ -57,7 +57,7 @@ const checkName = (db: Database, name: string, id?: PlaceId): void => {
 export const PLACE_COMMANDS = {
   "places.create": defineCommand({
     description:
-      "Add a place to the library, which all projects share. With episodeId, that episode and its project use it too. A place that something changed for good, such as a crash, is a place of its own with changedFromId, and is drawn from the picture of the place before. Time of day and weather belong to a scene, not to a place. The user makes and approves the picture in the app. The world of a place cannot be changed later.",
+      "Add a place to the library, which all projects share. With episodeId, that episode and its project use it too. A place that something changed for good, such as a crash, is a place of its own with changedFromId, and is drawn from the picture of the place before. Time of day and weather belong to a scene, not to a place. Its picture is drawn and approved afterwards, by the user in the app or with places_drawPicture and places_approvePicture. The world of a place cannot be changed later.",
     effect: "write",
     input: z.object({
       ...TEXT,

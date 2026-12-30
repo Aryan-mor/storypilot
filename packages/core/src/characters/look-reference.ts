@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { LookId } from "@packages/db/characters/character-id";
 import { setLookReference, withdrawLook } from "@packages/db/characters/look-query";
 import type { Database } from "@packages/db/database";
-import type { PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
 import { savePicture } from "../pictures/picture-files";
 import { mustFindWorld } from "../worlds/must-find-world";
 import { subjectOf } from "../worlds/subject-of";

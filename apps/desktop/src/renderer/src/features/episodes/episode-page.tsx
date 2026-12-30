@@ -1,17 +1,18 @@
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { BackLink } from "@/components/back-link";
-import { ChromeStatus } from "@/features/chrome-work/chrome-status";
-import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
 import { PublishPanel } from "@/features/publish/publish-panel";
 import { ScriptCard } from "@/features/scripts/script-card";
 import { VersionCard } from "@/features/scripts/version-card";
 import { StoryboardPanel } from "@/features/storyboard/storyboard-panel";
 import { VideoPanel } from "@/features/video/video-panel";
 import { VoicePanel } from "@/features/voice/voice-panel";
+import { useWork, type Work } from "@/features/work/use-work";
+import { WorkStatus } from "@/features/work/work-status";
 import { PageHeader } from "@/layout/page-header";
 import { valueOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
+import { languageName, type Language } from "@packages/db/episodes/languages";
 import { Button } from "@packages/ui/components/button";
 import type { PublishView } from "../../../../shared/publish";
 import type { VideoState } from "../../../../shared/video";
@@ -23,18 +24,10 @@ import { episodeTitle } from "./episode-title";
 import { NewPictureNotice } from "./new-picture-notice";
 import { PlacesPanel } from "./places-panel";
 
-const LANGUAGE_NAME = { en: "English", fa: "Persian" } as const;
-
-const sourceOf = (
-  language: "en" | "fa" | null,
-  script: { hook: string; question: string } | null | undefined,
-): "en" | "fa" => {
-  const sample =
-    script?.question !== undefined && script.question !== ""
-      ? script.question
-      : (script?.hook ?? "");
-  return language ?? (sample !== "" && /\p{Script=Arabic}/u.test(sample) ? "fa" : "en");
-};
+const languagesOf = (story: CommandOutput<"stories.list">[number]): Language[] => [
+  ...(story.originalLanguage === null ? [] : [story.originalLanguage]),
+  ...story.languages.filter((language) => language !== story.originalLanguage),
+];
 
 const scriptStep = (
   isExtra: boolean,
@@ -60,8 +53,8 @@ interface EpisodePageProps {
   savedScript: CommandOutput<"scripts.get">;
   savedText: CommandOutput<"publish.getText">;
   savedVideo: VideoState;
-  savedWork: ChromeWork;
-  story: CommandOutput<"stories.rename">;
+  savedWork: Work;
+  story: CommandOutput<"stories.list">[number];
   storyboard: CommandOutput<"storyboard.get">;
   voiceParts: CommandOutput<"voice.get">;
 }
@@ -82,11 +75,12 @@ export const EpisodePage = ({
   voiceParts,
 }: EpisodePageProps) => {
   const router = useRouter();
-  const { isBusy, work } = useChromeWork(savedWork);
+  const { isBusy, work } = useWork(savedWork);
   const reload = useCallback((): Promise<void> => router.invalidate(), [router]);
-  const source = sourceOf(savedScript.language, savedScript.script);
-  const extra = source === "fa" ? "en" : "fa";
-  const [spoken, setSpoken] = useState<"en" | "fa">(source);
+  const languages = languagesOf(story);
+  // Until an old story gets its original language, its first language stands in for the tabs.
+  const source = story.originalLanguage ?? languages[0] ?? "en";
+  const [spoken, setSpoken] = useState<Language>(source);
   const [version, setVersion] = useState<CommandOutput<"scripts.getVersion">>(null);
   const [extraParts, setExtraParts] = useState(voiceParts);
   const [extraVideo, setExtraVideo] = useState(savedVideo);
@@ -99,11 +93,11 @@ export const EpisodePage = ({
       return;
     }
     void Promise.all([
-      window.storypilot.run("scripts.getVersion", { episodeId: episode.id, language: extra }),
-      window.storypilot.run("voice.get", { episodeId: episode.id, language: extra }),
-      window.storypilot.video.read({ episodeId: episode.id, language: extra }),
-      window.storypilot.run("publish.getText", { episodeId: episode.id, language: extra }),
-      window.storypilot.publish.read({ episodeId: episode.id, language: extra }),
+      window.storypilot.run("scripts.getVersion", { episodeId: episode.id, language: spoken }),
+      window.storypilot.run("voice.get", { episodeId: episode.id, language: spoken }),
+      window.storypilot.video.read({ episodeId: episode.id, language: spoken }),
+      window.storypilot.run("publish.getText", { episodeId: episode.id, language: spoken }),
+      window.storypilot.publish.read({ episodeId: episode.id, language: spoken }),
     ]).then(([nextVersion, nextParts, nextVideo, nextText, nextPublish]) => {
       setVersion(valueOf(nextVersion));
       setExtraParts(valueOf(nextParts));
@@ -111,7 +105,7 @@ export const EpisodePage = ({
       setExtraText(valueOf(nextText));
       setExtraPublish(nextPublish);
     });
-  }, [episode.id, extra, isExtra, savedPublish, savedRecorder, savedScript, savedVideo]);
+  }, [episode.id, isExtra, savedPublish, savedRecorder, savedScript, savedVideo, spoken]);
 
   const shared = { episodeId: episode.id, isBusy, onChanged: reload };
   const shownParts = isExtra ? extraParts : voiceParts;
@@ -146,29 +140,23 @@ export const EpisodePage = ({
         title={episodeTitle(episode)}
       />
       <div className="space-y-4">
-        {savedScript.script?.approvedAt ? (
+        {savedScript.script?.approvedAt && languages.length > 1 ? (
           <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={() => {
-                setSpoken(source);
-              }}
-              size="sm"
-              variant={spoken === source ? "default" : "outline"}
-            >
-              {LANGUAGE_NAME[source]}
-            </Button>
-            <Button
-              onClick={() => {
-                setSpoken(extra);
-              }}
-              size="sm"
-              variant={spoken === extra ? "default" : "outline"}
-            >
-              {LANGUAGE_NAME[extra]}
-            </Button>
+            {languages.map((language) => (
+              <Button
+                key={language}
+                onClick={() => {
+                  setSpoken(language);
+                }}
+                size="sm"
+                variant={spoken === language ? "default" : "outline"}
+              >
+                {languageName(language)}
+              </Button>
+            ))}
           </div>
         ) : null}
-        <ChromeStatus episodeId={episode.id} work={work} />
+        <WorkStatus episodeId={episode.id} work={work} />
         <NewPictureNotice {...shared} storyboard={storyboard} />
         <EpisodeTabs
           contents={{
@@ -176,6 +164,7 @@ export const EpisodePage = ({
               <CastPanel
                 {...shared}
                 cast={cast}
+                extraLanguages={languages.filter((language) => language !== source)}
                 library={library.characters}
                 projectId={story.projectId}
                 world={story.world}
@@ -208,7 +197,7 @@ export const EpisodePage = ({
                 <VersionCard
                   {...shared}
                   characters={cast}
-                  language={extra}
+                  language={spoken}
                   script={savedScript.script}
                   version={version}
                 />

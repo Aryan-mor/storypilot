@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ActionMenu } from "@/components/action-menu";
 import { useWorldName } from "@/features/worlds/use-worlds";
+import type { Language } from "@packages/db/episodes/languages";
 import { Card, CardContent } from "@packages/ui/components/card";
 import { characterActions, type Character } from "./character-actions";
 import { LookPanel } from "./look-panel";
@@ -8,22 +9,32 @@ import { SheetPanel } from "./sheet-panel";
 
 interface CharacterCardProps {
   character: Character;
+  extraLanguages: readonly Language[];
   isBusy: boolean;
   onChanged: () => Promise<void>;
 }
 
-const CharacterMenu = ({ character, onChanged }: Omit<CharacterCardProps, "isBusy">) => {
-  const { addLook, chooseVoice, edit, englishVoice, facePhoto, persianVoice, remove } =
-    characterActions({
-      character,
-      onChanged,
-      onDeleted: onChanged,
-    });
-  const actions = [addLook, edit, chooseVoice, persianVoice, englishVoice, facePhoto, remove];
+const CharacterMenu = ({
+  character,
+  extraLanguages,
+  onChanged,
+}: Omit<CharacterCardProps, "isBusy">) => {
+  const { addLook, chooseVoice, edit, extraVoices, facePhoto, remove } = characterActions({
+    character,
+    extraLanguages,
+    onChanged,
+    onDeleted: onChanged,
+  });
+  const actions = [addLook, edit, chooseVoice, ...extraVoices, facePhoto, remove];
   return <ActionMenu actions={actions} name={character.name} />;
 };
 
-export const CharacterCard = ({ character, isBusy, onChanged }: CharacterCardProps) => {
+export const CharacterCard = ({
+  character,
+  extraLanguages,
+  isBusy,
+  onChanged,
+}: CharacterCardProps) => {
   const { description, facePhoto, id, looks, name, voice, world } = character;
   const worldName = useWorldName();
 
@@ -59,7 +70,11 @@ export const CharacterCard = ({ character, isBusy, onChanged }: CharacterCardPro
             {facePhoto ? " · Face photo" : null}
           </p>
         </div>
-        <CharacterMenu character={character} onChanged={onChanged} />
+        <CharacterMenu
+          character={character}
+          extraLanguages={extraLanguages}
+          onChanged={onChanged}
+        />
       </div>
       <CardContent className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4 px-4">
         <SheetPanel

@@ -8,7 +8,7 @@ import { insertProject } from "@packages/db/projects/query";
 import { listKinds, listOwnWorlds, setKindPicture } from "@packages/db/worlds/query";
 import { kindSchema } from "@packages/db/worlds/world-id";
 import { BUILT_IN_WORLDS } from "@packages/db/worlds/worlds";
-import { MAX_PROMPT_LENGTH, MAX_REFERENCES } from "@packages/protocol/limits";
+import { MAX_PROMPT_LENGTH, MAX_REFERENCES } from "@packages/pictures/picture-limits";
 import { MAX_CHARACTER_NAME_LENGTH } from "../characters/character-limits";
 import { sheetPrompt, withFacePhoto } from "../characters/sheet-prompt";
 import { runCommand } from "../commands";

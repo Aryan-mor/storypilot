@@ -1,20 +1,8 @@
 import { app, ipcMain } from "electron";
 import path from "node:path";
-import { API_PORT } from "@packages/bridge/api/address";
-import { openApiLink } from "@packages/bridge/api/api-link";
-import { createConversationFile } from "@packages/bridge/api/conversation-file";
-import { createFlowProjectFile } from "@packages/bridge/api/flow-project-file";
-import { createChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
-import { openExtensionLink } from "@packages/bridge/extension-link/extension-link";
-import { pairingSchema } from "@packages/bridge/extension-link/pairing";
-import { tokenSchema } from "@packages/bridge/token";
-import { createWarningFile } from "@packages/bridge/warnings/warning-file";
-import { createWarningLock } from "@packages/bridge/warnings/warning-lock";
 import { createChatWriter } from "@packages/core/chat/chat-writer";
-import { createGeminiSource } from "@packages/core/chat/gemini-source";
 import { runCommand } from "@packages/core/commands";
 import type { CoreContext } from "@packages/core/define-command";
-import { createFlowSource } from "@packages/core/pictures/flow-source";
 import { createPictureMaker } from "@packages/core/pictures/picture-maker";
 import { createPublisher } from "@packages/core/publish/publisher";
 import { adoptOldPlaces } from "@packages/core/storyboard/adopt-places";
@@ -25,8 +13,8 @@ import { outfitCopier } from "@packages/core/worlds/outfit-pictures";
 import { closeDatabase, openDatabase } from "@packages/db/database";
 import { listPosts } from "@packages/db/posts/query";
 import { MCP_PORT } from "@packages/mcp/address";
+import { tokenSchema } from "@packages/mcp/door/token";
 import { openMcpLink } from "@packages/mcp/mcp-link";
-import { APP_PORT } from "@packages/protocol/address";
 import { DATA_CHANGED_CHANNEL, RUN_COMMAND_CHANNEL } from "../../shared/commands";
 import { registerAccountHandlers } from "../accounts/account-handlers";
 import { readAccounts } from "../accounts/account-store";
@@ -34,9 +22,6 @@ import { registerCharacterHandlers } from "../characters/character-handlers";
 import { CLOTHES_FILES } from "../characters/clothes-files";
 import { registerChatHandlers, showChatState } from "../chat/chat-handlers";
 import { createEncryptedStore } from "../encrypted-store";
-import { registerExtensionHandlers, showExtensionStatus } from "../extension/extension-handlers";
-import { registerLocalApiHandlers } from "../local-api/local-api-handlers";
-import { createSiteUnlock } from "../local-api/unlock-site";
 import { registerMcpHandlers } from "../mcp/mcp-handlers";
 import { registerPictureHandlers, showPictureState } from "../pictures/picture-handlers";
 import { registerPlaceHandlers } from "../places/place-handlers";
@@ -51,6 +36,20 @@ import { openPluginSettings } from "../services/plugin-settings-store";
 import { registerServiceHandlers } from "../services/service-handlers";
 import { openServiceState } from "../services/service-store";
 import { registerStoryboardHandlers, showQueueState } from "../storyboard/storyboard-handlers";
+import { cacheTabgateStore } from "../tabgate/cached-store";
+import { cancelOnQuit } from "../tabgate/cancel-on-quit";
+import { createTabgateChatSource } from "../tabgate/tabgate-chat-source";
+import {
+  isTabgateRegistered,
+  registerTabgateHandlers,
+  showTabgateState,
+} from "../tabgate/tabgate-handlers";
+import { createTabgateJobs } from "../tabgate/tabgate-jobs";
+import { createTabgateLink } from "../tabgate/tabgate-link";
+import { createTabgatePictureSource } from "../tabgate/tabgate-picture-source";
+import { createTabgateStore } from "../tabgate/tabgate-store";
+import { tabgateWorks } from "../tabgate/tabgate-works";
+import { createWarningWatch } from "../tabgate/warning-watch";
 import { registerVideoHandlers, showVideoState } from "../video/video-handlers";
 import {
   createChosenSpeaker,
@@ -62,7 +61,7 @@ import { registerOutfitHandlers } from "../worlds/outfit-handlers";
 const MIGRATIONS = path.join(import.meta.dirname, "migrations");
 const FONTS = path.join(import.meta.dirname, "fonts");
 
-/** Opens the database and the doors for the extension, agents and programs. All close when the app quits. */
+/** Opens the database, the connection with tabgate and the door for agents. All close when the app quits. */
 export const startCore = async (): Promise<void> => {
   const db = openDatabase(path.join(app.getPath("userData"), "storypilot.db"), MIGRATIONS);
   adoptOldPlaces(db);
@@ -72,29 +71,18 @@ export const startCore = async (): Promise<void> => {
     runCommand(context, name, input),
   );
 
-  // Set once the card of the local API has its handlers.
-  let showLocalApi = (): void => undefined;
-  const warnings = createWarningLock(
-    createWarningFile(path.join(app.getPath("userData"), "warnings.json")),
-    () => {
-      showLocalApi();
-    },
-  );
-  // The queue of an earlier version saved its warning only in the database.
-  const queueWarning = savedWarning(db);
-  if (queueWarning !== undefined) {
-    warnings.lock("flow", queueWarning);
-  }
-  const chrome = createChromeJobs(
-    readAccounts,
-    warnings,
-    () => "lift the warning in StoryPilot under Chrome",
-  );
   registerAccountHandlers();
   const services = await openServiceState();
   const plugins = createPluginFolder(path.join(app.getPath("userData"), "plugins"));
   await plugins.load();
   registerServiceHandlers(services, plugins);
+  const tabgateStore = await cacheTabgateStore(createTabgateStore());
+  const tabgate = createTabgateLink({
+    isRegistered: isTabgateRegistered,
+    onChange: showTabgateState,
+    store: tabgateStore,
+  });
+  registerTabgateHandlers(tabgate, services.read);
   const pluginSettings = await openPluginSettings();
   registerPluginHandlers(services, pluginSettings, plugins);
   const recordings = path.join(app.getPath("userData"), "recordings");
@@ -115,9 +103,11 @@ export const startCore = async (): Promise<void> => {
   await video.removeLeftovers();
   registerVideoHandlers(video);
   const quit = new AbortController();
+  const jobs = createTabgateJobs(quit.signal);
+  const tabgateTools = { accounts: readAccounts, connection: tabgateStore.current, jobs };
   const sources = createChosenSources({
-    flow: createFlowSource(chrome),
-    gemini: createGeminiSource(chrome),
+    flow: createTabgatePictureSource(tabgateTools),
+    gemini: createTabgateChatSource(tabgateTools),
     plugins: plugins.read,
     quit: quit.signal,
     read: services.read,
@@ -129,10 +119,7 @@ export const startCore = async (): Promise<void> => {
     folder,
     onChange: showPictureState,
     source: sources.picture,
-    warning: warnings.read("flow"),
-    onWarningSeen: () => {
-      warnings.unlock("flow");
-    },
+    warning: savedWarning(db),
   });
   registerPictureHandlers({ db, folder, pictures });
   registerCharacterHandlers({ db, folder, pictures });
@@ -143,10 +130,6 @@ export const startCore = async (): Promise<void> => {
   const chat = createChatWriter({
     onChange: showChatState,
     source: sources.chat,
-    warning: warnings.read("gemini"),
-    onWarningSeen: () => {
-      warnings.unlock("gemini");
-    },
   });
   registerChatHandlers(chat);
   registerScriptHandlers({ chat, db });
@@ -169,17 +152,25 @@ export const startCore = async (): Promise<void> => {
     void publisher.refresh().catch(() => undefined);
   }
 
-  const link = await openExtensionLink({
-    hostName: "StoryPilot",
-    onConnected: chrome.onConnected,
-    onStatus: showExtensionStatus,
-    port: APP_PORT,
-    store: createEncryptedStore("extension-pairing.bin", pairingSchema),
-  });
-  registerExtensionHandlers(link);
-
   const mcp = await openMcpLink({
     context,
+    services: {
+      chat,
+      clothes: CLOTHES_FILES,
+      folder,
+      pictures,
+      postiz,
+      publisher,
+      queue,
+      recorder,
+      tabgate: {
+        read: async () => ({
+          ...(await tabgate.readWithVersion()),
+          isUsedFor: tabgateWorks(services.read()),
+        }),
+      },
+      video,
+    },
     onChange: () => {
       sendToWindows(DATA_CHANGED_CHANNEL, undefined);
     },
@@ -189,23 +180,36 @@ export const startCore = async (): Promise<void> => {
   });
   registerMcpHandlers(mcp);
 
-  const localApi = await openApiLink({
-    conversations: createConversationFile(
-      path.join(app.getPath("userData"), "api-conversations.json"),
-    ),
-    flowProject: createFlowProjectFile(path.join(app.getPath("userData"), "api-flow-project.json")),
-    hostName: "StoryPilot",
-    jobs: chrome.api,
-    onActivity: () => {
-      showLocalApi();
-    },
-    port: API_PORT,
-    store: createEncryptedStore("api-key.bin", tokenSchema),
+  const warningWatch = createWarningWatch({
+    read: tabgate.read,
+    sites: [
+      {
+        isWarned: () => {
+          const paused = queue.state();
+          return pictures.isWarned() || (paused.state === "paused" && paused.isWarning);
+        },
+        site: "flow",
+        warningGone: () => {
+          queue.warningGone();
+          pictures.warningGone();
+        },
+      },
+      {
+        isWarned: chat.isWarned,
+        site: "gemini",
+        warningGone: chat.warningGone,
+      },
+    ],
   });
-  showLocalApi = registerLocalApiHandlers({
-    link: localApi,
-    unlockSite: createSiteUnlock({ chat, pictures, queue, warnings }),
-    warnings,
+  // A warning from before the app was closed can be lifted by now.
+  void warningWatch.look().catch(() => undefined);
+  cancelOnQuit({
+    app,
+    jobs,
+    quit,
+    stopWork: () => {
+      queue.close();
+    },
   });
 
   app.on("will-quit", () => {
@@ -214,11 +218,10 @@ export const startCore = async (): Promise<void> => {
     recorder.stop();
     video.stop();
     publisher.stop();
+    warningWatch.close();
+    tabgate.close();
     quit.abort();
     void mcp.close();
-    // Before the connection, so that the orders to stop still reach the extension.
-    void localApi.close();
-    link.close();
     closeDatabase(db);
   });
 };

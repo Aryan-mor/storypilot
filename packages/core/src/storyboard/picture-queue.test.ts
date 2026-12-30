@@ -11,19 +11,20 @@ import { setLibraryProject } from "@packages/db/library/query";
 import { listEpisodePlaces, listPlaces, listProjectsOfPlace } from "@packages/db/places/query";
 import { insertProject } from "@packages/db/projects/query";
 import { findScript, type ScriptContent } from "@packages/db/scripts/query";
+import { flowProjectPathSchema } from "@packages/db/stories/google-paths";
 import { insertStory } from "@packages/db/stories/query";
 import type { StoryId } from "@packages/db/stories/story-id";
-import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
+import { writeQueue } from "@packages/db/storyboard/query";
 import { mustFindCharacter } from "../characters/must-find-character";
 import { approveCharacterSheet, startSheet, type SheetId } from "../characters/sheets";
 import {
-  createFakeFlow,
+  createFakePictures,
   deliver,
+  lastStartOf,
   PATIENCE,
   PICTURE,
-  startsOf,
-  type FakeFlow,
-} from "../pictures/fake-flow";
+  type FakePictures,
+} from "../pictures/fake-picture-source";
 import { readCast } from "../scripts/cast";
 import { keepScript } from "../scripts/keep-script";
 import { resolveLooks } from "../scripts/known-looks";
@@ -44,7 +45,7 @@ const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
 
 let db: Database;
 let episodeId: EpisodeId;
-let flow: FakeFlow;
+let flow: FakePictures;
 let folder: string;
 let mina: Character;
 let queue: PictureQueue;
@@ -100,9 +101,9 @@ const approveAll = (kind: "places" | "shots"): void => {
 
 const nextStart = async (count: number) => {
   await vi.waitFor(() => {
-    expect(startsOf(flow)).toHaveLength(count);
+    expect(flow.starts).toHaveLength(count);
   }, PATIENCE);
-  return startsOf(flow).at(-1);
+  return flow.starts.at(-1);
 };
 
 const identity = () => mustFindCharacter(db, mina.id);
@@ -116,7 +117,7 @@ const approveSheet = async (): Promise<void> => {
   if (picture) {
     approveCharacterSheet(db, identitySheet(), picture);
   }
-  flow.orders.length = 0;
+  flow.starts.length = 0;
 };
 
 /** The place is drawn and approved, so the shots can be drawn. */
@@ -124,7 +125,7 @@ const drawThePlace = async (): Promise<void> => {
   expect(await queue.draw(episodeId)).toEqual({ ok: true });
   await deliver(flow);
   approveAll("places");
-  flow.orders.length = 0;
+  flow.starts.length = 0;
 };
 
 /** The adults here have no kind, so only a child reads an outfit picture. */
@@ -143,7 +144,7 @@ beforeEach(async () => {
   episodeId = insertEpisode(db, storyId).id;
   mina = insertCharacter(db, { description: "A tall woman, 40", name: "Mina" });
   chooseCast(db, episodeId, [mina.id]);
-  flow = createFakeFlow(folder);
+  flow = createFakePictures(folder);
   queue = newQueue();
   writeScript();
 });
@@ -208,12 +209,12 @@ describe("picture queue", () => {
     approveTheScript();
     await approveSheet();
     await queue.draw(episodeId);
-    expect(startsOf(flow)).toMatchObject([{ flowProject: library }]);
+    expect(flow.starts).toMatchObject([{ target: { saved: library } }]);
     await deliver(flow);
     approveAll("places");
     const [place] = board().places;
     await queue.draw(episodeId, { kind: "shot" });
-    expect(startsOf(flow).at(-1)).toMatchObject({ flowProject: NEW_FLOW_PROJECT });
+    expect(flow.starts.at(-1)).toMatchObject({ target: { saved: null } });
     queue.stop();
 
     episodeId = insertEpisode(db, storyId).id;
@@ -233,7 +234,7 @@ describe("picture queue", () => {
       await nextStart(2);
       await deliver(flow);
       approveAll("shots");
-      flow.orders.length = 0;
+      flow.starts.length = 0;
     };
     const shotPictures = (id = episodeId) =>
       readStoryboard(db, id).shots.map(({ picture }) => picture);
@@ -281,7 +282,7 @@ describe("picture queue", () => {
 
       writeScript("Mina burns it");
       approveTheScript();
-      flow.orders.length = 0;
+      flow.starts.length = 0;
       expect(await queue.draw(episodeId, { kind: "shot" })).toEqual({ ok: true });
       await deliver(flow);
       expect(shotPictures().every((shotPicture) => shotPicture !== null)).toBe(true);
@@ -404,7 +405,7 @@ describe("picture queue", () => {
     await nextStart(2);
     await deliver(flow);
     expect(queue.state()).toEqual({ state: "idle" });
-    expect(startsOf(flow)).toHaveLength(2);
+    expect(flow.starts).toHaveLength(2);
   });
 
   it("approves several pictures at once, or none when one was replaced", async () => {
@@ -439,7 +440,7 @@ describe("picture queue", () => {
     await queue.draw(episodeId, { kind: "place" });
     await deliver(flow);
     expect(queue.state()).toEqual({ state: "idle" });
-    expect(startsOf(flow)).toHaveLength(1);
+    expect(flow.starts).toHaveLength(1);
   });
 
   it("takes the user's own picture of a place or shot, without asking Flow", async () => {
@@ -459,31 +460,29 @@ describe("picture queue", () => {
     await choose(first.id);
     expect(board().shots[0]).toMatchObject({ approvedAt: null, isOutdated: false });
     expect(board().shots[0]?.picture).toBeTruthy();
-    expect(startsOf(flow)).toEqual([]);
+    expect(flow.starts).toEqual([]);
   });
 
   it("pauses at a failure and starts nothing by itself", async () => {
     approveTheScript();
     await queue.draw(episodeId);
-    const id = startsOf(flow)[0]?.id ?? "";
-    flow.peer.receive({ id, isWarning: false, problem: "No picture came", type: "pictureFailed" });
+    lastStartOf(flow).hooks.onFailed("No picture came");
     expect(queue.state()).toEqual({
       isWarning: false,
       problem: "No picture came",
       state: "paused",
       episodeId,
     });
-    expect(startsOf(flow)).toHaveLength(1);
+    expect(flow.starts).toHaveLength(1);
     expect(await queue.draw(episodeId)).toEqual({ ok: true });
   });
 
-  it("stays paused after a warning, also after a restart, until the user looked", async () => {
+  it("stays paused after a warning, also after a restart, until Flow no longer holds it", async () => {
     approveTheScript();
     await queue.draw(episodeId);
-    const id = startsOf(flow)[0]?.id ?? "";
-    flow.peer.receive({ id, isWarning: true, problem: "Unusual activity", type: "pictureFailed" });
+    lastStartOf(flow).hooks.onFailed("Unusual activity", true);
     queue.close();
-    flow = createFakeFlow(folder, savedWarning(db));
+    flow = createFakePictures(folder, savedWarning(db));
     queue = newQueue();
     const sheet = () =>
       startSheet(
@@ -495,18 +494,87 @@ describe("picture queue", () => {
     expect(await queue.draw(episodeId)).toMatchObject({ ok: false });
     expect(await sheet()).toMatchObject({ ok: false });
     queue.clear();
+    expect(await sheet()).toMatchObject({ ok: false });
+    queue.warningGone();
+    flow.pictures.warningGone();
     expect(await sheet()).toEqual({ ok: true });
+  });
+
+  it("draws with another service while Flow is warned, and keeps the saved warning", async () => {
+    approveTheScript();
+    await queue.draw(episodeId);
+    lastStartOf(flow).hooks.onFailed("Unusual activity", true);
+
+    flow.source.usesTabgate = false;
+    expect(await queue.draw(episodeId)).toEqual({ ok: true });
+    await deliver(flow);
+    queue.stop();
+    expect(savedWarning(db)).toBe("Unusual activity");
+
+    queue.close();
+    flow = createFakePictures(folder, savedWarning(db));
+    queue = newQueue();
+    expect(await queue.draw(episodeId)).toMatchObject({ ok: false });
+    expect(queue.state()).toMatchObject({ isWarning: true, state: "paused" });
+    expect(flow.starts).toHaveLength(0);
+
+    queue.warningGone();
+    flow.pictures.warningGone();
+    expect(savedWarning(db)).toBeUndefined();
+    const [place] = board().places;
+    expect(await queue.draw(episodeId, { itemId: place?.id })).toEqual({ ok: true });
+  });
+
+  it("keeps a warning that an earlier version saved, when another service draws", async () => {
+    approveTheScript();
+    writeQueue(db, { episodeId, isWarning: true, problem: "Unusual activity" });
+    flow = createFakePictures(folder, savedWarning(db));
+    queue = newQueue();
+
+    flow.source.usesTabgate = false;
+    expect(await queue.draw(episodeId)).toEqual({ ok: true });
+    queue.stop();
+    expect(savedWarning(db)).toBe("Unusual activity");
+  });
+
+  it("pauses with the warning when the user changes to Flow while it draws", async () => {
+    save({
+      hook: "A fire",
+      looks: [],
+      options: ["Stay", "Run"],
+      places: [
+        { description: "A small bakery with a red door", name: "bakery" },
+        { description: "A quiet street", name: "street" },
+      ],
+      question: "What now?",
+      scenes: [
+        { place: "bakery", shots: [shot("Mina bakes")], time: "dawn" },
+        { place: "street", shots: [shot("Mina walks")], time: "noon" },
+      ],
+    });
+    approveTheScript();
+    await queue.draw(episodeId);
+    lastStartOf(flow).hooks.onFailed("Unusual activity", true);
+    flow.source.usesTabgate = false;
+    await queue.draw(episodeId);
+
+    flow.source.usesTabgate = true;
+    await deliver(flow);
+    await vi.waitFor(() => {
+      expect(queue.state()).toMatchObject({ isWarning: true, problem: "Unusual activity" });
+    }, PATIENCE);
+    expect(flow.starts).toHaveLength(2);
   });
 
   it("does not repeat a picture that was being drawn when the app closed", async () => {
     approveTheScript();
     await queue.draw(episodeId);
     queue.close();
-    flow = createFakeFlow(folder);
+    flow = createFakePictures(folder);
     queue = newQueue();
 
     expect(queue.state()).toMatchObject({ isWarning: false, state: "paused" });
-    expect(startsOf(flow)).toHaveLength(0);
+    expect(flow.starts).toHaveLength(0);
   });
 
   it("forgets the queue when the user stops, also from the Flow card", async () => {
@@ -517,7 +585,7 @@ describe("picture queue", () => {
     await queue.draw(episodeId);
     queue.stop();
     expect(queue.state()).toEqual({ state: "idle" });
-    expect(flow.orders.at(-1)?.type).toBe("pictureStop");
+    expect(lastStartOf(flow).isStopped).toBe(true);
   });
 
   it("pauses without an episode when the episode is deleted while Flow works", async () => {
@@ -603,7 +671,7 @@ describe("picture queue", () => {
         }
       }).toThrow('This was drawn from an older picture of "bakery"');
 
-      flow.orders.length = 0;
+      flow.starts.length = 0;
       expect(await queue.draw(episodeId, { kind: "place" })).toEqual({ ok: true });
       await nextStart(1);
       await deliver(flow);
@@ -643,7 +711,7 @@ describe("picture queue", () => {
     const [place] = board().places;
 
     await queue.draw(episodeId, { itemId: place?.id, note: "A round\nwindow" });
-    expect(startsOf(flow)[0]?.request.prompt).toContain("this picture: A round window");
+    expect(flow.starts[0]?.request.prompt).toContain("this picture: A round window");
     await deliver(flow);
     expect(board().places[0]?.picture).toBeTruthy();
 
@@ -682,6 +750,6 @@ describe("shots with a child", () => {
       ok: false,
       problem: 'Words about a child cannot say "swimsuit". Change them',
     });
-    expect(startsOf(flow)).toEqual([]);
+    expect(flow.starts).toEqual([]);
   });
 });

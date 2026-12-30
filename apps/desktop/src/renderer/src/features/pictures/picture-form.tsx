@@ -4,14 +4,14 @@ import { OptionField } from "@/components/option-field";
 import { ProblemText } from "@/components/problem-text";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
-import { MAX_PROMPT_LENGTH, MAX_REFERENCES } from "@packages/protocol/limits";
+import { MAX_PROMPT_LENGTH, MAX_REFERENCES } from "@packages/pictures/picture-limits";
 import {
   PICTURE_MEDIA_TYPES,
   PICTURE_SHAPES,
   PICTURE_SIZES,
   type PictureShape,
   type PictureSize,
-} from "@packages/protocol/picture-options";
+} from "@packages/pictures/picture-options";
 import { Button } from "@packages/ui/components/button";
 import { Input } from "@packages/ui/components/input";
 import { Textarea } from "@packages/ui/components/textarea";

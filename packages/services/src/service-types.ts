@@ -12,13 +12,13 @@ export const SERVICE_TYPES = [
 ] as const;
 export type ServiceType = (typeof SERVICE_TYPES)[number];
 
-/** Gemini in Chrome and Google Flow in Chrome need no saving. */
+/** Gemini and Google Flow through tabgate need no saving. */
 export const GEMINI_SERVICE = "gemini";
 export const FLOW_SERVICE = "flow";
 
 export const BUILT_IN_SERVICES = [
-  { id: GEMINI_SERVICE, name: "Gemini in Chrome", work: "chat" },
-  { id: FLOW_SERVICE, name: "Google Flow in Chrome", work: "picture" },
+  { id: GEMINI_SERVICE, name: "Gemini through tabgate", work: "chat" },
+  { id: FLOW_SERVICE, name: "Google Flow through tabgate", work: "picture" },
 ] as const;
 
 /** Who does the work for a user who chose nothing. Voice has no such choice. */

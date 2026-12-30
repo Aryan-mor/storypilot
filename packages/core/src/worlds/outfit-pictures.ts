@@ -7,10 +7,10 @@ import { setKindPicture } from "@packages/db/worlds/query";
 import type { OwnKind, OwnWorld } from "@packages/db/worlds/table";
 import type { OwnKindId } from "@packages/db/worlds/world-id";
 import { isBuiltInWorld, type WorldId } from "@packages/db/worlds/worlds";
-import type { PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
 import type { ClothesFiles } from "../characters/sheets";
 import type { CoreContext } from "../define-command";
-import { libraryFlowTarget } from "../library/library-flow-target";
+import { libraryPictureProject } from "../library/library-picture-project";
 import { oneLine } from "../pictures/one-line";
 import { savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
@@ -96,6 +96,6 @@ export const drawOutfit = (
       shape: "9:16",
       size: "1k",
     },
-    target: libraryFlowTarget(db),
+    target: libraryPictureProject(db),
   });
 };

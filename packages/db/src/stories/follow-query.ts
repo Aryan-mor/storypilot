@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Database } from "../database";
 import type { Language } from "../episodes/languages";
-import { DEFAULT_FOLLOW_TEXTS } from "./follow-text";
+import { defaultFollowText } from "./follow-text";
 import type { StoryId } from "./story-id";
 import { storyFollowTexts } from "./table";
 
@@ -19,7 +19,7 @@ const savedFollowText = (db: Database, storyId: StoryId, language: Language): st
 
 /** The follow invite of one language, or the default when none is saved. */
 export const followTextOf = (db: Database, storyId: StoryId, language: Language): string =>
-  savedFollowText(db, storyId, language) ?? DEFAULT_FOLLOW_TEXTS[language];
+  savedFollowText(db, storyId, language) ?? defaultFollowText(language);
 
 /** Both languages, each falling back to its default. */
 export const followTextsOf = (db: Database, storyId: StoryId): FollowTexts => ({

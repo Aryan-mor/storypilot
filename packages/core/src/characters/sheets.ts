@@ -13,8 +13,8 @@ import {
   type BuiltInWorld,
   type Subject,
 } from "@packages/db/worlds/worlds";
-import type { PictureFile } from "@packages/protocol/files";
-import { libraryFlowTarget } from "../library/library-flow-target";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import { libraryPictureProject } from "../library/library-picture-project";
 import { readPicture, savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
@@ -183,7 +183,7 @@ export const startSheet = async (
     onSaved: keep,
     references: attached,
     request: { prompt: whole, shape: "16:9", size: "2k" },
-    target: libraryFlowTarget(db),
+    target: libraryPictureProject(db),
   });
 };
 
@@ -197,8 +197,11 @@ const approveLook = (db: Database, id: LookId, picture: PictureName): boolean =>
   return approveOutfit(db, id, picture);
 };
 
-/** Only for the user's own click. This must never become a command, because an agent could run it. */
+/** For the user's click, or their agent through the MCP tool for it. Never a command. */
 export const approveCharacterSheet = (db: Database, sheet: SheetId, picture: PictureName): void => {
+  if (sheet.kind === "identity") {
+    mustFindCharacter(db, sheet.characterId);
+  }
   const isApproved =
     sheet.kind === "identity"
       ? approveIdentity(db, sheet.characterId, picture)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_WORLDS } from "@packages/db/worlds/worlds";
-import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
+import { MAX_PROMPT_LENGTH } from "@packages/pictures/picture-limits";
 import { MAX_CHARACTER_NAME_LENGTH } from "../characters/character-limits";
 import { withNote } from "../pictures/with-note";
 import { changedPlacePrompt, placePrompt } from "../places/place-prompt";

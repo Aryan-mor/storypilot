@@ -1,0 +1,22 @@
+{
+  "name": "@packages/pictures",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "exports": {
+    "./picture-file": "./src/picture-file.ts",
+    "./picture-limits": "./src/picture-limits.ts",
+    "./picture-options": "./src/picture-options.ts",
+    "./picture-request": "./src/picture-request.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

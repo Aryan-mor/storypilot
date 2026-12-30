@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ProblemText } from "@/components/problem-text";
-import type { DoorStatus } from "@packages/bridge/keyed-door";
+import type { DoorStatus } from "@packages/mcp/door/keyed-door";
 import { Button } from "@packages/ui/components/button";
 import {
   Card,
