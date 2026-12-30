@@ -5,7 +5,10 @@ import { brandedText } from "../branded-text";
 import { lookId, looks } from "../characters/table";
 import { projectId, projects } from "../projects/table";
 import { worldColumn } from "../worlds/world-column";
+import { DEFAULT_MAX_SECONDS, DEFAULT_MIN_SECONDS } from "./defaults";
 import { storyIdSchema } from "./story-id";
+
+export { DEFAULT_MAX_SECONDS, DEFAULT_MIN_SECONDS };
 
 export const storyId = brandedText(storyIdSchema);
 const flowProjectPath = brandedText(flowProjectPathSchema);
@@ -21,6 +24,10 @@ export const stories = sqliteTable(
     /** Empty until the first message of the story opens a chat in Gemini. */
     geminiChatPath: geminiChatPath("gemini_chat_path"),
     id: storyId("id").primaryKey(),
+    /** Longest finished video of an episode, including the end card. */
+    maxSeconds: integer("max_seconds").notNull().default(DEFAULT_MAX_SECONDS),
+    /** Shortest spoken length of an episode. */
+    minSeconds: integer("min_seconds").notNull().default(DEFAULT_MIN_SECONDS),
     projectId: projectId("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "restrict" }),

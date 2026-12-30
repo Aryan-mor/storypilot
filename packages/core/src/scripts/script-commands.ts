@@ -86,14 +86,14 @@ const mustMatchSource = (
 export const SCRIPT_COMMANDS = {
   "scripts.get": defineCommand({
     description:
-      "Read the script of an episode: its ending, places, looks, scenes, shots and spoken lines, with the idea and the language. looks lists the looks that it uses. A place without placeId or a look without lookId is new and enters the library when the user approves the script. A script without approvedAt still waits for the user. ending is question, to_be_continued, or end_of_story. A missing ending is a question.",
+      "Read the script of an episode: its ending, places, looks, scenes, shots and spoken lines, with the idea and the language. looks lists the looks that it uses. A place without placeId or a look without lookId is new and enters the library when the user approves the script. A script without approvedAt still waits for the user. ending is question, to_be_continued, or end_of_story. A missing ending is a question. Keep the spoken length and the finished video within minSeconds and maxSeconds of the story (stories.get).",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema }),
     run: ({ db }, { episodeId }) => readScript(db, episodeId),
   }),
   "scripts.save": defineCommand({
     description:
-      "Write the script of an episode. It replaces the whole script, gives every part a new id and withdraws the user's approval, so the user has to read and approve it in the app. Use the places of the episode and the looks of its characters by name, and list only new ones in places and looks. A shot whose picture would be drawn from the same words keeps its picture. script.ending is question, to_be_continued, or end_of_story. Missing ending means question. A question ending needs a question and 2 or 3 options. The other endings need neither.",
+      "Write the script of an episode. It replaces the whole script, gives every part a new id and withdraws the user's approval, so the user has to read and approve it in the app. Use the places of the episode and the looks of its characters by name, and list only new ones in places and looks. A shot whose picture would be drawn from the same words keeps its picture. script.ending is question, to_be_continued, or end_of_story. Missing ending means question. A question ending needs a question and 2 or 3 options. The other endings need neither. Keep the spoken length at least minSeconds of the story, and the whole finished video, including pauses and the end card, at most maxSeconds (stories.get).",
     // The old version is gone for good.
     effect: "delete",
     input: z.object({
@@ -158,7 +158,7 @@ export const SCRIPT_COMMANDS = {
   }),
   "scripts.saveVersion": defineCommand({
     description:
-      "Save the extra-language spoken lines of an episode. The pictures stay those of the source script. The lines must keep the same shots, speakers and order. This withdraws the user's approval of that language, so the user has to read and approve it in the app. question and options are required only when the source ending is a question.",
+      "Save the extra-language spoken lines of an episode. The pictures stay those of the source script. The lines must keep the same shots, speakers and order. Keep a similar spoken length, and keep the whole finished video within maxSeconds of the story (stories.get). This withdraws the user's approval of that language, so the user has to read and approve it in the app. question and options are required only when the source ending is a question.",
     effect: "write",
     input: z.object({
       episodeId: episodeIdSchema,

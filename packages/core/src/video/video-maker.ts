@@ -4,11 +4,14 @@ import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
 import { saveRecordingFiles } from "@packages/db/recordings/query";
 import { cutRecording, type Clip } from "@packages/render/clip";
+import { SAMPLE_RATE } from "@packages/render/format";
 import { renderReel } from "@packages/render/render-reel";
+import { buildTimeline, toSeconds } from "@packages/render/timeline";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { runAbortable } from "../run-abortable";
 import { sourceLanguage } from "../scripts/spoken-script";
+import { mustFindStory } from "../stories/must-find-story";
 import { linesOfFiles, type CutRecording } from "../voice/check-recording";
 import { readRecording } from "../voice/recording-files";
 import type { VoicePart } from "../voice/voice-parts";
@@ -137,6 +140,25 @@ export const createVideoMaker = ({
     return { card, shots };
   };
 
+  const mustFitLength = (
+    episodeId: EpisodeId,
+    voice: { card: Clip; shots: readonly (readonly Clip[])[] },
+  ): void => {
+    const episode = mustFindEpisode(db, episodeId);
+    const { maxSeconds } = mustFindStory(db, episode.storyId);
+    const secondsOf = ({ samples }: Clip): number => samples.length / SAMPLE_RATE;
+    const timeline = buildTimeline(
+      voice.shots.map((clips) => clips.map(secondsOf)),
+      secondsOf(voice.card),
+    );
+    const seconds = toSeconds(timeline.totalFrames);
+    if (seconds > maxSeconds) {
+      throw new Error(
+        `The finished video is ${seconds.toFixed(1)} seconds. This story allows at most ${String(maxSeconds)} seconds, including the end card.`,
+      );
+    }
+  };
+
   const makeVideo = async (
     episodeId: EpisodeId,
     ready: ReadyReel,
@@ -145,6 +167,7 @@ export const createVideoMaker = ({
     const workDir = await newWorkFolder(folders.videos);
     try {
       const voice = await collectVoice(episodeId, ready, signal);
+      mustFitLength(episodeId, voice);
       const output = path.join(workDir, "video.mp4");
       await render(
         ready.reel,

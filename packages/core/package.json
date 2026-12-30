@@ -37,6 +37,7 @@
     "./scripts/script-limits": "./src/scripts/script-limits.ts",
     "./scripts/spoken-script": "./src/scripts/spoken-script.ts",
     "./scripts/write-script": "./src/scripts/write-script.ts",
+    "./stories/episode-length": "./src/stories/episode-length.ts",
     "./stories/flow-target": "./src/stories/flow-target.ts",
     "./stories/story-limits": "./src/stories/story-limits.ts",
     "./storyboard/adopt-places": "./src/storyboard/adopt-places.ts",

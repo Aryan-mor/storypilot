@@ -11,6 +11,7 @@ import { insertProject } from "@packages/db/projects/query";
 import { findScript } from "@packages/db/scripts/query";
 import { insertStory } from "@packages/db/stories/query";
 import type { Clip } from "@packages/render/clip";
+import { SAMPLE_RATE } from "@packages/render/format";
 import type { renderReel } from "@packages/render/render-reel";
 import { readCast } from "../scripts/cast";
 import { keepScript } from "../scripts/keep-script";
@@ -280,4 +281,31 @@ it("marks a recording that turns out unclear, and names the part", async () => {
     problem: "The lines of Scene 1 cannot be told apart. Record it again.",
   });
   expect(listVoiceParts(db, episodeId)[0]?.recording?.isUnclear).toBe(true);
+});
+
+it("makes a video that stays within the story maximum", async () => {
+  await prepare();
+  await makeVideo();
+  expect((await maker.read(episodeId)).job).toEqual({ state: "idle" });
+  expect((await maker.read(episodeId)).video?.isCurrent).toBe(true);
+});
+
+it("refuses a video that is longer than the story maximum", async () => {
+  cut.mockImplementation((_audio, lines) =>
+    Promise.resolve(
+      lines.map((text): Clip => ({
+        samples: new Int16Array(SAMPLE_RATE * 50),
+        spans: [],
+        text,
+      })),
+    ),
+  );
+  await prepare();
+  await makeVideo();
+  expect((await maker.read(episodeId)).job).toMatchObject({
+    problem: expect.stringContaining("This story allows at most 180 seconds") as string,
+    state: "failed",
+  });
+  expect(render).not.toHaveBeenCalled();
+  expect((await maker.read(episodeId)).video).toBeNull();
 });

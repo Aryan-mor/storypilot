@@ -5,10 +5,6 @@ import { MAX_PLACE_DESCRIPTION_LENGTH, MAX_PLACE_NAME_LENGTH } from "../places/p
 export const MAX_IDEA_LENGTH = 4000;
 export const MAX_NOTES_LENGTH = 2000;
 
-/** What Gemini is asked for. A script outside of it is still accepted. */
-export const WANTED_SHOTS = { max: 28, min: 12 } as const;
-export const WANTED_SECONDS = { max: 120, min: 60 } as const;
-
 export const MAX_SHOTS = 60;
 export const MAX_PLACES = 10;
 export const MAX_LOOKS = 10;

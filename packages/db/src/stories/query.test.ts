@@ -4,7 +4,15 @@ import { flowProjectPathSchema } from "@packages/protocol/flow-project";
 import { closeDatabase, openDatabase, type Database } from "../database";
 import { deleteProject, insertProject } from "../projects/query";
 import type { Project } from "../projects/table";
-import { deleteStory, findStory, insertStory, listStories, setFlowProject } from "./query";
+import {
+  deleteStory,
+  findStory,
+  insertStory,
+  listStories,
+  setFlowProject,
+  setStoryLength,
+} from "./query";
+import { DEFAULT_MAX_SECONDS, DEFAULT_MIN_SECONDS } from "./table";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../migrations");
 const FLOW_PROJECT = flowProjectPathSchema.parse("/project/abc-123");
@@ -28,6 +36,23 @@ describe("stories", () => {
     insertStory(db, other.id, "Elsewhere");
     expect(listStories(db, project.id)).toEqual([story]);
     expect(listStories(db)).toHaveLength(2);
+    expect(story).toMatchObject({
+      maxSeconds: DEFAULT_MAX_SECONDS,
+      minSeconds: DEFAULT_MIN_SECONDS,
+    });
+  });
+
+  it("keeps a new length on that story only", () => {
+    const first = insertStory(db, project.id, "First");
+    const second = insertStory(db, project.id, "Second");
+    expect(setStoryLength(db, first.id, { maxSeconds: 90, minSeconds: 40 })).toMatchObject({
+      maxSeconds: 90,
+      minSeconds: 40,
+    });
+    expect(findStory(db, second.id)).toMatchObject({
+      maxSeconds: DEFAULT_MAX_SECONDS,
+      minSeconds: DEFAULT_MIN_SECONDS,
+    });
   });
 
   it("gives a Flow project only to the chosen story", () => {

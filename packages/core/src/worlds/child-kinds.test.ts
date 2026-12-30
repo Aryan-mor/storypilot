@@ -48,6 +48,8 @@ const brief = (world: World, kind: Kind, idea = "The bread is gone."): StoryBrie
   episodeNumber: 1,
   idea,
   language: "en",
+  maxSeconds: 180,
+  minSeconds: 60,
   places: new Map(),
   title: "Morning",
   world,

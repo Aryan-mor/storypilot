@@ -142,7 +142,7 @@ export const EpisodePage = ({
         <bdi>{story.title}</bdi>
       </BackLink>
       <PageHeader
-        summary="Characters come first, then the script, then a picture of each place and shot, the voice and the video. You approve every step."
+        summary={`Characters come first, then the script, then a picture of each place and shot, the voice and the video. You approve every step. This story aims for ${String(story.minSeconds)} to ${String(story.maxSeconds)} seconds, counting the end card in the maximum.`}
         title={episodeTitle(episode)}
       />
       <div className="space-y-4">

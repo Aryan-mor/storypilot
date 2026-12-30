@@ -102,8 +102,10 @@ describe("the tools", () => {
       ["projects_rename", false, false],
       ["stories_create", false, false],
       ["stories_delete", false, true],
+      ["stories_get", true, false],
       ["stories_list", true, false],
       ["stories_rename", false, false],
+      ["stories_setLength", false, false],
       ["episodes_chooseCharacters", false, false],
       ["episodes_choosePlaces", false, false],
       ["episodes_create", false, false],
@@ -162,6 +164,29 @@ describe("the tools", () => {
     expect(await call(client, "projects_delete", { id })).toEqual({ isError: false, text: "Done" });
     expect(await call(client, "projects_list", {})).toEqual({ isError: false, text: "[]" });
     expect(onChange).toHaveBeenCalledTimes(3);
+  });
+
+  it("reads and sets the episode length of a story", async () => {
+    await link.turnOn();
+    const client = await connect();
+    const project = await call(client, "projects_create", { name: "Shop" });
+    const { id: projectId } = JSON.parse(project.text) as { id: string };
+    const created = await call(client, "stories_create", { projectId, title: "Letter" });
+    const { id } = JSON.parse(created.text) as { id: string };
+    expect(JSON.parse(created.text)).toMatchObject({ maxSeconds: 180, minSeconds: 60 });
+    expect(JSON.parse((await call(client, "stories_get", { id })).text)).toMatchObject({
+      maxSeconds: 180,
+      minSeconds: 60,
+    });
+    const partial = await call(client, "stories_setLength", { id, minSeconds: 45 });
+    expect(JSON.parse(partial.text)).toMatchObject({ maxSeconds: 180, minSeconds: 45 });
+    const invalid = await call(client, "stories_setLength", { id, maxSeconds: 50 });
+    expect(invalid.isError).toBe(true);
+    expect(invalid.text).toContain("Leave enough time for the pauses and the end card");
+    expect(JSON.parse((await call(client, "stories_get", { id })).text)).toMatchObject({
+      maxSeconds: 180,
+      minSeconds: 45,
+    });
   });
 
   it.each([

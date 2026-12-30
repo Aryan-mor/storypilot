@@ -26,7 +26,7 @@ interface Pace {
 }
 
 const SHOT_PACE: Pace = { lead: 0.15, minimum: 2.5, tail: 0.35 };
-const CARD_PACE: Pace = { lead: 0.3, minimum: 5, tail: 0.5 };
+export const CARD_PACE: Pace = { lead: 0.3, minimum: 5, tail: 0.5 };
 const LINE_GAP = 0.3;
 const FRAME_EPSILON = 1e-6;
 
