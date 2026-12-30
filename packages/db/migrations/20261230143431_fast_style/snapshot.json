@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "566b1cbd-1024-46c8-a6c4-83c47706f118",
-  "prevIds": ["6163065f-e7d3-4ff6-ae83-62617162e977"],
+  "id": "1aaf2127-d2e5-449c-902f-e59be212ee59",
+  "prevIds": ["6163065f-e7d3-4ff6-ae83-62617162e977", "744f5529-b357-4d3d-be6c-0269e02c0a4e"],
   "ddl": [
     {
       "name": "character_voices",
@@ -1682,6 +1682,26 @@
     },
     {
       "table": "stories",
+      "name": "languages",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "stories",
+      "name": "original_language",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "stories",
       "name": "line_gap_ms",
       "type": "integer",
       "notNull": true,
@@ -2474,6 +2494,20 @@
       "columns": [
         {
           "value": "project_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "story_follow_texts",
+      "name": "story_follow_texts_story_id_idx",
+      "columns": [
+        {
+          "value": "story_id",
           "isExpression": false
         }
       ],

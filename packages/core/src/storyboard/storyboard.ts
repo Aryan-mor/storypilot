@@ -245,6 +245,7 @@ const shotBlocker = (
 };
 
 interface ShotSource {
+  croppable: boolean;
   number: number;
   place: StoryboardPlace;
   shot: SavedShot;
@@ -272,7 +273,10 @@ const unsafeWords = (prompt: string): string | null => {
   }
 };
 
-const shotItem = (context: Context, { number, place, shot, time }: ShotSource): DrawableItem => {
+const shotItem = (
+  context: Context,
+  { croppable, number, place, shot, time }: ShotSource,
+): DrawableItem => {
   const { item, used } = place;
   const people = shot.characters
     .map((person) => personOf(context, person))
@@ -282,6 +286,7 @@ const shotItem = (context: Context, { number, place, shot, time }: ShotSource): 
   );
   const subjects = people.map(({ characterId }) => context.subjects.get(characterId) ?? "adult");
   const prompt = shotPrompt({
+    croppable,
     names: people.map(({ name }) => name),
     picture: shot.picture,
     place: item.title,
@@ -350,21 +355,56 @@ const readPeople = (
   });
 };
 
+const reusedShotItem = (
+  number: number,
+  placeTitle: string,
+  shot: SavedShot,
+  source: DrawableItem,
+): DrawableItem => ({
+  ...NOTHING_DRAWN,
+  approvedAt: source.approvedAt,
+  description: shot.picture,
+  drawing: null,
+  id: shot.id,
+  isReady: source.isReady,
+  kind: "shot",
+  picture: source.picture,
+  source: placeTitle,
+  title: `Shot ${String(number)}`,
+  waitingFor: source.isReady ? null : `Approve ${source.title} first`,
+});
+
 const shotItems = (
   context: Context,
   scenes: readonly SavedScene[],
   places: readonly StoryboardPlace[],
-): DrawableItem[] =>
-  scenes
-    .flatMap(({ place, shots, time }) => shots.map((shot) => ({ place, shot, time })))
-    .map(({ place, shot, time }, index) =>
-      shotItem(context, {
-        number: index + 1,
-        place: findStoryboardPlace(places, place),
-        shot,
-        time,
-      }),
-    );
+): DrawableItem[] => {
+  const entries = scenes.flatMap(({ place, shots, time }) =>
+    shots.map((shot) => ({ place, shot, time })),
+  );
+  const reusedIds = new Set(
+    entries.flatMap(({ shot }) => (shot.reuseShotId ? [shot.reuseShotId] : [])),
+  );
+  const byId = new Map<ShotId, DrawableItem>();
+  const items: DrawableItem[] = [];
+  for (const [index, { place, shot, time }] of entries.entries()) {
+    const number = index + 1;
+    const storyboardPlace = findStoryboardPlace(places, place);
+    const source = shot.reuseShotId ? byId.get(shot.reuseShotId) : undefined;
+    const item = source
+      ? reusedShotItem(number, storyboardPlace.item.title, shot, source)
+      : shotItem(context, {
+          croppable: reusedIds.has(shot.id),
+          number,
+          place: storyboardPlace,
+          shot,
+          time,
+        });
+    byId.set(shot.id, item);
+    items.push(item);
+  }
+  return items;
+};
 
 /** The places first, then the shots, which is also the order to draw them in. */
 export const listDrawable = (db: Database, episodeId: EpisodeId): DrawableItem[] => {

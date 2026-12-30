@@ -1,4 +1,4 @@
-﻿import type { Database } from "@packages/db/database";
+import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
 import { describeEpisode } from "@packages/db/episodes/query";
@@ -35,7 +35,7 @@ const toBrief = (
   { id, number, storyId }: Episode,
   wish: ScriptWish & { language: Language },
 ): StoryBrief => {
-  const { maxSeconds, minSeconds, title, world } = mustFindStory(db, storyId);
+  const { maxSeconds, minSeconds, pace, title, world } = mustFindStory(db, storyId);
   return {
     ...wish,
     cast: readCast(db, id),
@@ -43,6 +43,7 @@ const toBrief = (
     episodeNumber: number,
     maxSeconds,
     minSeconds,
+    pace,
     places: readKnownPlaces(db, id),
     title,
     world: mustFindWorld(db, world),

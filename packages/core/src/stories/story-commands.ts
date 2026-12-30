@@ -1,4 +1,4 @@
-﻿import { z } from "zod";
+import { z } from "zod";
 import {
   DEFAULT_ORIGINAL_LANGUAGE,
   DEFAULT_STORY_LANGUAGES,
@@ -9,6 +9,7 @@ import {
 import { insertEpisode, listEpisodes } from "@packages/db/episodes/query";
 import { projectIdSchema } from "@packages/db/projects/project-id";
 import { findProject } from "@packages/db/projects/query";
+import { MUSIC_TRACKS, STORY_PACES, SUBTITLE_STYLES } from "@packages/db/scripts/style-enums";
 import { listScriptVersions, markVersionForReview } from "@packages/db/scripts/version-query";
 import { listCovers } from "@packages/db/stories/covers";
 import { followTextsOf, setFollowText } from "@packages/db/stories/follow-query";
@@ -19,6 +20,7 @@ import {
   renameStory,
   setStoryLanguages,
   setStoryLength,
+  setStoryStyle,
 } from "@packages/db/stories/query";
 import { storyIdSchema } from "@packages/db/stories/story-id";
 import { worldIdSchema } from "@packages/db/worlds/world-id";
@@ -192,6 +194,45 @@ export const STORY_COMMANDS = {
     run: ({ db }, { language, storyId, text }) => {
       mustFindStory(db, storyId);
       return setFollowText(db, storyId, language, text);
+    },
+  }),
+  "stories.getStyle": defineCommand({
+    description:
+      "Read the editing and render style of a story: pace (standard or fast), lineGapMs (pause between spoken lines in ms), musicTrack (none, tense, orchestra), and subtitleStyle (outline or band).",
+    effect: "read",
+    input: z.object({ id: storyIdSchema }),
+    run: ({ db }, { id }) => {
+      const { lineGapMs, musicTrack, pace, subtitleStyle } = mustFindStory(db, id);
+      return { id, lineGapMs, musicTrack, pace, subtitleStyle };
+    },
+  }),
+  "stories.setStyle": defineCommand({
+    description:
+      "Set the editing and render style of a story: pace (standard or fast), lineGapMs (0 to 1000 ms pause between lines), musicTrack (none, tense, orchestra), or subtitleStyle (outline or band). Give one or more fields; others stay as they are.",
+    effect: "write",
+    input: z
+      .object({
+        id: storyIdSchema,
+        lineGapMs: z.number().int().min(0).max(1000).optional(),
+        musicTrack: z.enum(MUSIC_TRACKS).optional(),
+        pace: z.enum(STORY_PACES).optional(),
+        subtitleStyle: z.enum(SUBTITLE_STYLES).optional(),
+      })
+      .refine(
+        ({ lineGapMs, musicTrack, pace, subtitleStyle }) =>
+          lineGapMs !== undefined ||
+          musicTrack !== undefined ||
+          pace !== undefined ||
+          subtitleStyle !== undefined,
+        "Give at least one style field: pace, lineGapMs, musicTrack, or subtitleStyle",
+      ),
+    run: ({ db }, { id, lineGapMs, musicTrack, pace, subtitleStyle }) => {
+      mustFindStory(db, id);
+      const saved = setStoryStyle(db, id, { lineGapMs, musicTrack, pace, subtitleStyle });
+      if (!saved) {
+        throw new Error(STORY_GONE);
+      }
+      return saved;
     },
   }),
   "stories.setLanguages": defineCommand({

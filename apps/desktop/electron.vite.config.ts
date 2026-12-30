@@ -30,12 +30,15 @@ const MIGRATIONS = path.resolve(import.meta.dirname, "../../packages/db/migratio
 
 const FONTS = path.resolve(import.meta.dirname, "../../packages/render/assets/fonts");
 
-/** The app reads its database migrations and the font of its videos next to the main bundle. */
+const AUDIO = path.resolve(import.meta.dirname, "../../packages/render/assets/audio");
+
+/** The app reads its database migrations, fonts, and audio assets next to the main bundle. */
 const copyFiles = (): Plugin => ({
   name: "copy-files",
   writeBundle: ({ dir = "" }) => {
     cpSync(MIGRATIONS, path.join(dir, "migrations"), { recursive: true });
     cpSync(FONTS, path.join(dir, "fonts"), { recursive: true });
+    cpSync(AUDIO, path.join(dir, "audio"), { recursive: true });
   },
 });
 

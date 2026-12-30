@@ -60,6 +60,7 @@ import { registerOutfitHandlers } from "../worlds/outfit-handlers";
 
 const MIGRATIONS = path.join(import.meta.dirname, "migrations");
 const FONTS = path.join(import.meta.dirname, "fonts");
+const AUDIO = path.join(import.meta.dirname, "audio");
 
 /** Opens the database, the connection with tabgate and the door for agents. All close when the app quits. */
 export const startCore = async (): Promise<void> => {
@@ -97,7 +98,7 @@ export const startCore = async (): Promise<void> => {
   const videos = path.join(app.getPath("userData"), "videos");
   const video = createVideoMaker({
     db,
-    folders: { fonts: FONTS, pictures: folder, recordings, videos },
+    folders: { audio: AUDIO, fonts: FONTS, pictures: folder, recordings, videos },
     onChange: showVideoState,
   });
   await video.removeLeftovers();

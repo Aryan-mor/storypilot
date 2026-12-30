@@ -1,18 +1,35 @@
 import type { Language } from "@packages/db/episodes/languages";
+import type { Motion } from "@packages/db/scripts/motions";
+import type {
+  Framing,
+  MusicTrack,
+  SfxKind,
+  StoryPace,
+  SubtitleStyle,
+} from "@packages/db/scripts/style-enums";
 
-export type { Language };
-
-/** `pan_left` moves the view from the right edge of the picture to its left. */
-export type Motion = "pan_left" | "pan_right" | "push_in" | "static";
+export type { Framing, Language, Motion, MusicTrack, SfxKind, StoryPace, SubtitleStyle };
 
 /** What a viewer does to vote for an option. */
 export type Action = "comment" | "like" | "share";
 
+/** Optional crop focus on a source picture, normalized to [0, 1] with zoom >= 1. */
+export interface Crop {
+  x?: number | undefined;
+  y?: number | undefined;
+  zoom?: number | undefined;
+}
+
 /** One picture, on screen while its lines are spoken. */
 export interface Shot {
+  crop?: Crop | undefined;
+  flashback?: boolean | undefined;
+  flashbackCaption?: string | undefined;
+  framing?: Framing | undefined;
   image: string;
   lines: readonly string[];
   motion: Motion;
+  sfx?: SfxKind | undefined;
 }
 
 export interface CardOption {
@@ -44,7 +61,13 @@ export interface Reel {
   /** Shown near the top during the first picture. */
   hook?: string;
   language: Language;
+  /** Pause between spoken lines of a shot, in milliseconds. */
+  lineGapMs?: number | undefined;
   /** An audio file to loop quietly under the voice. */
   music?: string;
+  /** Editing and camera pace. */
+  pace?: StoryPace | undefined;
   shots: readonly Shot[];
+  /** Burned-in subtitle treatment. */
+  subtitleStyle?: SubtitleStyle | undefined;
 }

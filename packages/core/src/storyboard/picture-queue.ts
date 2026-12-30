@@ -75,8 +75,8 @@ const CLOSED =
   "StoryPilot closed while a picture was being drawn. It may still have been made, so look in Flow or at your service before you continue.";
 const NOTHING = "Nothing can be drawn now. Approve what waits for you first.";
 
-const isMissing = ({ isOutdated, picture, waitingFor }: DrawableItem): boolean =>
-  (picture === null || isOutdated) && waitingFor === null;
+const isMissing = ({ drawing, isOutdated, picture, waitingFor }: DrawableItem): boolean =>
+  drawing !== null && (picture === null || isOutdated) && waitingFor === null;
 
 const ofKind = (
   items: readonly DrawableItem[],

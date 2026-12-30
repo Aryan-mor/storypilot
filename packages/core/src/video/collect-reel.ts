@@ -3,13 +3,21 @@ import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
 import { isQuestionEnding } from "@packages/db/scripts/endings";
-import { findScript, type SavedShot, type Script } from "@packages/db/scripts/query";
+import {
+  findScript,
+  type SavedScene,
+  type SavedShot,
+  type Script,
+} from "@packages/db/scripts/query";
 import { followTextOf } from "@packages/db/stories/follow-query";
+import type { Story } from "@packages/db/stories/table";
+import { musicPath } from "@packages/render/audio";
 import { LINE_LOUDNESS_LUFS, LINE_TRUE_PEAK_DB, QUIET_OFFSET_LU } from "@packages/render/loudness";
-import type { Reel } from "@packages/render/reel";
+import type { Crop, Reel } from "@packages/render/reel";
 import { FOLLOW_CARD_LEAD } from "@packages/render/timeline";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { findSpokenScript, sourceLanguage } from "../scripts/spoken-script";
+import { mustFindStory } from "../stories/must-find-story";
 import { mustEpisodeLanguage } from "../stories/story-languages";
 import { keyOf, listDrawable, SCRIPT_FIRST, type DrawableItem } from "../storyboard/storyboard";
 import { isPartReady } from "../voice/part-ready";
@@ -42,16 +50,50 @@ const listMissing = (shots: readonly DrawableItem[], parts: readonly VoicePart[]
 };
 
 interface Sources {
+  audioDir?: string | undefined;
   follow: string;
   items: readonly DrawableItem[];
   language: Language;
   parts: readonly VoicePart[];
   picturesFolder: string;
   script: Script;
+  story: Story;
 }
 
-const toReel = ({ follow, items, language, parts, picturesFolder, script }: Sources): ReadyReel => {
-  const shots: readonly SavedShot[] = script.scenes.flatMap((scene) => scene.shots);
+const cropOf = ({ cropX, cropY, cropZoom }: SavedShot): Crop | undefined =>
+  cropX === null && cropY === null && cropZoom === null
+    ? undefined
+    : {
+        x: cropX ?? undefined,
+        y: cropY ?? undefined,
+        zoom: cropZoom ?? undefined,
+      };
+
+const flashbackOf = (
+  scene: SavedScene,
+  shot: SavedShot,
+): { caption: string; isFlashback: boolean } => {
+  const isFlashback = shot.isFlashback || scene.isFlashback;
+  const caption = isFlashback
+    ? (shot.isFlashback ? shot.flashbackCaption : "") ||
+      (scene.isFlashback ? scene.flashbackCaption : "")
+    : "";
+  return { caption, isFlashback };
+};
+
+const toReel = ({
+  audioDir,
+  follow,
+  items,
+  language,
+  parts,
+  picturesFolder,
+  script,
+  story,
+}: Sources): ReadyReel => {
+  const shotEntries = script.scenes.flatMap((scene) =>
+    scene.shots.map((shot) => ({ scene, shot })),
+  );
   const pictures = items.map(({ picture, title }) => {
     if (!picture) {
       throw new Error(`${title} has no picture`);
@@ -65,7 +107,29 @@ const toReel = ({ follow, items, language, parts, picturesFolder, script }: Sour
     );
   }
   const { ending, hook, options, question, teaser } = script;
+  const { lineGapMs, musicTrack, pace, subtitleStyle } = story;
+  const music = musicPath(musicTrack, audioDir);
   const card = endingCard(script, language, follow);
+  const styleWords = [
+    "style",
+    pace,
+    String(lineGapMs),
+    musicTrack,
+    subtitleStyle,
+    ...shotEntries.map(({ scene, shot }) => {
+      const fb = flashbackOf(scene, shot);
+      return [
+        shot.motion,
+        String(shot.lines.length),
+        shot.framing,
+        String(shot.cropX ?? ""),
+        String(shot.cropY ?? ""),
+        String(shot.cropZoom ?? ""),
+        fb.isFlashback ? `fb:${fb.caption}` : "",
+        shot.sfx,
+      ].join("|");
+    }),
+  ];
   const words = isQuestionEnding(ending)
     ? [
         "video",
@@ -77,8 +141,7 @@ const toReel = ({ follow, items, language, parts, picturesFolder, script }: Sour
         hook,
         question,
         ...options,
-        // A line can move to the next shot without a new picture or recording.
-        ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
+        ...styleWords,
         ...parts.map(({ recording }) => recording?.id ?? ""),
       ]
     : [
@@ -92,7 +155,7 @@ const toReel = ({ follow, items, language, parts, picturesFolder, script }: Sour
         ending,
         "title" in card ? card.title : "",
         ...(ending === "to_be_continued" ? [teaser, follow] : []),
-        ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
+        ...styleWords,
         ...parts.map(({ recording }) => recording?.id ?? ""),
       ];
   return {
@@ -103,11 +166,23 @@ const toReel = ({ follow, items, language, parts, picturesFolder, script }: Sour
       ...(ending === "to_be_continued" ? { cardLead: FOLLOW_CARD_LEAD } : {}),
       hook,
       language,
-      shots: shots.map(({ lines, motion }, index) => ({
-        image: path.join(picturesFolder, pictures[index] ?? ""),
-        lines: lines.map(({ text }) => text),
-        motion,
-      })),
+      lineGapMs,
+      ...(music ? { music } : {}),
+      pace,
+      shots: shotEntries.map(({ scene, shot }, index) => {
+        const fb = flashbackOf(scene, shot);
+        const crop = cropOf(shot);
+        return {
+          ...(crop ? { crop } : {}),
+          ...(fb.isFlashback ? { flashback: true, flashbackCaption: fb.caption } : {}),
+          framing: shot.framing,
+          image: path.join(picturesFolder, pictures[index] ?? ""),
+          lines: shot.lines.map(({ text }) => text),
+          motion: shot.motion,
+          sfx: shot.sfx,
+        };
+      }),
+      subtitleStyle,
     },
     sceneParts: parts.slice(0, -1),
     vote,
@@ -120,6 +195,7 @@ export const collectReel = (
   episodeId: EpisodeId,
   picturesFolder: string,
   language?: Language,
+  audioDir?: string,
 ): ReelPlan => {
   const source = findScript(db, episodeId);
   if (!source?.approvedAt) {
@@ -144,15 +220,19 @@ export const collectReel = (
   if (missing.length > 0) {
     return { missing, ready: null };
   }
+  const episode = mustFindEpisode(db, episodeId);
+  const story = mustFindStory(db, episode.storyId);
   return {
     missing: [],
     ready: toReel({
-      follow: followTextOf(db, mustFindEpisode(db, episodeId).storyId, wanted),
+      audioDir,
+      follow: followTextOf(db, story.id, wanted),
       items,
       language: wanted,
       parts,
       picturesFolder,
       script,
+      story,
     }),
   };
 };

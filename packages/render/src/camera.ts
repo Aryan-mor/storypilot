@@ -1,14 +1,35 @@
 import { HEIGHT, WIDTH } from "./format";
-import type { Motion } from "./reel";
+import type { Crop, Framing, Motion, StoryPace } from "./reel";
 
 /**
  * ffmpeg's `zoompan` moves in whole pixels, so a slow camera stutters. `perspective` moves in parts
  * of a pixel, and on a picture larger than the screen it stays sharp.
  */
 const SUPERSAMPLE = 1.5;
-const PUSH_IN = 0.12;
-const PAN_ZOOM = 1.15;
+const PUSH_IN_STANDARD = 0.12;
+const PUSH_IN_FAST = 0.18;
+const PUNCH_IN_ZOOM = 0.22;
+const PUNCH_IN_FRACTION = 0.22;
+const PAN_ZOOM_STANDARD = 1.15;
+const PAN_ZOOM_FAST = 1.22;
 const CARD_LOOK = "gblur=sigma=24,eq=brightness=-0.22:saturation=0.8";
+const FLASHBACK_LOOK =
+  "eq=saturation=0.45:contrast=1.06:brightness=0.02,colorbalance=rs=0.08:gs=0.03:bs=-0.09:rm=0.06:gm=0.02:bm=-0.07,vignette=PI/4";
+const CROP_UNSHARP = "unsharp=3:3:0.5:3:3:0.0";
+
+const FRAMING_PRESET: Record<Framing, { x: number; y: number; zoom: number }> = {
+  closeup: { x: 0.5, y: 0.28, zoom: 1.65 },
+  insert: { x: 0.5, y: 0.6, zoom: 2 },
+  medium: { x: 0.5, y: 0.35, zoom: 1.25 },
+  wide: { x: 0.5, y: 0.5, zoom: 1 },
+};
+
+export interface ShotFilterOptions {
+  crop?: Crop | undefined;
+  flashback?: boolean | undefined;
+  framing?: Framing | undefined;
+  pace?: StoryPace | undefined;
+}
 
 interface View {
   x: string;
@@ -16,9 +37,38 @@ interface View {
   zoom: string;
 }
 
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value));
+
+const resolveCrop = (
+  framing: Framing = "wide",
+  crop?: Crop,
+): { x: number; y: number; zoom: number } => {
+  const preset = FRAMING_PRESET[framing];
+  return {
+    x: clamp(crop?.x ?? preset.x, 0, 1),
+    y: clamp(crop?.y ?? preset.y, 0, 1),
+    zoom: clamp(crop?.zoom ?? preset.zoom, 1, 3),
+  };
+};
+
 /** The part of the picture seen at `progress`, an ffmpeg expression that goes from 0 to 1. */
-const viewAt = (motion: Exclude<Motion, "static">, progress: string): View => {
-  const zoom = motion === "push_in" ? `(1+${String(PUSH_IN)}*${progress})` : String(PAN_ZOOM);
+const viewAt = (motion: Exclude<Motion, "static">, progress: string, pace: StoryPace): View => {
+  const push = pace === "fast" ? PUSH_IN_FAST : PUSH_IN_STANDARD;
+  const pan = pace === "fast" ? PAN_ZOOM_FAST : PAN_ZOOM_STANDARD;
+  let zoom: string;
+  switch (motion) {
+    case "push_in":
+      zoom = `(1+${String(push)}*${progress})`;
+      break;
+    case "punch_in":
+      zoom = `(1+${String(PUNCH_IN_ZOOM)}*min(1,(${progress})/${String(PUNCH_IN_FRACTION)}))`;
+      break;
+    case "pan_left":
+    case "pan_right":
+      zoom = String(pan);
+      break;
+  }
   const spareX = `(W-W/${zoom})`;
   const y = `(H-H/${zoom})/2`;
   switch (motion) {
@@ -26,6 +76,7 @@ const viewAt = (motion: Exclude<Motion, "static">, progress: string): View => {
       return { x: `${spareX}*(1-${progress})`, y, zoom };
     case "pan_right":
       return { x: `${spareX}*${progress}`, y, zoom };
+    case "punch_in":
     case "push_in":
       return { x: `${spareX}/2`, y, zoom };
   }
@@ -39,35 +90,57 @@ const moveFilter = ({ x, y, zoom }: View): string => {
   return `perspective=${top}:${low}:interpolation=cubic:eval=frame`;
 };
 
-const cameraFilter = (motion: Motion, progress: string, look?: string): string => {
+const cameraFilter = (
+  motion: Motion,
+  progress: string,
+  options: ShotFilterOptions = {},
+  extraLook?: string,
+): string => {
+  const pace = options.pace ?? "standard";
   const scale = motion === "static" ? 1 : SUPERSAMPLE;
   const size = `${String(WIDTH * scale)}:${String(HEIGHT * scale)}`;
+  const { x, y, zoom } = resolveCrop(options.framing, options.crop);
+  const preCrop =
+    zoom > 1.001
+      ? [
+          `crop=w=iw/${zoom.toFixed(4)}:h=ih/${zoom.toFixed(4)}:x='(iw-iw/${zoom.toFixed(4)})*${x.toFixed(4)}':y='(ih-ih/${zoom.toFixed(4)})*${y.toFixed(4)}'`,
+        ]
+      : [];
+  const sharpen = zoom > 1.001 ? [CROP_UNSHARP] : [];
   const move =
     motion === "static"
       ? []
       : [
-          moveFilter(viewAt(motion, progress)),
+          moveFilter(viewAt(motion, progress, pace)),
           `scale=${String(WIDTH)}:${String(HEIGHT)}:flags=bicubic`,
         ];
+  const looks = [...(options.flashback ? [FLASHBACK_LOOK] : []), ...(extraLook ? [extraLook] : [])];
   return [
+    ...preCrop,
     `scale=${size}:force_original_aspect_ratio=increase:flags=lanczos:out_range=tv`,
     `crop=${size}`,
+    ...sharpen,
     "format=yuv444p",
     "loop=loop=-1:size=1",
     ...move,
-    ...(look ? [look] : []),
+    ...looks,
     "format=yuv420p",
     "setsar=1",
   ].join(",");
 };
 
 /**
- * Turns one picture, read at the video's frame rate, into endless slow movement that fills the
+ * Turns one picture, read at the video's frame rate, into smooth movement that fills the
  * screen. The movement ends after `frames` frames.
  */
-export const shotFilter = (motion: Motion, frames: number): string =>
+export const shotFilter = (
+  motion: Motion,
+  frames: number,
+  options: ShotFilterOptions = {},
+): string =>
   // `perspective` counts its frames from 1.
-  cameraFilter(motion, `((on-1)/${String(Math.max(frames - 1, 1))})`);
+  cameraFilter(motion, `((on-1)/${String(Math.max(frames - 1, 1))})`, options);
 
 /** Holds the end of the last shot, blurred and darker, behind the vote card. */
-export const cardFilter = (motion: Motion): string => cameraFilter(motion, "1", CARD_LOOK);
+export const cardFilter = (motion: Motion, options: ShotFilterOptions = {}): string =>
+  cameraFilter(motion, "1", options, CARD_LOOK);

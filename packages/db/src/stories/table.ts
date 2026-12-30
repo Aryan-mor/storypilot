@@ -107,5 +107,8 @@ export const storyFollowTexts = sqliteTable(
       .references(() => stories.id, { onDelete: "cascade" }),
     text: text("text").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.storyId, table.language] })],
+  (table) => [
+    primaryKey({ columns: [table.storyId, table.language] }),
+    index("story_follow_texts_story_id_idx").on(table.storyId),
+  ],
 );

@@ -29,6 +29,7 @@ export const TEXT_LENGTHS = {
   picture: 1500,
   placeDescription: MAX_PLACE_DESCRIPTION_LENGTH,
   placeName: MAX_PLACE_NAME_LENGTH,
+  flashbackCaption: 80,
   follow: 200,
   question: 150,
   style: 100,
