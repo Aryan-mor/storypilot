@@ -12,6 +12,12 @@ import {
 import { CHAT_STATE_CHANNEL, READ_CHAT_CHANNEL, STOP_CHAT_CHANNEL } from "../shared/chat-channels";
 import { DATA_CHANGED_CHANNEL, RUN_COMMAND_CHANNEL } from "../shared/commands";
 import {
+  CHOOSE_ENGINE_FOLDER_CHANNEL,
+  COPY_ENGINE_LOG_CHANNEL,
+  FORGET_ENGINE_FOLDER_CHANNEL,
+  READ_LOCAL_VIDEO_CHANNEL,
+} from "../shared/local-video-channels";
+import {
   COPY_MCP_SETUP_CHANNEL,
   READ_MCP_CHANNEL,
   RENEW_MCP_TOKEN_CHANNEL,
@@ -139,6 +145,12 @@ const api: WindowApi = {
     onState: (onChange) => listen(CHAT_STATE_CHANNEL, onChange),
     read: () => ipcRenderer.invoke(READ_CHAT_CHANNEL),
     stop: () => ipcRenderer.invoke(STOP_CHAT_CHANNEL),
+  },
+  localVideo: {
+    chooseFolder: () => ipcRenderer.invoke(CHOOSE_ENGINE_FOLDER_CHANNEL),
+    copyLog: () => ipcRenderer.invoke(COPY_ENGINE_LOG_CHANNEL),
+    forgetFolder: () => ipcRenderer.invoke(FORGET_ENGINE_FOLDER_CHANNEL),
+    read: () => ipcRenderer.invoke(READ_LOCAL_VIDEO_CHANNEL),
   },
   mcp: {
     copySetup: (kind) => ipcRenderer.invoke(COPY_MCP_SETUP_CHANNEL, kind),

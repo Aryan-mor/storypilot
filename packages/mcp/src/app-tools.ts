@@ -1,5 +1,6 @@
 import type { AppTool } from "./define-tool";
 import { HELP_TOOL } from "./help/help-tool";
+import { LOCAL_VIDEO_TOOLS } from "./local-video/local-video-tools";
 import { PICTURE_APPROVE_TOOLS } from "./pictures/approve-tools";
 import { CHOOSE_TOOLS } from "./pictures/choose-tools";
 import { DRAW_TOOLS } from "./pictures/draw-tools";
@@ -22,4 +23,5 @@ export const APP_TOOLS: readonly AppTool[] = [
   ...VIDEO_TOOLS,
   ...PUBLISH_TOOLS,
   ...TABGATE_TOOLS,
+  ...LOCAL_VIDEO_TOOLS,
 ];

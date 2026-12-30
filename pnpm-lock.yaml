@@ -238,6 +238,9 @@ importers:
       '@packages/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@packages/local-video':
+        specifier: workspace:*
+        version: link:../../packages/local-video
       '@packages/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
@@ -385,6 +388,9 @@ importers:
       '@packages/db':
         specifier: workspace:*
         version: link:../db
+      '@packages/local-video':
+        specifier: workspace:*
+        version: link:../local-video
       '@packages/pictures':
         specifier: workspace:*
         version: link:../pictures

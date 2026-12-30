@@ -12,6 +12,7 @@ import { createPictureQueue } from "@packages/core/storyboard/picture-queue";
 import { createVideoMaker } from "@packages/core/video/video-maker";
 import { createVoiceRecorder } from "@packages/core/voice/recorder";
 import { closeDatabase, openDatabase } from "@packages/db/database";
+import type { LocalVideoState } from "@packages/local-video/engine-link";
 import type { PictureFile } from "@packages/pictures/picture-file";
 import { FAKE_KEY, startFakePostiz } from "@packages/social/fake-postiz";
 import { createPostizClient } from "@packages/social/postiz";
@@ -156,10 +157,14 @@ export const createTestApp = async () => {
     state: { state: "ready" },
     version: "0.2.0",
   };
+  const engine: { state: LocalVideoState } = {
+    state: { card: "NVIDIA GeForce RTX 4070", folder: root, state: "ready", warnings: [] },
+  };
   const services: AppServices = {
     chat,
     clothes: { anime: ofEveryKind, real: ofEveryKind, webtoon: ofEveryKind },
     folder,
+    localVideo: { read: () => Promise.resolve(engine.state) },
     pictures,
     postiz,
     publisher,
@@ -259,6 +264,7 @@ export const createTestApp = async () => {
     db,
     deliver,
     drawings,
+    engine,
     fake,
     messages,
     ok,

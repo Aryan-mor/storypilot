@@ -96,4 +96,12 @@ tabgate_status gives its state, what uses it (isUsedFor) and nextStep, the thing
 - chromeNotPaired, chromeOffline: the user pairs the extension, or opens Chrome.
 - warning: Google warned on a site. Stop work with that site (Flow draws, Gemini writes) and tell the user. Other services keep working. Only the person lifts it, with a click on tabgate's own page. No tool, program or key can do that, and StoryPilot cannot either.`,
   },
+  localVideo: {
+    title: "Videos made from pictures on this computer",
+    text: `StoryPilot can turn a picture into a short video with WanGP, a separate free program that the user installs. It runs on the graphics card of this computer, costs nothing and needs no internet.
+localVideo_status gives its state and nextStep, the thing to tell the user. You cannot install WanGP or choose its folder.
+- ready: videos can be made. warnings name what is not tested on this computer.
+- broken: problem says what is wrong, such as a WanGP of another version or a missing model. The user fixes it.
+- notConnected: the user chooses the folder of WanGP under Connections in StoryPilot.`,
+  },
 } as const;

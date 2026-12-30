@@ -3,6 +3,7 @@ import type { AccountsApi } from "./accounts";
 import type { CharactersApi } from "./characters";
 import type { ChatApi } from "./chat";
 import type { RunCommand } from "./commands";
+import type { LocalVideoApi } from "./local-video";
 import type { McpApi } from "./mcp";
 import type { PicturesApi } from "./pictures";
 import type { PlacesApi } from "./places";
@@ -24,6 +25,7 @@ export interface WindowApi {
   accounts: AccountsApi;
   characters: CharactersApi;
   chat: ChatApi;
+  localVideo: LocalVideoApi;
   mcp: McpApi;
   /** Runs after someone else, such as an agent, changed saved data. Returns a function that stops it. */
   onDataChanged: (onChange: () => void) => () => void;

@@ -359,6 +359,24 @@ describe("tabgate", () => {
   });
 });
 
+describe("local video", () => {
+  it("says how the engine is and what the user has to do, without the folder", async () => {
+    expect(await app.ok("localVideo_status")).toEqual({
+      graphicsCard: "NVIDIA GeForce RTX 4070",
+      nextStep: null,
+      problem: null,
+      state: "ready",
+      warnings: [],
+    });
+    app.engine.state = { folder: app.root, problem: "The folder is gone", state: "broken" };
+    const broken = await app.call("localVideo_status");
+    expect(broken.text).toContain("The folder is gone");
+    expect(broken.text).not.toContain(path.basename(app.root));
+    app.engine.state = { state: "notConnected" };
+    expect((await app.call("localVideo_status")).text).toContain("under Connections");
+  });
+});
+
 describe("writing with the app's AI", () => {
   it("starts, is watched and stops", async () => {
     const { episodeId } = story;
@@ -677,7 +695,7 @@ describe("help", () => {
       ...tools.map(({ description }) => description ?? ""),
     ].join(" ");
     const mentioned = written.match(
-      /\b(?:characters|episodes|help|looks|pictures|places|projects|publish|scripts|stories|storyboard|tabgate|video|voice|worlds|writing)_[a-zA-Z]+/g,
+      /\b(?:characters|episodes|help|localVideo|looks|pictures|places|projects|publish|scripts|stories|storyboard|tabgate|video|voice|worlds|writing)_[a-zA-Z]+/g,
     );
     expect([...new Set(mentioned)].filter((name) => !names.has(name))).toEqual([]);
   });

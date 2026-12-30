@@ -94,14 +94,16 @@ const connectionsRoute = createRoute({
   gcTime: 0,
   getParentRoute: () => rootRoute,
   loader: async () => {
-    const [mcpStatus, pictureState, services, stories, tabgateState] = await Promise.all([
-      window.storypilot.mcp.read(),
-      window.storypilot.pictures.read(),
-      window.storypilot.services.read(),
-      window.storypilot.run("stories.list", {}).then(valueOf),
-      window.storypilot.tabgate.read(),
-    ]);
-    return { mcpStatus, pictureState, services, stories, tabgateState };
+    const [localVideoState, mcpStatus, pictureState, services, stories, tabgateState] =
+      await Promise.all([
+        window.storypilot.localVideo.read(),
+        window.storypilot.mcp.read(),
+        window.storypilot.pictures.read(),
+        window.storypilot.services.read(),
+        window.storypilot.run("stories.list", {}).then(valueOf),
+        window.storypilot.tabgate.read(),
+      ]);
+    return { localVideoState, mcpStatus, pictureState, services, stories, tabgateState };
   },
   path: `/${CONNECTIONS.slug}`,
 });

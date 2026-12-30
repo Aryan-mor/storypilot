@@ -37,8 +37,8 @@ export interface TakeFile {
 }
 
 export type EngineState =
-  | { computer: Computer; problem: string; state: "broken" }
-  | { computer: Computer; state: "ready"; warnings: readonly string[] };
+  | { computer: Computer; state: "ready"; warnings: readonly string[] }
+  | { problem: string; state: "broken" };
 
 /** Makes short videos on this computer. */
 export interface VideoEngine {

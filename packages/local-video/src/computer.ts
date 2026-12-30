@@ -5,8 +5,8 @@ import { readCard, type GraphicsCard } from "./graphics-card";
 export interface Computer {
   /** Undefined without an NVIDIA card. */
   card: GraphicsCard | undefined;
-  /** On the drive of the engine, which also keeps the videos. */
-  freeDiskGb: number;
+  /** On the drive of the engine, which also keeps the videos. Undefined when it is not there. */
+  freeDiskGb: number | undefined;
   freeMemoryGb: number;
   memoryGb: number;
 }
@@ -14,9 +14,9 @@ export interface Computer {
 const GB = 1024 ** 3;
 const MB_PER_GB = 1024;
 
-const readFreeDisk = async (folder: string): Promise<number> => {
-  const { bavail, bsize } = await statfs(folder);
-  return (bavail * bsize) / GB;
+const readFreeDisk = async (folder: string): Promise<number | undefined> => {
+  const drive = await statfs(folder).catch(() => undefined);
+  return drive && (drive.bavail * drive.bsize) / GB;
 };
 
 export const readComputer = async (folder: string): Promise<Computer> => {
@@ -58,7 +58,7 @@ export const findComputerProblem = ({
   if (memoryGb < MEMORY_GB.least) {
     return `This computer has ${shown(memoryGb)} of memory (RAM). Local video needs 32 GB, and 64 GB is better`;
   }
-  if (freeDiskGb < DISK_GB) {
+  if (freeDiskGb !== undefined && freeDiskGb < DISK_GB) {
     return `The drive has only ${shown(freeDiskGb)} free. Local video stops below ${shown(DISK_GB)}`;
   }
   return undefined;

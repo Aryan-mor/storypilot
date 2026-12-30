@@ -12,6 +12,8 @@ import { createVoiceRecorder } from "@packages/core/voice/recorder";
 import { outfitCopier } from "@packages/core/worlds/outfit-pictures";
 import { closeDatabase, openDatabase } from "@packages/db/database";
 import { listPosts } from "@packages/db/posts/query";
+import { createEngineLink } from "@packages/local-video/engine-link";
+import { createWangpEngine } from "@packages/local-video/wangp/wangp-engine";
 import { MCP_PORT } from "@packages/mcp/address";
 import { tokenSchema } from "@packages/mcp/door/token";
 import { openMcpLink } from "@packages/mcp/mcp-link";
@@ -22,6 +24,8 @@ import { registerCharacterHandlers } from "../characters/character-handlers";
 import { CLOTHES_FILES } from "../characters/clothes-files";
 import { registerChatHandlers, showChatState } from "../chat/chat-handlers";
 import { createEncryptedStore } from "../encrypted-store";
+import { registerLocalVideoHandlers } from "../local-video/local-video-handlers";
+import { localVideoStore } from "../local-video/local-video-store";
 import { registerMcpHandlers } from "../mcp/mcp-handlers";
 import { registerPictureHandlers, showPictureState } from "../pictures/picture-handlers";
 import { registerPlaceHandlers } from "../places/place-handlers";
@@ -103,6 +107,11 @@ export const startCore = async (): Promise<void> => {
   });
   await video.removeLeftovers();
   registerVideoHandlers(video);
+  const localVideo = createEngineLink({
+    createEngine: (engineFolder) => createWangpEngine({ folder: engineFolder }),
+    store: localVideoStore,
+  });
+  registerLocalVideoHandlers(localVideo, path.join(app.getPath("logs"), "local-video"));
   const quit = new AbortController();
   const jobs = createTabgateJobs(quit.signal);
   const tabgateTools = { accounts: readAccounts, connection: tabgateStore.current, jobs };
@@ -159,6 +168,7 @@ export const startCore = async (): Promise<void> => {
       chat,
       clothes: CLOTHES_FILES,
       folder,
+      localVideo,
       pictures,
       postiz,
       publisher,

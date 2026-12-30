@@ -69,7 +69,7 @@ export const createWangpEngine = ({
       ));
     return problem === undefined
       ? { computer, state: "ready", warnings: listWarnings(computer) }
-      : { computer, problem, state: "broken" };
+      : { problem, state: "broken" };
   };
 
   const make = async (

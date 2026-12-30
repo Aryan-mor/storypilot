@@ -7,6 +7,7 @@ import type { Publisher } from "@packages/core/publish/publisher";
 import type { PictureQueue } from "@packages/core/storyboard/picture-queue";
 import type { VideoMaker } from "@packages/core/video/video-maker";
 import type { VoiceRecorder } from "@packages/core/voice/recorder";
+import type { EngineLink } from "@packages/local-video/engine-link";
 import type { TabgateReport } from "./tabgate/tabgate-tools";
 
 /**
@@ -18,6 +19,8 @@ export interface AppServices {
   clothes: ClothesFiles;
   /** Where the pictures are saved. */
   folder: string;
+  /** Only read: choosing the engine is the user's. */
+  localVideo: Pick<EngineLink, "read">;
   pictures: PictureMaker;
   postiz: PostizAccess;
   publisher: Publisher;

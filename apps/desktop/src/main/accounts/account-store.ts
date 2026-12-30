@@ -1,7 +1,8 @@
 import { app } from "electron";
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { accountsSchema, type Accounts } from "../../shared/accounts";
+import { writeJsonFile } from "../json-file";
 
 /** A function, because the folder of the app is only known once it runs. */
 const accountsFile = (): string => path.join(app.getPath("userData"), "google-accounts.json");
@@ -29,9 +30,6 @@ export const readAccounts = (): Accounts => {
   }
 };
 
-/** Renamed into place, so that a crash does not leave half a file. */
 export const writeAccounts = (accounts: Accounts): void => {
-  const file = accountsFile();
-  writeFileSync(`${file}.tmp`, JSON.stringify(accounts));
-  renameSync(`${file}.tmp`, file);
+  writeJsonFile(accountsFile(), accounts);
 };

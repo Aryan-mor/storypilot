@@ -23,6 +23,7 @@ const TOOLS_OF: Record<string, readonly string[]> = {
   MAKE_VIDEO_CHANNEL: ["video_make"],
   OPEN_PICTURE_CHANNEL: ["pictures_view"],
   READ_CHAT_CHANNEL: ["writing_status"],
+  READ_LOCAL_VIDEO_CHANNEL: ["localVideo_status"],
   READ_PICTURE_CHANNEL: ["pictures_status"],
   READ_POSTIZ_CHANNEL: ["publish_getChannels"],
   READ_PROJECT_CHANNELS_CHANNEL: ["publish_getChannels"],
@@ -66,6 +67,7 @@ const NOT_FOR_AGENTS: Record<string, readonly string[]> = {
   ],
   "Sign-ins, keys, plugins and connections are the user's": [
     "CANCEL_TABGATE_CONNECT_CHANNEL",
+    "CHOOSE_ENGINE_FOLDER_CHANNEL",
     "CHOOSE_SERVICE_CHANNEL",
     "CONNECT_TABGATE_CHANNEL",
     "DISCONNECT_TABGATE_CHANNEL",
@@ -73,6 +75,7 @@ const NOT_FOR_AGENTS: Record<string, readonly string[]> = {
     "CONNECT_POSTIZ_CHANNEL",
     "COPY_MCP_SETUP_CHANNEL",
     "DISCONNECT_POSTIZ_CHANNEL",
+    "FORGET_ENGINE_FOLDER_CHANNEL",
     "INSTALL_PLUGIN_CHANNEL",
     "READ_ACCOUNTS_CHANNEL",
     "READ_MCP_CHANNEL",
@@ -88,6 +91,7 @@ const NOT_FOR_AGENTS: Record<string, readonly string[]> = {
     "TURN_MCP_ON_CHANNEL",
   ],
   "Plays, shows or opens something for the person at the screen": [
+    "COPY_ENGINE_LOG_CHANNEL",
     "OPEN_POST_CHANNEL",
     "OPEN_POSTIZ_CHANNEL",
     "OPEN_RECORDING_CHANNEL",

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LocalVideoCard } from "@/features/local-video/local-video-card";
 import { McpCard } from "@/features/mcp/mcp-card";
 import { PictureCard } from "@/features/pictures/picture-card";
 import { PlannedCard } from "@/features/planned/planned-card";
@@ -10,12 +11,14 @@ import { PageHeader } from "@/layout/page-header";
 import { CONNECTIONS } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@packages/ui/components/tabs";
+import type { LocalVideoState } from "../../../../shared/local-video";
 import type { McpStatus } from "../../../../shared/mcp";
 import type { PictureState } from "../../../../shared/pictures";
 import type { ServicesView } from "../../../../shared/services";
 import type { TabgateState } from "../../../../shared/tabgate";
 
 interface ConnectionsPageProps {
+  localVideoState: LocalVideoState;
   mcpStatus: McpStatus;
   pictureState: PictureState;
   onChanged: () => Promise<void>;
@@ -32,6 +35,7 @@ const Panel = ({ children, value }: { children: ReactNode; value: string }) => (
 );
 
 export const ConnectionsPage = ({
+  localVideoState,
   mcpStatus,
   onChanged,
   pictureState,
@@ -52,6 +56,7 @@ export const ConnectionsPage = ({
       </TabsList>
       <Panel value="services">
         <TabgateCard savedState={tabgateState} />
+        <LocalVideoCard savedState={localVideoState} />
         <ServicesCard onChanged={onChanged} view={services} />
         <ChoicesCard onChanged={onChanged} view={services} />
         <PictureCard savedState={pictureState} stories={stories} />
