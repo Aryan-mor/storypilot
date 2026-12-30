@@ -9,6 +9,8 @@ import type { QueueState } from "./storyboard";
 import type { QUEUE_STATE_CHANNEL } from "./storyboard-channels";
 import type { TabgateState } from "./tabgate";
 import type { TABGATE_STATE_CHANNEL } from "./tabgate-channels";
+import type { TakeJob } from "./takes";
+import type { TAKE_STATE_CHANNEL } from "./takes-channels";
 import type { VideoJob } from "./video";
 import type { VIDEO_STATE_CHANNEL } from "./video-channels";
 import type { RecorderState } from "./voice";
@@ -23,5 +25,6 @@ export interface Broadcasts {
   [QUEUE_STATE_CHANNEL]: QueueState;
   [RECORDER_STATE_CHANNEL]: RecorderState;
   [TABGATE_STATE_CHANNEL]: TabgateState;
+  [TAKE_STATE_CHANNEL]: TakeJob;
   [VIDEO_STATE_CHANNEL]: VideoJob;
 }

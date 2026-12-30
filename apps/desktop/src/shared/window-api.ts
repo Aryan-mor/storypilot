@@ -12,6 +12,7 @@ import type { ScriptsApi } from "./scripts";
 import type { ServicesApi } from "./services";
 import type { StoryboardApi } from "./storyboard";
 import type { TabgateApi } from "./tabgate";
+import type { TakesApi } from "./takes";
 import type { Theme } from "./theme";
 import type { VideoApi } from "./video";
 import type { VoiceApi } from "./voice";
@@ -39,6 +40,7 @@ export interface WindowApi {
   setTheme: (theme: Theme) => Promise<void>;
   storyboard: StoryboardApi;
   tabgate: TabgateApi;
+  takes: TakesApi;
   video: VideoApi;
   voice: VoiceApi;
   worlds: WorldsApi;

@@ -10,7 +10,9 @@ import {
   type Script,
 } from "@packages/db/scripts/query";
 import { followTextOf } from "@packages/db/stories/follow-query";
+import { listSpeech } from "@packages/db/stories/speech-query";
 import type { Story } from "@packages/db/stories/table";
+import { TAKE_FPS } from "@packages/local-video/take-format";
 import { musicPath } from "@packages/render/audio";
 import { LINE_LOUDNESS_LUFS, LINE_TRUE_PEAK_DB, QUIET_OFFSET_LU } from "@packages/render/loudness";
 import type { Crop, Reel } from "@packages/render/reel";
@@ -20,6 +22,8 @@ import { findSpokenScript, sourceLanguage } from "../scripts/spoken-script";
 import { mustFindStory } from "../stories/must-find-story";
 import { mustEpisodeLanguage } from "../stories/story-languages";
 import { keyOf, listDrawable, SCRIPT_FIRST, type DrawableItem } from "../storyboard/storyboard";
+import { takeFilePath } from "../takes/take-files";
+import { listTakes, missingTakes, type ShotTakeState } from "../takes/takes";
 import { isPartReady } from "../voice/part-ready";
 import { listVoiceParts, type VoicePart } from "../voice/voice-parts";
 import { endingCard } from "./vote-card";
@@ -52,12 +56,16 @@ const listMissing = (shots: readonly DrawableItem[], parts: readonly VoicePart[]
 interface Sources {
   audioDir?: string | undefined;
   follow: string;
+  isVideoEpisode: boolean;
   items: readonly DrawableItem[];
   language: Language;
   parts: readonly VoicePart[];
   picturesFolder: string;
   script: Script;
+  spokenIn: Language;
   story: Story;
+  takeStates: readonly ShotTakeState[];
+  takesFolder?: string | undefined;
 }
 
 const cropOf = ({ cropX, cropY, cropZoom }: SavedShot): Crop | undefined =>
@@ -81,19 +89,40 @@ const flashbackOf = (
   return { caption, isFlashback };
 };
 
+const approvedVersionOf = (
+  state: ShotTakeState | undefined,
+  spokenIn: Language,
+) => {
+  if (!state || state.kind === "picture" || state.kind === "unclear") {
+    return undefined;
+  }
+  const version =
+    state.kind === "shared"
+      ? state.versions.find((candidate) => candidate.language === null)
+      : state.versions.find((candidate) => candidate.language === spokenIn);
+  return version?.approvedTake ? version : undefined;
+};
+
 const toReel = ({
   audioDir,
   follow,
+  isVideoEpisode,
   items,
   language,
   parts,
   picturesFolder,
   script,
+  spokenIn,
   story,
+  takeStates,
+  takesFolder,
 }: Sources): ReadyReel => {
   const shotEntries = script.scenes.flatMap((scene) =>
     scene.shots.map((shot) => ({ scene, shot })),
   );
+  const resolvedTakes = isVideoEpisode
+    ? shotEntries.map((_entry, index) => approvedVersionOf(takeStates[index], spokenIn))
+    : [];
   const pictures = items.map(({ picture, title }) => {
     if (!picture) {
       throw new Error(`${title} has no picture`);
@@ -116,8 +145,9 @@ const toReel = ({
     String(lineGapMs),
     musicTrack,
     subtitleStyle,
-    ...shotEntries.map(({ scene, shot }) => {
+    ...shotEntries.map(({ scene, shot }, index) => {
       const fb = flashbackOf(scene, shot);
+      const takeId = isVideoEpisode ? resolvedTakes[index]?.approvedTake?.id : undefined;
       return [
         shot.motion,
         String(shot.lines.length),
@@ -127,6 +157,7 @@ const toReel = ({
         String(shot.cropZoom ?? ""),
         fb.isFlashback ? `fb:${fb.caption}` : "",
         shot.sfx,
+        ...(takeId ? [`take:${takeId}`] : []),
       ].join("|");
     }),
   ];
@@ -142,6 +173,7 @@ const toReel = ({
         question,
         ...options,
         ...styleWords,
+        ...(isVideoEpisode ? ["visuals:video", `fps:${String(TAKE_FPS)}`] : []),
         ...parts.map(({ recording }) => recording?.id ?? ""),
       ]
     : [
@@ -156,6 +188,7 @@ const toReel = ({
         "title" in card ? card.title : "",
         ...(ending === "to_be_continued" ? [teaser, follow] : []),
         ...styleWords,
+        ...(isVideoEpisode ? ["visuals:video", `fps:${String(TAKE_FPS)}`] : []),
         ...parts.map(({ recording }) => recording?.id ?? ""),
       ];
   return {
@@ -164,6 +197,7 @@ const toReel = ({
     reel: {
       card,
       ...(ending === "to_be_continued" ? { cardLead: FOLLOW_CARD_LEAD } : {}),
+      ...(isVideoEpisode ? { fps: TAKE_FPS } : {}),
       hook,
       language,
       lineGapMs,
@@ -172,6 +206,9 @@ const toReel = ({
       shots: shotEntries.map(({ scene, shot }, index) => {
         const fb = flashbackOf(scene, shot);
         const crop = cropOf(shot);
+        const version = resolvedTakes[index];
+        const take = version?.approvedTake;
+        const videoFile = take && takesFolder ? takeFilePath(takesFolder, take.id) : undefined;
         return {
           ...(crop ? { crop } : {}),
           ...(fb.isFlashback ? { flashback: true, flashbackCaption: fb.caption } : {}),
@@ -180,6 +217,12 @@ const toReel = ({
           lines: shot.lines.map(({ text }) => text),
           motion: shot.motion,
           sfx: shot.sfx,
+          ...(videoFile
+            ? {
+                ...(version?.mode === "model" ? { useVideoAudio: true } : {}),
+                video: videoFile,
+              }
+            : {}),
         };
       }),
       subtitleStyle,
@@ -196,6 +239,7 @@ export const collectReel = (
   picturesFolder: string,
   language?: Language,
   audioDir?: string,
+  takesFolder?: string,
 ): ReelPlan => {
   const source = findScript(db, episodeId);
   if (!source?.approvedAt) {
@@ -214,25 +258,37 @@ export const collectReel = (
       ready: null,
     };
   }
+  const episode = mustFindEpisode(db, episodeId);
+  const isVideoEpisode = episode.visuals === "video";
   const items = listDrawable(db, episodeId).filter(({ kind }) => kind === "shot");
   const parts = listVoiceParts(db, episodeId, wanted);
-  const missing = listMissing(items, parts);
+  const missing = [
+    ...listMissing(items, parts),
+    ...(isVideoEpisode ? missingTakes(db, episodeId, wanted) : []),
+    ...(isVideoEpisode && !takesFolder ? ["Connect a WanGP folder under Connections first"] : []),
+  ];
   if (missing.length > 0) {
     return { missing, ready: null };
   }
-  const episode = mustFindEpisode(db, episodeId);
   const story = mustFindStory(db, episode.storyId);
+  const spokenIn =
+    listSpeech(db, story.id, story.languages).find((entry) => entry.language === wanted)
+      ?.spokenIn ?? wanted;
   return {
     missing: [],
     ready: toReel({
       audioDir,
       follow: followTextOf(db, story.id, wanted),
+      isVideoEpisode,
       items,
       language: wanted,
       parts,
       picturesFolder,
       script,
+      spokenIn,
       story,
+      takeStates: isVideoEpisode ? listTakes(db, episodeId) : [],
+      takesFolder,
     }),
   };
 };

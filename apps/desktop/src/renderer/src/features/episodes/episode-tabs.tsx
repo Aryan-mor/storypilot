@@ -7,6 +7,7 @@ import {
   Mic,
   Send,
   UsersRound,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -20,6 +21,7 @@ const ICONS = {
   publish: Send,
   script: FileText,
   shots: Images,
+  takes: Video,
   video: Clapperboard,
   voice: Mic,
 } as const satisfies Record<StepId, LucideIcon>;
@@ -79,7 +81,7 @@ export const EpisodeTabs = ({ contents, current, onChange, steps }: EpisodeTabsP
           </TabsTrigger>
         ))}
       </TabsList>
-      {STEP_IDS.map((id) => (
+      {steps.map(({ id }) => (
         // Kept while hidden, so half-typed text and messages survive a change of tab.
         <TabsContent className="data-[state=inactive]:hidden" forceMount key={id} value={id}>
           {contents[id]}

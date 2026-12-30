@@ -274,12 +274,18 @@ const storyRoute = createRoute({
   },
   getParentRoute: () => rootRoute,
   loader: async ({ params: { storyId } }) => {
-    const [episodes, followTexts, story] = await Promise.all([
+    const [episodes, followTexts, speech, story] = await Promise.all([
       window.storypilot.run("episodes.list", { storyId }),
       window.storypilot.run("stories.getFollowTexts", { storyId }),
+      window.storypilot.run("stories.getSpeech", { id: storyId }),
       findStory(storyId),
     ]);
-    return { episodes: valueOf(episodes), followTexts: valueOf(followTexts), story };
+    return {
+      episodes: valueOf(episodes),
+      followTexts: valueOf(followTexts),
+      speech: valueOf(speech),
+      story,
+    };
   },
   path: "/stories/$storyId",
 });
@@ -309,9 +315,11 @@ const episodeRoute = createRoute({
       savedPublish,
       savedRecorder,
       savedScript,
+      savedTakes,
       savedText,
       savedVideo,
       savedWork,
+      speech,
       storyboard,
       voiceParts,
     ] = await Promise.all([
@@ -322,9 +330,11 @@ const episodeRoute = createRoute({
       window.storypilot.publish.read({ episodeId }),
       window.storypilot.voice.read(),
       window.storypilot.run("scripts.get", { episodeId }).then(valueOf),
+      window.storypilot.takes.read({ episodeId }),
       window.storypilot.run("publish.getText", { episodeId }).then(valueOf),
       window.storypilot.video.read({ episodeId }),
       readWork(),
+      window.storypilot.run("stories.getSpeech", { id: storyId }).then(valueOf),
       window.storypilot.run("storyboard.get", { episodeId }).then(valueOf),
       window.storypilot.run("voice.get", { episodeId }).then(valueOf),
     ]);
@@ -337,9 +347,11 @@ const episodeRoute = createRoute({
       savedPublish,
       savedRecorder,
       savedScript,
+      savedTakes,
       savedText,
       savedVideo,
       savedWork,
+      speech,
       story,
       storyboard,
       voiceParts,

@@ -7,6 +7,7 @@ import { FormDialogButton } from "@/components/form-dialog-button";
 import { ProblemText } from "@/components/problem-text";
 import { EpisodeList } from "@/features/episodes/episode-list";
 import { StoryLengthForm } from "@/features/stories/story-length-form";
+import { StorySpeechForm } from "@/features/takes/story-speech-form";
 import { useWorldName } from "@/features/worlds/use-worlds";
 import { PageHeader } from "@/layout/page-header";
 import { problemOf } from "@/lib/command-result";
@@ -21,6 +22,7 @@ import { StoryLanguagesForm } from "./story-languages-form";
 interface StoryPageProps {
   episodes: CommandOutput<"episodes.list">;
   followTexts: CommandOutput<"stories.getFollowTexts">;
+  speech: CommandOutput<"stories.getSpeech">;
   story: CommandOutput<"stories.list">[number];
 }
 
@@ -96,7 +98,7 @@ const FollowTextsForm = ({
   );
 };
 
-export const StoryPage = ({ episodes, followTexts, story }: StoryPageProps) => {
+export const StoryPage = ({ episodes, followTexts, speech, story }: StoryPageProps) => {
   const worldName = useWorldName();
   const router = useRouter();
   const [problem, setProblem] = useState("");
@@ -156,6 +158,7 @@ export const StoryPage = ({ episodes, followTexts, story }: StoryPageProps) => {
           onChanged={reload}
           story={story}
         />
+        <StorySpeechForm onChanged={reload} speech={speech} storyId={story.id} />
         <FollowTextsForm
           followTexts={followTexts}
           key={`${followTexts.en}-${followTexts.fa}`}

@@ -55,6 +55,7 @@ import { createTabgatePictureSource } from "../tabgate/tabgate-picture-source";
 import { createTabgateStore } from "../tabgate/tabgate-store";
 import { tabgateWorks } from "../tabgate/tabgate-works";
 import { createWarningWatch } from "../tabgate/warning-watch";
+import { registerTakesHandlers, showTakeState } from "../takes/takes-handlers";
 import { registerVideoHandlers, showVideoState } from "../video/video-handlers";
 import {
   createChosenSpeaker,
@@ -118,9 +119,10 @@ export const startCore = async (): Promise<void> => {
     db,
     engine: localVideo.current,
     folders: { logs: localVideoLogs, pictures: folder, recordings },
-    onChange: () => undefined,
+    onChange: showTakeState,
   });
   await takes.removeLeftovers();
+  registerTakesHandlers(db, takes);
   const quit = new AbortController();
   const jobs = createTabgateJobs(quit.signal);
   const tabgateTools = { accounts: readAccounts, connection: tabgateStore.current, jobs };

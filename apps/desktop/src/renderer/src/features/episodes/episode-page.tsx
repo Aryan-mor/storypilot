@@ -5,16 +5,18 @@ import { PublishPanel } from "@/features/publish/publish-panel";
 import { ScriptCard } from "@/features/scripts/script-card";
 import { VersionCard } from "@/features/scripts/version-card";
 import { StoryboardPanel } from "@/features/storyboard/storyboard-panel";
+import { TakesPanel } from "@/features/takes/takes-panel";
 import { VideoPanel } from "@/features/video/video-panel";
 import { VoicePanel } from "@/features/voice/voice-panel";
 import { useWork, type Work } from "@/features/work/use-work";
 import { WorkStatus } from "@/features/work/work-status";
 import { PageHeader } from "@/layout/page-header";
-import { valueOf } from "@/lib/command-result";
+import { problemOf, valueOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
 import { languageName, type Language } from "@packages/db/episodes/languages";
 import { Button } from "@packages/ui/components/button";
 import type { PublishView } from "../../../../shared/publish";
+import type { TakesState } from "../../../../shared/takes";
 import type { VideoState } from "../../../../shared/video";
 import type { RecorderState } from "../../../../shared/voice";
 import { CastPanel } from "./cast-panel";
@@ -51,9 +53,11 @@ interface EpisodePageProps {
   savedPublish: PublishView;
   savedRecorder: RecorderState;
   savedScript: CommandOutput<"scripts.get">;
+  savedTakes: TakesState;
   savedText: CommandOutput<"publish.getText">;
   savedVideo: VideoState;
   savedWork: Work;
+  speech: CommandOutput<"stories.getSpeech">;
   story: CommandOutput<"stories.list">[number];
   storyboard: CommandOutput<"storyboard.get">;
   voiceParts: CommandOutput<"voice.get">;
@@ -67,9 +71,11 @@ export const EpisodePage = ({
   savedPublish,
   savedRecorder,
   savedScript,
+  savedTakes,
   savedText,
   savedVideo,
   savedWork,
+  speech,
   story,
   storyboard,
   voiceParts,
@@ -86,6 +92,7 @@ export const EpisodePage = ({
   const [extraVideo, setExtraVideo] = useState(savedVideo);
   const [extraText, setExtraText] = useState(savedText);
   const [extraPublish, setExtraPublish] = useState(savedPublish);
+  const [visualsProblem, setVisualsProblem] = useState("");
   const isExtra = spoken !== source;
 
   useEffect(() => {
@@ -112,16 +119,26 @@ export const EpisodePage = ({
   const shownVideo = isExtra ? extraVideo : savedVideo;
   const shownText = isExtra ? extraText : savedText;
   const shownPublish = isExtra ? extraPublish : savedPublish;
+  const spokenIn = speech.find((entry) => entry.language === spoken)?.spokenIn ?? spoken;
   const steps = episodeSteps({
     posts: shownPublish.posts,
     script: scriptStep(isExtra, version, savedScript.script),
+    spokenIn,
     storyboard,
+    takes: savedTakes.shots,
     video: shownVideo.video,
+    visuals: episode.visuals,
     voiceParts: shownParts,
   });
   const [step, setStep] = useState(() => firstOpenStep(steps));
+  const activeStep = steps.some(({ id }) => id === step) ? step : "video";
   const openScript = (): void => {
     setStep("script");
+  };
+  const setVisuals = async (visuals: "pictures" | "video"): Promise<void> => {
+    const result = await window.storypilot.run("episodes.setVisuals", { id: episode.id, visuals });
+    setVisualsProblem(problemOf(result));
+    await reload();
   };
   const panel = {
     ...shared,
@@ -140,6 +157,32 @@ export const EpisodePage = ({
         title={episodeTitle(episode)}
       />
       <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Episode style:</span>
+          <Button
+            onClick={() => {
+              void setVisuals("pictures");
+            }}
+            size="sm"
+            variant={episode.visuals === "pictures" ? "default" : "outline"}
+          >
+            Pictures
+          </Button>
+          <Button
+            onClick={() => {
+              void setVisuals("video");
+            }}
+            size="sm"
+            variant={episode.visuals === "video" ? "default" : "outline"}
+          >
+            Video shots
+          </Button>
+          {visualsProblem ? (
+            <span className="text-xs text-destructive" role="alert">
+              {visualsProblem}
+            </span>
+          ) : null}
+        </div>
         {savedScript.script?.approvedAt && languages.length > 1 ? (
           <div className="flex flex-wrap gap-2">
             {languages.map((language) => (
@@ -205,6 +248,16 @@ export const EpisodePage = ({
                 <ScriptCard {...shared} characters={cast} savedScript={savedScript} />
               ),
             shots: <StoryboardPanel {...panel} kind="shot" />,
+            takes: (
+              <TakesPanel
+                characters={cast}
+                episodeId={episode.id}
+                language={spoken}
+                onChanged={shared.onChanged}
+                saved={savedTakes}
+                speech={speech}
+              />
+            ),
             video: (
               <VideoPanel
                 episodeId={episode.id}
@@ -225,7 +278,7 @@ export const EpisodePage = ({
               />
             ),
           }}
-          current={step}
+          current={activeStep}
           onChange={setStep}
           steps={steps}
         />

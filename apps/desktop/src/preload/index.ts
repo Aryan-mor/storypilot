@@ -92,6 +92,15 @@ import {
   TAKE_TABGATE_NOTICE_CHANNEL,
 } from "../shared/tabgate-channels";
 import {
+  APPROVE_TAKE_CHANNEL,
+  DELETE_TAKE_CHANNEL,
+  MAKE_TAKE_CHANNEL,
+  OPEN_TAKE_CHANNEL,
+  READ_TAKES_CHANNEL,
+  STOP_TAKE_CHANNEL,
+  TAKE_STATE_CHANNEL,
+} from "../shared/takes-channels";
+import {
   MAKE_VIDEO_CHANNEL,
   OPEN_VIDEO_CHANNEL,
   READ_VIDEO_CHANNEL,
@@ -233,6 +242,15 @@ const api: WindowApi = {
     read: () => ipcRenderer.invoke(READ_TABGATE_CHANNEL),
     save: (input) => ipcRenderer.invoke(SAVE_TABGATE_CHANNEL, input),
     takeNotice: () => ipcRenderer.invoke(TAKE_TABGATE_NOTICE_CHANNEL),
+  },
+  takes: {
+    approve: (input) => ipcRenderer.invoke(APPROVE_TAKE_CHANNEL, input),
+    delete: (input) => ipcRenderer.invoke(DELETE_TAKE_CHANNEL, input),
+    make: (input) => ipcRenderer.invoke(MAKE_TAKE_CHANNEL, input),
+    onState: (onChange) => listen(TAKE_STATE_CHANNEL, onChange),
+    open: (input) => ipcRenderer.invoke(OPEN_TAKE_CHANNEL, input),
+    read: (input) => ipcRenderer.invoke(READ_TAKES_CHANNEL, input),
+    stop: () => ipcRenderer.invoke(STOP_TAKE_CHANNEL),
   },
   video: {
     make: (episodeId) => ipcRenderer.invoke(MAKE_VIDEO_CHANNEL, episodeId),
