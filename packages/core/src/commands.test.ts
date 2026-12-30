@@ -67,6 +67,24 @@ describe("runCommand", () => {
     expect(runCommand(context, "stories.rename", { id: story?.id, title: "Letter" })).toMatchObject(
       { ok: true, value: { title: "Letter" } },
     );
+    expect(created).toMatchObject({ ok: true, value: { maxSeconds: 180, minSeconds: 60 } });
+    expect(runCommand(context, "stories.get", { id: story?.id })).toMatchObject({
+      ok: true,
+      value: { maxSeconds: 180, minSeconds: 60, title: "Letter" },
+    });
+    expect(
+      runCommand(context, "stories.setLength", { id: story?.id, minSeconds: 45 }),
+    ).toMatchObject({ ok: true, value: { maxSeconds: 180, minSeconds: 45 } });
+    expect(
+      runCommand(context, "stories.setLength", { id: story?.id, maxSeconds: 90 }),
+    ).toMatchObject({ ok: true, value: { maxSeconds: 90, minSeconds: 45 } });
+    expect(
+      runCommand(context, "stories.setLength", { id: story?.id, maxSeconds: 40, minSeconds: 50 }),
+    ).toEqual({ ok: false, problem: "The minimum must be less than the maximum" });
+    expect(runCommand(context, "stories.get", { id: story?.id })).toMatchObject({
+      ok: true,
+      value: { maxSeconds: 90, minSeconds: 45 },
+    });
     expect(runCommand(context, "projects.delete", { id: project.id })).toEqual({
       ok: false,
       problem: "Delete the stories of this project first",

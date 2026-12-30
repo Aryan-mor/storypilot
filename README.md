@@ -63,6 +63,8 @@ that uses automation. [tabgate](vendor/tabgate/apps/bridge/README.md) offers the
 | `packages/render`   | Vertical video with subtitles and a vote card, made with ffmpeg    |
 | `docs`              | Design and coding rules                                            |
 
+See [Episode length](docs/episode-length.md) for the per-story minimum and maximum and their MCP tools.
+
 ## Checks
 
 ```sh

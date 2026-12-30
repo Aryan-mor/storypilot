@@ -5,6 +5,7 @@ import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
 import { ProblemText } from "@/components/problem-text";
 import { EpisodeList } from "@/features/episodes/episode-list";
+import { StoryLengthForm } from "@/features/stories/story-length-form";
 import { useWorldName } from "@/features/worlds/use-worlds";
 import { PageHeader } from "@/layout/page-header";
 import { problemOf } from "@/lib/command-result";
@@ -52,11 +53,16 @@ export const StoryPage = ({ episodes, story }: StoryPageProps) => {
       <BackLink to={`/${STORIES.slug}`}>All stories</BackLink>
       <PageHeader
         action={isEmpty ? null : newEpisode}
-        summary={`World: ${worldName(story.world)}. Each episode has its own characters, script and pictures. A new one starts with the characters of the last one.`}
+        summary={`World: ${worldName(story.world)}. Episodes aim for ${String(story.minSeconds)} to ${String(story.maxSeconds)} seconds, counting the end card in the maximum. Each episode has its own characters, script and pictures. A new one starts with the characters of the last one.`}
         title={story.title}
       />
       <div className="space-y-4">
         <ProblemText problem={problem} />
+        <StoryLengthForm
+          key={`${String(story.minSeconds)}-${String(story.maxSeconds)}`}
+          onChanged={reload}
+          story={story}
+        />
         {isEmpty ? (
           <EmptyState action={newEpisode} icon={Film}>
             No episodes yet.

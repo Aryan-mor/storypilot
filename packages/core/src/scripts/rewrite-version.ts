@@ -9,6 +9,13 @@ import type { ChatWriter } from "../chat/chat-writer";
 import { chatOf } from "../chat/story-chat";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
+import {
+  cardReserveSeconds,
+  pauseReserveSeconds,
+  spokenMaxSeconds,
+  VOTE_CARD_RESERVE_SECONDS,
+} from "../stories/episode-length";
+import { mustFindStory } from "../stories/must-find-story";
 import { OPTION_COUNT, TEXT_LENGTHS } from "./script-limits";
 import { sourceLanguage } from "./spoken-script";
 
@@ -46,9 +53,16 @@ const prompt = (
   script: NonNullable<ReturnType<typeof findScript>>,
   language: Language,
   notes: string | undefined,
-): string =>
-  [
-    `Rewrite the spoken lines of this short video into ${LANGUAGES[language]}. Keep the same shots, the same speakers and the same order. Keep a similar length. Write how people speak, not a word-for-word translation. Picture directions stay unused.`,
+  length: { maxSeconds: number; minSeconds: number },
+): string => {
+  const spokenMax = spokenMaxSeconds(length.maxSeconds, script.ending);
+  const card = isQuestionEnding(script.ending) ? "vote card" : "end card";
+  return [
+    `Rewrite the spoken lines of this short video into ${LANGUAGES[language]}. Keep the same shots, the same speakers and the same order. Keep a similar length: ${String(length.minSeconds)} to ${String(spokenMax)} seconds when spoken. The video adds a short pause before and after every shot, and between lines of the same shot, about ${String(pauseReserveSeconds(length.maxSeconds, script.ending))} seconds together for this length. After the last line comes the ${card}, which takes about ${String(cardReserveSeconds(script.ending))} seconds. Keep the whole finished video, including those pauses and the ${card}, at ${String(length.maxSeconds)} seconds or less.${
+      isQuestionEnding(script.ending)
+        ? ` Keep the question and each option short, so the vote card stays near ${String(VOTE_CARD_RESERVE_SECONDS)} seconds.`
+        : ""
+    } Write how people speak, not a word-for-word translation. Picture directions stay unused.`,
     `Hook: ${script.hook}`,
     ...(isQuestionEnding(script.ending)
       ? [`Vote: ${script.question}\n${script.options.map((option) => `- ${option}`).join("\n")}`]
@@ -65,6 +79,7 @@ const prompt = (
       ? 'Answer with one JSON object in one code block and nothing else. Mark the code block as text (```text), not as json. The form is:\n\n{"hook":"...","question":"...","options":["..."],"lines":[{"style":"...","text":"..."}]}'
       : 'Answer with one JSON object in one code block and nothing else. Mark the code block as text (```text), not as json. The form is:\n\n{"hook":"...","lines":[{"style":"...","text":"..."}]}',
   ].join("\n\n");
+};
 
 /** Has the chat write colloquial extra-language lines. Only the user starts this, in the app. */
 export const rewriteVersion = (
@@ -79,6 +94,7 @@ export const rewriteVersion = (
   }
   const language = otherLanguage(sourceLanguage(db, episodeId));
   const before = findScriptVersion(db, episodeId, language);
+  const { maxSeconds, minSeconds } = mustFindStory(db, episode.storyId);
   return chat.send({
     onAnswer: (answer) => {
       let value: unknown;
@@ -115,7 +131,10 @@ export const rewriteVersion = (
       });
       return undefined;
     },
-    prompt: prompt(script, language, notes ?? (before ? "Write them again." : undefined)),
+    prompt: prompt(script, language, notes ?? (before ? "Write them again." : undefined), {
+      maxSeconds,
+      minSeconds,
+    }),
     subject: "script",
     target: chatOf(db, episode),
   });

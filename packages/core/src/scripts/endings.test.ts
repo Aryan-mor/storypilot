@@ -46,6 +46,8 @@ const BRIEF: StoryBrief = {
   episodeNumber: 1,
   idea: "A letter",
   language: "en",
+  maxSeconds: 180,
+  minSeconds: 60,
   places: new Map(),
   title: "Letter",
   world: WORLDS.real,

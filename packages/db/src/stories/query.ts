@@ -7,7 +7,7 @@ import type { Database } from "../database";
 import type { ProjectId } from "../projects/project-id";
 import { DEFAULT_WORLD, type WorldId } from "../worlds/worlds";
 import { storyIdSchema, type StoryId } from "./story-id";
-import { stories, storyLooks, type Story } from "./table";
+import { DEFAULT_MAX_SECONDS, DEFAULT_MIN_SECONDS, stories, storyLooks, type Story } from "./table";
 
 /** Newest first. All stories when no project is given. */
 export const listStories = (db: Database, projectId?: ProjectId): Story[] =>
@@ -32,6 +32,8 @@ export const insertStory = (
     flowProjectPath: null,
     geminiChatPath: null,
     id: storyIdSchema.parse(randomUUID()),
+    maxSeconds: DEFAULT_MAX_SECONDS,
+    minSeconds: DEFAULT_MIN_SECONDS,
     projectId,
     title,
     world,
@@ -43,6 +45,13 @@ export const insertStory = (
 /** Undefined when the story does not exist. */
 export const renameStory = (db: Database, id: StoryId, title: string): Story | undefined =>
   db.update(stories).set({ title }).where(eq(stories.id, id)).returning().get();
+
+/** Undefined when the story does not exist. */
+export const setStoryLength = (
+  db: Database,
+  id: StoryId,
+  length: { maxSeconds: number; minSeconds: number },
+): Story | undefined => db.update(stories).set(length).where(eq(stories.id, id)).returning().get();
 
 export const setFlowProject = (db: Database, id: StoryId, path: FlowProjectPath): void => {
   db.update(stories).set({ flowProjectPath: path }).where(eq(stories.id, id)).run();

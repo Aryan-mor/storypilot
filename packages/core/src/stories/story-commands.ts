@@ -3,7 +3,13 @@ import { insertEpisode, listEpisodes } from "@packages/db/episodes/query";
 import { projectIdSchema } from "@packages/db/projects/project-id";
 import { findProject } from "@packages/db/projects/query";
 import { listCovers } from "@packages/db/stories/covers";
-import { deleteStory, insertStory, listStories, renameStory } from "@packages/db/stories/query";
+import {
+  deleteStory,
+  insertStory,
+  listStories,
+  renameStory,
+  setStoryLength,
+} from "@packages/db/stories/query";
 import { storyIdSchema } from "@packages/db/stories/story-id";
 import { worldIdSchema } from "@packages/db/worlds/world-id";
 import { defineCommand } from "../define-command";
@@ -11,14 +17,17 @@ import { nameSchema } from "../name-schema";
 import { PROJECT_GONE, STORY_GONE } from "../problem";
 import { mustHaveNoPendingPost } from "../publish/delete-guard";
 import { mustFindWorld } from "../worlds/must-find-world";
+import { mustValidLength } from "./episode-length";
+import { mustFindStory } from "./must-find-story";
 import { MAX_STORY_TITLE_LENGTH } from "./story-limits";
 
 const titleSchema = nameSchema("Give the story a title", MAX_STORY_TITLE_LENGTH);
+const secondsSchema = z.number().int().positive().describe("Whole seconds, at least 1");
 
 export const STORY_COMMANDS = {
   "stories.create": defineCommand({
     description:
-      "Create a story, which is a series, in a project. It starts with its first episode. Its world decides how it is drawn and cannot be changed later.",
+      "Create a story, which is a series, in a project. It starts with its first episode. Its world decides how it is drawn and cannot be changed later. Episodes start with minSeconds 60 and maxSeconds 180.",
     effect: "write",
     input: z.object({
       projectId: projectIdSchema,
@@ -50,9 +59,16 @@ export const STORY_COMMANDS = {
       deleteStory(db, id);
     },
   }),
+  "stories.get": defineCommand({
+    description:
+      "Read one story: its title, world, episode length and the paths of its Flow project and Gemini chat. minSeconds is the shortest spoken length of an episode. maxSeconds is the longest finished video, including the end card.",
+    effect: "read",
+    input: z.object({ id: storyIdSchema }),
+    run: ({ db }, { id }) => mustFindStory(db, id),
+  }),
   "stories.list": defineCommand({
     description:
-      "List the stories of one project, or of all projects, newest first. episodeCount is how many episodes a story has. cover is the file name of one of its drawn pictures, or null.",
+      "List the stories of one project, or of all projects, newest first. episodeCount is how many episodes a story has. cover is the file name of one of its drawn pictures, or null. minSeconds is the shortest spoken length of an episode. maxSeconds is the longest finished video, including the end card.",
     effect: "read",
     input: z.object({ projectId: projectIdSchema.optional() }),
     run: ({ db }, { projectId }) => {
@@ -74,6 +90,34 @@ export const STORY_COMMANDS = {
         throw new Error(STORY_GONE);
       }
       return story;
+    },
+  }),
+  "stories.setLength": defineCommand({
+    description:
+      "Set how long the episodes of a story should be. minSeconds is the shortest spoken length. maxSeconds is the longest finished video, including pauses and the end card. Give one or both; the other stays as it is. Both must be whole seconds of at least 1, the minimum must be less than the maximum, and the minimum must not exceed the spoken length that still fits after those pauses and the end card. A new story starts at 60 and 180.",
+    effect: "write",
+    input: z
+      .object({
+        id: storyIdSchema,
+        maxSeconds: secondsSchema.optional(),
+        minSeconds: secondsSchema.optional(),
+      })
+      .refine(
+        ({ maxSeconds, minSeconds }) => maxSeconds !== undefined || minSeconds !== undefined,
+        "Give a minimum, a maximum, or both",
+      ),
+    run: ({ db }, { id, maxSeconds, minSeconds }) => {
+      const story = mustFindStory(db, id);
+      const next = {
+        maxSeconds: maxSeconds ?? story.maxSeconds,
+        minSeconds: minSeconds ?? story.minSeconds,
+      };
+      mustValidLength(next.minSeconds, next.maxSeconds);
+      const saved = setStoryLength(db, id, next);
+      if (!saved) {
+        throw new Error(STORY_GONE);
+      }
+      return saved;
     },
   }),
 };

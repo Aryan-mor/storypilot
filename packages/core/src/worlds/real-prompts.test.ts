@@ -38,6 +38,8 @@ const BRIEF: StoryBrief = {
   episodeNumber: 2,
   idea: "The bread is gone.",
   language: "en",
+  maxSeconds: 180,
+  minSeconds: 60,
   places: new Map([
     [
       "p1",

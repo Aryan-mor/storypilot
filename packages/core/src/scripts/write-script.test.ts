@@ -22,7 +22,7 @@ import {
 } from "@packages/db/places/query";
 import { insertProject } from "@packages/db/projects/query";
 import { findScript } from "@packages/db/scripts/query";
-import { findStory, insertStory } from "@packages/db/stories/query";
+import { findStory, insertStory, setStoryLength } from "@packages/db/stories/query";
 import type { Story } from "@packages/db/stories/table";
 import { geminiChatPathSchema, splitAnswer } from "@packages/protocol/chat";
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
@@ -30,6 +30,7 @@ import type { Peer } from "@packages/protocol/peer";
 import { createChatWriter, type ChatWriter } from "../chat/chat-writer";
 import { createGeminiSource } from "../chat/gemini-source";
 import { runCommand } from "../commands";
+import { spokenMaxSeconds } from "../stories/episode-length";
 import type { ScriptWish } from "./keep-script";
 import { approveEpisodeScript, changeScript, startScript } from "./write-script";
 
@@ -130,6 +131,11 @@ describe("script from Gemini", () => {
     expect(lastPrompt()).toContain("c1: مینا");
     expect(lastPrompt()).toContain("Wears: the clothes that the appearance names, or else a plain");
     expect(lastPrompt()).toContain("A baker finds a letter");
+    expect(lastPrompt()).toContain(
+      `60 to ${String(spokenMaxSeconds(180, "question"))} seconds when spoken`,
+    );
+    expect(lastPrompt()).toContain("at 180 seconds or less");
+    expect(lastPrompt()).toContain("short pause before and after every shot");
     answer(ANSWER);
     expect(chat.state()).toMatchObject({ state: "done" });
     const script = savedScript();
@@ -523,6 +529,23 @@ describe("the episode before", () => {
   it("is not sent for the first episode", () => {
     start();
     expect(lastPrompt()).not.toContain("came before this one");
+  });
+});
+
+describe("the length of a story", () => {
+  it("is asked for in a new script, a change and the check", () => {
+    setStoryLength(db, story.id, { maxSeconds: 90, minSeconds: 40 });
+    const spoken = `40 to ${String(spokenMaxSeconds(90, "question"))} seconds when spoken`;
+    start();
+    expect(lastPrompt()).toContain(spoken);
+    expect(lastPrompt()).toContain("at 90 seconds or less");
+    answer(ANSWER);
+    expect(changeScript({ chat, db }, episode.id, "Make it sad")).toEqual({ ok: true });
+    expect(lastPrompt()).toContain(spoken);
+    reply(ANSWER);
+    expect(lastPrompt()).toContain("Keep these length rules:");
+    expect(lastPrompt()).toContain(spoken);
+    expect(lastPrompt()).toContain("at 90 seconds or less");
   });
 });
 

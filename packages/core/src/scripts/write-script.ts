@@ -30,12 +30,14 @@ export interface ScriptTools {
 }
 
 const toBrief = (db: Database, { id, number, storyId }: Episode, wish: ScriptWish): StoryBrief => {
-  const { title, world } = mustFindStory(db, storyId);
+  const { maxSeconds, minSeconds, title, world } = mustFindStory(db, storyId);
   return {
     ...wish,
     cast: readCast(db, id),
     ending: wish.ending ?? "question",
     episodeNumber: number,
+    maxSeconds,
+    minSeconds,
     places: readKnownPlaces(db, id),
     title,
     world: mustFindWorld(db, world),
@@ -79,7 +81,7 @@ const ask = (
           keep(checked);
           return undefined;
         },
-        prompt: reviewPrompt(notes, brief.ending),
+        prompt: reviewPrompt(brief, notes),
         target,
       };
     },

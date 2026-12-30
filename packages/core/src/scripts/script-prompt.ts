@@ -3,6 +3,13 @@ import { isQuestionEnding, type EpisodeEnding } from "@packages/db/scripts/endin
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
 import { dressOf } from "../characters/sheet-prompt";
+import {
+  cardReserveSeconds,
+  pauseReserveSeconds,
+  spokenMaxSeconds,
+  VOTE_CARD_RESERVE_SECONDS,
+  wantedShots,
+} from "../stories/episode-length";
 import { checkChildWords } from "../worlds/child-safety";
 import { subjectOf } from "../worlds/subject-of";
 import type { World } from "../worlds/world";
@@ -19,8 +26,6 @@ import {
   OPTION_COUNT,
   TEXT_LENGTHS,
   WANTED_PLACE_DESCRIPTION_LENGTH,
-  WANTED_SECONDS,
-  WANTED_SHOTS,
 } from "./script-limits";
 
 const LANGUAGE_RULES = {
@@ -78,17 +83,26 @@ const closeRules = (ending: EpisodeEnding): string => {
 - Do not include question or options.`;
   }
   return `- The last line ends on the cliffhanger. It never names the options and never asks the viewers to vote or comment.
-- question is only the short question for the vote. options are ${OPTION_COUNT.min} or ${OPTION_COUNT.max} different ways the story can go on.`;
+- question is only the short question for the vote. options are ${OPTION_COUNT.min} or ${OPTION_COUNT.max} different ways the story can go on. Keep the question and each option short, so the vote card stays near ${String(VOTE_CARD_RESERVE_SECONDS)} seconds.`;
 };
 
-const rules = ({ ending, language, world }: StoryBrief): string => `Rules for the story:
-- ${spokenFields(ending)} are in ${LANGUAGE_RULES[language]}. Everything else is in English.
+/** Length the writer, the changer and the director check are told. */
+export const lengthRules = ({ ending, maxSeconds, minSeconds }: StoryBrief): string => {
+  const spokenMax = spokenMaxSeconds(maxSeconds, ending);
+  const shots = wantedShots(minSeconds, spokenMax);
+  const card = isQuestionEnding(ending) ? "vote card" : "end card";
+  return `- ${String(minSeconds)} to ${String(spokenMax)} seconds when spoken, in ${String(shots.min)} to ${String(shots.max)} shots. A shot is one still picture and has 1 to 3 short lines, never none.
+- The video adds a short pause before and after every shot, and between lines of the same shot, about ${String(pauseReserveSeconds(maxSeconds, ending))} seconds together for this length. After the last line comes the ${card}, which takes about ${String(cardReserveSeconds(ending))} seconds. Keep the whole finished video, including those pauses and the ${card}, at ${String(maxSeconds)} seconds or less.`;
+};
+
+const rules = (brief: StoryBrief): string => `Rules for the story:
+- ${spokenFields(brief.ending)} are in ${LANGUAGE_RULES[brief.language]}. Everything else is in English.
 - One thread that holds together: one situation, one or two places if possible (a changed place does not count), every line following the one before.
-- ${WANTED_SECONDS.min} to ${WANTED_SECONDS.max} seconds when spoken, in ${WANTED_SHOTS.min} to ${WANTED_SHOTS.max} shots. A shot is one still picture and has 1 to 3 short lines, never none.
+${lengthRules(brief)}
 - A scene is one place at one time. Keep scenes short, with at most two different speakers in each, and count the narrator as one.
 - speaker is the key of a character, or "${NARRATOR}". Use only the characters listed above.
 - hook is a few strong words shown over the first picture.
-${closeRules(ending)}
+${closeRules(brief.ending)}
 
 Rules for the pictures:
 - Every picture is drawn alone, by an image model that remembers nothing. It gets only the text of that picture, the reference pictures of its people and the picture of its place.
@@ -98,7 +112,7 @@ Rules for the pictures:
 - When the clothes or the condition of a person change for good, such as other clothes, a torn or wet coat, a bandage or a cast, add a new look to looks, at most ${MAX_LOOKS}. characterId is the key of the person, name is short and used once, and outfit says everything they wear from head to toe and their condition, because it is drawn from these words alone. Use the new look in every picture from then on. Face, hair and body never change. Leave looks empty when nobody changes, and never add one that is like a look above.
 - Name each vehicle or important thing with the same colour and words in every description and picture.
 - time locks the time of day, the light and the weather of the scene.
-- picture describes one ${world.pictureWord} vertical 9:16 still: first the framing and where the camera stands, then who is where, seated or standing, facing which way, what they do and feel, and which landmark is behind them.
+- picture describes one ${brief.world.pictureWord} vertical 9:16 still: first the framing and where the camera stands, then who is where, seated or standing, facing which way, what they do and feel, and which landmark is behind them.
 - In picture, call the characters by their names. Do not describe their face or clothes, because reference pictures show them.
 - characters lists everyone in the picture once, at most ${MAX_PEOPLE}: the key of a person, such as "c1", when they wear what stands under Wears, the key of another look, such as "c1.2", or the exact name of a new look. A speaker can also be heard without being seen.
 - Keep each person on the same side of the frame during a scene, and say whether they are inside or outside a car or a room.
@@ -119,6 +133,7 @@ As the writer:
 }
 
 As the director:
+- The spoken length and the whole finished video stay within the limits above.
 - Every event that the story depends on is visible in a picture, not only told in a line.
 - Whatever stands in a place from the start is in the description of that place. Every lasting change has its own changed place, and every lasting change of a person its own look, used from then on.
 - Read the pictures of each scene in order: people, doors, things in hands and damage stay as the shot before left them, unless something visibly changes them.
@@ -242,6 +257,8 @@ export interface StoryBrief {
   episodeNumber: number;
   idea: string;
   language: Language;
+  maxSeconds: number;
+  minSeconds: number;
   places: KnownPlaces;
   title: string;
   world: World;
@@ -330,11 +347,12 @@ export const changePrompt = (brief: StoryBrief, script: ScriptContent, notes: st
  * are the changes that the user asked for. The script is not repeated, because a long one would not
  * fit in one message.
  */
-export const reviewPrompt = (notes?: string, ending: EpisodeEnding = "question"): string =>
+export const reviewPrompt = (brief: StoryBrief, notes?: string): string =>
   [
     "Check the script that you just wrote, before its pictures are made. The story and the rules are the ones in my message before.",
+    `Keep these length rules:\n${lengthRules(brief)}`,
     ...(notes ? [`I asked for these changes, and they win over the checks:\n${notes}`] : []),
-    checks(ending),
+    checks(brief.ending),
     "Copy every text that has no problem word for word, because its picture may exist already. Change only what breaks a rule or a check. When nothing does, answer with the script as it is.",
     `${ANSWER_START} Use the same form as before.`,
   ].join("\n\n");
