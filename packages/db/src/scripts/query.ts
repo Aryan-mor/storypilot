@@ -20,6 +20,7 @@ import {
   type ScriptPlaceId,
   type ShotId,
 } from "./script-id";
+import type { Framing, SfxKind } from "./style-enums";
 import {
   scriptLooks,
   scriptPlaces,
@@ -46,12 +47,24 @@ export interface PersonContent {
 
 export interface ShotContent {
   characters: readonly PersonContent[];
+  cropX?: number | null | undefined;
+  cropY?: number | null | undefined;
+  cropZoom?: number | null | undefined;
+  flashbackCaption?: string | undefined;
+  framing?: Framing | undefined;
+  isFlashback?: boolean | undefined;
   lines: readonly LineContent[];
   motion: Motion;
   picture: string;
+  /** Zero-based index of an earlier shot in the script whose generated picture this shot reuses. */
+  reusePictureOf?: number | null | undefined;
+  reuseShotId?: ShotId | null | undefined;
+  sfx?: SfxKind | undefined;
 }
 
 interface SceneContent<Shot> {
+  flashbackCaption?: string | undefined;
+  isFlashback?: boolean | undefined;
   /** The name of one of the places. */
   place: string;
   shots: readonly Shot[];
@@ -91,8 +104,35 @@ interface Content<Place, Look, Scene> {
 
 export type ScriptContent = Content<PlaceContent, LookContent, SceneContent<ShotContent>>;
 
-export type SavedShot = ShotContent & { id: ShotId };
-export type SavedScene = SceneContent<SavedShot> & { id: SceneId };
+export type SavedShot = Omit<
+  ShotContent,
+  | "cropX"
+  | "cropY"
+  | "cropZoom"
+  | "flashbackCaption"
+  | "framing"
+  | "isFlashback"
+  | "reusePictureOf"
+  | "reuseShotId"
+  | "sfx"
+> & {
+  cropX: number | null;
+  cropY: number | null;
+  cropZoom: number | null;
+  flashbackCaption: string;
+  framing: Framing;
+  id: ShotId;
+  isFlashback: boolean;
+  reuseShotId: ShotId | null;
+  sfx: SfxKind;
+};
+
+export type SavedScene = Omit<SceneContent<SavedShot>, "flashbackCaption" | "isFlashback"> & {
+  flashbackCaption: string;
+  id: SceneId;
+  isFlashback: boolean;
+};
+
 export type SavedPlace = PlaceContent & {
   changedFrom: string | null;
   id: ScriptPlaceId;
@@ -170,24 +210,60 @@ export const saveScript = (db: Database, episodeId: EpisodeId, content: ScriptCo
         .values({ characterId, id, lookId, name, outfit, position, scriptId })
         .run();
     }
-    for (const [scenePosition, { place, shots, time }] of content.scenes.entries()) {
+    const createdShotIds: ShotId[] = [];
+    for (const [
+      scenePosition,
+      { flashbackCaption = "", isFlashback = false, place, shots, time },
+    ] of content.scenes.entries()) {
       const sceneId = sceneIdSchema.parse(randomUUID());
       const placeId = placeIdOf(places, place);
       tx.insert(scriptScenes)
-        .values({ id: sceneId, placeId, position: scenePosition, scriptId, time })
+        .values({
+          flashbackCaption: isFlashback ? flashbackCaption : "",
+          id: sceneId,
+          isFlashback,
+          placeId,
+          position: scenePosition,
+          scriptId,
+          time,
+        })
         .run();
-      for (const [shotPosition, { characters, lines, motion, picture }] of shots.entries()) {
+      for (const [shotPosition, shot] of shots.entries()) {
         const shotId = shotIdSchema.parse(randomUUID());
+        const resolvedReuse =
+          shot.reuseShotId ??
+          (shot.reusePictureOf !== undefined &&
+          shot.reusePictureOf !== null &&
+          shot.reusePictureOf >= 0 &&
+          shot.reusePictureOf < createdShotIds.length
+            ? (createdShotIds[shot.reusePictureOf] ?? null)
+            : null);
+        createdShotIds.push(shotId);
+        const shotFlashback = shot.isFlashback ?? false;
         tx.insert(scriptShots)
-          .values({ id: shotId, motion, picture, position: shotPosition, sceneId })
+          .values({
+            cropX: shot.cropX ?? null,
+            cropY: shot.cropY ?? null,
+            cropZoom: shot.cropZoom ?? null,
+            flashbackCaption: shotFlashback ? (shot.flashbackCaption ?? "") : "",
+            framing: shot.framing ?? "wide",
+            id: shotId,
+            isFlashback: shotFlashback,
+            motion: shot.motion,
+            picture: shot.picture,
+            position: shotPosition,
+            reuseShotId: resolvedReuse,
+            sceneId,
+            sfx: shot.sfx ?? "none",
+          })
           .run();
-        for (const [position, person] of characters.entries()) {
+        for (const [position, person] of shot.characters.entries()) {
           const lookId = person.look === null ? null : findPersonLook(ownLooks, person).id;
           tx.insert(shotCharacters)
             .values({ characterId: person.id, lookId, position, shotId })
             .run();
         }
-        for (const [position, { speaker, style, text }] of lines.entries()) {
+        for (const [position, { speaker, style, text }] of shot.lines.entries()) {
           tx.insert(shotLines).values({ position, shotId, speakerId: speaker, style, text }).run();
         }
       }
@@ -220,21 +296,44 @@ const listShots = (
     .where(inArray(shotLines.shotId, shotIds))
     .orderBy(asc(shotLines.position))
     .all();
-  return shots.map(({ id, motion, picture, sceneId }) => ({
-    characters: people
-      .filter(({ shotId }) => shotId === id)
-      .map(({ characterId, lookId }) => ({
-        id: characterId,
-        look: (lookId && lookNames.get(lookId)) ?? null,
-      })),
-    id,
-    lines: lines
-      .filter(({ shotId }) => shotId === id)
-      .map(({ speakerId, style, text }) => ({ speaker: speakerId, style, text })),
-    motion,
-    picture,
-    sceneId,
-  }));
+  return shots.map(
+    ({
+      cropX,
+      cropY,
+      cropZoom,
+      flashbackCaption,
+      framing,
+      id,
+      isFlashback,
+      motion,
+      picture,
+      reuseShotId,
+      sceneId,
+      sfx,
+    }) => ({
+      characters: people
+        .filter(({ shotId }) => shotId === id)
+        .map(({ characterId, lookId }) => ({
+          id: characterId,
+          look: (lookId && lookNames.get(lookId)) ?? null,
+        })),
+      cropX,
+      cropY,
+      cropZoom,
+      flashbackCaption,
+      framing,
+      id,
+      isFlashback,
+      lines: lines
+        .filter(({ shotId }) => shotId === id)
+        .map(({ speakerId, style, text }) => ({ speaker: speakerId, style, text })),
+      motion,
+      picture,
+      reuseShotId,
+      sceneId,
+      sfx,
+    }),
+  );
 };
 
 /** A place of the library shows its words of now, because the user can change them there. */
@@ -300,8 +399,10 @@ const listScenes = (
     scenes.map(({ id }) => id),
     savedLooks,
   );
-  return scenes.map(({ id, placeId, time }) => ({
+  return scenes.map(({ flashbackCaption, id, isFlashback, placeId, time }) => ({
+    flashbackCaption,
     id,
+    isFlashback,
     place: names.get(placeId) ?? "",
     shots: shots
       .filter(({ sceneId }) => sceneId === id)
@@ -449,6 +550,82 @@ export const setScriptTeaser = (db: Database, episodeId: EpisodeId, teaser: stri
     withdrawVersions(tx, episodeId, script.options, true);
   });
 };
+
+/** Marks or unmarks a scene as a flashback. Returns false when the scene does not exist. */
+export const setSceneFlashback = (
+  db: Database,
+  sceneId: SceneId,
+  flashback: { caption: string; isFlashback: boolean },
+): boolean =>
+  db
+    .update(scriptScenes)
+    .set({
+      flashbackCaption: flashback.isFlashback ? flashback.caption : "",
+      isFlashback: flashback.isFlashback,
+    })
+    .where(eq(scriptScenes.id, sceneId))
+    .returning()
+    .all().length > 0;
+
+/** Marks or unmarks a shot as a flashback cut-in. Returns false when the shot does not exist. */
+export const setShotFlashback = (
+  db: Database,
+  shotId: ShotId,
+  flashback: { caption: string; isFlashback: boolean },
+): boolean =>
+  db
+    .update(scriptShots)
+    .set({
+      flashbackCaption: flashback.isFlashback ? flashback.caption : "",
+      isFlashback: flashback.isFlashback,
+    })
+    .where(eq(scriptShots.id, shotId))
+    .returning()
+    .all().length > 0;
+
+export interface ShotFramingUpdate {
+  cropX?: number | null | undefined;
+  cropY?: number | null | undefined;
+  cropZoom?: number | null | undefined;
+  framing?: Framing | undefined;
+  motion?: Motion | undefined;
+  reuseShotId?: ShotId | null | undefined;
+}
+
+/** Updates framing, crop, motion, or picture reuse on one shot. Returns false when missing. */
+export const setShotFraming = (
+  db: Database,
+  shotId: ShotId,
+  update: ShotFramingUpdate,
+): boolean => {
+  const patch: Partial<typeof scriptShots.$inferInsert> = {};
+  if (update.cropX !== undefined) {
+    patch.cropX = update.cropX;
+  }
+  if (update.cropY !== undefined) {
+    patch.cropY = update.cropY;
+  }
+  if (update.cropZoom !== undefined) {
+    patch.cropZoom = update.cropZoom;
+  }
+  if (update.framing !== undefined) {
+    patch.framing = update.framing;
+  }
+  if (update.motion !== undefined) {
+    patch.motion = update.motion;
+  }
+  if (update.reuseShotId !== undefined) {
+    patch.reuseShotId = update.reuseShotId;
+  }
+  return (
+    db.update(scriptShots).set(patch).where(eq(scriptShots.id, shotId)).returning().all().length > 0
+  );
+};
+
+/** Sets the sound effect of a shot. Returns false when the shot does not exist. */
+export const setShotSfx = (db: Database, shotId: ShotId, sfx: SfxKind): boolean =>
+  db.update(scriptShots).set({ sfx }).where(eq(scriptShots.id, shotId)).returning().all().length >
+  0;
 
 /** False when the episode now has another version than the one that was approved. */
 export const approveScript = (db: Database, episodeId: EpisodeId, id: ScriptId): boolean =>

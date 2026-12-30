@@ -1,0 +1,34 @@
+﻿Bundled Audio Assets — CC0 1.0 Universal (Public Domain Dedication)
+
+All audio files in this folder are derived from CC0 1.0 Public Domain works from OpenGameArt.org.
+Commercial use is permitted without restriction or attribution requirement.
+
+1. tense-bed.ogg
+   Source: "tension and distress" (aflicao.wav) by allen yatsura
+   URL: https://opengameart.org/content/tension-and-distress
+   License: CC0 1.0 Universal (Public Domain)
+
+2. dramatic-orchestra.ogg
+   Source: "Determined Pursuit (epic orchestra loop)" (determined_pursuit_loop.wav) by Emma_MA
+   URL: https://opengameart.org/content/determined-pursuit-epic-orchestra-loop
+   License: CC0 1.0 Universal (Public Domain)
+
+3. sfx-whoosh.ogg
+   Source: "Air whoosh" (whoosh2.wav) by pyranostudios
+   URL: https://opengameart.org/content/air-whoosh
+   License: CC0 1.0 Universal (Public Domain)
+
+4. sfx-footsteps.ogg
+   Source: "Footsteps" (01-footstep.ogg, 02-footstep.ogg, 03-footstep.ogg) by GboxMikeFozzy
+   URL: https://opengameart.org/content/footsteps-0
+   License: CC0 1.0 Universal (Public Domain)
+
+5. sfx-door.ogg
+   Source: "100 CC0 metal and wood SFX" (door_open_01.ogg) by rubberduck
+   URL: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+   License: CC0 1.0 Universal (Public Domain)
+
+6. sfx-shock.ogg
+   Source: "100 CC0 metal and wood SFX" (slam impact) by rubberduck, layered with a 52 Hz sub-bass sine decay
+   URL: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+   License: CC0 1.0 Universal (Public Domain)

@@ -50,7 +50,8 @@
     "./worlds/query": "./src/worlds/query.ts",
     "./worlds/table": "./src/worlds/table.ts",
     "./worlds/world-id": "./src/worlds/world-id.ts",
-    "./worlds/worlds": "./src/worlds/worlds.ts"
+    "./worlds/worlds": "./src/worlds/worlds.ts",
+    "./scripts/style-enums": "./src/scripts/style-enums.ts"
   },
   "dependencies": {
     "@packages/protocol": "workspace:*",
