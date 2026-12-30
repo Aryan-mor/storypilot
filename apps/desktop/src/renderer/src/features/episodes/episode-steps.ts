@@ -1,4 +1,5 @@
 import type { CommandOutput } from "@packages/core/commands";
+import type { EpisodeCoverView } from "@packages/core/episode-covers/episode-cover-commands";
 import { isPartReady } from "@packages/core/voice/part-ready";
 import type { PostState } from "../../../../shared/publish";
 import type { VideoState } from "../../../../shared/video";
@@ -10,6 +11,7 @@ export const STEP_IDS = [
   "shots",
   "voice",
   "video",
+  "cover",
   "publish",
 ] as const;
 export type StepId = (typeof STEP_IDS)[number];
@@ -23,6 +25,7 @@ export interface Step {
 }
 
 interface EpisodeParts {
+  cover: EpisodeCoverView | undefined;
   posts: readonly { state: PostState }[];
   script: { approvedAt: Date | string | null } | null;
   storyboard: CommandOutput<"storyboard.get">;
@@ -34,6 +37,7 @@ const ready = (items: readonly { isReady: boolean }[]): number =>
   items.filter(({ isReady }) => isReady).length;
 
 export const episodeSteps = ({
+  cover,
   posts,
   script,
   storyboard,
@@ -61,6 +65,7 @@ export const episodeSteps = ({
     total: voiceParts.length,
   },
   { done: video?.isCurrent ? 1 : 0, id: "video", title: "Video", total: 1 },
+  { done: cover?.approved ? 1 : 0, id: "cover", title: "Cover", total: 1 },
   {
     done: posts.some(({ state }) => state === "waiting" || state === "posted") ? 1 : 0,
     id: "publish",

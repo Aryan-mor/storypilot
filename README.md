@@ -65,6 +65,8 @@ that uses automation. [tabgate](vendor/tabgate/apps/bridge/README.md) offers the
 
 See [Episode length](docs/episode-length.md) for the per-story minimum and maximum and their MCP tools.
 
+See [Episode covers](docs/episode-covers.md) for the episode cover, its approval and its MCP tools.
+
 ## Checks
 
 ```sh

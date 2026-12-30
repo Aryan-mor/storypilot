@@ -108,7 +108,9 @@ export type Media = z.output<typeof mediaSchema>;
 export interface NewPost {
   channel: Pick<Channel, "id" | "platform" | "provider">;
   content: string;
-  /** Where the frame for the Instagram cover is. */
+  /** The user's own approved cover, already uploaded. Takes priority over `coverMs`. */
+  cover?: Media;
+  /** Where the frame for the Instagram cover is, without an approved cover. */
   coverMs: number;
   media: Media;
   tags: readonly string[];
@@ -136,6 +138,10 @@ const settingsOf = ({ channel, tags, title, uploadId, visibility = "public" }: N
   };
 };
 
+/** Postiz passes this to Instagram as `cover_url`. Without one, it cuts a frame instead. */
+const coverOf = (post: NewPost) =>
+  post.cover ? { thumbnail: post.cover.path } : { thumbnailTimestamp: post.coverMs };
+
 /** One channel is one request, because Postiz deletes all posts of a request together. */
 const requestOf = (post: NewPost) => ({
   date: post.time.toISOString(),
@@ -146,7 +152,7 @@ const requestOf = (post: NewPost) => ({
       value: [
         {
           content: post.content,
-          image: [{ ...post.media, thumbnailTimestamp: post.coverMs }],
+          image: [{ ...post.media, ...coverOf(post) }],
         },
       ],
     },
@@ -164,7 +170,7 @@ export interface PostizClient {
   nextSlot: (channelId: string) => Promise<Date>;
   posts: (from: Date, to: Date) => Promise<RemotePost[]>;
   remove: (postId: string) => Promise<void>;
-  upload: (file: string, signal: AbortSignal) => Promise<Media>;
+  upload: (file: string, signal: AbortSignal, mediaType?: string) => Promise<Media>;
 }
 
 interface Call {
@@ -252,10 +258,10 @@ export const createPostizClient = ({ address, key }: PostizConnection): PostizCl
     remove: async (postId) => {
       await call(`/posts/${encodeURIComponent(postId)}`, z.unknown(), { method: "DELETE" });
     },
-    upload: async (file, signal) => {
+    upload: async (file, signal, mediaType = "video/mp4") => {
       const form = new FormData();
       // Read from the disk while it is sent, because a video is large.
-      form.set("file", await openAsBlob(file, { type: "video/mp4" }), path.basename(file));
+      form.set("file", await openAsBlob(file, { type: mediaType }), path.basename(file));
       return call("/upload", mediaSchema, {
         body: form,
         method: "POST",

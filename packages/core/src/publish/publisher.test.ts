@@ -28,6 +28,9 @@ let publisher: Publisher;
 let videoKey: string;
 let later: number;
 let askedLanguage: string | undefined;
+let coverPath: string | undefined;
+let prependCalls: { cover: string; video: string }[];
+let videoFile: string;
 
 const approval = (...channelIds: string[]): Approval => ({
   channels: channelIds.map((channelId) => ({ channelId, time: TOMORROW })),
@@ -49,8 +52,8 @@ const states = (): string[] =>
 
 beforeEach(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "publish-"));
-  const file = path.join(folder, "video.mp4");
-  await writeFile(file, "video");
+  videoFile = path.join(folder, "video.mp4");
+  await writeFile(videoFile, "video");
   db = openDatabase(":memory:", MIGRATIONS);
   const project = insertProject(db, "Project");
   episodeId = insertEpisode(db, insertStory(db, project.id, "Story").id).id;
@@ -63,14 +66,21 @@ beforeEach(async () => {
   later = 0;
   videoKey = "key-1";
   askedLanguage = undefined;
+  coverPath = undefined;
+  prependCalls = [];
   publisher = createPublisher({
     client: () => createPostizClient({ address: fake.address, key: FAKE_KEY }),
+    cover: () => Promise.resolve(coverPath),
     db,
     now: () => new Date(Date.now() + later),
     onChange: (job) => jobs.push(job),
+    prependCover: async (video, cover, output) => {
+      prependCalls.push({ cover, video });
+      await writeFile(output, "merged");
+    },
     video: (_episodeId, language) => {
       askedLanguage = language;
-      return Promise.resolve({ isCurrent: true, key: videoKey, path: file });
+      return Promise.resolve({ isCurrent: true, key: videoKey, path: videoFile });
     },
   });
 });
@@ -225,6 +235,68 @@ describe("publishing", () => {
 
     expect(result).toMatchObject({ ok: false });
     expect(listPosts(db)).toHaveLength(1);
+  });
+});
+
+describe("the approved cover", () => {
+  it("is uploaded on its own and put in the thumbnail field", async () => {
+    coverPath = path.join(folder, "cover.png");
+    await writeFile(coverPath, "cover");
+
+    await publish(approval("yt"));
+
+    expect(fake.uploads).toBe(2);
+    expect(prependCalls).toEqual([]);
+    expect(fake.requests[0]).toMatchObject({
+      posts: [
+        {
+          value: [
+            {
+              image: [
+                {
+                  path: expect.stringMatching(/\.mp4$/) as unknown,
+                  thumbnail: expect.stringMatching(/\.png$/) as unknown,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("falls back to a short first frame when Postiz refuses to upload the cover alone", async () => {
+    coverPath = path.join(folder, "cover.png");
+    await writeFile(coverPath, "cover");
+    fake.refusesPictures = true;
+
+    await publish(approval("yt"));
+
+    expect(prependCalls).toEqual([{ cover: coverPath, video: videoFile }]);
+    // The refused cover upload did not count; only the merged video did.
+    expect(fake.uploads).toBe(1);
+    expect(fake.requests[0]).toMatchObject({
+      posts: [
+        {
+          value: [
+            {
+              image: [
+                { path: expect.stringMatching(/\.mp4$/) as unknown, thumbnailTimestamp: 1500 },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("keeps today's cover frame slider without an approved cover", async () => {
+    await publish(approval("yt"));
+
+    expect(fake.requests[0]).toMatchObject({
+      posts: [{ value: [{ image: [{ thumbnailTimestamp: 1500 }] }] }],
+    });
+    expect(fake.requests[0]).not.toHaveProperty("posts.0.value.0.image.0.thumbnail");
   });
 });
 

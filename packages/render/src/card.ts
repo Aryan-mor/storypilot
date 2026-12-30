@@ -2,10 +2,13 @@ import {
   assAlpha,
   assColor,
   assDocument,
+  drawing,
+  fitText,
   MIDDLE_CENTER,
+  pill,
+  place,
   plainText,
   SIDE_MARGIN,
-  wrapText,
   type Style,
   type TextEvent,
 } from "./ass";
@@ -48,43 +51,13 @@ const THREE_OPTIONS: Layout = {
 const STYLE: Style = { alignment: MIDDLE_CENTER, bottomMargin: 0, name: "Card", size: 68 };
 const OPTION_COLORS = ["#FF4D6D", "#3DA5FF", "#2ECC71"] as const;
 const FADE_IN_MS = 300;
-const SIZE_STEP = 4;
-const MIN_SIZE = 32;
 const PANEL = { alpha: 0x24, border: 6, color: "#120E1A", radius: 42, width: 900 };
 /** Follow invite under a continuation title that moves up to balance the card. */
 const FOLLOW = { maxSize: 110, minSize: 80, preferOneLine: 100, titleY: 740, y: 1160 };
 const SAFE_WIDTH = WIDTH - 2 * SIDE_MARGIN;
 
-const place = (y: number): string =>
-  `\\an${String(MIDDLE_CENTER)}\\pos(${String(WIDTH / 2)},${String(y)})\\fad(${String(FADE_IN_MS)},0)`;
-
-/** A rounded rectangle in ASS drawing commands. */
-const pill = (width: number, height: number, radius: number): string => {
-  const [right, bottom] = [width - radius, height - radius];
-  return [
-    ["m", radius, 0, "l", right, 0, "b", width, 0, width, 0, width, radius],
-    ["l", width, bottom, "b", width, height, width, height, right, height],
-    ["l", radius, height, "b", 0, height, 0, height, 0, bottom],
-    ["l", 0, radius, "b", 0, 0, 0, 0, radius, 0],
-  ]
-    .flat()
-    .join(" ");
-};
-
-/** A long text gets smaller, with more letters in a line, until it fits its box. */
-const fitText = (text: string, { maxLetters, size, textHeight }: TextBox): string => {
-  const lineBreak = String.raw`\N`;
-  let fitted = size;
-  let wrapped = wrapText(text, maxLetters);
-  while (wrapped.split(lineBreak).length * fitted > textHeight && fitted > MIN_SIZE) {
-    fitted -= SIZE_STEP;
-    wrapped = wrapText(text, Math.floor((maxLetters * size) / fitted));
-  }
-  return `{\\fs${String(fitted)}}${wrapped}`;
-};
-
-const drawing = (y: number, look: string, shape: string): string =>
-  `{${place(y)}\\p1\\shad0${look}}${shape}{\\p0}`;
+/** Where every card text and shape is placed, with the card's fade-in. */
+const placeFading = (y: number): string => place(y, { fadeInMs: FADE_IN_MS });
 
 const optionTexts = (
   { text }: CardOption,
@@ -96,14 +69,14 @@ const optionTexts = (
   const color = assColor(OPTION_COLORS[position] ?? OPTION_COLORS[0]);
   const panelLook = `\\bord${String(PANEL.border)}\\1c${assColor(PANEL.color)}\\1a${assAlpha(PANEL.alpha)}\\3c${color}`;
   return [
-    drawing(y, panelLook, pill(PANEL.width, option.height, PANEL.radius)),
+    drawing(placeFading(y), panelLook, pill(PANEL.width, option.height, PANEL.radius)),
     drawing(
-      y + badge.offset,
+      placeFading(y + badge.offset),
       `\\bord0\\1c${color}`,
       pill(badge.width, badge.height, badge.height / 2),
     ),
-    `{${place(y + badge.offset)}\\fs${String(badge.size)}\\bord3\\shad0}${badgeText(position, language)}`,
-    `{${place(y + option.offset)}}${fitText(text, option)}`,
+    `{${placeFading(y + badge.offset)}\\fs${String(badge.size)}\\bord3\\shad0}${badgeText(position, language)}`,
+    `{${placeFading(y + option.offset)}}${fitText(text, option)}`,
   ];
 };
 
@@ -157,8 +130,8 @@ export const cardDocument = (
   if (!isVoteCard(card)) {
     const follow = card.follow?.trim() ?? "";
     const texts = [
-      `{${place(follow === "" ? 960 : FOLLOW.titleY)}}${titleAss(fitTitle(card.title))}`,
-      ...(follow === "" ? [] : [`{${place(FOLLOW.y)}}${followAss(follow)}`]),
+      `{${placeFading(follow === "" ? 960 : FOLLOW.titleY)}}${titleAss(fitTitle(card.title))}`,
+      ...(follow === "" ? [] : [`{${placeFading(FOLLOW.y)}}${followAss(follow)}`]),
     ];
     return assDocument(
       STYLE,
@@ -168,7 +141,7 @@ export const cardDocument = (
   const { options, question } = card;
   const layout = options.length > 2 ? THREE_OPTIONS : TWO_OPTIONS;
   const texts = [
-    `{${place(layout.question.y)}}${fitText(question, layout.question)}`,
+    `{${placeFading(layout.question.y)}}${fitText(question, layout.question)}`,
     ...options.flatMap((option, position) => optionTexts(option, position, language, layout)),
   ];
   return assDocument(

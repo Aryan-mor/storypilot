@@ -1,4 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
@@ -13,6 +16,7 @@ import {
   updatePost,
 } from "@packages/db/posts/query";
 import type { EpisodePost, ProjectChannel } from "@packages/db/posts/table";
+import { prependCoverFrame } from "@packages/render/cover-video";
 import type { Channel } from "@packages/social/channel";
 import { PostizRefused, type Media, type PostizClient } from "@packages/social/postiz";
 import { mustFindEpisode } from "../episodes/must-find-episode";
@@ -68,9 +72,13 @@ export interface Publisher {
 
 interface PublisherOptions {
   client: () => PostizClient;
+  /** The approved cover of the episode in this language, if there is one. */
+  cover?: (episodeId: EpisodeId, language: Language) => Promise<string | undefined>;
   db: Database;
   now?: () => Date;
   onChange: (job: PublishJob) => void;
+  /** Overridable so a test needs no real ffmpeg. */
+  prependCover?: typeof prependCoverFrame;
   video: (episodeId: EpisodeId, language: Language) => Promise<PublishVideo | undefined>;
 }
 
@@ -92,9 +100,11 @@ const findPostOrFail = (
 
 export const createPublisher = ({
   client,
+  cover,
   db,
   now = () => new Date(),
   onChange,
+  prependCover = prependCoverFrame,
   video,
 }: PublisherOptions): Publisher => {
   let job: PublishJob = { state: "idle" };
@@ -155,6 +165,7 @@ export const createPublisher = ({
   };
 
   interface Upload {
+    cover: Media | undefined;
     media: Media;
     postiz: PostizClient;
     uploadId: string;
@@ -164,7 +175,7 @@ export const createPublisher = ({
     approval: Approval,
     { channel, time }: Chosen,
     target: Channel,
-    { media, postiz, uploadId }: Upload,
+    { cover: uploadedCover, media, postiz, uploadId }: Upload,
   ): Promise<boolean> => {
     const { coverMs, episodeId, language, text, videoKey } = approval;
     mustFindEpisode(db, episodeId);
@@ -201,6 +212,7 @@ export const createPublisher = ({
       const postId = await postiz.create({
         channel: target,
         content: postContent(text.caption, text.hashtags),
+        cover: uploadedCover,
         coverMs,
         media,
         tags: text.hashtags.map((tag) => tag.slice(1)),
@@ -226,6 +238,35 @@ export const createPublisher = ({
     }
   };
 
+  /**
+   * Uploads the approved cover on its own, so Postiz can set it as the Instagram cover. Falls
+   * back to a copy of the video with the cover as a very short first frame, when Postiz refuses
+   * to take a picture on its own. Never changes the file that was approved.
+   */
+  const uploadWithCover = async (
+    postiz: PostizClient,
+    file: PublishVideo,
+    coverPath: string,
+    signal: AbortSignal,
+  ): Promise<{ cover: Media | undefined; media: Media }> => {
+    try {
+      const uploadedCover = await postiz.upload(coverPath, signal, "image/png");
+      return { cover: uploadedCover, media: await postiz.upload(file.path, signal) };
+    } catch (error) {
+      if (!(error instanceof PostizRefused)) {
+        throw error;
+      }
+      const workDir = await mkdtemp(path.join(tmpdir(), "storypilot-publish-"));
+      try {
+        const merged = path.join(workDir, "with-cover.mp4");
+        await prependCover(file.path, coverPath, merged, { signal });
+        return { cover: undefined, media: await postiz.upload(merged, signal) };
+      } finally {
+        await rm(workDir, { force: true, recursive: true });
+      }
+    }
+  };
+
   const run = async (approval: Approval, signal: AbortSignal): Promise<string> => {
     const { episodeId, language, videoKey } = approval;
     // A post that arrived late at Postiz is found before anything is sent again.
@@ -235,15 +276,18 @@ export const createPublisher = ({
     if (!file?.isCurrent || file.key !== videoKey) {
       throw new Error("The video changed. Look at it again, then schedule.");
     }
+    const coverPath = await cover?.(episodeId, language);
     const postiz = client();
     const known = await postiz.channels();
     const targets = chosen.map((choice) => ({ choice, target: inPostiz(known, choice.channel) }));
     signal.throwIfAborted();
     show({ canStop: true, episodeId, state: "working", step: "uploading" });
-    const media = await postiz.upload(file.path, signal);
+    const { cover: uploadedCover, media } = coverPath
+      ? await uploadWithCover(postiz, file, coverPath, signal)
+      : { cover: undefined, media: await postiz.upload(file.path, signal) };
     signal.throwIfAborted();
     show({ canStop: false, episodeId, state: "working", step: "sending" });
-    const upload = { media, postiz, uploadId: randomUUID() };
+    const upload = { cover: uploadedCover, media, postiz, uploadId: randomUUID() };
     const sent: string[] = [];
     const failed: string[] = [];
     for (const { choice, target } of targets) {

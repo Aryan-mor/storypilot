@@ -16,6 +16,7 @@ import {
   STOP_CHAT_CHANNEL,
 } from "../shared/chat-channels";
 import { DATA_CHANGED_CHANNEL, RUN_COMMAND_CHANNEL } from "../shared/commands";
+import { UPLOAD_COVER_BACKGROUND_CHANNEL } from "../shared/episode-covers";
 import {
   EXTENSION_STATUS_CHANNEL,
   READ_EXTENSION_CHANNEL,
@@ -98,6 +99,7 @@ import {
   TAKE_PLACE_CHANNEL,
   TAKE_SHEET_CHANNEL,
 } from "../shared/storyboard-channels";
+import { RUN_TOOL_CHANNEL } from "../shared/tools";
 import {
   MAKE_VIDEO_CHANNEL,
   OPEN_VIDEO_CHANNEL,
@@ -153,6 +155,9 @@ const api: WindowApi = {
     onState: (onChange) => listen(CHAT_STATE_CHANNEL, onChange),
     read: () => ipcRenderer.invoke(READ_CHAT_CHANNEL),
     stop: () => ipcRenderer.invoke(STOP_CHAT_CHANNEL),
+  },
+  episodeCovers: {
+    uploadBackground: (input) => ipcRenderer.invoke(UPLOAD_COVER_BACKGROUND_CHANNEL, input),
   },
   extension: {
     onStatus: (onChange) => listen(EXTENSION_STATUS_CHANNEL, onChange),
@@ -212,6 +217,7 @@ const api: WindowApi = {
     writeText: (input) => ipcRenderer.invoke(WRITE_TEXT_CHANNEL, input),
   },
   run: (name, input) => ipcRenderer.invoke(RUN_COMMAND_CHANNEL, name, input),
+  runTool: (name, input) => ipcRenderer.invoke(RUN_TOOL_CHANNEL, name, input),
   scripts: {
     approve: (input) => ipcRenderer.invoke(APPROVE_SCRIPT_CHANNEL, input),
     approveVersion: (input) => ipcRenderer.invoke(APPROVE_VERSION_CHANNEL, input),

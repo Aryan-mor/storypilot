@@ -12,11 +12,13 @@ import { VoicePanel } from "@/features/voice/voice-panel";
 import { PageHeader } from "@/layout/page-header";
 import { valueOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
+import type { EpisodeCoverView } from "@packages/core/episode-covers/episode-cover-commands";
 import { Button } from "@packages/ui/components/button";
 import type { PublishView } from "../../../../shared/publish";
 import type { VideoState } from "../../../../shared/video";
 import type { RecorderState } from "../../../../shared/voice";
 import { CastPanel } from "./cast-panel";
+import { CoverPanel } from "./cover-panel";
 import { episodeSteps, firstOpenStep } from "./episode-steps";
 import { EpisodeTabs } from "./episode-tabs";
 import { episodeTitle } from "./episode-title";
@@ -55,6 +57,7 @@ interface EpisodePageProps {
     characters: CommandOutput<"characters.list">;
     places: CommandOutput<"places.list">;
   };
+  savedCovers: readonly EpisodeCoverView[];
   savedPublish: PublishView;
   savedRecorder: RecorderState;
   savedScript: CommandOutput<"scripts.get">;
@@ -71,6 +74,7 @@ export const EpisodePage = ({
   chosenPlaces,
   episode,
   library,
+  savedCovers,
   savedPublish,
   savedRecorder,
   savedScript,
@@ -118,7 +122,9 @@ export const EpisodePage = ({
   const shownVideo = isExtra ? extraVideo : savedVideo;
   const shownText = isExtra ? extraText : savedText;
   const shownPublish = isExtra ? extraPublish : savedPublish;
+  const cover = savedCovers.find(({ language: coverLanguage }) => coverLanguage === spoken);
   const steps = episodeSteps({
+    cover,
     posts: shownPublish.posts,
     script: scriptStep(isExtra, version, savedScript.script),
     storyboard,
@@ -181,6 +187,7 @@ export const EpisodePage = ({
                 world={story.world}
               />
             ),
+            cover: cover ? <CoverPanel {...shared} language={spoken} saved={cover} /> : null,
             places: (
               <PlacesPanel
                 {...shared}
@@ -196,6 +203,7 @@ export const EpisodePage = ({
               <PublishPanel
                 key={spoken}
                 {...shared}
+                cover={cover}
                 isOpen={step === "publish"}
                 language={spoken}
                 saved={shownPublish}

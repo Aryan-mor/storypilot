@@ -20,6 +20,8 @@ export const TOP_CENTER = 8;
 export interface Style {
   alignment: number;
   bottomMargin: number;
+  /** Lets a document draw with another font than Vazirmatn ExtraBold. */
+  fontName?: string;
   name: string;
   size: number;
 }
@@ -54,6 +56,50 @@ export const plainText = (text: string): string =>
     .trim()
     .replaceAll(/\s+/gu, " ");
 
+/** The `\pos` and alignment tags that centre a drawing or a text block on one point. */
+export const place = (
+  y: number,
+  { alignment = MIDDLE_CENTER, fadeInMs }: { alignment?: number; fadeInMs?: number } = {},
+): string =>
+  `\\an${String(alignment)}\\pos(${String(WIDTH / 2)},${String(y)})${
+    fadeInMs === undefined ? "" : `\\fad(${String(fadeInMs)},0)`
+  }`;
+
+/** A rounded rectangle in ASS drawing commands. */
+export const pill = (width: number, height: number, radius: number): string => {
+  const [right, bottom] = [width - radius, height - radius];
+  return [
+    ["m", radius, 0, "l", right, 0, "b", width, 0, width, 0, width, radius],
+    ["l", width, bottom, "b", width, height, width, height, right, height],
+    ["l", radius, height, "b", 0, height, 0, height, 0, bottom],
+    ["l", 0, radius, "b", 0, 0, 0, 0, radius, 0],
+  ]
+    .flat()
+    .join(" ");
+};
+
+/** A shape at an already-placed position, without a shadow of its own. */
+export const drawing = (placed: string, look: string, shape: string): string =>
+  `{${placed}\\p1\\shad0${look}}${shape}{\\p0}`;
+
+const LINE_BREAK = String.raw`\N`;
+const FIT_SIZE_STEP = 4;
+const FIT_MIN_SIZE = 32;
+
+/** A long text gets smaller, with more letters in a line, until it fits its box. */
+export const fitText = (
+  text: string,
+  { maxLetters, size, textHeight }: { maxLetters: number; size: number; textHeight: number },
+): string => {
+  let fitted = size;
+  let wrapped = wrapText(text, maxLetters);
+  while (wrapped.split(LINE_BREAK).length * fitted > textHeight && fitted > FIT_MIN_SIZE) {
+    fitted -= FIT_SIZE_STEP;
+    wrapped = wrapText(text, Math.floor((maxLetters * size) / fitted));
+  }
+  return `{\\fs${String(fitted)}}${wrapped}`;
+};
+
 const fillLines = (words: readonly string[], maxLetters: number): string[] => {
   const lines: string[] = [];
   for (const word of words) {
@@ -84,7 +130,7 @@ export const wrapText = (text: string, maxLetters: number): string => {
   return lines.join(String.raw`\N`);
 };
 
-const styleRow = ({ alignment, bottomMargin, name, size }: Style): string => {
+const styleRow = ({ alignment, bottomMargin, fontName = FONT, name, size }: Style): string => {
   const colors = [
     assColor(TEXT_COLOR),
     assColor(TEXT_COLOR),
@@ -95,7 +141,7 @@ const styleRow = ({ alignment, bottomMargin, name, size }: Style): string => {
   const margins = [SIDE_MARGIN, SIDE_MARGIN, bottomMargin];
   return [
     name,
-    FONT,
+    fontName,
     size,
     ...colors,
     ...plainLook,

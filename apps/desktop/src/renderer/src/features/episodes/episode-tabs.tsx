@@ -6,6 +6,7 @@ import {
   MapPin,
   Mic,
   Send,
+  Sparkles,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import { isDone, STEP_IDS, type Step, type StepId } from "./episode-steps";
 
 const ICONS = {
   characters: UsersRound,
+  cover: Sparkles,
   places: MapPin,
   publish: Send,
   script: FileText,

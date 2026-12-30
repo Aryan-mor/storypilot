@@ -8,6 +8,7 @@ import { TextForm } from "@/components/text-form";
 import { problemOf } from "@/lib/command-result";
 import { ACCOUNTS, PROJECTS } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
+import type { EpisodeCoverView } from "@packages/core/episode-covers/episode-cover-commands";
 import {
   MAX_CAPTION_LENGTH,
   MAX_HASHTAGS,
@@ -61,6 +62,8 @@ const jobProblem = (job: PublishJob, episodeId: string): string =>
   job.state === "failed" && job.episodeId === episodeId ? job.problem : "";
 
 interface PublishPanelProps {
+  /** The approved cover takes this slider's place, when there is one. */
+  cover: EpisodeCoverView | undefined;
   episodeId: string;
   /** Another job of Chrome, such as writing, runs. */
   isBusy: boolean;
@@ -74,6 +77,7 @@ interface PublishPanelProps {
 }
 
 export const PublishPanel = ({
+  cover,
   episodeId,
   isBusy,
   isOpen,
@@ -198,18 +202,25 @@ export const PublishPanel = ({
 
       {/* Loads the whole video, so only while the tab is in view. */}
       {isOpen && video?.isCurrent ? (
-        <CoverPicker
-          coverMs={text.draft.coverMs}
-          episodeId={episodeId}
-          key={video.madeAt}
-          language={language}
-          onChange={(coverMs) => {
-            text.change({ coverMs });
-          }}
-          onDone={() => {
-            void text.save();
-          }}
-        />
+        <div className="space-y-2">
+          {cover?.approved && cover.cover ? (
+            <p className="text-sm text-pretty text-muted-foreground">
+              Your approved cover, on the Cover tab, is sent instead of the frame below.
+            </p>
+          ) : null}
+          <CoverPicker
+            coverMs={text.draft.coverMs}
+            episodeId={episodeId}
+            key={video.madeAt}
+            language={language}
+            onChange={(coverMs) => {
+              text.change({ coverMs });
+            }}
+            onDone={() => {
+              void text.save();
+            }}
+          />
+        </div>
       ) : null}
 
       {saved.posts.length > 0 || saved.isConnected ? (

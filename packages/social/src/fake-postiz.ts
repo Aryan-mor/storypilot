@@ -27,6 +27,8 @@ export interface FakePostiz {
   posts: FakePost[];
   /** Bodies of the requests that created a post or tried to. */
   requests: unknown[];
+  /** Postiz refuses to upload a picture on its own, the way some real setups do. */
+  refusesPictures: boolean;
   uploadBase: string;
   uploads: number;
 }
@@ -99,9 +101,14 @@ const answer = async (
   if (route === "/integrations") {
     reply(response, 200, fake.channels);
   } else if (route === "/upload") {
+    const name = /filename="[^"]*\.(\w+)"/u.exec(body)?.[1] ?? "mp4";
+    if (name !== "mp4" && fake.refusesPictures) {
+      reply(response, 400, { msg: "This instance does not accept a picture on its own" });
+      return;
+    }
     fake.uploads += 1;
     const id = randomUUID();
-    reply(response, 201, { id, path: `${fake.uploadBase}/${id}.mp4` });
+    reply(response, 201, { id, path: `${fake.uploadBase}/${id}.${name}` });
   } else if (route.startsWith("/find-slot/")) {
     const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
     reply(response, 200, { date: `${tomorrow}:00` });
@@ -146,6 +153,7 @@ export const startFakePostiz = async (port = 0): Promise<FakePostiz> => {
       }),
     failures: [],
     posts: [],
+    refusesPictures: false,
     requests: [],
     uploadBase: "https://media.example",
     uploads: 0,

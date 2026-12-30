@@ -325,6 +325,9 @@ importers:
       '@packages/render':
         specifier: workspace:*
         version: link:../render
+      '@packages/services':
+        specifier: workspace:*
+        version: link:../services
       '@packages/social':
         specifier: workspace:*
         version: link:../social
@@ -378,6 +381,9 @@ importers:
       '@packages/protocol':
         specifier: workspace:*
         version: link:../../vendor/tabgate/packages/protocol
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@modelcontextprotocol/client':
         specifier: ^2.6.0

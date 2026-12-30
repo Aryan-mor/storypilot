@@ -1,9 +1,11 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { once } from "node:events";
 import { createServer, request } from "node:http";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TokenStore } from "@packages/bridge/token";
+import type { PictureMaker } from "@packages/core/pictures/picture-maker";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import { openMcpLink, type McpLink } from "./mcp-link";
 
@@ -35,8 +37,22 @@ let store: TokenStore;
 let link: McpLink;
 let clients: Client[];
 
+/** Nothing here exercises a tool that needs a real picture service. */
+const stubPictures: PictureMaker = {
+  clear: () => undefined,
+  start: () => ({ ok: false, problem: "Not available in this test" }),
+  state: () => ({ state: "idle" }),
+  stop: () => undefined,
+};
+
 const open = (port = 0): Promise<McpLink> =>
-  openMcpLink({ context: { db }, onChange, port, store, version: "1.2.3" });
+  openMcpLink({
+    context: { db, folder: tmpdir(), fonts: tmpdir(), pictures: stubPictures },
+    onChange,
+    port,
+    store,
+    version: "1.2.3",
+  });
 
 const access = (): Setup["mcpServers"]["storypilot"] => {
   const setup = JSON.parse(link.setup("json") ?? "") as Setup;
@@ -113,6 +129,9 @@ describe("the tools", () => {
       ["episodes_create", false, false],
       ["episodes_delete", false, true],
       ["episodes_list", true, false],
+      ["episodeCovers_approve", false, false],
+      ["episodeCovers_get", true, false],
+      ["episodeCovers_list", true, false],
       ["characters_chooseVoice", false, false],
       ["characters_create", false, false],
       ["characters_delete", false, true],
@@ -149,6 +168,9 @@ describe("the tools", () => {
       ["worlds_list", true, false],
       ["worlds_update", false, false],
       ["worlds_updateKind", false, false],
+      ["episodeCovers_generateBackground", false, false],
+      ["episodeCovers_setTexts", false, false],
+      ["episodeCovers_uploadBackground", false, false],
     ]);
   });
 

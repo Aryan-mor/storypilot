@@ -1,0 +1,3 @@
+export const MAX_COVER_EPISODE_LABEL_LENGTH = 40;
+export const MAX_COVER_HOOK_LENGTH = 120;
+export const MAX_COVER_TITLE_LENGTH = 80;

@@ -19,21 +19,26 @@ import { createPictureMaker } from "@packages/core/pictures/picture-maker";
 import { createPublisher } from "@packages/core/publish/publisher";
 import { adoptOldPlaces } from "@packages/core/storyboard/adopt-places";
 import { createPictureQueue, savedWarning } from "@packages/core/storyboard/picture-queue";
+import type { ToolContext } from "@packages/core/tool-command";
+import { runTool } from "@packages/core/tools";
 import { createVideoMaker } from "@packages/core/video/video-maker";
 import { createVoiceRecorder } from "@packages/core/voice/recorder";
 import { outfitCopier } from "@packages/core/worlds/outfit-pictures";
 import { closeDatabase, openDatabase } from "@packages/db/database";
+import { findApprovedCover } from "@packages/db/episode-covers/query";
 import { listPosts } from "@packages/db/posts/query";
 import { MCP_PORT } from "@packages/mcp/address";
 import { openMcpLink } from "@packages/mcp/mcp-link";
 import { APP_PORT } from "@packages/protocol/address";
 import { DATA_CHANGED_CHANNEL, RUN_COMMAND_CHANNEL } from "../../shared/commands";
+import { RUN_TOOL_CHANNEL } from "../../shared/tools";
 import { registerAccountHandlers } from "../accounts/account-handlers";
 import { readAccounts } from "../accounts/account-store";
 import { registerCharacterHandlers } from "../characters/character-handlers";
 import { CLOTHES_FILES } from "../characters/clothes-files";
 import { registerChatHandlers, showChatState } from "../chat/chat-handlers";
 import { createEncryptedStore } from "../encrypted-store";
+import { registerEpisodeCoverHandlers } from "../episode-covers/episode-cover-handlers";
 import { registerExtensionHandlers, showExtensionStatus } from "../extension/extension-handlers";
 import { registerLocalApiHandlers } from "../local-api/local-api-handlers";
 import { createSiteUnlock } from "../local-api/unlock-site";
@@ -138,6 +143,11 @@ export const startCore = async (): Promise<void> => {
   registerCharacterHandlers({ db, folder, pictures });
   registerOutfitHandlers({ db, folder, pictures });
   registerPlaceHandlers({ db, folder, pictures });
+  const toolContext: ToolContext = { ...context, folder, fonts: FONTS, pictures };
+  ipcMain.handle(RUN_TOOL_CHANNEL, (_event, name: unknown, input: unknown) =>
+    runTool(toolContext, name, input),
+  );
+  registerEpisodeCoverHandlers({ db, folder, fonts: FONTS, pictures });
   const queue = createPictureQueue({ db, folder, onChange: showQueueState, pictures });
   registerStoryboardHandlers({ db, folder, queue });
   const chat = createChatWriter({
@@ -153,6 +163,10 @@ export const startCore = async (): Promise<void> => {
   const postiz = await openPostizLink(db);
   const publisher = createPublisher({
     client: postiz.client,
+    cover: (episodeId, language) => {
+      const picture = findApprovedCover(db, episodeId, language);
+      return Promise.resolve(picture && path.join(folder, picture));
+    },
     db,
     onChange: showPublishState,
     video: async (episodeId, language) => {
@@ -179,7 +193,7 @@ export const startCore = async (): Promise<void> => {
   registerExtensionHandlers(link);
 
   const mcp = await openMcpLink({
-    context,
+    context: toolContext,
     onChange: () => {
       sendToWindows(DATA_CHANGED_CHANNEL, undefined);
     },

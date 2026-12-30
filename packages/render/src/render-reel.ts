@@ -1,10 +1,11 @@
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { cardFilter, shotFilter } from "./camera";
 import { cardDocument } from "./card";
 import type { Clip } from "./clip";
 import { lineCues, type Cue } from "./cues";
 import { runFfmpeg } from "./ffmpeg";
+import { copyFonts } from "./fonts";
 import { FPS, SAMPLE_RATE } from "./format";
 import { normalizeVoice, type LineLoudness } from "./loudness";
 import type { Reel } from "./reel";
@@ -123,14 +124,6 @@ const renderPieces = async (
   signal?.throwIfAborted();
   if (failures.length > 0) {
     throw failures[0];
-  }
-};
-
-/** File by file, because `cp` cannot copy from inside a packed app. */
-const copyFonts = async (from: string, to: string): Promise<void> => {
-  await mkdir(to, { recursive: true });
-  for (const name of await readdir(from)) {
-    await writeFile(path.join(to, name), await readFile(path.join(from, name)));
   }
 };
 
