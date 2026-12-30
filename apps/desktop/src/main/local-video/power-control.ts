@@ -2,16 +2,22 @@ import { powerMonitor, powerSaveBlocker } from "electron";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { AfterAction, PowerControl } from "@packages/core/render-queue/render-queue";
+import { createElectronBlackScreenHost } from "./black-screen";
+import { createBlackScreenController } from "./black-screen-controller";
 
 const run = promisify(execFile);
 
 /**
  * Safe power control for the render queue.
  * Keeps the system awake with Electron's `prevent-app-suspension` (allows display timeout).
+ * Uses an opt-in black fullscreen overlay instead of turning displays off.
  * Never sends SC_MONITORPOWER (triggers Modern Standby on this laptop).
  */
 export const createDesktopPowerControl = (): PowerControl => {
   let blockerId: number | null = null;
+  const blackScreen = createBlackScreenController(
+    createElectronBlackScreenHost(() => powerMonitor.getSystemIdleTime()),
+  );
 
   const keepAwake = (on: boolean): void => {
     if (on && blockerId === null) {
@@ -54,5 +60,8 @@ export const createDesktopPowerControl = (): PowerControl => {
     getIdleSeconds: () => powerMonitor.getSystemIdleTime(),
     keepAwake,
     runAfterAction,
+    setBlackScreen: (on, idleMinutes) => {
+      blackScreen.setActive(on, idleMinutes);
+    },
   };
 };

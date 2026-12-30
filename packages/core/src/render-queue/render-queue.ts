@@ -26,7 +26,7 @@ export const queueOptionsSchema = z.object({
   maxCoolWaitMinutes: z.number().int().min(1).max(60).default(10),
   maxTriesOnCamera: z.number().int().min(1).max(10).default(5),
   maxTriesShared: z.number().int().min(1).max(10).default(3),
-  /** Opt-in and disabled by default. Never uses SC_MONITORPOWER (triggers Modern Standby). */
+  /** Opt-in black fullscreen overlay while the queue runs (off by default). Never turns displays off or uses SC_MONITORPOWER. */
   screensOffEnabled: z.boolean().default(false),
 });
 export type QueueOptions = z.infer<typeof queueOptionsSchema>;
@@ -88,6 +88,8 @@ export interface PowerControl {
   /** Keeps the system awake while rendering; never sends SC_MONITORPOWER. */
   keepAwake: (on: boolean) => void;
   runAfterAction: (action: AfterAction) => Promise<void>;
+  /** Shows or hides the opt-in black fullscreen overlay while the queue runs. Never turns displays off. */
+  setBlackScreen?: (on: boolean, idleMinutes?: number) => void;
 }
 
 export interface QualityResult {
@@ -210,6 +212,10 @@ export const createRenderQueue = ({
     state: runState,
     summaries: [...summaries],
   });
+
+  const syncBlackScreen = (): void => {
+    power.setBlackScreen?.(runState !== "idle" && options.screensOffEnabled, options.idleMinutes);
+  };
 
   const emit = (): void => {
     persist();
@@ -502,6 +508,7 @@ export const createRenderQueue = ({
       stoppedReason: null,
     };
     power.keepAwake(true);
+    syncBlackScreen();
     emit();
     try {
       const queue = [...entries];
@@ -527,6 +534,7 @@ export const createRenderQueue = ({
       startedAt = null;
       runState = "idle";
       cancel = undefined;
+      syncBlackScreen();
       emit();
     }
   };
@@ -578,6 +586,7 @@ export const createRenderQueue = ({
     },
     setOptions: (change: Partial<QueueOptions>): QueueOptions => {
       options = queueOptionsSchema.parse({ ...options, ...change });
+      syncBlackScreen();
       emit();
       return { ...options };
     },
@@ -604,6 +613,7 @@ export const createRenderQueue = ({
     stop: (): void => {
       if (cancel) {
         stoppedByUser = true;
+        power.setBlackScreen?.(false, options.idleMinutes);
         takes.stop();
         video.stop();
         cancel();

@@ -32,6 +32,7 @@ let takes: TakeMaker;
 let video: VideoMaker;
 let powerActions: AfterAction[];
 let keepAwakeCalls: boolean[];
+let blackScreenCalls: { idleMinutes: number | undefined; on: boolean }[];
 let idleSeconds: number;
 let sendingPost: boolean;
 let temps: number[];
@@ -44,6 +45,9 @@ const makePower = (): PowerControl => ({
   runAfterAction: (action) => {
     powerActions.push(action);
     return Promise.resolve();
+  },
+  setBlackScreen: (on, idleMinutes) => {
+    blackScreenCalls.push({ idleMinutes, on });
   },
 });
 
@@ -92,6 +96,7 @@ beforeEach(async () => {
   engine = createStandInEngine();
   powerActions = [];
   keepAwakeCalls = [];
+  blackScreenCalls = [];
   idleSeconds = 600;
   sendingPost = false;
   temps = [55];
@@ -162,7 +167,66 @@ describe("render queue", () => {
     expect(summary?.afterActionTaken).toBe("hibernate");
     expect(powerActions).toEqual(["hibernate"]);
     expect(keepAwakeCalls).toEqual([true, false]);
+    expect(blackScreenCalls).toEqual([
+      { idleMinutes: 3, on: false },
+      { idleMinutes: 3, on: false },
+    ]);
   }, 30_000);
+
+  it("enables the black screen overlay only when screensOffEnabled is on and closes it when done", async () => {
+    await prepareEpisode();
+    const queue = createRenderQueue({
+      countdownSeconds: 0,
+      db: env.db,
+      isSendingPost: () => false,
+      pollMs: 10,
+      power: makePower(),
+      qualityCheck: () => Promise.resolve({ ok: true }),
+      readTempC: () => Promise.resolve(55),
+      takes,
+      video,
+    });
+    queue.add({ episodeId: env.episode.id, languages: ["en"] });
+    queue.start({ autoApprove: true, screensOffEnabled: true });
+    await vi.waitFor(
+      () => {
+        expect(queue.status().state).toBe("idle");
+      },
+      { interval: 20, timeout: 15_000 },
+    );
+    expect(blackScreenCalls).toEqual([
+      { idleMinutes: 3, on: true },
+      { idleMinutes: 3, on: false },
+    ]);
+  }, 30_000);
+
+  it("closes the black screen overlay when stopped or toggled off during a run", async () => {
+    await prepareEpisode();
+    const queue = createRenderQueue({
+      countdownSeconds: 0,
+      db: env.db,
+      isSendingPost: () => false,
+      pollMs: 10,
+      power: makePower(),
+      qualityCheck: () => Promise.resolve({ ok: true }),
+      readTempC: () => Promise.resolve(55),
+      takes,
+      video,
+    });
+    queue.add({ episodeId: env.episode.id, languages: ["en"] });
+    queue.start({ screensOffEnabled: true });
+    queue.setOptions({ screensOffEnabled: false });
+    queue.stop();
+    await vi.waitFor(
+      () => {
+        expect(queue.status().state).toBe("idle");
+      },
+      { interval: 20, timeout: 15_000 },
+    );
+    expect(blackScreenCalls[0]).toEqual({ idleMinutes: 3, on: true });
+    expect(blackScreenCalls.at(-1)).toEqual({ idleMinutes: 3, on: false });
+    expect(blackScreenCalls.slice(1).every(({ on }) => !on)).toBe(true);
+  });
 
   it("pauses to cool when GPU reaches coolStartTempC and resumes at coolResumeTempC", async () => {
     await prepareEpisode();

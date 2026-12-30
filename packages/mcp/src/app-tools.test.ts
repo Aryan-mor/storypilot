@@ -496,6 +496,15 @@ describe("videos of the shots", () => {
     );
     expect(options).toMatchObject({ coolStartTempC: 82, screensOffEnabled: false });
 
+    const blackOn = await app.ok<{ screensOffEnabled: boolean }>("renderQueue_setOptions", {
+      screensOffEnabled: true,
+    });
+    expect(blackOn.screensOffEnabled).toBe(true);
+    const blackOff = await app.ok<{ screensOffEnabled: boolean }>("renderQueue_setOptions", {
+      screensOffEnabled: false,
+    });
+    expect(blackOff.screensOffEnabled).toBe(false);
+
     const after = await app.ok<{ afterAction: string }>("renderQueue_setAfter", {
       afterAction: "nothing",
     });

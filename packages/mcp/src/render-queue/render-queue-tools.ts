@@ -45,7 +45,7 @@ export const RENDER_QUEUE_TOOLS = [
   defineTool({
     annotations: APPROVE,
     description:
-      "Start running the render queue. autoApprove and afterAction (sleep/hibernate/shutdown) are destructive: use them only when the user explicitly asked. screensOffEnabled defaults to false and never uses SC_MONITORPOWER.",
+      "Start running the render queue. autoApprove and afterAction (sleep/hibernate/shutdown) are destructive: use them only when the user explicitly asked. screensOffEnabled defaults to false; when true it covers all screens with a black fullscreen window while running (dismissed by any key, Esc, or mouse move; reopens after idleMinutes, default 3; closes when done/stopped; never turns displays off or uses SC_MONITORPOWER).",
     input: z.object({
       afterAction: z.enum(AFTER_ACTIONS).optional(),
       autoApprove: z.boolean().optional(),
@@ -74,7 +74,7 @@ export const RENDER_QUEUE_TOOLS = [
   defineTool({
     annotations: CHANGE,
     description:
-      "Update render queue options: time budget, max tries, GPU cooling thresholds (default 83 -> 70 C), idle minutes, autoApprove, afterAction, and opt-in screensOffEnabled (disabled by default).",
+      "Update render queue options: time budget, max tries, GPU cooling thresholds (default 83 -> 70 C), idle minutes (default 3), autoApprove, afterAction, and opt-in screensOffEnabled (disabled by default; covers screens with a black fullscreen window while running, never turns displays off).",
     input: queueOptionsSchema.partial(),
     name: "renderQueue_setOptions",
     run: ({ renderQueue }, input) => renderQueue.setOptions(input),
