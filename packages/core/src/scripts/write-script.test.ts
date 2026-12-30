@@ -1,4 +1,4 @@
-﻿import path from "node:path";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { insertLook, listLooks, listStoryLooks } from "@packages/db/characters/look-query";
 import { deleteCharacter, findCharacter, insertCharacter } from "@packages/db/characters/query";
@@ -205,6 +205,34 @@ describe("script from Gemini", () => {
     expect(() => {
       approveEpisodeScript(db, episode.id, old.id);
     }).toThrow("This script was replaced");
+  });
+
+  it("shows the writer the framing, flashbacks, sounds and reused pictures that it must keep", () => {
+    const styled = {
+      cropX: 0.4,
+      cropZoom: 1.8,
+      flashbackCaption: "یک سال قبل",
+      framing: "closeup",
+      isFlashback: true,
+      reusePictureOf: 1,
+      sfx: "door",
+    };
+    const [bakery, street] = ANSWER.scenes;
+    const scenes = [
+      { ...bakery, flashbackCaption: "پیش از آن", isFlashback: true },
+      { ...street, shots: [{ ...shot("narrator", "بیرون رفت."), ...styled }] },
+    ];
+    start();
+    answer({ ...ANSWER, scenes });
+    expect(changeScript({ chat, db }, episode.id, "Make it sad")).toEqual({ ok: true });
+    const [, sent = ""] = /The script now:\n(.+)\n/.exec(lastPrompt()) ?? [];
+    expect(JSON.parse(sent)).toMatchObject({ scenes });
+    expect(sent.match(/framing|sfx|cropX/g)).toHaveLength(3);
+
+    answer(JSON.parse(sent));
+    const [first, second] = savedScript().scenes;
+    expect(first).toMatchObject({ flashbackCaption: "پیش از آن", isFlashback: true });
+    expect(second?.shots[0]).toMatchObject({ ...styled, reuseShotId: first?.shots[1]?.id });
   });
 
   it("keeps its idea and language when a new one fails", () => {

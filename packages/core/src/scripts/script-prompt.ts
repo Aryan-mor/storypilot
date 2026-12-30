@@ -5,7 +5,7 @@ import {
   type EpisodeEnding,
 } from "@packages/db/scripts/endings";
 import { MOTIONS } from "@packages/db/scripts/motions";
-import type { ScriptContent } from "@packages/db/scripts/query";
+import type { ScriptContent, ShotContent } from "@packages/db/scripts/query";
 import { FRAMINGS, SFX_KINDS, type StoryPace } from "@packages/db/scripts/style-enums";
 import { DEFAULT_MAX_SECONDS, DEFAULT_MIN_SECONDS } from "@packages/db/stories/defaults";
 import { dressOf } from "../characters/sheet-prompt";
@@ -360,6 +360,22 @@ export const writePrompt = (brief: StoryBrief, before: Ending | null): string =>
     answerForm(brief.ending),
   ].join("\n\n");
 
+/** Most shots need none of these. JSON leaves out what is undefined, which keeps the message short. */
+const styleOf = (shot: ShotContent) => ({
+  cropX: shot.cropX ?? undefined,
+  cropY: shot.cropY ?? undefined,
+  cropZoom: shot.cropZoom ?? undefined,
+  framing: shot.framing === "wide" ? undefined : shot.framing,
+  reusePictureOf: shot.reusePictureOf ?? undefined,
+  sfx: shot.sfx === "none" ? undefined : shot.sfx,
+});
+
+const flashbackOf = ({
+  flashbackCaption,
+  isFlashback,
+}: Pick<ShotContent, "flashbackCaption" | "isFlashback">) =>
+  isFlashback ? { flashbackCaption, isFlashback } : {};
+
 const toAnswer = (
   { cast, ending, places: known }: StoryBrief,
   { hook, looks, options, places, question, scenes, teaser }: ScriptContent,
@@ -382,19 +398,22 @@ const toAnswer = (
         name,
       })),
     ...(isQuestionEnding(ending) ? { question } : {}),
-    scenes: scenes.map(({ place, shots, time }) => ({
-      place: placeKeyOf(known, place),
-      shots: shots.map(({ characters, lines, motion, picture }) => ({
-        characters: characters.map((person) => personKey(cast, person)),
-        lines: lines.map(({ speaker, style, text }) => ({
+    scenes: scenes.map((scene) => ({
+      ...flashbackOf(scene),
+      place: placeKeyOf(known, scene.place),
+      shots: scene.shots.map((shot) => ({
+        ...flashbackOf(shot),
+        ...styleOf(shot),
+        characters: shot.characters.map((person) => personKey(cast, person)),
+        lines: shot.lines.map(({ speaker, style, text }) => ({
           speaker: keyOf(cast, speaker),
           style,
           text,
         })),
-        motion,
-        picture,
+        motion: shot.motion,
+        picture: shot.picture,
       })),
-      time,
+      time: scene.time,
     })),
     ...(ending === "to_be_continued" ? { teaser: teaser ?? "" } : {}),
   });

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
-import { insertEpisode } from "@packages/db/episodes/query";
+import { describeEpisode, insertEpisode } from "@packages/db/episodes/query";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import { insertProject } from "@packages/db/projects/query";
 import { findScript, saveScript } from "@packages/db/scripts/query";
@@ -167,5 +167,18 @@ describe("reused shots and style commands", () => {
     expect(shot2After?.isReady).toBe(true);
     expect(shot2After?.picture).toBe(shot1Pic);
     expect(shot2After?.waitingFor).toBeNull();
+
+    // Every shot gets a new id, and the reused picture must follow.
+    describeEpisode(db, episode.id, { idea: "She returns", language: "en" });
+    const saved = runCommand({ db }, "scripts.saveShot", {
+      episodeId: episode.id,
+      motion: "static",
+      shotId: secondShot.id,
+    });
+    expect(saved.ok).toBe(true);
+    const [base, reused] = findScript(db, episode.id)?.scenes[0]?.shots ?? [];
+    expect(base?.id).not.toBe(firstShot.id);
+    expect(reused).toMatchObject({ motion: "static", reusePictureOf: 0, reuseShotId: base?.id });
+    expect(listDrawable(db, episode.id).at(-1)?.picture).toBe(shot1Pic);
   });
 });

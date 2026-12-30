@@ -58,7 +58,6 @@ export interface ShotContent {
   picture: string;
   /** Zero-based index of an earlier shot in the script whose generated picture this shot reuses. */
   reusePictureOf?: number | null | undefined;
-  reuseShotId?: ShotId | null | undefined;
   sfx?: SfxKind | undefined;
 }
 
@@ -113,7 +112,6 @@ export type SavedShot = Omit<
   | "framing"
   | "isFlashback"
   | "reusePictureOf"
-  | "reuseShotId"
   | "sfx"
 > & {
   cropX: number | null;
@@ -123,6 +121,8 @@ export type SavedShot = Omit<
   framing: Framing;
   id: ShotId;
   isFlashback: boolean;
+  /** Says the same as `reuseShotId`, but stays true for a copy, whose shots get new ids. */
+  reusePictureOf: number | null;
   reuseShotId: ShotId | null;
   sfx: SfxKind;
 };
@@ -230,14 +230,8 @@ export const saveScript = (db: Database, episodeId: EpisodeId, content: ScriptCo
         .run();
       for (const [shotPosition, shot] of shots.entries()) {
         const shotId = shotIdSchema.parse(randomUUID());
-        const resolvedReuse =
-          shot.reuseShotId ??
-          (shot.reusePictureOf !== undefined &&
-          shot.reusePictureOf !== null &&
-          shot.reusePictureOf >= 0 &&
-          shot.reusePictureOf < createdShotIds.length
-            ? (createdShotIds[shot.reusePictureOf] ?? null)
-            : null);
+        // The list has only the earlier shots, so no shot can reuse itself or a later one.
+        const reuseShotId = createdShotIds[shot.reusePictureOf ?? -1] ?? null;
         createdShotIds.push(shotId);
         const shotFlashback = shot.isFlashback ?? false;
         tx.insert(scriptShots)
@@ -252,7 +246,7 @@ export const saveScript = (db: Database, episodeId: EpisodeId, content: ScriptCo
             motion: shot.motion,
             picture: shot.picture,
             position: shotPosition,
-            reuseShotId: resolvedReuse,
+            reuseShotId,
             sceneId,
             sfx: shot.sfx ?? "none",
           })
@@ -271,11 +265,13 @@ export const saveScript = (db: Database, episodeId: EpisodeId, content: ScriptCo
   });
 };
 
+type ShotRow = Omit<SavedShot, "reusePictureOf"> & { sceneId: SceneId };
+
 const listShots = (
   db: Database,
   sceneIds: SceneId[],
   savedLooks: readonly SavedLook[],
-): (SavedShot & { sceneId: SceneId })[] => {
+): ShotRow[] => {
   const lookNames = new Map(savedLooks.map(({ id, name }) => [id, name]));
   const shots = db
     .select()
@@ -381,6 +377,12 @@ const listScriptLooks = (db: Database, scriptId: ScriptId): SavedLook[] =>
       outfit: saved?.outfit ?? outfit,
     }));
 
+/** Null for a shot that has its own picture. */
+const indexIn = (order: readonly ShotId[], reused: ShotId | null): number | null => {
+  const index = reused ? order.indexOf(reused) : -1;
+  return index === -1 ? null : index;
+};
+
 const listScenes = (
   db: Database,
   scriptId: ScriptId,
@@ -399,14 +401,17 @@ const listScenes = (
     scenes.map(({ id }) => id),
     savedLooks,
   );
+  const shotsOf = (scene: SceneId) => shots.filter(({ sceneId }) => sceneId === scene);
+  const order = scenes.flatMap(({ id }) => shotsOf(id).map((shot) => shot.id));
   return scenes.map(({ flashbackCaption, id, isFlashback, placeId, time }) => ({
     flashbackCaption,
     id,
     isFlashback,
     place: names.get(placeId) ?? "",
-    shots: shots
-      .filter(({ sceneId }) => sceneId === id)
-      .map(({ sceneId: _sceneId, ...shot }) => shot),
+    shots: shotsOf(id).map(({ sceneId: _sceneId, ...shot }) => ({
+      ...shot,
+      reusePictureOf: indexIn(order, shot.reuseShotId),
+    })),
     time,
   }));
 };
