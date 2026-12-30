@@ -308,6 +308,7 @@ Built: the server and the project tools.
 - **Off at first.** Turning it on makes a key, saved encrypted. Every request needs it. The user copies the setup from the Connections page, and the app's own UI never sees the key. The agent's settings file holds it as plain text.
 - **Websites are refused**, even ones on this computer, and so are other host names.
 - **Every command becomes a tool on its own.** Each command says whether it reads, writes or deletes, so the agent's app can ask the user first. StoryPilot does not ask.
+- **Connection tests** are extra read-only tools (`connections_list`, `connections_test`). They are not commands, because adding a service is never a command. See [testing a connection](../connection-test.md).
 - **Approvals must never become a command.** They need their own way in, which only a person can use.
 - **The open page loads again** after an agent changes something.
 

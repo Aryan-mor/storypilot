@@ -56,7 +56,7 @@ export const toView = (
 });
 
 /** A saved key goes only to the type and address it was saved for. */
-const keptSecret = (input: ServiceInput, saved: Service | undefined): string => {
+export const keptSecret = (input: ServiceInput, saved: Service | undefined): string => {
   if (!saved || saved.type === "command" || saved.type !== input.type) {
     return "";
   }

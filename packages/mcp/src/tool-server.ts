@@ -1,8 +1,13 @@
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import { COMMAND_LIST, runCommand } from "@packages/core/commands";
 import type { CoreContext } from "@packages/core/define-command";
+import { registerConnectionTools, type ConnectionAccess } from "./connection-tools";
+
+export type { ConnectionAccess } from "./connection-tools";
 
 export interface ToolServerOptions {
+  /** Tests saved connections. Missing when the server has no access to the app's keys. */
+  connections?: ConnectionAccess;
   context: CoreContext;
   /** Runs after an agent changed saved data. */
   onChange: () => void;
@@ -19,8 +24,13 @@ const textResult = (text: string, isError: boolean): CallToolResult => ({
   isError,
 });
 
-/** Offers every command of the core as a tool. */
-export const createToolServer = ({ context, onChange, version }: ToolServerOptions): McpServer => {
+/** Offers every command of the core as a tool, and the read-only connection tests. */
+export const createToolServer = ({
+  connections,
+  context,
+  onChange,
+  version,
+}: ToolServerOptions): McpServer => {
   const server = new McpServer({ name: "storypilot", version });
   for (const { description, effect, input, name } of COMMAND_LIST) {
     server.registerTool(
@@ -46,5 +56,6 @@ export const createToolServer = ({ context, onChange, version }: ToolServerOptio
       },
     );
   }
+  registerConnectionTools(server, connections);
   return server;
 };

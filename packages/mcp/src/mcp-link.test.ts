@@ -35,8 +35,18 @@ let store: TokenStore;
 let link: McpLink;
 let clients: Client[];
 
-const open = (port = 0): Promise<McpLink> =>
-  openMcpLink({ context: { db }, onChange, port, store, version: "1.2.3" });
+const connections = {
+  list: () => [{ id: "gemini", kind: "gemini", name: "Gemini in Chrome" }],
+  test: (id: string) =>
+    Promise.resolve(
+      id === "gemini"
+        ? { message: "The Chrome extension is connected, so Gemini can be reached.", ok: true }
+        : { message: "This service no longer exists", ok: false, reason: "config" },
+    ),
+};
+
+const open = (port = 0, access = connections): Promise<McpLink> =>
+  openMcpLink({ connections: access, context: { db }, onChange, port, store, version: "1.2.3" });
 
 const access = (): Setup["mcpServers"]["storypilot"] => {
   const setup = JSON.parse(link.setup("json") ?? "") as Setup;
@@ -144,6 +154,8 @@ describe("the tools", () => {
       ["worlds_list", true, false],
       ["worlds_update", false, false],
       ["worlds_updateKind", false, false],
+      ["connections_list", true, false],
+      ["connections_test", true, false],
     ]);
   });
 
@@ -179,9 +191,38 @@ describe("the tools", () => {
     expect(result.text).toContain(problem);
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("lists connections and tests one by id, without changing saved data", async () => {
+    await link.turnOn();
+    const client = await connect();
+    const listed = await call(client, "connections_list", {});
+    expect(listed.isError).toBe(false);
+    expect(JSON.parse(listed.text)).toEqual([
+      { id: "gemini", kind: "gemini", name: "Gemini in Chrome" },
+    ]);
+    expect(listed.text).not.toMatch(/secret|api[_-]?key/i);
+
+    const tested = await call(client, "connections_test", { id: "gemini" });
+    expect(tested.isError).toBe(false);
+    expect(JSON.parse(tested.text)).toMatchObject({ ok: true });
+
+    const missing = await call(client, "connections_test", { id: "gone" });
+    expect(missing.isError).toBe(true);
+    expect(missing.text).toContain("no longer exists");
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
 
 describe("the door", () => {
+  it("explains that connection tests need the running app when keys are not available", async () => {
+    await link.close();
+    link = await openMcpLink({ context: { db }, onChange, port: 0, store, version: "1.2.3" });
+    await link.turnOn();
+    const result = await call(await connect(), "connections_test", { id: "gemini" });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("StoryPilot is open");
+  });
+
   it("is closed until the user turns it on, and again after turning it off", async () => {
     expect(link.status()).toEqual({ state: "off" });
     expect(link.setup("json")).toBeUndefined();

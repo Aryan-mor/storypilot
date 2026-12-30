@@ -45,6 +45,10 @@ import { registerPublishHandlers, showPublishState } from "../publish/publish-ha
 import { registerScriptHandlers } from "../scripts/script-handlers";
 import { sendToWindows } from "../send-to-windows";
 import { createChosenSources } from "../services/chosen-sources";
+import {
+  createConnectionTester,
+  registerConnectionHandlers,
+} from "../services/connection-handlers";
 import { createPluginFolder } from "../services/plugin-folder";
 import { registerPluginHandlers } from "../services/plugin-handlers";
 import { openPluginSettings } from "../services/plugin-settings-store";
@@ -178,7 +182,19 @@ export const startCore = async (): Promise<void> => {
   });
   registerExtensionHandlers(link);
 
+  const connections = createConnectionTester({
+    chromeState: () => link.status().state,
+    plugins,
+    postiz: () => postiz.connection(),
+    services,
+  });
+  registerConnectionHandlers(connections);
+
   const mcp = await openMcpLink({
+    connections: {
+      list: () => connections.list(),
+      test: (id) => connections.test({ id, kind: "saved" }),
+    },
     context,
     onChange: () => {
       sendToWindows(DATA_CHANGED_CHANNEL, undefined);

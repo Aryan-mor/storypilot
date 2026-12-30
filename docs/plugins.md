@@ -136,7 +136,7 @@ There are no buttons or pages of your own: a plugin cannot draw anything in Stor
 Open **Connections**, choose **Install plugin**, pick the folder and agree. StoryPilot copies it, so a
 later change in your folder does nothing until you install it again. The same `id` replaces the
 installed one. Then choose it under **Who does what**. A folder that cannot be read later is left out
-of the list.
+of the list. **Test** on the plugin checks that its files are still there. It does not run the plugin.
 
 ## Calling another program
 

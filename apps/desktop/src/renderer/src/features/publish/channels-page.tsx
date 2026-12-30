@@ -3,6 +3,7 @@ import { useState } from "react";
 import { FormDialogButton } from "@/components/form-dialog-button";
 import { ItemList, ItemRow } from "@/components/item-list";
 import { ProblemText } from "@/components/problem-text";
+import { TestConnection } from "@/features/services/test-connection";
 import { PageHeader } from "@/layout/page-header";
 import { problemOf } from "@/lib/command-result";
 import { ACCOUNTS } from "@/sections";
@@ -100,6 +101,7 @@ export const ChannelsPage = ({ saved }: { saved: PostizView }) => {
                     />
                   )}
                 </FormDialogButton>
+                <TestConnection input={{ kind: "postiz" }} />
                 <FormDialogButton
                   buttonText="Disconnect"
                   description="StoryPilot forgets the address and the key."

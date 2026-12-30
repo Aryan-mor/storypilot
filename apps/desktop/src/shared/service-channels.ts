@@ -6,3 +6,4 @@ export const REMOVE_PLUGIN_CHANNEL = "plugins:remove";
 export const REMOVE_SERVICE_CHANNEL = "services:remove";
 export const SAVE_PLUGIN_FORM_CHANNEL = "plugins:save-form";
 export const SAVE_SERVICE_CHANNEL = "services:save";
+export const TEST_CONNECTION_CHANNEL = "services:test";

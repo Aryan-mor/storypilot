@@ -15,6 +15,7 @@ import { Input } from "@packages/ui/components/input";
 import { Textarea } from "@packages/ui/components/textarea";
 import type { ServiceInput, ServiceView } from "../../../../shared/services";
 import { SERVICE_DETAILS } from "./service-details";
+import { TestConnection } from "./test-connection";
 
 const SAVED_KEY_TEXT = "Saved. Leave empty to keep it.";
 
@@ -134,9 +135,15 @@ export const ServiceForm = ({ saved, onSubmit }: ServiceFormProps) => {
         </Field>
       )}
       <ProblemText problem={problem} />
-      <Button disabled={isSaving} type="submit">
-        {saved ? "Save" : "Add"}
-      </Button>
+      <div className="flex flex-wrap items-start gap-3">
+        <Button disabled={isSaving} type="submit">
+          {saved ? "Save" : "Add"}
+        </Button>
+        <TestConnection
+          input={{ input: saved ? { ...input, id: saved.id } : input, kind: "draft" }}
+          key={JSON.stringify(input)}
+        />
+      </div>
     </form>
   );
 };

@@ -3,6 +3,7 @@ import type { AccountsApi } from "./accounts";
 import type { CharactersApi } from "./characters";
 import type { ChatApi } from "./chat";
 import type { RunCommand } from "./commands";
+import type { ConnectionTestApi } from "./connection-test";
 import type { ExtensionApi } from "./extension";
 import type { LocalApi } from "./local-api";
 import type { McpApi } from "./mcp";
@@ -25,6 +26,7 @@ export interface WindowApi {
   accounts: AccountsApi;
   characters: CharactersApi;
   chat: ChatApi;
+  connections: ConnectionTestApi;
   extension: ExtensionApi;
   localApi: LocalApi;
   mcp: McpApi;

@@ -8,6 +8,8 @@
     "test": "vitest run"
   },
   "exports": {
+    "./connection-result": "./src/connection-result.ts",
+    "./connection-test": "./src/connection-test.ts",
     "./fields": "./src/fields.ts",
     "./make-picture": "./src/make-picture.ts",
     "./picture-file": "./src/picture-file.ts",

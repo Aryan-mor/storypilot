@@ -18,6 +18,7 @@ import { PluginRow } from "./plugin-row";
 import { BUILT_IN_DETAILS } from "./service-details";
 import { ServiceForm } from "./service-form";
 import { ServiceRow } from "./service-row";
+import { TestConnection } from "./test-connection";
 
 interface ServicesCardProps {
   onChanged: () => Promise<void>;
@@ -43,7 +44,10 @@ export const ServicesCard = ({ onChanged, view }: ServicesCardProps) => {
     <Card className="max-w-xl">
       <CardHeader>
         <CardTitle>Services</CardTitle>
-        <CardDescription>Who can do the work. Keys are encrypted on this computer.</CardDescription>
+        <CardDescription>
+          Who can do the work. Keys are encrypted on this computer. Test checks a service without
+          saving.
+        </CardDescription>
         <CardAction className="flex items-start gap-2">
           <form onSubmit={installing.submit}>
             <Button disabled={installing.isSaving} size="sm" type="submit" variant="outline">
@@ -64,7 +68,12 @@ export const ServicesCard = ({ onChanged, view }: ServicesCardProps) => {
         <ProblemText problem={installing.problem} />
         <ItemList>
           {BUILT_IN_SERVICES.map(({ id, name }) => (
-            <ItemRow actions={null} detail={BUILT_IN_DETAILS[id]} key={id} title={name} />
+            <ItemRow
+              actions={<TestConnection input={{ id, kind: "saved" }} />}
+              detail={BUILT_IN_DETAILS[id]}
+              key={id}
+              title={name}
+            />
           ))}
           {services.map((service) => (
             <ServiceRow

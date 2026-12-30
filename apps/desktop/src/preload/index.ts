@@ -86,6 +86,7 @@ import {
   REMOVE_SERVICE_CHANNEL,
   SAVE_PLUGIN_FORM_CHANNEL,
   SAVE_SERVICE_CHANNEL,
+  TEST_CONNECTION_CHANNEL,
 } from "../shared/service-channels";
 import {
   APPROVE_PICTURE_CHANNEL,
@@ -147,6 +148,9 @@ const api: WindowApi = {
     chooseLookReference: (input) => ipcRenderer.invoke(CHOOSE_LOOK_REFERENCE_CHANNEL, input),
     chooseSheet: (input) => ipcRenderer.invoke(CHOOSE_SHEET_CHANNEL, input),
     startSheet: (input) => ipcRenderer.invoke(START_SHEET_CHANNEL, input),
+  },
+  connections: {
+    test: (input) => ipcRenderer.invoke(TEST_CONNECTION_CHANNEL, input),
   },
   chat: {
     clear: () => ipcRenderer.invoke(CLEAR_CHAT_CHANNEL),

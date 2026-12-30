@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Field } from "@/components/field";
 import { OptionField } from "@/components/option-field";
 import { ProblemText } from "@/components/problem-text";
+import { TestConnection } from "@/features/services/test-connection";
 import { useSaving } from "@/lib/use-saving";
 import { Button } from "@packages/ui/components/button";
 import { Input } from "@packages/ui/components/input";
@@ -72,9 +73,18 @@ export const ConnectForm = ({ savedAddress, onSubmit }: ConnectFormProps) => {
         )}
       </Field>
       <ProblemText problem={problem} />
-      <Button disabled={isSaving || isIncomplete} type="submit">
-        Connect Postiz
-      </Button>
+      <div className="flex flex-wrap items-start gap-3">
+        <Button disabled={isSaving || isIncomplete} type="submit">
+          Connect Postiz
+        </Button>
+        <TestConnection
+          input={{
+            input: { address: kind === "own" ? address.trim() : "", key },
+            kind: "postiz",
+          }}
+          key={`${kind}:${address}:${key}`}
+        />
+      </div>
     </form>
   );
 };

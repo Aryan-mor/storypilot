@@ -39,7 +39,7 @@ At first, chat uses Gemini in Chrome and pictures use Flow, so nothing changes f
 ## Decisions
 
 - **Saved encrypted**, all in one store with Electron's `safeStorage`. The UI never gets a key. When a service is edited, an empty key field keeps the saved key only while its type and address stay the same.
-- **Not a command.** Adding, choosing, installing and removing are not offered to agents, because a plugin runs code and a service costs money.
+- **Not a command.** Adding, choosing, installing and removing are not offered to agents, because a plugin runs code and a service costs money. Testing a saved connection is a separate read-only MCP tool, see [testing a connection](../connection-test.md).
 - **Nothing is retried by itself**, also not by the AI SDK (`maxRetries: 0`), because each try can cost money.
 - **Only Chrome can lock.** A warning from Flow or Gemini still stops that work until the user looked. Any other failure is only shown, and the picture queue pauses as before.
 - **Stop really stops.** It cancels the request or ends the program with everything it started. Closing the app does the same.

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ProblemText } from "@/components/problem-text";
+import { TestConnection } from "@/features/services/test-connection";
 import { problemOf } from "@/lib/command-result";
 import { useSaving } from "@/lib/use-saving";
 import type { PluginField } from "@packages/services/service-types";
@@ -65,10 +66,11 @@ export const PluginForm = ({ fields, pluginId, saved }: PluginFormProps) => {
         />
       ))}
       <ProblemText problem={removeProblem || saving.problem} />
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <Button disabled={saving.isSaving} type="submit">
           Save
         </Button>
+        <TestConnection input={{ kind: "plugin", pluginId, values }} key={JSON.stringify(values)} />
         <p className="text-sm text-muted-foreground" role="status">
           {notice}
         </p>

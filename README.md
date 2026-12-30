@@ -40,7 +40,9 @@ To add the extension to Chrome:
 3. In StoryPilot, open **Chrome** and choose **Pair extension**. Type the code in the extension.
 
 To connect an agent, open **Connections**, choose **Agents**, turn on **Your own agent** and copy the
-setup. It works while StoryPilot is open. The copied text contains a key, so keep it private.
+setup. It works while StoryPilot is open. The copied text contains a key, so keep it private. On
+**Connections**, **Test** checks a service without saving. An agent can do the same with
+`connections_list` and `connections_test`; see [testing a connection](docs/connection-test.md).
 
 Your own programs can also use Gemini and Flow the way they use the OpenAI API: turn on **Local API**
 on the **Chrome** page and copy the setup. It works while StoryPilot and Chrome are open, one request at a
@@ -49,19 +51,19 @@ that uses automation. [tabgate](vendor/tabgate/apps/bridge/README.md) offers the
 
 ## Layout
 
-| Path                | What                                                               |
-| ------------------- | ------------------------------------------------------------------ |
-| `apps/desktop`      | Electron app: main process, preload script, React UI               |
-| `vendor/tabgate`    | The Chrome extension, the connection to it and the tabgate program |
-| `packages/core`     | Commands the app can run                                           |
-| `packages/db`       | SQLite tables, queries and migrations                              |
-| `packages/mcp`      | MCP server that offers every command to the user's agent           |
-| `packages/ui`       | shadcn/ui components, the theme and the icon                       |
-| `packages/voice`    | Speech through the voice service the user chose                    |
-| `packages/services` | Saved services and plugins, and pictures and answers from them     |
-| `examples/plugins`  | A small plugin to copy from                                        |
-| `packages/render`   | Vertical video with subtitles and a vote card, made with ffmpeg    |
-| `docs`              | Design and coding rules                                            |
+| Path                | What                                                                            |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `apps/desktop`      | Electron app: main process, preload script, React UI                            |
+| `vendor/tabgate`    | The Chrome extension, the connection to it and the tabgate program              |
+| `packages/core`     | Commands the app can run                                                        |
+| `packages/db`       | SQLite tables, queries and migrations                                           |
+| `packages/mcp`      | MCP server that offers every command, and connection tests, to the user's agent |
+| `packages/ui`       | shadcn/ui components, the theme and the icon                                    |
+| `packages/voice`    | Speech through the voice service the user chose                                 |
+| `packages/services` | Saved services and plugins, and pictures and answers from them                  |
+| `examples/plugins`  | A small plugin to copy from                                                     |
+| `packages/render`   | Vertical video with subtitles and a vote card, made with ffmpeg                 |
+| `docs`              | Design and coding rules                                                         |
 
 ## Checks
 

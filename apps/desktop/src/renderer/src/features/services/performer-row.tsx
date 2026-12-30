@@ -4,6 +4,7 @@ import { ItemRow } from "@/components/item-list";
 import { WORKS, type Work } from "@packages/services/service-types";
 import type { ServicesView } from "../../../../shared/services";
 import { listOf } from "./service-details";
+import { TestConnection } from "./test-connection";
 
 /** What happens to each work when its service or plugin is gone. */
 const AFTER_DELETE = {
@@ -33,6 +34,8 @@ interface PerformerRowProps {
   name: string;
   /** Returns the problem, or an empty text when it worked. */
   onDelete: () => Promise<string>;
+  /** Changes after a save, so a previous test result is not kept. */
+  resultKey?: number;
   serviceId: string;
   /** Its own page, if it has one. */
   to?: string | undefined;
@@ -46,29 +49,33 @@ export const PerformerRow = ({
   lost,
   name,
   onDelete,
+  resultKey,
   serviceId,
   to,
 }: PerformerRowProps) => (
   <ItemRow
     actions={
-      <ActionMenu
-        actions={[
-          ...extraActions,
-          {
-            dialog: (control) => (
-              <DeleteDialog
-                control={control}
-                description={deleteText(lost, choices, serviceId)}
-                name={name}
-                onDelete={onDelete}
-              />
-            ),
-            isDestructive: true,
-            label: "Delete",
-          },
-        ]}
-        name={name}
-      />
+      <div className="flex items-start gap-2">
+        <TestConnection input={{ id: serviceId, kind: "saved" }} key={resultKey} />
+        <ActionMenu
+          actions={[
+            ...extraActions,
+            {
+              dialog: (control) => (
+                <DeleteDialog
+                  control={control}
+                  description={deleteText(lost, choices, serviceId)}
+                  name={name}
+                  onDelete={onDelete}
+                />
+              ),
+              isDestructive: true,
+              label: "Delete",
+            },
+          ]}
+          name={name}
+        />
+      </div>
     }
     detail={detail}
     title={name}

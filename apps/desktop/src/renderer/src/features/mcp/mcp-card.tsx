@@ -32,7 +32,7 @@ export const McpCard = ({ savedStatus }: McpCardProps) => {
 
   return (
     <DoorCard
-      description="Agents such as Claude Code can work with your projects through MCP."
+      description="Agents such as Claude Code can work with your projects through MCP. They can also list connections and test one by id, without seeing a key."
       isBusy={isBusy}
       onTurnOff={() => {
         void change(window.storypilot.mcp.turnOff);
