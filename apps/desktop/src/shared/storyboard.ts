@@ -61,8 +61,6 @@ export type TakePlaceInput = z.input<typeof takePlaceSchema>;
 export interface StoryboardApi {
   approve: (input: PictureApproval) => Promise<Problem | { ok: true }>;
   choose: (input: ChoosePictureInput) => Promise<Problem | { ok: true }>;
-  /** Forgets why the drawing paused, also a warning from Flow. */
-  clear: () => Promise<void>;
   draw: (input: DrawInput) => Promise<Problem | { ok: true }>;
   /** Returns a function that stops listening. */
   onState: (onChange: (state: QueueState) => void) => () => void;

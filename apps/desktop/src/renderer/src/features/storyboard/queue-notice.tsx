@@ -30,14 +30,7 @@ export const QueueNotice = ({ episodeId, picture, queue }: QueueNoticeProps) => 
     }
     case "paused": {
       return queue.isWarning || queue.episodeId === episodeId ? (
-        <JobFailed
-          isWarning={queue.isWarning}
-          onContinue={() => {
-            void window.storypilot.storyboard.clear();
-          }}
-          problem={queue.problem}
-          site="Flow"
-        />
+        <JobFailed isWarning={queue.isWarning} problem={queue.problem} />
       ) : null;
     }
   }

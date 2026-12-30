@@ -2,6 +2,7 @@ import { useState } from "react";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
 import { toHashtags } from "@packages/core/publish/publish-limits";
+import type { Language } from "@packages/db/episodes/languages";
 
 export interface DraftText {
   caption: string;
@@ -29,7 +30,7 @@ export const useDraftText = (
   episodeId: string,
   saved: CommandOutput<"publish.getText">,
   onChanged: () => Promise<void>,
-  language?: "en" | "fa",
+  language?: Language,
 ) => {
   const [edits, setEdits] = useState<Partial<DraftText>>({});
   const [problem, setProblem] = useState("");

@@ -1,6 +1,6 @@
-import type { PictureFile } from "@packages/protocol/files";
-import { MAX_FILE_BYTES } from "@packages/protocol/limits";
-import type { PictureMediaType } from "@packages/protocol/picture-options";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import { MAX_FILE_BYTES } from "@packages/pictures/picture-limits";
+import type { PictureMediaType } from "@packages/pictures/picture-options";
 
 const startsWith = (bytes: Uint8Array, start: readonly number[], at = 0): boolean =>
   start.every((byte, index) => bytes[at + index] === byte);

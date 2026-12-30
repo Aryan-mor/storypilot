@@ -1,14 +1,21 @@
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import { findEpisode } from "@packages/db/episodes/query";
-import { clearQueue, readQueue, writeQueue } from "@packages/db/storyboard/query";
+import {
+  clearFlowWarning,
+  clearQueue,
+  readFlowWarning,
+  readQueue,
+  saveFlowWarning,
+  writeQueue,
+} from "@packages/db/storyboard/query";
 import { mustFindEpisode } from "../episodes/must-find-episode";
-import { libraryFlowTarget } from "../library/library-flow-target";
+import { libraryPictureProject } from "../library/library-picture-project";
 import { readPicture } from "../pictures/picture-files";
-import { BUSY, type PictureMaker, type PictureOutcome } from "../pictures/picture-maker";
+import { BUSY, WARNED, type PictureMaker, type PictureOutcome } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
 import { toProblem, type Problem } from "../problem";
-import { storyFlowTarget } from "../stories/flow-target";
+import { storyPictureProject } from "../stories/picture-project";
 import { checkChildWords } from "../worlds/child-safety";
 import {
   keepDrawing,
@@ -35,13 +42,15 @@ export interface DrawTarget {
 }
 
 export interface PictureQueue {
-  /** Forgets why it paused, also a warning from Flow. */
+  /** Forgets why it paused. A pause for a warning stays. */
   clear: () => void;
   /** Ignores everything that still comes. For when the app closes. */
   close: () => void;
   draw: (episodeId: EpisodeId, target?: DrawTarget) => Promise<Problem | { ok: true }>;
   state: () => QueueState;
   stop: () => void;
+  /** Flow no longer holds its warning, so a queue that paused for it may continue. */
+  warningGone: () => void;
 }
 
 interface PictureQueueOptions {
@@ -64,7 +73,6 @@ interface Run {
 
 const CLOSED =
   "StoryPilot closed while a picture was being drawn. It may still have been made, so look in Flow or at your service before you continue.";
-const WARNED = "Flow showed a warning. Look at it in Flow first, then continue here.";
 const NOTHING = "Nothing can be drawn now. Approve what waits for you first.";
 
 const isMissing = ({ isOutdated, picture, waitingFor }: DrawableItem): boolean =>
@@ -75,11 +83,15 @@ const ofKind = (
   kind: StoryboardItemKind | undefined,
 ): readonly DrawableItem[] => (kind ? items.filter((item) => item.kind === kind) : items);
 
-/** The warning from Flow that still waits for the user, so no other picture starts either. */
-export const savedWarning = (db: Database): string | undefined => {
+/** The warning of the queue's own row, which is all that an earlier version saved. */
+const pausedWarning = (db: Database): string | undefined => {
   const row = readQueue(db);
   return row?.isWarning ? (row.problem ?? undefined) : undefined;
 };
+
+/** The warning from Flow that still waits for the user, so Flow draws nothing. */
+export const savedWarning = (db: Database): string | undefined =>
+  readFlowWarning(db) ?? pausedWarning(db);
 
 const savedState = (db: Database): QueueState => {
   const row = readQueue(db);
@@ -95,6 +107,10 @@ const restore = (db: Database): QueueState => {
   const row = readQueue(db);
   if (row?.problem === null) {
     writeQueue(db, { ...row, problem: CLOSED });
+  }
+  const warning = pausedWarning(db);
+  if (warning !== undefined) {
+    saveFlowWarning(db, warning);
   }
   return savedState(db);
 };
@@ -129,6 +145,9 @@ export const createPictureQueue = ({
     // The episode can be deleted while Flow works.
     const kept = findEpisode(db, episodeId) ? episodeId : null;
     writeQueue(db, { episodeId: kept, isWarning, problem });
+    if (isWarning) {
+      saveFlowWarning(db, problem);
+    }
     show({ episodeId: kept, isWarning, problem, state: "paused" });
   };
 
@@ -168,8 +187,8 @@ export const createPictureQueue = ({
         request: { prompt, shape: "9:16", size: "2k" },
         target:
           drawing.kind === "place"
-            ? libraryFlowTarget(db)
-            : storyFlowTarget(db, mustFindEpisode(db, episodeId).storyId),
+            ? libraryPictureProject(db)
+            : storyPictureProject(db, mustFindEpisode(db, episodeId).storyId),
       });
       current.isStarted = started.ok;
       return started;
@@ -186,7 +205,9 @@ export const createPictureQueue = ({
     }
     const started = await start(episodeId, next, { kind, only: false });
     if (!started.ok) {
-      pause(episodeId, started.problem);
+      // The user can have changed to Flow, whose warning still stands.
+      const warning = pictures.heldBack();
+      pause(episodeId, warning ?? started.problem, warning !== undefined);
     }
   };
 
@@ -215,16 +236,10 @@ export const createPictureQueue = ({
 
   return {
     clear: () => {
-      if (run) {
+      if (run || readQueue(db)?.isWarning) {
         return;
       }
-      const picture = pictures.state();
-      // Dismissing another pause must not lift a warning that the user was not asked about here.
-      const isOtherWarning =
-        picture.state === "failed" && picture.isWarning && !readQueue(db)?.isWarning;
-      if (!isOtherWarning) {
-        pictures.clear();
-      }
+      pictures.clear();
       rest();
     },
     close: () => {
@@ -234,10 +249,12 @@ export const createPictureQueue = ({
       if (run) {
         return { ok: false, problem: BUSY };
       }
-      if (readQueue(db)?.isWarning) {
+      mustFindEpisode(db, episodeId);
+      const warning = pictures.heldBack();
+      if (warning !== undefined) {
+        pause(episodeId, warning, true);
         return { ok: false, problem: WARNED };
       }
-      mustFindEpisode(db, episodeId);
       const items = listDrawable(db, episodeId);
       const item = itemId ? mustFindItem(items, itemId) : ofKind(items, kind).find(isMissing);
       if (!item) {
@@ -267,6 +284,12 @@ export const createPictureQueue = ({
       rest();
       if (isStarted) {
         pictures.stop();
+      }
+    },
+    warningGone: () => {
+      clearFlowWarning(db);
+      if (!run && readQueue(db)?.isWarning) {
+        rest();
       }
     },
   };

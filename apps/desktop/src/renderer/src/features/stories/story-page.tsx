@@ -1,8 +1,9 @@
-import { useRouter } from "@tanstack/react-router";
+﻿import { useRouter } from "@tanstack/react-router";
 import { Film, Plus } from "lucide-react";
 import { useState } from "react";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
+import { FormDialogButton } from "@/components/form-dialog-button";
 import { ProblemText } from "@/components/problem-text";
 import { EpisodeList } from "@/features/episodes/episode-list";
 import { StoryLengthForm } from "@/features/stories/story-length-form";
@@ -12,13 +13,15 @@ import { problemOf } from "@/lib/command-result";
 import { STORIES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
 import { TEXT_LENGTHS } from "@packages/core/scripts/script-limits";
+import { languageName } from "@packages/db/episodes/languages";
 import { Button } from "@packages/ui/components/button";
 import { Input } from "@packages/ui/components/input";
+import { StoryLanguagesForm } from "./story-languages-form";
 
 interface StoryPageProps {
   episodes: CommandOutput<"episodes.list">;
   followTexts: CommandOutput<"stories.getFollowTexts">;
-  story: CommandOutput<"stories.rename">;
+  story: CommandOutput<"stories.list">[number];
 }
 
 const FollowTextsForm = ({
@@ -128,10 +131,25 @@ export const StoryPage = ({ episodes, followTexts, story }: StoryPageProps) => {
       <BackLink to={`/${STORIES.slug}`}>All stories</BackLink>
       <PageHeader
         action={isEmpty ? null : newEpisode}
-        summary={`World: ${worldName(story.world)}. Episodes aim for ${String(story.minSeconds)} to ${String(story.maxSeconds)} seconds, counting the end card in the maximum. Each episode has its own characters, script and pictures. A new one starts with the characters of the last one.`}
+        summary={`World: ${worldName(story.world)}. Languages: ${story.languages.map((language) => languageName(language)).join(", ")}. Original: ${story.originalLanguage === null ? "not chosen yet" : languageName(story.originalLanguage)}. Episodes aim for ${String(story.minSeconds)} to ${String(story.maxSeconds)} seconds, counting the end card in the maximum. Each episode has its own characters, script and pictures. A new one starts with the characters of the last one.`}
         title={story.title}
       />
       <div className="space-y-4">
+        <FormDialogButton
+          buttonText="Languages"
+          description="Add a language, or remove one that has no work yet."
+          title="Story languages"
+          variant="outline"
+        >
+          {(finish) => (
+            <StoryLanguagesForm
+              finish={finish}
+              hasScript={story.hasScript}
+              onChanged={reload}
+              story={story}
+            />
+          )}
+        </FormDialogButton>
         <ProblemText problem={problem} />
         <StoryLengthForm
           key={`${String(story.minSeconds)}-${String(story.maxSeconds)}`}

@@ -1,4 +1,4 @@
-import { MAX_ANSWER_LENGTH } from "@packages/protocol/limits";
+import { MAX_ANSWER_LENGTH } from "./answer-limits";
 
 export const checkAnswer = (text: string): string => {
   if (text.trim() === "") {

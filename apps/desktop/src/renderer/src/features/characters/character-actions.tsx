@@ -3,6 +3,7 @@ import { DeleteDialog } from "@/components/delete-dialog";
 import { FormDialog } from "@/components/form-dialog";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
+import { languageName, type Language } from "@packages/db/episodes/languages";
 import { CharacterForm } from "./character-form";
 import { FacePhotoForm } from "./face-photo-form";
 import { LookForm } from "./look-form";
@@ -12,12 +13,18 @@ export type Character = CommandOutput<"characters.create">;
 
 interface CharacterActionsOptions {
   character: Character;
+  extraLanguages: readonly Language[];
   onChanged: () => Promise<void>;
   onDeleted: () => Promise<void>;
 }
 
 /** Everything the user can do with a character, apart from its sheets. */
-export const characterActions = ({ character, onChanged, onDeleted }: CharacterActionsOptions) => {
+export const characterActions = ({
+  character,
+  extraLanguages,
+  onChanged,
+  onDeleted,
+}: CharacterActionsOptions) => {
   const { description, id, kind, name, voice, world } = character;
 
   const addLook: MenuAction = {
@@ -81,7 +88,7 @@ export const characterActions = ({ character, onChanged, onDeleted }: CharacterA
     label: "Voice",
   };
 
-  const extraVoice = (language: "en" | "fa", title: string): MenuAction => ({
+  const extraVoice = (language: Language, title: string): MenuAction => ({
     dialog: (control) => (
       <FormDialog
         control={control}
@@ -140,9 +147,8 @@ export const characterActions = ({ character, onChanged, onDeleted }: CharacterA
     addLook,
     chooseVoice,
     edit,
-    englishVoice: extraVoice("en", "English"),
+    extraVoices: extraLanguages.map((language) => extraVoice(language, languageName(language))),
     facePhoto,
-    persianVoice: extraVoice("fa", "Persian"),
     remove,
   };
 };

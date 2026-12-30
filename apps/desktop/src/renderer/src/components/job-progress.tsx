@@ -3,19 +3,28 @@ import { ProblemText } from "@/components/problem-text";
 import { Button } from "@packages/ui/components/button";
 
 interface JobFailedProps {
-  /** The user must look at this site before anything can start again. */
+  /** Nothing starts again until the user looked and lifted it on tabgate's own page. */
   isWarning: boolean;
-  onContinue: () => void;
   problem: string;
-  site: string;
 }
 
-export const JobFailed = ({ isWarning, onContinue, problem, site }: JobFailedProps) => (
+const openTabgate = (): void => {
+  void window.storypilot.tabgate.open("open");
+};
+
+export const JobFailed = ({ isWarning, problem }: JobFailedProps) => (
   <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted p-4">
-    <ProblemText problem={problem} />
+    <div className="space-y-1">
+      <ProblemText problem={problem} />
+      {isWarning ? (
+        <p className="text-sm text-muted-foreground">
+          Look at it in Chrome, then lift the warning in tabgate.
+        </p>
+      ) : null}
+    </div>
     {isWarning ? (
-      <Button onClick={onContinue} variant="outline">
-        I looked at {site}, continue
+      <Button onClick={openTabgate} variant="outline">
+        Open tabgate
       </Button>
     ) : null}
   </div>

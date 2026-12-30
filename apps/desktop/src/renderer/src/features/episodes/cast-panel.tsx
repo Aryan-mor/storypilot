@@ -6,11 +6,13 @@ import { NewCharacter } from "@/features/characters/new-character";
 import { problemOf } from "@/lib/command-result";
 import { PROJECTS } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
+import type { Language } from "@packages/db/episodes/languages";
 import type { WorldId } from "@packages/db/worlds/worlds";
 
 interface CastPanelProps {
   cast: CommandOutput<"characters.list">;
   episodeId: string;
+  extraLanguages: readonly Language[];
   isBusy: boolean;
   library: CommandOutput<"characters.list">;
   onChanged: () => Promise<void>;
@@ -23,6 +25,7 @@ interface CastPanelProps {
 export const CastPanel = ({
   cast,
   episodeId,
+  extraLanguages,
   isBusy,
   library,
   onChanged,
@@ -82,6 +85,7 @@ export const CastPanel = ({
       {cast.map((character) => (
         <CharacterCard
           character={character}
+          extraLanguages={extraLanguages}
           isBusy={isBusy}
           key={character.id}
           onChanged={onChanged}

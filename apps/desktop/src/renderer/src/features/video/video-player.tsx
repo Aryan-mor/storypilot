@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ProblemText } from "@/components/problem-text";
+import type { Language } from "@packages/db/episodes/languages";
 import { Button } from "@packages/ui/components/button";
 
 /** Loads the video when the user asks to watch it, because the file is large. */
@@ -8,7 +9,7 @@ export const VideoPlayer = ({
   language,
 }: {
   episodeId: string;
-  language?: "en" | "fa";
+  language?: Language;
 }) => {
   const [url, setUrl] = useState("");
   const [problem, setProblem] = useState("");

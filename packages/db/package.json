@@ -38,10 +38,12 @@
     "./scripts/script-id": "./src/scripts/script-id.ts",
     "./scripts/version-query": "./src/scripts/version-query.ts",
     "./voices/query": "./src/voices/query.ts",
+    "./stories/adopt-languages": "./src/stories/adopt-languages.ts",
     "./stories/covers": "./src/stories/covers.ts",
     "./stories/defaults": "./src/stories/defaults.ts",
     "./stories/follow-query": "./src/stories/follow-query.ts",
     "./stories/follow-text": "./src/stories/follow-text.ts",
+    "./stories/google-paths": "./src/stories/google-paths.ts",
     "./stories/query": "./src/stories/query.ts",
     "./stories/story-id": "./src/stories/story-id.ts",
     "./stories/table": "./src/stories/table.ts",
@@ -53,7 +55,6 @@
     "./worlds/worlds": "./src/worlds/worlds.ts"
   },
   "dependencies": {
-    "@packages/protocol": "workspace:*",
     "@packages/social": "workspace:*",
     "drizzle-orm": "1.0.0-rc.6",
     "zod": "^4.6.7"

@@ -44,7 +44,7 @@ export const McpCard = ({ savedStatus }: McpCardProps) => {
       title="Your own agent"
     >
       <KeySetup
-        caveat="The copied text contains a key, so keep it private. An agent can also delete projects, and StoryPilot does not ask you first."
+        caveat="The copied text contains a key, so keep it private. An agent can also delete projects, approve your pictures, scripts and recordings, spend your AI credits, and post to your channels. StoryPilot does not ask you first."
         copies={COPIES}
         intro="On while StoryPilot is open. Copy the setup to your agent:"
         isBusy={isBusy}

@@ -5,10 +5,10 @@ import {
 } from "@modelcontextprotocol/node";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { portProblem } from "@packages/bridge/port-problem";
-import { isAuthorized } from "@packages/bridge/token";
-import { APP_HOST } from "@packages/protocol/address";
 import { MCP_PATH } from "./address";
+import { APP_HOST } from "./door/address";
+import { portProblem } from "./door/port-problem";
+import { isAuthorized } from "./door/token";
 import { createToolServer, type ToolServerOptions } from "./tool-server";
 
 const MAX_BODY_BYTES = 1024 * 1024;

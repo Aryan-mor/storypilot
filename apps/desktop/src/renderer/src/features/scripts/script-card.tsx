@@ -183,7 +183,7 @@ export const ScriptCard = ({
   episodeId,
   isBusy,
   onChanged,
-  savedScript: { idea, language, script },
+  savedScript: { idea, script },
 }: ScriptCardProps) => {
   const [problem, setProblem] = useState("");
   /** Kept after a failure, because the episode keeps the idea of the script that is there. */
@@ -191,7 +191,6 @@ export const ScriptCard = ({
   const firstWish = lastWish ?? {
     ending: script?.ending ?? "question",
     idea: idea ?? "",
-    language: language ?? "fa",
   };
 
   const nameOf = (speaker: string | null): string =>

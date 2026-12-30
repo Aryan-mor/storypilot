@@ -5,7 +5,7 @@ import { closeDatabase, openDatabase } from "@packages/db/database";
 import { listKinds, listOwnWorlds } from "@packages/db/worlds/query";
 import { kindSchema } from "@packages/db/worlds/world-id";
 import { BUILT_IN_WORLDS, type Kind } from "@packages/db/worlds/worlds";
-import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
+import { MAX_PROMPT_LENGTH } from "@packages/pictures/picture-limits";
 import { sheetPrompt } from "../characters/sheet-prompt";
 import { runCommand } from "../commands";
 import type { CoreContext } from "../define-command";

@@ -18,6 +18,9 @@
     "./render-reel": "./src/render-reel.ts",
     "./timeline": "./src/timeline.ts"
   },
+  "dependencies": {
+    "@packages/db": "workspace:*"
+  },
   "devDependencies": {
     "@packages/voice": "workspace:*",
     "tsx": "^4.23.16",

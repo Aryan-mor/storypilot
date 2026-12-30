@@ -1,7 +1,7 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import { otherLanguage, type Language } from "@packages/db/episodes/languages";
+import { languageWriting, type Language } from "@packages/db/episodes/languages";
 import { isQuestionEnding } from "@packages/db/scripts/endings";
 import { findScript } from "@packages/db/scripts/query";
 import { findScriptVersion, saveScriptVersion } from "@packages/db/scripts/version-query";
@@ -16,10 +16,9 @@ import {
   VOTE_CARD_RESERVE_SECONDS,
 } from "../stories/episode-length";
 import { mustFindStory } from "../stories/must-find-story";
+import { mustEpisodeLanguage } from "../stories/story-languages";
 import { OPTION_COUNT, TEXT_LENGTHS } from "./script-limits";
 import { sourceLanguage } from "./spoken-script";
-
-const LANGUAGES = { en: "English", fa: "colloquial Persian" } as const;
 
 const answerSchema = z.object({
   hook: z.string().trim().min(1).max(TEXT_LENGTHS.hook),
@@ -81,7 +80,7 @@ const prompt = (
   const spokenMax = spokenMaxSeconds(length.maxSeconds, script.ending);
   const card = isQuestionEnding(script.ending) ? "vote card" : "end card";
   return [
-    `Rewrite the spoken lines of this short video into ${LANGUAGES[language]}. Keep the same shots, the same speakers and the same order. Keep a similar length: ${String(length.minSeconds)} to ${String(spokenMax)} seconds when spoken. The video adds a short pause before and after every shot, and between lines of the same shot, about ${String(pauseReserveSeconds(length.maxSeconds, script.ending))} seconds together for this length. After the last line comes the ${card}, which takes about ${String(cardReserveSeconds(script.ending))} seconds. Keep the whole finished video, including those pauses and the ${card}, at ${String(length.maxSeconds)} seconds or less.${
+    `Rewrite the spoken lines of this short video into ${languageWriting(language)}. Keep the same shots, the same speakers and the same order. Keep a similar length: ${String(length.minSeconds)} to ${String(spokenMax)} seconds when spoken. The video adds a short pause before and after every shot, and between lines of the same shot, about ${String(pauseReserveSeconds(length.maxSeconds, script.ending))} seconds together for this length. After the last line comes the ${card}, which takes about ${String(cardReserveSeconds(script.ending))} seconds. Keep the whole finished video, including those pauses and the ${card}, at ${String(length.maxSeconds)} seconds or less.${
       isQuestionEnding(script.ending)
         ? ` Keep the question and each option short, so the vote card stays near ${String(VOTE_CARD_RESERVE_SECONDS)} seconds.`
         : ""
@@ -96,18 +95,22 @@ const prompt = (
   ].join("\n\n");
 };
 
-/** Has the chat write colloquial extra-language lines. Only the user starts this, in the app. */
+/** Has the chat write colloquial extra-language lines. */
 export const rewriteVersion = (
   { chat, db }: { chat: ChatWriter; db: Database },
   episodeId: EpisodeId,
+  language: Language,
   notes?: string,
 ): Problem | { ok: true } => {
   const episode = mustFindEpisode(db, episodeId);
+  mustEpisodeLanguage(db, episodeId, language);
   const script = findScript(db, episodeId);
   if (!script?.approvedAt) {
     throw new Error("Approve the script first");
   }
-  const language = otherLanguage(sourceLanguage(db, episodeId));
+  if (language === sourceLanguage(db, episodeId)) {
+    throw new Error("The source language is the script itself");
+  }
   const before = findScriptVersion(db, episodeId, language);
   const { maxSeconds, minSeconds } = mustFindStory(db, episode.storyId);
   return chat.send({

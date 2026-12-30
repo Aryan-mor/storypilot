@@ -1,5 +1,5 @@
-import type { FlowProjectPath } from "@packages/protocol/flow-project";
 import type { Database } from "../database";
+import type { FlowProjectPath } from "../stories/google-paths";
 import { library } from "./table";
 
 const LIBRARY_ROW = 1;

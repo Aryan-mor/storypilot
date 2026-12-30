@@ -3,8 +3,6 @@ import type { AccountsApi } from "./accounts";
 import type { CharactersApi } from "./characters";
 import type { ChatApi } from "./chat";
 import type { RunCommand } from "./commands";
-import type { ExtensionApi } from "./extension";
-import type { LocalApi } from "./local-api";
 import type { McpApi } from "./mcp";
 import type { PicturesApi } from "./pictures";
 import type { PlacesApi } from "./places";
@@ -12,6 +10,7 @@ import type { PublishApi } from "./publish";
 import type { ScriptsApi } from "./scripts";
 import type { ServicesApi } from "./services";
 import type { StoryboardApi } from "./storyboard";
+import type { TabgateApi } from "./tabgate";
 import type { Theme } from "./theme";
 import type { VideoApi } from "./video";
 import type { VoiceApi } from "./voice";
@@ -25,8 +24,6 @@ export interface WindowApi {
   accounts: AccountsApi;
   characters: CharactersApi;
   chat: ChatApi;
-  extension: ExtensionApi;
-  localApi: LocalApi;
   mcp: McpApi;
   /** Runs after someone else, such as an agent, changed saved data. Returns a function that stops it. */
   onDataChanged: (onChange: () => void) => () => void;
@@ -39,6 +36,7 @@ export interface WindowApi {
   services: ServicesApi;
   setTheme: (theme: Theme) => Promise<void>;
   storyboard: StoryboardApi;
+  tabgate: TabgateApi;
   video: VideoApi;
   voice: VoiceApi;
   worlds: WorldsApi;

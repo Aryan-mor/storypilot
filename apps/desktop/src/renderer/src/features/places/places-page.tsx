@@ -4,8 +4,8 @@ import { EmptyState } from "@/components/empty-state";
 import { Gallery } from "@/components/gallery";
 import { SearchField } from "@/components/search-field";
 import { Toolbar } from "@/components/toolbar";
-import { ChromeStatus } from "@/features/chrome-work/chrome-status";
-import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
+import { useWork, type Work } from "@/features/work/use-work";
+import { WorkStatus } from "@/features/work/work-status";
 import { useWorldName } from "@/features/worlds/use-worlds";
 import { useWorldFilter, WorldFilter } from "@/features/worlds/world-filter";
 import { PageHeader } from "@/layout/page-header";
@@ -19,7 +19,7 @@ import { PlaceTile } from "./place-tile";
 
 interface PlacesPageProps {
   places: CommandOutput<"places.list">;
-  savedWork: ChromeWork;
+  savedWork: Work;
 }
 
 /** The library of places. */
@@ -27,7 +27,7 @@ export const PlacesPage = ({ places, savedWork }: PlacesPageProps) => {
   const router = useRouter();
   const worldName = useWorldName();
   const reload = (): Promise<void> => router.invalidate();
-  const { work } = useChromeWork(savedWork);
+  const { work } = useWork(savedWork);
   const { filter, firstWorld, setFilter, shown } = useWorldFilter("places", places);
   const [search, setSearch] = useKeptState("places.search", "");
   const found = shown.filter(({ name }) => matchesSearch(name, search));
@@ -42,7 +42,7 @@ export const PlacesPage = ({ places, savedWork }: PlacesPageProps) => {
         title={PLACES.title}
       />
       <div className="space-y-5">
-        <ChromeStatus work={work} />
+        <WorkStatus work={work} />
         {isEmpty ? (
           <EmptyState action={newPlace} icon={MapPin}>
             No places yet. The ones that a script needs are added when you approve it.

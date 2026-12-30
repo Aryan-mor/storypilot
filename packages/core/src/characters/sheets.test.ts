@@ -7,12 +7,18 @@ import { insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import { findLibraryProject } from "@packages/db/library/query";
+import { flowProjectPathSchema } from "@packages/db/stories/google-paths";
 import { insertKind, setKindPicture } from "@packages/db/worlds/query";
 import { BUILT_IN_KINDS, type BuiltInKind } from "@packages/db/worlds/worlds";
-import { splitFile, toFileInfo } from "@packages/protocol/files";
-import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import { runCommand } from "../commands";
-import { createFakeFlow, deliver, PICTURE, startsOf, type FakeFlow } from "../pictures/fake-flow";
+import {
+  createFakePictures,
+  deliver,
+  fileInfo,
+  lastStartOf,
+  PICTURE,
+  type FakePictures,
+} from "../pictures/fake-picture-source";
 import { savePicture } from "../pictures/picture-files";
 import { MAX_PICTURE_NOTE_LENGTH } from "../pictures/picture-limits";
 import { MAX_CHARACTER_NAME_LENGTH, MAX_DESCRIPTION_LENGTH } from "./character-limits";
@@ -41,7 +47,7 @@ const CLOTHES_BYTES: Record<BuiltInKind, number> = {
 let character: Character;
 let clothes: Record<BuiltInKind, string>;
 let db: Database;
-let flow: FakeFlow;
+let flow: FakePictures;
 let folder: string;
 
 beforeEach(async () => {
@@ -59,7 +65,7 @@ beforeEach(async () => {
   db = openDatabase(":memory:", MIGRATIONS);
   character = insertCharacter(db, TEXT);
   insertLook(db, character.id, LOOK);
-  flow = createFakeFlow(folder);
+  flow = createFakePictures(folder);
 });
 
 afterEach(async () => {
@@ -83,7 +89,7 @@ const sheetId = (kind: SheetKind): SheetId =>
 const start = (kind: SheetKind) =>
   startSheet({ clothes: everyWorld(), db, folder, pictures: flow.pictures }, sheetId(kind));
 
-const lastStart = () => startsOf(flow).at(-1);
+const lastStart = () => flow.starts.at(-1);
 
 const make = async (kind: SheetKind): Promise<void> => {
   expect(await start(kind)).toEqual({ ok: true });
@@ -110,7 +116,7 @@ describe("character sheets", () => {
     await expect(start("outfit")).rejects.toThrow("Approve the identity sheet first");
     approve("identity");
     await make("outfit");
-    expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
+    expect(lastStart()?.references).toEqual([fileInfo(PICTURE)]);
     approve("outfit");
     expect(sheet("outfit").approvedAt).toBeInstanceOf(Date);
   });
@@ -145,14 +151,13 @@ describe("character sheets", () => {
 
   it("draws all sheets in the library's own Flow project", async () => {
     await start("identity");
-    const { flowProject, id } = lastStart() ?? {};
-    expect(flowProject).toBe(NEW_FLOW_PROJECT);
+    expect(lastStart()?.target?.saved).toBeNull();
     const path = flowProjectPathSchema.parse("/project/library-1");
-    flow.peer.receive({ id: id ?? "", path, type: "flowProjectOpened" });
+    lastStartOf(flow).target?.onOpened(path);
     await deliver(flow);
     expect(findLibraryProject(db)).toBe(path);
     await start("identity");
-    expect(lastStart()?.flowProject).toBe(path);
+    expect(lastStart()?.target?.saved).toBe(path);
   });
 
   it("does not approve a picture that was replaced", async () => {
@@ -186,9 +191,7 @@ describe("character sheets", () => {
   it("says so when the character was deleted while Flow worked", async () => {
     expect(await start("identity")).toEqual({ ok: true });
     runCommand({ db }, "characters.delete", { id: character.id });
-    const id = lastStart()?.id ?? "";
-    flow.peer.receive({ file: toFileInfo(PICTURE), id, type: "pictureFile" });
-    flow.peer.receive({ data: splitFile(PICTURE)[0] ?? "", id, type: "filePart" });
+    lastStartOf(flow).hooks.onFile(PICTURE);
     await vi.waitFor(() => {
       expect(flow.pictures.state()).toMatchObject({ problem: "This character no longer exists" });
     });
@@ -225,7 +228,7 @@ describe("the outfit picture", () => {
     await make("identity");
     approve("identity");
     await make("outfit");
-    expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
+    expect(lastStart()?.references).toEqual([fileInfo(PICTURE)]);
   });
 
   it("changes with the kind, which only a new value changes", async () => {
@@ -272,7 +275,7 @@ describe("a reference picture of a look", () => {
   it("goes to the service after the identity sheet, and the prompt says what it is for", async () => {
     await chooseReference();
     await dress();
-    expect(lastStart()?.references).toEqual([toFileInfo(PICTURE), toFileInfo(PHOTO)]);
+    expect(lastStart()?.references).toEqual([fileInfo(PICTURE), fileInfo(PHOTO)]);
     expect(lastStart()?.request.prompt).toContain("Image 2 is a reference for the outfit");
   });
 
@@ -290,7 +293,7 @@ describe("a reference picture of a look", () => {
     await chooseReference();
     runCommand({ db }, "looks.removeReference", { id: look().id });
     await dress();
-    expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
+    expect(lastStart()?.references).toEqual([fileInfo(PICTURE)]);
     expect(lastStart()?.request.prompt).not.toContain("reference for the outfit");
   });
 });
@@ -325,7 +328,7 @@ describe("a face photo", () => {
     await make("identity");
     approve("identity");
     await make("outfit");
-    expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
+    expect(lastStart()?.references).toEqual([fileInfo(PICTURE)]);
     expect(lastStart()?.request.prompt).not.toContain(FACE_LINE);
   });
 
@@ -354,7 +357,7 @@ describe("choosing the user's own picture", () => {
     await choose("outfit");
     approve("outfit");
     expect(isOutdated(mustFindCharacter(db, character.id), look())).toBe(false);
-    expect(startsOf(flow)).toEqual([]);
+    expect(flow.starts).toEqual([]);
   });
 });
 
@@ -450,7 +453,7 @@ describe("the sheet of a child", () => {
     expect(await startSheet(tools(), { kind: "outfit", lookId: childLook.id })).toEqual({
       ok: true,
     });
-    expect(lastStart()?.references).toEqual([toFileInfo(PICTURE)]);
+    expect(lastStart()?.references).toEqual([fileInfo(PICTURE)]);
     expect(lastStart()?.request.prompt).not.toContain("outfit of image 1");
   });
 
@@ -460,7 +463,7 @@ describe("the sheet of a child", () => {
     await expect(
       chooseFacePhoto({ db, folder }, id, { bytes: new Uint8Array(11), mediaType: "image/png" }),
     ).rejects.toThrow("without a photo");
-    expect(startsOf(flow)).toEqual([]);
+    expect(flow.starts).toEqual([]);
   });
 
   it("refuses a reference picture for a look, also one that was saved before", async () => {

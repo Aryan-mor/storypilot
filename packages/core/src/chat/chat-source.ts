@@ -1,7 +1,7 @@
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import type { GeminiChatPath } from "@packages/protocol/chat";
-import type { ChatStep } from "@packages/protocol/chat-steps";
+import type { GeminiChatPath } from "@packages/db/stories/google-paths";
 import type { Problem } from "../problem";
+import type { ChatStep } from "./chat-steps";
 
 /** The chat in Gemini that a message goes to. */
 export interface ChatTarget {
@@ -39,4 +39,6 @@ export interface ChatSource {
     task: ChatTask,
     hooks: ChatHooks,
   ) => Problem | { ok: true; step: ChatStep | "inLine"; stop: () => void };
+  /** A warning of Google holds back only the sources that go through tabgate. */
+  usesTabgate: boolean;
 }

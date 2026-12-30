@@ -4,13 +4,14 @@ import { ActionButton } from "@/components/action-button";
 import { ActionMenu } from "@/components/action-menu";
 import { BackLink } from "@/components/back-link";
 import { SavedPicture } from "@/components/saved-picture";
-import { ChromeStatus } from "@/features/chrome-work/chrome-status";
-import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
+import { useWork, type Work } from "@/features/work/use-work";
+import { WorkStatus } from "@/features/work/work-status";
 import { useWorldName, useWorlds } from "@/features/worlds/use-worlds";
 import { NotFoundPage } from "@/layout/not-found-page";
 import { PageHeader } from "@/layout/page-header";
 import { CHARACTERS } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
+import type { Language } from "@packages/db/episodes/languages";
 import { characterActions, type Character } from "./character-actions";
 import { kindNameOf } from "./character-filters";
 import { LookSection } from "./look-section";
@@ -47,14 +48,20 @@ const Facts = ({ description, facePhoto, name, voice }: Character) => (
 interface CharacterPageProps {
   characterId: string;
   characters: CommandOutput<"characters.list">;
-  savedWork: ChromeWork;
+  extraLanguages: readonly Language[];
+  savedWork: Work;
 }
 
 /** Everything about one character. */
-export const CharacterPage = ({ characterId, characters, savedWork }: CharacterPageProps) => {
+export const CharacterPage = ({
+  characterId,
+  characters,
+  extraLanguages,
+  savedWork,
+}: CharacterPageProps) => {
   const router = useRouter();
   const reload = (): Promise<void> => router.invalidate();
-  const { isBusy, work } = useChromeWork(savedWork);
+  const { isBusy, work } = useWork(savedWork);
   const worlds = useWorlds();
   const worldName = useWorldName();
   const character = characters.find(({ id }) => id === characterId);
@@ -63,12 +70,12 @@ export const CharacterPage = ({ characterId, characters, savedWork }: CharacterP
     return <NotFoundPage />;
   }
   const { id, name, world } = character;
-  const { addLook, chooseVoice, edit, englishVoice, facePhoto, persianVoice, remove } =
-    characterActions({
-      character,
-      onChanged: reload,
-      onDeleted: () => router.navigate({ to: `/${CHARACTERS.slug}` }),
-    });
+  const { addLook, chooseVoice, edit, extraVoices, facePhoto, remove } = characterActions({
+    character,
+    extraLanguages,
+    onChanged: reload,
+    onDeleted: () => router.navigate({ to: `/${CHARACTERS.slug}` }),
+  });
 
   return (
     <>
@@ -79,8 +86,9 @@ export const CharacterPage = ({ characterId, characters, savedWork }: CharacterP
             <ActionButton action={addLook} icon={Plus} variant="default" />
             <ActionButton action={edit} icon={Pencil} />
             <ActionButton action={chooseVoice} icon={AudioLines} />
-            <ActionButton action={persianVoice} icon={AudioLines} />
-            <ActionButton action={englishVoice} icon={AudioLines} />
+            {extraVoices.map((action) => (
+              <ActionButton action={action} icon={AudioLines} key={action.label} />
+            ))}
             <ActionButton action={facePhoto} icon={ScanFace} />
             <ActionMenu actions={[remove]} name={name} />
           </>
@@ -89,7 +97,7 @@ export const CharacterPage = ({ characterId, characters, savedWork }: CharacterP
         title={name}
       />
       <div className="space-y-8">
-        <ChromeStatus work={work} />
+        <WorkStatus work={work} />
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
           <div className="rounded-xl border bg-card p-3 shadow-panel">
             <SheetPanel

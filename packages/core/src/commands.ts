@@ -8,6 +8,7 @@ import { toProblem, type Problem } from "./problem";
 import { PROJECT_COMMANDS } from "./projects/project-commands";
 import { PUBLISH_COMMANDS } from "./publish/publish-commands";
 import { SCRIPT_COMMANDS } from "./scripts/script-commands";
+import { SHOT_COMMANDS } from "./scripts/shot-commands";
 import { STORY_COMMANDS } from "./stories/story-commands";
 import { STORYBOARD_COMMANDS } from "./storyboard/storyboard-commands";
 import { VOICE_COMMANDS } from "./voice/voice-commands";
@@ -25,6 +26,7 @@ const COMMANDS = {
   ...VOICE_COMMANDS,
   ...PUBLISH_COMMANDS,
   ...WORLD_COMMANDS,
+  ...SHOT_COMMANDS,
 };
 
 type Commands = typeof COMMANDS;

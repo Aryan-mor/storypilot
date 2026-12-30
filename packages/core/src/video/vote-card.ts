@@ -1,9 +1,7 @@
-import { storyLanguage, type Language } from "@packages/db/episodes/languages";
+import type { Language } from "@packages/db/episodes/languages";
 import type { EpisodeEnding } from "@packages/db/scripts/endings";
 import { endTitle } from "@packages/render/card-words";
 import type { Card } from "@packages/render/reel";
-
-export { storyLanguage };
 
 export const voteCard = ({
   options,

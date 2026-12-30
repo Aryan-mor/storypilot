@@ -27,7 +27,10 @@ interface ChosenSourceTools {
 }
 
 /** A choice without its service starts nothing, and never uses another one instead. */
-const missing = (problem: string) => ({ start: () => ({ ok: false as const, problem }) });
+const missing = (problem: string) => ({
+  start: () => ({ ok: false as const, problem }),
+  usesTabgate: false,
+});
 
 /** Who does each work, as chosen at the time of asking. */
 export const createChosenSources = (tools: ChosenSourceTools) => {

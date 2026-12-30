@@ -97,7 +97,7 @@ After that, each channel shows its post: waiting with its time, posted with its 
 
 ### Scheduling
 
-"Schedule" sends everything the user saw: the text, the cover, and each channel with its time. The main process uses exactly that, so nothing that an agent changes in between goes out. **This must never become a command.**
+"Schedule" sends everything the user saw: the text, the cover, and each channel with its time. The main process uses exactly that, so nothing that an agent changes in between goes out.
 
 One job runs at a time and can be stopped until the first post is created:
 

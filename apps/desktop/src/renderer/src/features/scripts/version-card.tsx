@@ -5,6 +5,7 @@ import { ProblemText } from "@/components/problem-text";
 import { StickyActions } from "@/components/sticky-actions";
 import { problemOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
+import { languageDirection, languageName, type Language } from "@packages/db/episodes/languages";
 import { Button } from "@packages/ui/components/button";
 import {
   Card,
@@ -25,7 +26,7 @@ interface VersionCardProps {
   characters: readonly { id: string; name: string }[];
   episodeId: string;
   isBusy: boolean;
-  language: "en" | "fa";
+  language: Language;
   onChanged: () => Promise<void>;
   script: Script;
   version: Version | null;
@@ -34,8 +35,6 @@ interface VersionCardProps {
 type VersionChange = Partial<Pick<Version, "hook" | "options" | "question" | "teaser">> & {
   line?: { position: number; shotId: string; style: string; text: string };
 };
-
-const LANGUAGE_NAME = { en: "English", fa: "Persian" } as const;
 
 /** Extra-language spoken lines, edited by the owner and approved in the app. */
 export const VersionCard = ({
@@ -89,7 +88,7 @@ export const VersionCard = ({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          {LANGUAGE_NAME[language]} lines
+          {languageName(language)} lines
           {version ? <ApprovalBadge approvedAt={version.approvedAt} /> : null}
         </CardTitle>
         <CardDescription>
@@ -102,7 +101,7 @@ export const VersionCard = ({
               buttonText={version ? "Write again" : "Write the lines"}
               description="The chat writes colloquial lines with the same shots and speakers."
               isDisabled={isBusy}
-              title={`Write ${LANGUAGE_NAME[language]} lines`}
+              title={`Write ${languageName(language)} lines`}
               variant="ghost"
             >
               {(finish) => (
@@ -111,7 +110,11 @@ export const VersionCard = ({
                   onSubmit={async (notes) =>
                     finish(
                       problemOf(
-                        await window.storypilot.scripts.rewriteVersion({ episodeId, notes }),
+                        await window.storypilot.scripts.rewriteVersion({
+                          episodeId,
+                          language,
+                          notes,
+                        }),
                       ),
                     )
                   }
@@ -134,7 +137,7 @@ export const VersionCard = ({
               </p>
               <Textarea
                 defaultValue={version.hook}
-                dir="auto"
+                dir={languageDirection(language)}
                 key={`hook-${version.hook}`}
                 onBlur={(event) => {
                   saveText(version.hook, event.target.value, (hook) => ({ hook }));
@@ -158,7 +161,7 @@ export const VersionCard = ({
                       </p>
                       <Textarea
                         defaultValue={text}
-                        dir="auto"
+                        dir={languageDirection(language)}
                         key={`text-${text}`}
                         onBlur={(event) => {
                           const next = event.target.value.trim();
@@ -211,7 +214,7 @@ export const VersionCard = ({
                 </p>
                 <Input
                   defaultValue={version.question}
-                  dir="auto"
+                  dir={languageDirection(language)}
                   key={`question-${version.question}`}
                   onBlur={(event) => {
                     saveText(version.question, event.target.value, (question) => ({ question }));
@@ -226,7 +229,7 @@ export const VersionCard = ({
                       </p>
                       <Input
                         defaultValue={option}
-                        dir="auto"
+                        dir={languageDirection(language)}
                         onBlur={(event) => {
                           saveText(option, event.target.value, (next) => ({
                             options: script.options.map((_old, at) =>
@@ -254,7 +257,7 @@ export const VersionCard = ({
                       });
                   }}
                 >
-                  Approve {LANGUAGE_NAME[language]} lines
+                  Approve {languageName(language)} lines
                 </Button>
               </StickyActions>
             )}

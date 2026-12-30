@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { PictureFile } from "@packages/protocol/files";
-import type { PictureRequest } from "@packages/protocol/pictures";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import type { PictureRequest } from "@packages/pictures/picture-request";
 import { toPictureFile } from "./picture-file";
 import { OPENROUTER_URL } from "./providers";
 

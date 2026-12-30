@@ -1,12 +1,13 @@
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { geminiChatPathSchema } from "@packages/protocol/chat";
-import { flowProjectPathSchema } from "@packages/protocol/flow-project";
+import { z } from "zod";
 import { brandedText } from "../branded-text";
 import { lookId, looks } from "../characters/table";
-import { LANGUAGES } from "../episodes/languages";
+import { LANGUAGES, languageSchema, type Language } from "../episodes/languages";
+import { jsonText } from "../json-text";
 import { projectId, projects } from "../projects/table";
 import { worldColumn } from "../worlds/world-column";
 import { DEFAULT_MAX_SECONDS, DEFAULT_MIN_SECONDS } from "./defaults";
+import { flowProjectPathSchema, geminiChatPathSchema } from "./google-paths";
 import { storyIdSchema } from "./story-id";
 
 export { DEFAULT_MAX_SECONDS, DEFAULT_MIN_SECONDS };
@@ -25,6 +26,11 @@ export const stories = sqliteTable(
     /** Empty until the first message of the story opens a chat in Gemini. */
     geminiChatPath: geminiChatPath("gemini_chat_path"),
     id: storyId("id").primaryKey(),
+    /** Ordered languages of the story. Always includes the original. */
+    languages: jsonText(z.array(languageSchema).min(1))("languages").notNull(),
+    /** The language the scripts are written in. */
+    /** Empty only for an old story whose episodes disagree on it, until the user chooses it. */
+    originalLanguage: text("original_language", { enum: LANGUAGES }),
     /** Longest finished video of an episode, including the end card. */
     maxSeconds: integer("max_seconds").notNull().default(DEFAULT_MAX_SECONDS),
     /** Shortest spoken length of an episode. */
@@ -39,6 +45,11 @@ export const stories = sqliteTable(
 );
 
 export type Story = typeof stories.$inferSelect;
+
+export interface StoryLanguages {
+  languages: readonly Language[];
+  originalLanguage: Language;
+}
 
 /** The looks that belong to one story, because its script added them. All others are for every story. */
 export const storyLooks = sqliteTable(

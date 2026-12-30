@@ -1,4 +1,4 @@
-import { MAX_REFERENCES } from "@packages/protocol/limits";
+import { MAX_REFERENCES } from "@packages/pictures/picture-limits";
 import { MAX_LOOK_NAME_LENGTH, MAX_OUTFIT_LENGTH } from "../characters/character-limits";
 import { MAX_PLACE_DESCRIPTION_LENGTH, MAX_PLACE_NAME_LENGTH } from "../places/place-limits";
 

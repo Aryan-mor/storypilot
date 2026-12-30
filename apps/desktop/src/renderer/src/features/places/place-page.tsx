@@ -5,9 +5,9 @@ import { ActionButton } from "@/components/action-button";
 import { ActionMenu } from "@/components/action-menu";
 import { BackLink } from "@/components/back-link";
 import { ProblemText } from "@/components/problem-text";
-import { ChromeStatus } from "@/features/chrome-work/chrome-status";
-import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
 import { PictureTile } from "@/features/storyboard/picture-tile";
+import { useWork, type Work } from "@/features/work/use-work";
+import { WorkStatus } from "@/features/work/work-status";
 import { useWorldName } from "@/features/worlds/use-worlds";
 import { NotFoundPage } from "@/layout/not-found-page";
 import { PageHeader } from "@/layout/page-header";
@@ -68,7 +68,7 @@ const Facts = ({ place: { changedFromId, description, id }, places }: FactsProps
 interface PlacePageProps {
   placeId: string;
   places: CommandOutput<"places.list">;
-  savedWork: ChromeWork;
+  savedWork: Work;
 }
 
 /** Everything about one place. */
@@ -77,7 +77,7 @@ export const PlacePage = ({ placeId, places, savedWork }: PlacePageProps) => {
   const worldName = useWorldName();
   const reload = (): Promise<void> => router.invalidate();
   const [problem, setProblem] = useState("");
-  const { isBusy, work } = useChromeWork(savedWork);
+  const { isBusy, work } = useWork(savedWork);
   const place = places.find(({ id }) => id === placeId);
 
   if (!place) {
@@ -112,7 +112,7 @@ export const PlacePage = ({ placeId, places, savedWork }: PlacePageProps) => {
         title={place.name}
       />
       <div className="space-y-4">
-        <ChromeStatus work={work} />
+        <WorkStatus work={work} />
         <ProblemText problem={problem} />
         <div className="grid items-start gap-4 md:grid-cols-[18rem_minmax(0,1fr)]">
           <ul className="max-w-72 rounded-xl border bg-card p-3 shadow-panel">

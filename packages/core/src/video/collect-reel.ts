@@ -10,6 +10,7 @@ import type { Reel } from "@packages/render/reel";
 import { FOLLOW_CARD_LEAD } from "@packages/render/timeline";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { findSpokenScript, sourceLanguage } from "../scripts/spoken-script";
+import { mustEpisodeLanguage } from "../stories/story-languages";
 import { keyOf, listDrawable, SCRIPT_FIRST, type DrawableItem } from "../storyboard/storyboard";
 import { isPartReady } from "../voice/part-ready";
 import { listVoiceParts, type VoicePart } from "../voice/voice-parts";
@@ -125,6 +126,7 @@ export const collectReel = (
     return { missing: [SCRIPT_FIRST], ready: null };
   }
   const wanted = language ?? sourceLanguage(db, episodeId);
+  mustEpisodeLanguage(db, episodeId, wanted);
   const script = findSpokenScript(db, episodeId, wanted);
   if (!script?.approvedAt) {
     return {

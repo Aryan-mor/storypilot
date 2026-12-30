@@ -6,6 +6,7 @@ import type { Database } from "../database";
 import type { PictureName } from "../pictures/picture-name";
 import type { PlaceId } from "../places/place-id";
 import { listEpisodePlaces } from "../places/query";
+import { findStory } from "../stories/query";
 import type { StoryId } from "../stories/story-id";
 import { episodeIdSchema, type EpisodeId } from "./episode-id";
 import { episodeCharacters, episodeLooks, episodePlaces, episodes, type Episode } from "./table";
@@ -69,7 +70,8 @@ export const chooseEpisodePlaces = (
 };
 
 /**
- * Adds an episode after the last one, in the same language and with the same characters and places.
+ * Adds an episode after the last one, in the original language of the story and with the same
+ * characters and places.
  */
 export const insertEpisode = (db: Database, storyId: StoryId): Episode => {
   const last = db
@@ -79,11 +81,12 @@ export const insertEpisode = (db: Database, storyId: StoryId): Episode => {
     .orderBy(desc(episodes.number))
     .limit(1)
     .get();
+  const story = findStory(db, storyId);
   const episode = {
     createdAt: new Date(),
     id: episodeIdSchema.parse(randomUUID()),
     idea: null,
-    language: last?.language ?? null,
+    language: story?.originalLanguage ?? last?.language ?? null,
     number: (last?.number ?? 0) + 1,
     storyId,
   };

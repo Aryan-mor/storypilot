@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import type { PictureName } from "@packages/db/pictures/picture-name";
-import type { PictureFile } from "@packages/protocol/files";
-import type { PictureStep } from "@packages/protocol/picture-options";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import type { PictureStep } from "@packages/pictures/picture-options";
 import { onlyProblem, toProblem, type Problem } from "../problem";
 import { savePicture } from "./picture-files";
 import type { PictureHooks, PictureSource, PictureTask } from "./picture-source";
@@ -11,7 +11,7 @@ export type PictureState =
   | { file: PictureFile; path: string; state: "done" }
   | { isWarning: boolean; problem: string; state: "failed" }
   | { state: "idle" }
-  /** `inLine` while a request of another program still runs in Chrome. */
+  /** `inLine` until the service says what it does. */
   | { state: "working"; step: PictureStep | "inLine" };
 
 /** How a picture that was started came to its end. */
@@ -23,11 +23,9 @@ export type PictureOutcome =
 interface PictureMakerOptions {
   folder: string;
   onChange: (state: PictureState) => void;
-  /** The user looked at Flow after its warning. */
-  onWarningSeen?: (() => void) | undefined;
   /** Read at each start, because the user can choose another one between two pictures. */
   source: () => PictureSource;
-  /** A warning from Flow that was not looked at before the app closed. */
+  /** A warning of Flow that was not lifted before the app closed. */
   warning?: string | undefined;
 }
 
@@ -39,11 +37,17 @@ interface PictureOrderInput extends PictureTask {
 }
 
 export interface PictureMaker {
-  /** Forgets the last result, also a warning from Flow, so the next picture may start. */
+  /** Forgets the last result. A warning that is shown stays. */
   clear: () => void;
+  /** Flow's warning, when the source that would draw now goes through tabgate. */
+  heldBack: () => string | undefined;
+  /** Flow warned and still holds it, whoever draws meanwhile. */
+  isWarned: () => boolean;
   start: (input: PictureOrderInput) => Problem | { ok: true };
   state: () => PictureState;
   stop: () => void;
+  /** Flow no longer holds its warning, so it may draw again. */
+  warningGone: () => void;
 }
 
 interface Job {
@@ -53,18 +57,19 @@ interface Job {
 }
 
 export const BUSY = "StoryPilot is already drawing pictures. Wait, or stop it.";
+export const WARNED = "Google Flow showed a warning. Look at it first, then lift it in tabgate.";
 
 /** Has one picture made at a time. It never starts one again by itself. */
 export const createPictureMaker = ({
   folder,
   onChange,
-  onWarningSeen,
   source,
   warning,
 }: PictureMakerOptions): PictureMaker => {
   let state: PictureState = warning
     ? { isWarning: true, problem: warning, state: "failed" }
     : { state: "idle" };
+  let warned = warning;
   let job: Job | undefined;
 
   const show = (next: PictureState): void => {
@@ -72,12 +77,20 @@ export const createPictureMaker = ({
     onChange(next);
   };
 
+  const showsWarning = (): boolean => state.state === "failed" && state.isWarning;
+
+  const heldBackFrom = ({ usesTabgate }: PictureSource): string | undefined =>
+    usesTabgate ? warned : undefined;
+
   const fail = (id: string, problem: string, isWarning = false): void => {
     if (job?.id !== id) {
       return;
     }
     const { onEnd } = job.input;
     job = undefined;
+    if (isWarning) {
+      warned = problem;
+    }
     show({ isWarning, problem, state: "failed" });
     onEnd?.({ isWarning, problem, state: "failed" });
   };
@@ -114,24 +127,28 @@ export const createPictureMaker = ({
 
   return {
     clear: () => {
-      if (job) {
+      if (job || showsWarning()) {
         return;
-      }
-      if (state.state === "failed" && state.isWarning) {
-        onWarningSeen?.();
       }
       show({ state: "idle" });
     },
+    heldBack: () => heldBackFrom(source()),
+    isWarned: () => warned !== undefined,
     start: (input) => {
-      if (state.state === "failed" && state.isWarning) {
-        const problem = "Flow showed a warning. Look at it in Flow first, then continue here.";
-        return { ok: false, problem };
+      const used = source();
+      const held = heldBackFrom(used);
+      if (held !== undefined) {
+        // Shown again, with its button, because other work may have replaced it.
+        if (!job) {
+          show({ isWarning: true, problem: held, state: "failed" });
+        }
+        return { ok: false, problem: WARNED };
       }
       if (job) {
         return { ok: false, problem: BUSY };
       }
       const id = randomUUID();
-      const started = source().start(input, hooksFor(id));
+      const started = used.start(input, hooksFor(id));
       if (!started.ok) {
         return onlyProblem(started);
       }
@@ -149,6 +166,12 @@ export const createPictureMaker = ({
       stop();
       show({ state: "idle" });
       input.onEnd?.({ state: "stopped" });
+    },
+    warningGone: () => {
+      warned = undefined;
+      if (showsWarning()) {
+        show({ state: "idle" });
+      }
     },
   };
 };
