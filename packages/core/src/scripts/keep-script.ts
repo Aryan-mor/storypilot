@@ -7,10 +7,11 @@ import { describeEpisode } from "@packages/db/episodes/query";
 import type { Episode } from "@packages/db/episodes/table";
 import { listEpisodePlaces } from "@packages/db/places/query";
 import { isQuestionEnding, type EpisodeEnding } from "@packages/db/scripts/endings";
-import { saveScript, type ScriptContent } from "@packages/db/scripts/query";
+import { findScript, saveScript, type ScriptContent } from "@packages/db/scripts/query";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { mustFindStory } from "../stories/must-find-story";
 import { mustOriginalLanguage } from "../stories/story-languages";
+import { keepShotChoices } from "../takes/shot-choices";
 import { peopleOf } from "./cast";
 import { keepOrDropVersions, snapshotVersions } from "./keep-versions";
 
@@ -72,7 +73,7 @@ export const keepScript = (
   checkPlaces(db, episodeId, script);
   const language = wish.language ?? mustOriginalLanguage(mustFindStory(db, episode.storyId));
   describeEpisode(db, episodeId, { idea: wish.idea, language });
-  const saved = withEnding(wish, script);
+  const saved = keepShotChoices(findScript(db, episodeId), withEnding(wish, script));
   const before = snapshotVersions(db, episodeId);
   saveScript(db, episodeId, saved);
   keepOrDropVersions(db, episodeId, before, saved);

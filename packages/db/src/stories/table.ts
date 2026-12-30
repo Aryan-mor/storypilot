@@ -16,6 +16,7 @@ import {
   DEFAULT_SUBTITLE_STYLE,
 } from "./defaults";
 import { flowProjectPathSchema, geminiChatPathSchema } from "./google-paths";
+import { SPEECH_MODES } from "./speech-modes";
 import { storyIdSchema } from "./story-id";
 
 export {
@@ -92,6 +93,21 @@ export const storyLooks = sqliteTable(
       .references(() => stories.id, { onDelete: "cascade" }),
   },
   (table) => [index("story_looks_story_id_idx").on(table.storyId)],
+);
+
+/** How characters speak in the videos of a story. A missing row means the default of the language. */
+export const storySpeech = sqliteTable(
+  "story_speech",
+  {
+    language: text("language", { enum: LANGUAGES }).notNull(),
+    mode: text("mode", { enum: SPEECH_MODES }).notNull(),
+    /** The language that is heard in the videos of `language`. */
+    spokenIn: text("spoken_in", { enum: LANGUAGES }).notNull(),
+    storyId: storyId("story_id")
+      .notNull()
+      .references(() => stories.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.storyId, table.language] })],
 );
 
 /**

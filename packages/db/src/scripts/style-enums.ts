@@ -2,6 +2,10 @@
 export const FRAMINGS = ["wide", "medium", "closeup", "insert"] as const;
 export type Framing = (typeof FRAMINGS)[number];
 
+/** Who said who is seen speaking in a shot: the user, or the pass that writes the movements. */
+export const ON_SCREEN_DECIDERS = ["movements", "person"] as const;
+export type OnScreenDecider = (typeof ON_SCREEN_DECIDERS)[number];
+
 /** Short sound effect triggered on a shot beat. */
 export const SFX_KINDS = ["none", "whoosh", "footsteps", "door", "shock"] as const;
 export type SfxKind = (typeof SFX_KINDS)[number];

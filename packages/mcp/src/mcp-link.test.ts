@@ -165,6 +165,12 @@ describe("the tools", () => {
       ["scripts_setShotFlashback", false, false],
       ["scripts_setShotFraming", false, false],
       ["scripts_setShotSfx", false, false],
+      ["episodes_setVisuals", false, false],
+      ["scripts_setShotMovement", false, false],
+      ["scripts_setShotSpeaker", false, false],
+      ["scripts_setShotVisual", false, false],
+      ["stories_getSpeech", true, false],
+      ["stories_setSpeech", false, false],
     ]);
   });
 

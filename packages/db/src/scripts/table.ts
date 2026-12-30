@@ -15,7 +15,7 @@ import {
   scriptPlaceIdSchema,
   shotIdSchema,
 } from "./script-id";
-import { FRAMINGS, SFX_KINDS } from "./style-enums";
+import { FRAMINGS, ON_SCREEN_DECIDERS, SFX_KINDS } from "./style-enums";
 
 const scriptId = brandedText(scriptIdSchema);
 const scriptPlaceId = brandedText(scriptPlaceIdSchema);
@@ -136,6 +136,14 @@ export const scriptShots = sqliteTable(
     /** True when this shot is a flashback cut-in. */
     isFlashback: integer("is_flashback", { mode: "boolean" }).notNull().default(false),
     motion: text("motion", { enum: MOTIONS }).notNull(),
+    /** The small movement that a video of this shot shows, in English. */
+    movement: text("movement").notNull().default(""),
+    /** Empty while nobody decided who is seen speaking, and then the lines say it. */
+    onScreenBy: text("on_screen_by", { enum: ON_SCREEN_DECIDERS }),
+    /** Empty when nobody is seen speaking, or while nobody decided it. */
+    onScreenSpeakerId: characterId("on_screen_speaker_id").references(() => characters.id, {
+      onDelete: "set null",
+    }),
     /** What the camera sees, in English. */
     picture: text("picture").notNull(),
     position: integer("position").notNull(),
@@ -146,6 +154,8 @@ export const scriptShots = sqliteTable(
       .references(() => scriptScenes.id, { onDelete: "cascade" }),
     /** Short sound effect triggered at the start of this shot. */
     sfx: text("sfx", { enum: SFX_KINDS }).notNull().default("none"),
+    /** The user wants the picture for this shot, also in an episode of videos. */
+    usesPicture: integer("uses_picture", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [index("script_shots_scene_id_idx").on(table.sceneId)],
 );

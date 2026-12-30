@@ -11,6 +11,7 @@ import { SCRIPT_COMMANDS } from "./scripts/script-commands";
 import { SHOT_COMMANDS } from "./scripts/shot-commands";
 import { STORY_COMMANDS } from "./stories/story-commands";
 import { STORYBOARD_COMMANDS } from "./storyboard/storyboard-commands";
+import { TAKE_COMMANDS } from "./takes/take-commands";
 import { VOICE_COMMANDS } from "./voice/voice-commands";
 import { WORLD_COMMANDS } from "./worlds/world-commands";
 
@@ -27,6 +28,7 @@ const COMMANDS = {
   ...PUBLISH_COMMANDS,
   ...WORLD_COMMANDS,
   ...SHOT_COMMANDS,
+  ...TAKE_COMMANDS,
 };
 
 type Commands = typeof COMMANDS;

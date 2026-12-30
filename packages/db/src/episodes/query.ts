@@ -10,6 +10,7 @@ import { findStory } from "../stories/query";
 import type { StoryId } from "../stories/story-id";
 import { episodeIdSchema, type EpisodeId } from "./episode-id";
 import { episodeCharacters, episodeLooks, episodePlaces, episodes, type Episode } from "./table";
+import { DEFAULT_VISUALS, type Visuals } from "./visuals";
 
 /** In the order of their numbers. */
 export const listEpisodes = (db: Database, storyId: StoryId): Episode[] =>
@@ -71,7 +72,7 @@ export const chooseEpisodePlaces = (
 
 /**
  * Adds an episode after the last one, in the original language of the story and with the same
- * characters and places.
+ * characters, places and kind of visuals.
  */
 export const insertEpisode = (db: Database, storyId: StoryId): Episode => {
   const last = db
@@ -89,6 +90,7 @@ export const insertEpisode = (db: Database, storyId: StoryId): Episode => {
     language: story?.originalLanguage ?? last?.language ?? null,
     number: (last?.number ?? 0) + 1,
     storyId,
+    visuals: last?.visuals ?? DEFAULT_VISUALS,
   };
   db.insert(episodes).values(episode).run();
   if (last) {
@@ -112,6 +114,10 @@ export const describeEpisode = (
   text: Pick<Episode, "idea" | "language">,
 ): void => {
   db.update(episodes).set(text).where(eq(episodes.id, id)).run();
+};
+
+export const setEpisodeVisuals = (db: Database, id: EpisodeId, visuals: Visuals): void => {
+  db.update(episodes).set({ visuals }).where(eq(episodes.id, id)).run();
 };
 
 export const deleteEpisode = (db: Database, id: EpisodeId): void => {

@@ -5,6 +5,7 @@ export const EPISODE_GONE = "This episode no longer exists";
 export const LOOK_GONE = "This look no longer exists";
 export const PLACE_GONE = "This place no longer exists";
 export const PROJECT_GONE = "This project no longer exists";
+export const SHOT_GONE = "The script has no shot with this id. Read it again with scripts_get";
 export const STORY_GONE = "This story no longer exists";
 
 /** The user approved something else than what is there now. */

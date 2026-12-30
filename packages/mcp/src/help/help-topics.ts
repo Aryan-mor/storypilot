@@ -96,6 +96,16 @@ tabgate_status gives its state, what uses it (isUsedFor) and nextStep, the thing
 - chromeNotPaired, chromeOffline: the user pairs the extension, or opens Chrome.
 - warning: Google warned on a site. Stop work with that site (Flow draws, Gemini writes) and tell the user. Other services keep working. Only the person lifts it, with a click on tabgate's own page. No tool, program or key can do that, and StoryPilot cannot either.`,
   },
+  shotVideos: {
+    title: "Episodes made of short videos instead of still pictures",
+    text: `episodes_setVisuals makes an episode of pictures (the default, with a moving camera) or of video: each shot gets a short video, made from its approved picture. Choose it before the script is written. A new episode takes over the choice of the one before.
+Who is seen speaking decides how many videos a shot needs:
+- nobody (narration, a voice from outside, a person seen from behind): all languages share one video.
+- one person: one video for each spoken language, because the lips differ.
+- two or more: the video model cannot give each their own voice. Choose the one who is seen speaking with scripts_setShotSpeaker, split the shot, or keep its picture with scripts_setShotVisual.
+scripts_setShotMovement sets the one small movement of a shot. These choices keep the script approved. They stay with a shot while the words of its picture stay the same; a new picture text clears the movement.
+stories_setSpeech sets, for each language of the story, if the video model speaks by itself (model) or if the lips follow the approved recording (recording), and which language is heard. stories_getSpeech reads it.`,
+  },
   localVideo: {
     title: "Videos made from pictures on this computer",
     text: `StoryPilot can turn a picture into a short video with WanGP, a separate free program that the user installs. It runs on the graphics card of this computer, costs nothing and needs no internet.

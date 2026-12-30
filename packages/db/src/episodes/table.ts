@@ -13,6 +13,7 @@ import { placeId, places } from "../places/table";
 import { stories, storyId } from "../stories/table";
 import { episodeIdSchema } from "./episode-id";
 import { LANGUAGES } from "./languages";
+import { DEFAULT_VISUALS, VISUALS } from "./visuals";
 
 export const episodeId = brandedText(episodeIdSchema);
 
@@ -30,6 +31,8 @@ export const episodes = sqliteTable(
     storyId: storyId("story_id")
       .notNull()
       .references(() => stories.id, { onDelete: "cascade" }),
+    /** Starts as that of the episode before. */
+    visuals: text("visuals", { enum: VISUALS }).notNull().default(DEFAULT_VISUALS),
   },
   (table) => [uniqueIndex("episodes_story_id_number_idx").on(table.storyId, table.number)],
 );

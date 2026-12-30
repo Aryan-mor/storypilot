@@ -20,7 +20,7 @@ import {
   type ScriptPlaceId,
   type ShotId,
 } from "./script-id";
-import type { Framing, SfxKind } from "./style-enums";
+import type { Framing, OnScreenDecider, SfxKind } from "./style-enums";
 import {
   scriptLooks,
   scriptPlaces,
@@ -45,6 +45,13 @@ export interface PersonContent {
   look: string | null;
 }
 
+/** Who is seen speaking in the video of a shot. */
+export interface OnScreen {
+  by: OnScreenDecider;
+  /** Null when nobody is seen speaking. */
+  speaker: CharacterId | null;
+}
+
 export interface ShotContent {
   characters: readonly PersonContent[];
   cropX?: number | null | undefined;
@@ -55,10 +62,16 @@ export interface ShotContent {
   isFlashback?: boolean | undefined;
   lines: readonly LineContent[];
   motion: Motion;
+  /** The small movement that a video of this shot shows. */
+  movement?: string | undefined;
+  /** Null while nobody decided it, and then the lines say it. */
+  onScreen?: OnScreen | null | undefined;
   picture: string;
   /** Zero-based index of an earlier shot in the script whose generated picture this shot reuses. */
   reusePictureOf?: number | null | undefined;
   sfx?: SfxKind | undefined;
+  /** The picture is wanted for this shot, also in an episode of videos. */
+  usesPicture?: boolean | undefined;
 }
 
 interface SceneContent<Shot> {
@@ -111,8 +124,11 @@ export type SavedShot = Omit<
   | "flashbackCaption"
   | "framing"
   | "isFlashback"
+  | "movement"
+  | "onScreen"
   | "reusePictureOf"
   | "sfx"
+  | "usesPicture"
 > & {
   cropX: number | null;
   cropY: number | null;
@@ -121,10 +137,13 @@ export type SavedShot = Omit<
   framing: Framing;
   id: ShotId;
   isFlashback: boolean;
+  movement: string;
+  onScreen: OnScreen | null;
   /** Says the same as `reuseShotId`, but stays true for a copy, whose shots get new ids. */
   reusePictureOf: number | null;
   reuseShotId: ShotId | null;
   sfx: SfxKind;
+  usesPicture: boolean;
 };
 
 export type SavedScene = Omit<SceneContent<SavedShot>, "flashbackCaption" | "isFlashback"> & {
@@ -244,11 +263,15 @@ export const saveScript = (db: Database, episodeId: EpisodeId, content: ScriptCo
             id: shotId,
             isFlashback: shotFlashback,
             motion: shot.motion,
+            movement: shot.movement ?? "",
+            onScreenBy: shot.onScreen?.by ?? null,
+            onScreenSpeakerId: shot.onScreen?.speaker ?? null,
             picture: shot.picture,
             position: shotPosition,
             reuseShotId,
             sceneId,
             sfx: shot.sfx ?? "none",
+            usesPicture: shot.usesPicture ?? false,
           })
           .run();
         for (const [position, person] of shot.characters.entries()) {
@@ -302,10 +325,14 @@ const listShots = (
       id,
       isFlashback,
       motion,
+      movement,
+      onScreenBy,
+      onScreenSpeakerId,
       picture,
       reuseShotId,
       sceneId,
       sfx,
+      usesPicture,
     }) => ({
       characters: people
         .filter(({ shotId }) => shotId === id)
@@ -324,10 +351,13 @@ const listShots = (
         .filter(({ shotId }) => shotId === id)
         .map(({ speakerId, style, text }) => ({ speaker: speakerId, style, text })),
       motion,
+      movement,
+      onScreen: onScreenBy && { by: onScreenBy, speaker: onScreenSpeakerId },
       picture,
       reuseShotId,
       sceneId,
       sfx,
+      usesPicture,
     }),
   );
 };
@@ -631,6 +661,42 @@ export const setShotFraming = (
 export const setShotSfx = (db: Database, shotId: ShotId, sfx: SfxKind): boolean =>
   db.update(scriptShots).set({ sfx }).where(eq(scriptShots.id, shotId)).returning().all().length >
   0;
+
+/** What a video of a shot needs beside its picture and its lines. */
+export interface ShotVideoUpdate {
+  movement?: string | undefined;
+  onScreen?: OnScreen | null | undefined;
+  usesPicture?: boolean | undefined;
+}
+
+/** Changes only what is given. Returns false when the shot does not exist. */
+export const setShotVideo = (
+  db: Pick<Database, "update">,
+  shotId: ShotId,
+  { movement, onScreen, usesPicture }: ShotVideoUpdate,
+): boolean =>
+  db
+    .update(scriptShots)
+    .set({
+      movement,
+      ...(onScreen === undefined
+        ? {}
+        : { onScreenBy: onScreen?.by ?? null, onScreenSpeakerId: onScreen?.speaker ?? null }),
+      usesPicture,
+    })
+    .where(eq(scriptShots.id, shotId))
+    .returning()
+    .all().length > 0;
+
+/** The episode whose newest script has this shot. */
+export const findEpisodeOfShot = (db: Database, shotId: ShotId): EpisodeId | undefined =>
+  db
+    .select({ episodeId: scripts.episodeId })
+    .from(scriptShots)
+    .innerJoin(scriptScenes, eq(scriptScenes.id, scriptShots.sceneId))
+    .innerJoin(scripts, eq(scripts.id, scriptScenes.scriptId))
+    .where(eq(scriptShots.id, shotId))
+    .get()?.episodeId;
 
 /** False when the episode now has another version than the one that was approved. */
 export const approveScript = (db: Database, episodeId: EpisodeId, id: ScriptId): boolean =>

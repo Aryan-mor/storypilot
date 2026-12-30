@@ -14,6 +14,7 @@ import { sceneIdSchema, shotIdSchema, type ShotId } from "@packages/db/scripts/s
 import { FRAMINGS, SFX_KINDS } from "@packages/db/scripts/style-enums";
 import { defineCommand } from "../define-command";
 import { mustFindEpisode } from "../episodes/must-find-episode";
+import { SHOT_GONE } from "../problem";
 import { readCast } from "./cast";
 import { keepScript } from "./keep-script";
 import { resolveLooks } from "./known-looks";
@@ -25,12 +26,13 @@ const shotFields = scriptSchema.in.shape.scenes.element.shape.shots.element.shap
 const changeSchema = z.object(shotFields).partial();
 
 const SCENE_GONE = "The script has no scene with this id. Read it again with scripts_get";
-const SHOT_GONE = "The script has no shot with this id. Read it again with scripts_get";
 
 /** The scenes of a script with the given fields of one shot replaced. */
 const withShot = (script: Script, shotId: ShotId, change: z.output<typeof changeSchema>) => {
+  // The movement was written for the picture as it was.
+  const newPicture = change.picture === undefined ? {} : { movement: "" };
   const changed = ({ id, ...shot }: SavedShot) =>
-    id === shotId ? { ...shot, ...change } : { ...shot };
+    id === shotId ? { ...shot, ...newPicture, ...change } : { ...shot };
   if (!script.scenes.some(({ shots }) => shots.some(({ id }) => id === shotId))) {
     throw new Error(SHOT_GONE);
   }
