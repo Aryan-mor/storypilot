@@ -1,4 +1,5 @@
 import { scriptGuide } from "@packages/core/scripts/script-prompt";
+import { MOVEMENT_RULES } from "@packages/core/takes/write-movements";
 
 /**
  * What an agent can read with help_get. A new topic is one more entry. Keep each one true to the
@@ -63,7 +64,7 @@ A shot keeps its picture and approval while its words and references stay the sa
     title: "How to start, watch and stop long jobs",
     text: `These return at once. Ask the status tool every few seconds until the work has ended.
 - drawing: characters_drawSheet, looks_drawSheet, places_drawPicture, worlds_drawOutfit, storyboard_draw. Watch pictures_status, stop pictures_stop. A paused episode queue says why; pictures_clearQueue forgets it. The step waitingForPress or waitingForRetry means that the user has to press the button in the chosen service's page in Chrome, so tell them.
-- writing by the app's AI: scripts_write, scripts_change, scripts_rewriteVersion, publish_writeText. Watch writing_status, stop writing_stop.
+- writing by the app's AI: scripts_write, scripts_change, scripts_rewriteVersion, takes_writeMovements, publish_writeText. Watch writing_status, stop writing_stop.
 - recording: voice_record. Watch voice_status, stop voice_stop.
 - video: video_make. Watch video_status, stop video_stop.
 - scheduling: publish_schedule. Watch publish_status. publish_stop works only before the first post is sent.
@@ -103,7 +104,9 @@ Who is seen speaking decides how many videos a shot needs:
 - nobody (narration, a voice from outside, a person seen from behind): all languages share one video.
 - one person: one video for each spoken language, because the lips differ.
 - two or more: the video model cannot give each their own voice. Choose the one who is seen speaking with scripts_setShotSpeaker, split the shot, or keep its picture with scripts_setShotVisual.
-scripts_setShotMovement sets the one small movement of a shot. These choices keep the script approved. They stay with a shot while the words of its picture stay the same; a new picture text clears the movement.
+scripts_setShotMovement sets the one small movement of a shot. takes_writeMovements has the app's AI write those that are missing. These choices keep the script approved. They stay with a shot while the words of its picture stay the same; a new picture text clears the movement.
+Rules for a movement:
+${MOVEMENT_RULES}
 stories_setSpeech sets, for each language of the story, if the video model speaks by itself (model) or if the lips follow the approved recording (recording), and which language is heard. stories_getSpeech reads it.`,
   },
   localVideo: {

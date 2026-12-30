@@ -8,6 +8,7 @@ import { VIEW_TOOL } from "./pictures/view-tool";
 import { PUBLISH_TOOLS } from "./publish/publish-tools";
 import { SCRIPT_TOOLS } from "./scripts/script-tools";
 import { TABGATE_TOOLS } from "./tabgate/tabgate-tools";
+import { TAKE_TOOLS } from "./takes/take-tools";
 import { VIDEO_TOOLS } from "./video/video-tools";
 import { VOICE_TOOLS } from "./voice/voice-tools";
 
@@ -20,6 +21,7 @@ export const APP_TOOLS: readonly AppTool[] = [
   VIEW_TOOL,
   ...SCRIPT_TOOLS,
   ...VOICE_TOOLS,
+  ...TAKE_TOOLS,
   ...VIDEO_TOOLS,
   ...PUBLISH_TOOLS,
   ...TABGATE_TOOLS,

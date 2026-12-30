@@ -63,7 +63,7 @@ export const SCRIPT_TOOLS = [
   defineTool({
     annotations: READ,
     description:
-      "Read what the app's AI is writing: a script or the text under a video. working, done, failed (with the problem) or idle. isWarning means that Gemini showed a warning, which holds back Gemini only and which only the user can lift, on tabgate's own page.",
+      "Read what the app's AI is writing: a script, the movements of its shots, or the text under a video. working, done, failed (with the problem) or idle. isWarning means that Gemini showed a warning, which holds back Gemini only and which only the user can lift, on tabgate's own page.",
     input: z.object({}),
     name: "writing_status",
     run: ({ chat }) => chat.state(),

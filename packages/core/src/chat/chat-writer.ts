@@ -18,7 +18,7 @@ export type ChatState =
     };
 
 /** What is being written. */
-export type ChatSubject = "script" | "text";
+export type ChatSubject = "movements" | "script" | "text";
 
 export interface ChatMessage {
   /** Put before the problem when this message fails, to say what is there despite it. */

@@ -377,6 +377,35 @@ describe("local video", () => {
   });
 });
 
+describe("videos of the shots", () => {
+  it("has the movements written, which keeps the script approved", async () => {
+    const { episodeId } = story;
+    await saveScript(app, story);
+    expect(await app.refused("takes_writeMovements", { episodeId })).toBe(
+      "Approve the script first",
+    );
+    await approveScript(app, story);
+    await app.ok("takes_writeMovements", { episodeId });
+    expect(await app.ok("writing_status")).toMatchObject({ subject: "movements" });
+    const clip = { movement: "She blinks", speaker: "nobody" };
+    app.messages.at(-1)?.hooks.onAnswer(
+      JSON.stringify({
+        clips: [
+          { clip: 1, ...clip },
+          { clip: 2, ...clip },
+        ],
+      }),
+    );
+    expect(await writingDone()).toMatchObject({ state: "done" });
+    const script = await scriptOf(app, story);
+    expect(script.approvedAt).not.toBeNull();
+    expect(script.scenes[0]?.shots).toMatchObject([
+      { movement: "She blinks" },
+      { movement: "She blinks" },
+    ]);
+  });
+});
+
 describe("writing with the app's AI", () => {
   it("starts, is watched and stops", async () => {
     const { episodeId } = story;
@@ -695,7 +724,7 @@ describe("help", () => {
       ...tools.map(({ description }) => description ?? ""),
     ].join(" ");
     const mentioned = written.match(
-      /\b(?:characters|episodes|help|localVideo|looks|pictures|places|projects|publish|scripts|stories|storyboard|tabgate|video|voice|worlds|writing)_[a-zA-Z]+/g,
+      /\b(?:characters|episodes|help|localVideo|looks|pictures|places|projects|publish|scripts|stories|storyboard|tabgate|takes|video|voice|worlds|writing)_[a-zA-Z]+/g,
     );
     expect([...new Set(mentioned)].filter((name) => !names.has(name))).toEqual([]);
   });

@@ -3,6 +3,7 @@ import type { ChatState } from "../../../../shared/chat";
 import { CHAT_STEP_TEXT } from "./chat-step-text";
 
 const ANSWERING_TEXT = {
+  movements: "The movements of the shots are being written.",
   script: "The script is being written. This can take a few minutes.",
   text: "The text of the post is being written.",
 } as const;
