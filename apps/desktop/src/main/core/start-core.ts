@@ -51,6 +51,13 @@ import { openPluginSettings } from "../services/plugin-settings-store";
 import { registerServiceHandlers } from "../services/service-handlers";
 import { openServiceState } from "../services/service-store";
 import { registerStoryboardHandlers, showQueueState } from "../storyboard/storyboard-handlers";
+import {
+  isTabgateRegistered,
+  registerTabgateHandlers,
+  showTabgateState,
+} from "../tabgate/tabgate-handlers";
+import { createTabgateLink } from "../tabgate/tabgate-link";
+import { createTabgateStore } from "../tabgate/tabgate-store";
 import { registerVideoHandlers, showVideoState } from "../video/video-handlers";
 import {
   createChosenSpeaker,
@@ -95,6 +102,12 @@ export const startCore = async (): Promise<void> => {
   const plugins = createPluginFolder(path.join(app.getPath("userData"), "plugins"));
   await plugins.load();
   registerServiceHandlers(services, plugins);
+  const tabgate = createTabgateLink({
+    isRegistered: isTabgateRegistered,
+    onChange: showTabgateState,
+    store: createTabgateStore(),
+  });
+  registerTabgateHandlers(tabgate, services.read);
   const pluginSettings = await openPluginSettings();
   registerPluginHandlers(services, pluginSettings, plugins);
   const recordings = path.join(app.getPath("userData"), "recordings");
@@ -225,6 +238,7 @@ export const startCore = async (): Promise<void> => {
     recorder.stop();
     video.stop();
     publisher.stop();
+    tabgate.close();
     quit.abort();
     void mcp.close();
     // Before the connection, so that the orders to stop still reach the extension.

@@ -11,6 +11,8 @@ import type { PublishJob } from "./publish";
 import type { PUBLISH_STATE_CHANNEL } from "./publish-channels";
 import type { QueueState } from "./storyboard";
 import type { QUEUE_STATE_CHANNEL } from "./storyboard-channels";
+import type { TabgateState } from "./tabgate";
+import type { TABGATE_STATE_CHANNEL } from "./tabgate-channels";
 import type { VideoJob } from "./video";
 import type { VIDEO_STATE_CHANNEL } from "./video-channels";
 import type { RecorderState } from "./voice";
@@ -26,5 +28,6 @@ export interface Broadcasts {
   [PUBLISH_STATE_CHANNEL]: PublishJob;
   [QUEUE_STATE_CHANNEL]: QueueState;
   [RECORDER_STATE_CHANNEL]: RecorderState;
+  [TABGATE_STATE_CHANNEL]: TabgateState;
   [VIDEO_STATE_CHANNEL]: VideoJob;
 }

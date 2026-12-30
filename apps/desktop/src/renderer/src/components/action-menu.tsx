@@ -17,8 +17,16 @@ export interface MenuAction {
   label: string;
 }
 
+/** An action that is done at once, without a dialog. */
+export interface RunAction {
+  isDestructive?: boolean;
+  isDisabled?: boolean;
+  label: string;
+  run: () => void;
+}
+
 interface ActionMenuProps {
-  actions: readonly MenuAction[];
+  actions: readonly (MenuAction | RunAction)[];
   /** The item that the actions belong to. */
   name: string;
 }
@@ -64,23 +72,32 @@ export const ActionMenu = ({ actions, name }: ActionMenuProps) => {
             }
           }}
         >
-          {actions.map(({ isDestructive = false, isDisabled = false, label }) => (
-            <DropdownMenuItem
-              disabled={isDisabled}
-              key={label}
-              onSelect={() => {
-                setOpenLabel(label);
-              }}
-              variant={isDestructive ? "destructive" : "default"}
-            >
-              {label}
-            </DropdownMenuItem>
-          ))}
+          {actions.map((action) => {
+            const { isDestructive = false, isDisabled = false, label } = action;
+            return (
+              <DropdownMenuItem
+                disabled={isDisabled}
+                key={label}
+                onSelect={() => {
+                  if ("run" in action) {
+                    action.run();
+                  } else {
+                    setOpenLabel(label);
+                  }
+                }}
+                variant={isDestructive ? "destructive" : "default"}
+              >
+                {label}
+              </DropdownMenuItem>
+            );
+          })}
         </DropdownMenuContent>
       </DropdownMenu>
-      {actions.map(({ dialog, label }) => (
-        <Fragment key={label}>{dialog(controlOf(label))}</Fragment>
-      ))}
+      {actions.map((action) =>
+        "dialog" in action ? (
+          <Fragment key={action.label}>{action.dialog(controlOf(action.label))}</Fragment>
+        ) : null,
+      )}
     </>
   );
 };

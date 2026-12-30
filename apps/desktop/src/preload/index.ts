@@ -99,6 +99,16 @@ import {
   TAKE_SHEET_CHANNEL,
 } from "../shared/storyboard-channels";
 import {
+  CANCEL_TABGATE_CONNECT_CHANNEL,
+  CONNECT_TABGATE_CHANNEL,
+  DISCONNECT_TABGATE_CHANNEL,
+  OPEN_TABGATE_CHANNEL,
+  READ_TABGATE_CHANNEL,
+  SAVE_TABGATE_CHANNEL,
+  TABGATE_STATE_CHANNEL,
+  TAKE_TABGATE_NOTICE_CHANNEL,
+} from "../shared/tabgate-channels";
+import {
   MAKE_VIDEO_CHANNEL,
   OPEN_VIDEO_CHANNEL,
   READ_VIDEO_CHANNEL,
@@ -243,6 +253,16 @@ const api: WindowApi = {
     stop: () => ipcRenderer.invoke(STOP_QUEUE_CHANNEL),
     takePlace: (input) => ipcRenderer.invoke(TAKE_PLACE_CHANNEL, input),
     takeSheet: (input) => ipcRenderer.invoke(TAKE_SHEET_CHANNEL, input),
+  },
+  tabgate: {
+    cancelConnect: () => ipcRenderer.invoke(CANCEL_TABGATE_CONNECT_CHANNEL),
+    connect: () => ipcRenderer.invoke(CONNECT_TABGATE_CHANNEL),
+    disconnect: () => ipcRenderer.invoke(DISCONNECT_TABGATE_CHANNEL),
+    onState: (onChange) => listen(TABGATE_STATE_CHANNEL, onChange),
+    open: (target) => ipcRenderer.invoke(OPEN_TABGATE_CHANNEL, target),
+    read: () => ipcRenderer.invoke(READ_TABGATE_CHANNEL),
+    save: (input) => ipcRenderer.invoke(SAVE_TABGATE_CHANNEL, input),
+    takeNotice: () => ipcRenderer.invoke(TAKE_TABGATE_NOTICE_CHANNEL),
   },
   video: {
     make: (episodeId) => ipcRenderer.invoke(MAKE_VIDEO_CHANNEL, episodeId),

@@ -1,5 +1,6 @@
 import { Outlet, useRouterState } from "@tanstack/react-router";
 import { motion, MotionConfig } from "motion/react";
+import { MovedNotice } from "@/features/tabgate/moved-notice";
 import { SidebarInset, SidebarProvider } from "@packages/ui/components/sidebar";
 import { Toaster } from "@packages/ui/components/sonner";
 import { AppSidebar } from "./app-sidebar";
@@ -33,6 +34,7 @@ export const AppLayout = () => {
           </SidebarInset>
         </div>
       </SidebarProvider>
+      <MovedNotice />
       <Toaster position="bottom-center" />
     </MotionConfig>
   );
