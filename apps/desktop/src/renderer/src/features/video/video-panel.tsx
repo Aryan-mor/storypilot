@@ -3,6 +3,7 @@ import { JobRunning } from "@/components/job-progress";
 import { ProblemText } from "@/components/problem-text";
 import { problemOf } from "@/lib/command-result";
 import type { Problem } from "@packages/core/problem";
+import type { Language } from "@packages/db/episodes/languages";
 import { Button } from "@packages/ui/components/button";
 import type { VideoJob, VideoState } from "../../../../shared/video";
 import { useVideoJob } from "./use-video-state";
@@ -19,7 +20,7 @@ const progressOf = (job: VideoJob, episodeId: string): string => {
 
 interface VideoPanelProps {
   episodeId: string;
-  language?: "en" | "fa";
+  language?: Language;
   onChanged: () => Promise<void>;
   saved: VideoState;
 }

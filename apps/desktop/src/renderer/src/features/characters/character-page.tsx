@@ -11,6 +11,7 @@ import { NotFoundPage } from "@/layout/not-found-page";
 import { PageHeader } from "@/layout/page-header";
 import { CHARACTERS } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
+import type { Language } from "@packages/db/episodes/languages";
 import { characterActions, type Character } from "./character-actions";
 import { kindNameOf } from "./character-filters";
 import { LookSection } from "./look-section";
@@ -47,11 +48,17 @@ const Facts = ({ description, facePhoto, name, voice }: Character) => (
 interface CharacterPageProps {
   characterId: string;
   characters: CommandOutput<"characters.list">;
+  extraLanguages: readonly Language[];
   savedWork: ChromeWork;
 }
 
 /** Everything about one character. */
-export const CharacterPage = ({ characterId, characters, savedWork }: CharacterPageProps) => {
+export const CharacterPage = ({
+  characterId,
+  characters,
+  extraLanguages,
+  savedWork,
+}: CharacterPageProps) => {
   const router = useRouter();
   const reload = (): Promise<void> => router.invalidate();
   const { isBusy, work } = useChromeWork(savedWork);
@@ -63,12 +70,12 @@ export const CharacterPage = ({ characterId, characters, savedWork }: CharacterP
     return <NotFoundPage />;
   }
   const { id, name, world } = character;
-  const { addLook, chooseVoice, edit, englishVoice, facePhoto, persianVoice, remove } =
-    characterActions({
-      character,
-      onChanged: reload,
-      onDeleted: () => router.navigate({ to: `/${CHARACTERS.slug}` }),
-    });
+  const { addLook, chooseVoice, edit, extraVoices, facePhoto, remove } = characterActions({
+    character,
+    extraLanguages,
+    onChanged: reload,
+    onDeleted: () => router.navigate({ to: `/${CHARACTERS.slug}` }),
+  });
 
   return (
     <>
@@ -79,8 +86,9 @@ export const CharacterPage = ({ characterId, characters, savedWork }: CharacterP
             <ActionButton action={addLook} icon={Plus} variant="default" />
             <ActionButton action={edit} icon={Pencil} />
             <ActionButton action={chooseVoice} icon={AudioLines} />
-            <ActionButton action={persianVoice} icon={AudioLines} />
-            <ActionButton action={englishVoice} icon={AudioLines} />
+            {extraVoices.map((action) => (
+              <ActionButton action={action} icon={AudioLines} key={action.label} />
+            ))}
             <ActionButton action={facePhoto} icon={ScanFace} />
             <ActionMenu actions={[remove]} name={name} />
           </>

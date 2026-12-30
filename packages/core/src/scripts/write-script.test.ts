@@ -107,7 +107,10 @@ const savedScript = () => {
 
 beforeEach(() => {
   db = openDatabase(":memory:", MIGRATIONS);
-  story = insertStory(db, insertProject(db, "Shop").id, "Late letter");
+  story = insertStory(db, insertProject(db, "Shop").id, "Late letter", undefined, {
+    languages: ["en", "fa"],
+    originalLanguage: "fa",
+  });
   episode = insertEpisode(db, story.id);
   mina = insertCharacter(db, TEXT);
   chooseCast(db, episode.id, [mina.id]);
@@ -211,11 +214,11 @@ describe("script from Gemini", () => {
 
   it("keeps its idea and language when a new one fails", () => {
     start({ idea: "Only typed", language: "en" });
-    expect(findEpisode(db, episode.id)).toMatchObject({ idea: "Only typed", language: "en" });
+    expect(findEpisode(db, episode.id)).toMatchObject({ idea: "Only typed", language: "fa" });
     answer(ANSWER);
     start();
     answer({});
-    expect(findEpisode(db, episode.id)).toMatchObject({ idea: "Only typed", language: "en" });
+    expect(findEpisode(db, episode.id)).toMatchObject({ idea: "Only typed", language: "fa" });
     start();
     answer(ANSWER);
     expect(findEpisode(db, episode.id)).toMatchObject(WISH);
@@ -333,7 +336,7 @@ describe("the places of a script", () => {
     approveEpisodeScript(db, episode.id, savedScript().id);
     const { places, scenes, ...rest } = savedScript();
     const script = { ...rest, places, scenes };
-    const input = { episodeId: episode.id, idea: "A letter", language: "en", script };
+    const input = { episodeId: episode.id, idea: "A letter", language: "fa", script };
     expect(runCommand({ db }, "scripts.save", input)).toMatchObject({ ok: true });
     expect(savedScript().places.map(({ placeId }) => placeId)).toEqual(
       places.map(({ placeId }) => placeId),
@@ -425,7 +428,7 @@ describe("the looks of a script", () => {
     answer(withLook("c1.2"));
     expect(names()).toEqual([null, null, "hurt"]);
     const { id: _id, approvedAt: _approvedAt, ...script } = savedScript();
-    const input = { episodeId: episode.id, idea: "A letter", language: "en", script };
+    const input = { episodeId: episode.id, idea: "A letter", language: "fa", script };
     expect(runCommand({ db }, "scripts.save", input)).toMatchObject({ ok: true });
     expect(names()).toEqual([null, null, "hurt"]);
 
@@ -597,7 +600,7 @@ describe("script commands", () => {
       },
     ];
     const script = { ...rest, scenes: [{ ...scene, shots }] };
-    const input = { idea: "A letter", language: "en", script, episodeId: episode.id };
+    const input = { idea: "A letter", language: "fa", script, episodeId: episode.id };
     return runCommand({ db }, "scripts.save", input);
   };
 
@@ -605,7 +608,7 @@ describe("script commands", () => {
     expect(save(null)).toMatchObject({ ok: true, value: { script: { approvedAt: null } } });
     expect(runCommand({ db }, "scripts.get", { episodeId: episode.id })).toMatchObject({
       ok: true,
-      value: { idea: "A letter", language: "en" },
+      value: { idea: "A letter", language: "fa" },
     });
   });
 

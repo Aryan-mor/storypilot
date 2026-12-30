@@ -2,13 +2,14 @@ import { z } from "zod";
 import { characterIdSchema } from "@packages/db/characters/character-id";
 import type { Database } from "@packages/db/database";
 import { episodeIdSchema, type EpisodeId } from "@packages/db/episodes/episode-id";
-import { LANGUAGES, otherLanguage } from "@packages/db/episodes/languages";
+import { languageSchema, type Language } from "@packages/db/episodes/languages";
 import { EPISODE_ENDINGS, isQuestionEnding } from "@packages/db/scripts/endings";
 import { findScript, setScriptEnding, setScriptVote } from "@packages/db/scripts/query";
 import { shotIdSchema } from "@packages/db/scripts/script-id";
 import { findScriptVersion, saveScriptVersion } from "@packages/db/scripts/version-query";
 import { defineCommand } from "../define-command";
 import { mustFindEpisode } from "../episodes/must-find-episode";
+import { mustEpisodeLanguage, storyOfEpisode } from "../stories/story-languages";
 import { readCast } from "./cast";
 import { keepScript } from "./keep-script";
 import { resolveLooks } from "./known-looks";
@@ -49,7 +50,7 @@ const versionLineSchema = z.object({
 const mustMatchSource = (
   db: Database,
   episodeId: EpisodeId,
-  language: (typeof LANGUAGES)[number],
+  language: Language,
   lines: readonly z.infer<typeof versionLineSchema>[],
   options: readonly string[],
   question: string,
@@ -58,11 +59,9 @@ const mustMatchSource = (
   if (!script) {
     throw new Error("This episode has no script yet");
   }
+  mustEpisodeLanguage(db, episodeId, language);
   if (language === sourceLanguage(db, episodeId)) {
     throw new Error("The source language is the script itself");
-  }
-  if (language !== otherLanguage(sourceLanguage(db, episodeId))) {
-    throw new Error("This episode can only add the other language");
   }
   const shots = script.scenes.flatMap(({ shots: ofScene }) => ofScene);
   const expected = shots.flatMap((shot) =>
@@ -98,16 +97,22 @@ export const SCRIPT_COMMANDS = {
     effect: "delete",
     input: z.object({
       idea: z.string().trim().min(1).max(MAX_IDEA_LENGTH).describe("What happens in the episode"),
-      language: z.enum(LANGUAGES).describe("The language of the spoken lines"),
+      language: languageSchema
+        .optional()
+        .describe("The language of the spoken lines. Left out, the original language of the story"),
       script: scriptSchema,
       episodeId: episodeIdSchema,
     }),
     run: ({ db }, { idea, language, script, episodeId }) => {
+      const original = storyOfEpisode(db, episodeId).originalLanguage;
+      if (language !== undefined && language !== original) {
+        throw new Error("The script is written in the original language of the story");
+      }
       const resolved = resolveLooks(
         readCast(db, episodeId),
         resolvePlaces(readKnownPlaces(db, episodeId), script),
       );
-      keepScript(db, episodeId, { ending: script.ending, idea, language }, resolved);
+      keepScript(db, episodeId, { ending: script.ending, idea, language: original }, resolved);
       return readScript(db, episodeId);
     },
   }),
@@ -147,8 +152,9 @@ export const SCRIPT_COMMANDS = {
     description:
       "Read the extra-language spoken lines of an episode: ending, hook, vote, and each line with its shot id and position. null when that language is not written yet. A version without approvedAt still waits for the user. needsReview means the source script changed and the owner must read the lines again. question and options are empty when the source ending is not a question.",
     effect: "read",
-    input: z.object({ episodeId: episodeIdSchema, language: z.enum(LANGUAGES) }),
+    input: z.object({ episodeId: episodeIdSchema, language: languageSchema }),
     run: ({ db }, { episodeId, language }) => {
+      mustEpisodeLanguage(db, episodeId, language);
       const version = findScriptVersion(db, episodeId, language);
       if (!version) {
         return null;
@@ -163,7 +169,7 @@ export const SCRIPT_COMMANDS = {
     input: z.object({
       episodeId: episodeIdSchema,
       hook: z.string().trim().min(1).max(TEXT_LENGTHS.hook),
-      language: z.enum(LANGUAGES),
+      language: languageSchema,
       lines: z.array(versionLineSchema).min(1),
       options: z
         .array(z.string().trim().min(1).max(TEXT_LENGTHS.option))

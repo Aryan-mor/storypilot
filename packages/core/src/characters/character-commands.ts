@@ -15,7 +15,7 @@ import {
 import type { Character, Look } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
-import { LANGUAGES } from "@packages/db/episodes/languages";
+import { languageSchema } from "@packages/db/episodes/languages";
 import { findEpisode } from "@packages/db/episodes/query";
 import { isInScript } from "@packages/db/scripts/query";
 import { chooseCharacterVoice, listCharacterVoices } from "@packages/db/voices/query";
@@ -25,6 +25,7 @@ import { addToCast } from "../episodes/choose-cast";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { nameSchema } from "../name-schema";
 import { mustFindStory } from "../stories/must-find-story";
+import { mustKnownLanguageInUse } from "../stories/story-languages";
 import { checkKind, worldOfNew } from "../worlds/check-world";
 import {
   MAX_CHARACTER_NAME_LENGTH,
@@ -68,12 +69,13 @@ export const CHARACTER_COMMANDS = {
     effect: "write",
     input: z.object({
       id: characterIdSchema,
-      language: z.enum(LANGUAGES).optional(),
+      language: languageSchema.optional(),
       voice: nameSchema("Enter a voice", MAX_VOICE_LENGTH),
     }),
     run: ({ db }, { id, language, voice }) => {
       mustFindCharacter(db, id);
       if (language) {
+        mustKnownLanguageInUse(db, language);
         chooseCharacterVoice(db, id, language, voice);
       } else {
         chooseVoice(db, id, voice);

@@ -71,8 +71,12 @@ describe("an end card", () => {
   it.each([
     ["en", "To be continued"],
     ["fa", "ادامه دارد"],
+    ["de", "Fortsetzung folgt"],
+    ["tr", "Devam edecek"],
     ["en", "The End"],
     ["fa", "پایان"],
+    ["de", "Ende"],
+    ["tr", "Son"],
   ] as const)("shows and speaks only %s %s", (language, title) => {
     const card = { title };
     expect(cardNarration(card, language)).toBe(title);

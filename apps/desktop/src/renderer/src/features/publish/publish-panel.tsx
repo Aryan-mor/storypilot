@@ -16,6 +16,7 @@ import {
   postContent,
   toHashtags,
 } from "@packages/core/publish/publish-limits";
+import type { Language } from "@packages/db/episodes/languages";
 import { Button } from "@packages/ui/components/button";
 import type { PublishJob, PublishView } from "../../../../shared/publish";
 import type { VideoState } from "../../../../shared/video";
@@ -66,7 +67,7 @@ interface PublishPanelProps {
   isBusy: boolean;
   /** The tab is in view, which is when Postiz is asked. */
   isOpen: boolean;
-  language: "en" | "fa";
+  language: Language;
   onChanged: () => Promise<void>;
   saved: PublishView;
   savedText: CommandOutput<"publish.getText">;

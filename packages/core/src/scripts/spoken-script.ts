@@ -1,20 +1,14 @@
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import { storyLanguage, type Language } from "@packages/db/episodes/languages";
+import type { Language } from "@packages/db/episodes/languages";
 import { findScript, type SavedShot, type Script } from "@packages/db/scripts/query";
 import { findScriptVersion, type ScriptVersion } from "@packages/db/scripts/version-query";
 import { mustFindEpisode } from "../episodes/must-find-episode";
-
-export const sourceLanguageOf = (
-  language: Language | null,
-  question: string | undefined,
-  hook = "",
-): Language => storyLanguage(language, question !== undefined && question !== "" ? question : hook);
+import { mustFindStory } from "../stories/must-find-story";
 
 export const sourceLanguage = (db: Database, episodeId: EpisodeId): Language => {
-  const { language } = mustFindEpisode(db, episodeId);
-  const script = findScript(db, episodeId);
-  return sourceLanguageOf(language, script?.question, script?.hook);
+  const episode = mustFindEpisode(db, episodeId);
+  return episode.language ?? mustFindStory(db, episode.storyId).originalLanguage;
 };
 
 const overlayShot = (shot: SavedShot, version: ScriptVersion): SavedShot => ({
@@ -40,10 +34,7 @@ export const findSpokenScript = (
   if (!script) {
     return undefined;
   }
-  if (
-    language ===
-    sourceLanguageOf(mustFindEpisode(db, episodeId).language, script.question, script.hook)
-  ) {
+  if (language === sourceLanguage(db, episodeId)) {
     return script;
   }
   const version = findScriptVersion(db, episodeId, language);

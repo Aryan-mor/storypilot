@@ -1,8 +1,11 @@
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { z } from "zod";
 import { geminiChatPathSchema } from "@packages/protocol/chat";
 import { flowProjectPathSchema } from "@packages/protocol/flow-project";
 import { brandedText } from "../branded-text";
 import { lookId, looks } from "../characters/table";
+import { LANGUAGES, languageSchema, type Language } from "../episodes/languages";
+import { jsonText } from "../json-text";
 import { projectId, projects } from "../projects/table";
 import { worldColumn } from "../worlds/world-column";
 import { storyIdSchema } from "./story-id";
@@ -21,6 +24,10 @@ export const stories = sqliteTable(
     /** Empty until the first message of the story opens a chat in Gemini. */
     geminiChatPath: geminiChatPath("gemini_chat_path"),
     id: storyId("id").primaryKey(),
+    /** Ordered languages of the story. Always includes the original. */
+    languages: jsonText(z.array(languageSchema).min(1))("languages").notNull(),
+    /** The language the scripts are written in. */
+    originalLanguage: text("original_language", { enum: LANGUAGES }).notNull(),
     projectId: projectId("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "restrict" }),
@@ -31,6 +38,11 @@ export const stories = sqliteTable(
 );
 
 export type Story = typeof stories.$inferSelect;
+
+export interface StoryLanguages {
+  languages: readonly Language[];
+  originalLanguage: Language;
+}
 
 /** The looks that belong to one story, because its script added them. All others are for every story. */
 export const storyLooks = sqliteTable(

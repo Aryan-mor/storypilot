@@ -13,6 +13,7 @@ import { chatOf } from "../chat/story-chat";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { mustFindStory } from "../stories/must-find-story";
+import { mustEpisodeLanguage } from "../stories/story-languages";
 import { adoptPlaces } from "../storyboard/adopt-places";
 import { mustFindWorld } from "../worlds/must-find-world";
 import { readCast } from "./cast";
@@ -29,7 +30,11 @@ export interface ScriptTools {
   db: Database;
 }
 
-const toBrief = (db: Database, { id, number, storyId }: Episode, wish: ScriptWish): StoryBrief => {
+const toBrief = (
+  db: Database,
+  { id, number, storyId }: Episode,
+  wish: ScriptWish & { language: Language },
+): StoryBrief => {
   const { title, world } = mustFindStory(db, storyId);
   return {
     ...wish,
@@ -96,11 +101,13 @@ export const startScript = (
 ): Problem | { ok: true } => {
   const { db } = tools;
   const episode = mustFindEpisode(db, episodeId);
+  const language = mustFindStory(db, episode.storyId).originalLanguage;
+  const nextWish = { ...wish, language };
   if (!findScript(db, episodeId)) {
     // Keeps what the user typed. A script that is there still belongs to the old idea.
-    describeEpisode(db, episodeId, { idea: wish.idea, language: wish.language });
+    describeEpisode(db, episodeId, { idea: nextWish.idea, language });
   }
-  const brief = toBrief(db, episode, wish);
+  const brief = toBrief(db, episode, nextWish);
   return ask(tools, episode, brief, writePrompt(brief, readEnding(db, episode)));
 };
 
@@ -150,6 +157,7 @@ export const approveEpisodeVersion = (
   episodeId: EpisodeId,
   language: Language,
 ): void => {
+  mustEpisodeLanguage(db, episodeId, language);
   const version = findScriptVersion(db, episodeId, language);
   if (!version) {
     throw new Error("This language has no lines yet. Write them first");

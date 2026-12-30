@@ -1,4 +1,4 @@
-import type { Language } from "@packages/db/episodes/languages";
+import { languageWriting, type Language } from "@packages/db/episodes/languages";
 import { isQuestionEnding, type EpisodeEnding } from "@packages/db/scripts/endings";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
@@ -22,11 +22,6 @@ import {
   WANTED_SECONDS,
   WANTED_SHOTS,
 } from "./script-limits";
-
-const LANGUAGE_RULES = {
-  en: "natural spoken English, never literary",
-  fa: "colloquial spoken Persian (محاوره‌ای), never literary",
-} as const satisfies Record<Language, string>;
 
 const EXAMPLE = {
   hook: "...",
@@ -82,7 +77,7 @@ const closeRules = (ending: EpisodeEnding): string => {
 };
 
 const rules = ({ ending, language, world }: StoryBrief): string => `Rules for the story:
-- ${spokenFields(ending)} are in ${LANGUAGE_RULES[language]}. Everything else is in English.
+- ${spokenFields(ending)} are in ${languageWriting(language)}. Everything else is in English.
 - One thread that holds together: one situation, one or two places if possible (a changed place does not count), every line following the one before.
 - ${WANTED_SECONDS.min} to ${WANTED_SECONDS.max} seconds when spoken, in ${WANTED_SHOTS.min} to ${WANTED_SHOTS.max} shots. A shot is one still picture and has 1 to 3 short lines, never none.
 - A scene is one place at one time. Keep scenes short, with at most two different speakers in each, and count the narrator as one.

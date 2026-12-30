@@ -4,15 +4,9 @@ import { OptionField } from "@/components/option-field";
 import { ProblemText } from "@/components/problem-text";
 import { useSaving } from "@/lib/use-saving";
 import { MAX_IDEA_LENGTH } from "@packages/core/scripts/script-limits";
-import { LANGUAGES, type Language } from "@packages/db/episodes/languages";
 import { EPISODE_ENDINGS, type EpisodeEnding } from "@packages/db/scripts/endings";
 import { Button } from "@packages/ui/components/button";
 import { Textarea } from "@packages/ui/components/textarea";
-
-const LANGUAGE_TITLES = {
-  en: "English",
-  fa: "Persian",
-} as const satisfies Record<Language, string>;
 
 export const endingTitle = (ending: EpisodeEnding): string => {
   switch (ending) {
@@ -39,7 +33,6 @@ const endingHint = (ending: EpisodeEnding): string => {
 export interface ScriptWishText {
   ending: EpisodeEnding;
   idea: string;
-  language: Language;
 }
 
 interface ScriptFormProps {
@@ -52,8 +45,7 @@ interface ScriptFormProps {
 export const ScriptForm = ({ firstWish, isBusy, onSubmit }: ScriptFormProps) => {
   const [ending, setEnding] = useState(firstWish.ending);
   const [idea, setIdea] = useState(firstWish.idea);
-  const [language, setLanguage] = useState(firstWish.language);
-  const { isSaving, problem, submit } = useSaving(() => onSubmit({ ending, idea, language }));
+  const { isSaving, problem, submit } = useSaving(() => onSubmit({ ending, idea }));
 
   return (
     <form className="space-y-4" onSubmit={submit}>
@@ -72,25 +64,14 @@ export const ScriptForm = ({ firstWish, isBusy, onSubmit }: ScriptFormProps) => 
           />
         )}
       </Field>
-      <div className="flex flex-wrap gap-4">
-        <div className="max-w-48">
-          <OptionField
-            label="Language"
-            onChange={setLanguage}
-            options={LANGUAGES}
-            titleOf={(option) => LANGUAGE_TITLES[option]}
-            value={language}
-          />
-        </div>
-        <div className="max-w-56">
-          <OptionField
-            label="Ending"
-            onChange={setEnding}
-            options={EPISODE_ENDINGS}
-            titleOf={endingTitle}
-            value={ending}
-          />
-        </div>
+      <div className="max-w-56">
+        <OptionField
+          label="Ending"
+          onChange={setEnding}
+          options={EPISODE_ENDINGS}
+          titleOf={endingTitle}
+          value={ending}
+        />
       </div>
       <ProblemText problem={problem} />
       <Button disabled={isBusy || isSaving || idea.trim() === ""} type="submit">
