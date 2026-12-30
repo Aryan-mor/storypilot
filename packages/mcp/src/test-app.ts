@@ -8,6 +8,7 @@ import { createChatWriter } from "@packages/core/chat/chat-writer";
 import { createPictureMaker } from "@packages/core/pictures/picture-maker";
 import type { PictureHooks, PictureTask } from "@packages/core/pictures/picture-source";
 import { createPublisher } from "@packages/core/publish/publisher";
+import { createRenderQueue } from "@packages/core/render-queue/render-queue";
 import { createPictureQueue } from "@packages/core/storyboard/picture-queue";
 import { createTakeMaker } from "@packages/core/takes/take-maker";
 import { createVideoMaker } from "@packages/core/video/video-maker";
@@ -170,6 +171,21 @@ export const createTestApp = async () => {
     folders: { logs: path.join(root, "logs"), pictures: folder, recordings },
     onChange: () => undefined,
   });
+  const renderQueue = createRenderQueue({
+    countdownSeconds: 0,
+    db,
+    isSendingPost: () => false,
+    pollMs: 10,
+    power: {
+      getIdleSeconds: () => 600,
+      keepAwake: () => undefined,
+      runAfterAction: () => Promise.resolve(),
+    },
+    qualityCheck: () => Promise.resolve({ ok: true }),
+    readTempC: () => Promise.resolve(55),
+    takes,
+    video,
+  });
   const services: AppServices = {
     chat,
     clothes: { anime: ofEveryKind, real: ofEveryKind, webtoon: ofEveryKind },
@@ -180,6 +196,7 @@ export const createTestApp = async () => {
     publisher,
     queue,
     recorder,
+    renderQueue,
     tabgate: { read: () => Promise.resolve(tabgate) },
     takes,
     video,
@@ -282,6 +299,7 @@ export const createTestApp = async () => {
     onChange,
     pictures,
     refused,
+    renderQueue,
     rendering,
     root,
     settle,

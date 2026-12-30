@@ -474,6 +474,42 @@ describe("videos of the shots", () => {
 
     await app.ok("takes_stop");
   });
+
+  it("queues, reorders, configures, starts, stops and summarizes render queue runs", async () => {
+    const { episodeId } = story;
+    const first = await app.ok<{ id: string }>("renderQueue_add", { episodeId, languages: ["en"] });
+    const second = await app.ok<{ id: string }>("renderQueue_add", {
+      episodeId,
+      languages: ["fa"],
+    });
+    const moved = await app.ok<{ id: string }[]>("renderQueue_move", {
+      id: second.id,
+      toIndex: 0,
+    });
+    expect(moved.map(({ id }) => id)).toEqual([second.id, first.id]);
+    const removed = await app.ok<{ id: string }[]>("renderQueue_remove", { id: second.id });
+    expect(removed.map(({ id }) => id)).toEqual([first.id]);
+
+    const options = await app.ok<{ coolStartTempC: number; screensOffEnabled: boolean }>(
+      "renderQueue_setOptions",
+      { coolStartTempC: 82 },
+    );
+    expect(options).toMatchObject({ coolStartTempC: 82, screensOffEnabled: false });
+
+    const after = await app.ok<{ afterAction: string }>("renderQueue_setAfter", {
+      afterAction: "nothing",
+    });
+    expect(after.afterAction).toBe("nothing");
+
+    await app.ok("renderQueue_start", { autoApprove: false });
+    const done = await app.settle<{ state: string }>(
+      "renderQueue_status",
+      ({ state }) => state !== "idle",
+    );
+    expect(done.state).toBe("idle");
+    expect(await app.ok("renderQueue_summary")).toMatchObject({ afterActionTaken: "nothing" });
+    await app.ok("renderQueue_stop");
+  });
 });
 
 describe("writing with the app's AI", () => {

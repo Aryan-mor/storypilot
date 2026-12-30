@@ -4,6 +4,7 @@ import type { CoreContext } from "@packages/core/define-command";
 import type { PictureMaker } from "@packages/core/pictures/picture-maker";
 import type { PostizAccess } from "@packages/core/publish/publish-views";
 import type { Publisher } from "@packages/core/publish/publisher";
+import type { RenderQueue } from "@packages/core/render-queue/render-queue";
 import type { PictureQueue } from "@packages/core/storyboard/picture-queue";
 import type { TakeMaker } from "@packages/core/takes/take-maker";
 import type { VideoMaker } from "@packages/core/video/video-maker";
@@ -27,6 +28,7 @@ export interface AppServices {
   publisher: Publisher;
   queue: PictureQueue;
   recorder: VoiceRecorder;
+  renderQueue: RenderQueue;
   /** Only read: connecting tabgate is the user's. */
   tabgate: { read: () => Promise<TabgateReport> };
   takes: TakeMaker;

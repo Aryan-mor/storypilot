@@ -6,6 +6,7 @@ import { CHOOSE_TOOLS } from "./pictures/choose-tools";
 import { DRAW_TOOLS } from "./pictures/draw-tools";
 import { VIEW_TOOL } from "./pictures/view-tool";
 import { PUBLISH_TOOLS } from "./publish/publish-tools";
+import { RENDER_QUEUE_TOOLS } from "./render-queue/render-queue-tools";
 import { SCRIPT_TOOLS } from "./scripts/script-tools";
 import { TABGATE_TOOLS } from "./tabgate/tabgate-tools";
 import { TAKE_TOOLS } from "./takes/take-tools";
@@ -22,6 +23,7 @@ export const APP_TOOLS: readonly AppTool[] = [
   ...SCRIPT_TOOLS,
   ...VOICE_TOOLS,
   ...TAKE_TOOLS,
+  ...RENDER_QUEUE_TOOLS,
   ...VIDEO_TOOLS,
   ...PUBLISH_TOOLS,
   ...TABGATE_TOOLS,

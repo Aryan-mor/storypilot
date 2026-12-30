@@ -68,8 +68,9 @@ A shot keeps its picture and approval while its words and references stay the sa
 - recording: voice_record. Watch voice_status, stop voice_stop.
 - video: video_make. Watch video_status, stop video_stop.
 - shot videos (takes): takes_make. Watch takes_status, stop takes_stop. takes_view shows start, middle and end frames; takes_approve approves one; takes_delete removes one.
+- render queue (batch / night runs): renderQueue_add, renderQueue_remove, renderQueue_move, renderQueue_start, renderQueue_status, renderQueue_stop, renderQueue_setAfter, renderQueue_setOptions, renderQueue_summary. Only the render queue retries failed shots (up to its configured try limits) and pauses to cool the GPU.
 - scheduling: publish_schedule. Watch publish_status. publish_stop works only before the first post is sent.
-Only one job of each of these five runs at a time, and it is shared with the user, who sees your work in the app. Nothing is tried again by itself.
+Only one job of each of these runs at a time, and it is shared with the user, who sees your work in the app. Individual jobs do not retry by themselves; the render queue retries failed shot videos within its time budget and try limits.
 Gemini and Google Flow are used through tabgate (topic tabgate), which runs one request at a time, also for other programs, so drawing and writing can wait in line (step inLine). pictures_stop and writing_stop also cancel the request there. What was already sent to Google can still arrive.`,
   },
   errors: {

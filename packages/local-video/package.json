@@ -11,6 +11,7 @@
     "./computer": "./src/computer.ts",
     "./engine": "./src/engine.ts",
     "./engine-link": "./src/engine-link.ts",
+    "./graphics-card": "./src/graphics-card.ts",
     "./log-files": "./src/log-files.ts",
     "./stand-in": "./src/stand-in.ts",
     "./take-format": "./src/take-format.ts",

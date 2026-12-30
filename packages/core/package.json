@@ -37,6 +37,7 @@
     "./publish/publisher": "./src/publish/publisher.ts",
     "./publish/text-schema": "./src/publish/text-schema.ts",
     "./publish/write-text": "./src/publish/write-text.ts",
+    "./render-queue/render-queue": "./src/render-queue/render-queue.ts",
     "./scripts/rewrite-version": "./src/scripts/rewrite-version.ts",
     "./scripts/script-prompt": "./src/scripts/script-prompt.ts",
     "./scripts/script-limits": "./src/scripts/script-limits.ts",

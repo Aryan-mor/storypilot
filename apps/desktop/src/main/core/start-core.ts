@@ -1,10 +1,12 @@
 import { app, ipcMain } from "electron";
+import { stat } from "node:fs/promises";
 import path from "node:path";
 import { createChatWriter } from "@packages/core/chat/chat-writer";
 import { runCommand } from "@packages/core/commands";
 import type { CoreContext } from "@packages/core/define-command";
 import { createPictureMaker } from "@packages/core/pictures/picture-maker";
 import { createPublisher } from "@packages/core/publish/publisher";
+import { createRenderQueue } from "@packages/core/render-queue/render-queue";
 import { adoptOldPlaces } from "@packages/core/storyboard/adopt-places";
 import { createPictureQueue, savedWarning } from "@packages/core/storyboard/picture-queue";
 import { createTakeMaker } from "@packages/core/takes/take-maker";
@@ -14,6 +16,7 @@ import { outfitCopier } from "@packages/core/worlds/outfit-pictures";
 import { closeDatabase, openDatabase } from "@packages/db/database";
 import { listPosts } from "@packages/db/posts/query";
 import { createEngineLink } from "@packages/local-video/engine-link";
+import { readCard } from "@packages/local-video/graphics-card";
 import { createWangpEngine } from "@packages/local-video/wangp/wangp-engine";
 import { MCP_PORT } from "@packages/mcp/address";
 import { tokenSchema } from "@packages/mcp/door/token";
@@ -27,6 +30,7 @@ import { registerChatHandlers, showChatState } from "../chat/chat-handlers";
 import { createEncryptedStore } from "../encrypted-store";
 import { registerLocalVideoHandlers } from "../local-video/local-video-handlers";
 import { localVideoStore } from "../local-video/local-video-store";
+import { createDesktopPowerControl } from "../local-video/power-control";
 import { registerMcpHandlers } from "../mcp/mcp-handlers";
 import { registerPictureHandlers, showPictureState } from "../pictures/picture-handlers";
 import { registerPlaceHandlers } from "../places/place-handlers";
@@ -101,18 +105,19 @@ export const startCore = async (): Promise<void> => {
     speak,
   });
   registerVoiceHandlers({ db, folder: recordings, recorder, speak });
+  const localVideo = createEngineLink({
+    createEngine: (engineFolder) => createWangpEngine({ folder: engineFolder }),
+    store: localVideoStore,
+  });
   const videos = path.join(app.getPath("userData"), "videos");
   const video = createVideoMaker({
     db,
     folders: { audio: AUDIO, fonts: FONTS, pictures: folder, recordings, videos },
     onChange: showVideoState,
+    takesFolder: () => localVideo.current()?.takesFolder,
   });
   await video.removeLeftovers();
   registerVideoHandlers(video);
-  const localVideo = createEngineLink({
-    createEngine: (engineFolder) => createWangpEngine({ folder: engineFolder }),
-    store: localVideoStore,
-  });
   const localVideoLogs = path.join(app.getPath("logs"), "local-video");
   registerLocalVideoHandlers(localVideo, localVideoLogs);
   const takes = createTakeMaker({
@@ -123,6 +128,21 @@ export const startCore = async (): Promise<void> => {
   });
   await takes.removeLeftovers();
   registerTakesHandlers(db, takes);
+  const power = createDesktopPowerControl();
+  const renderQueue = createRenderQueue({
+    db,
+    isSendingPost: () => listPosts(db).some(({ state }) => state === "sending"),
+    power,
+    qualityCheck: async (file) => {
+      const info = await stat(file).catch(() => undefined);
+      return info && info.size > 0
+        ? { ok: true }
+        : { ok: false, reason: "Output file is empty or missing" };
+    },
+    readTempC: async () => (await readCard())?.temperature ?? null,
+    takes,
+    video,
+  });
   const quit = new AbortController();
   const jobs = createTabgateJobs(quit.signal);
   const tabgateTools = { accounts: readAccounts, connection: tabgateStore.current, jobs };
@@ -185,6 +205,7 @@ export const startCore = async (): Promise<void> => {
       publisher,
       queue,
       recorder,
+      renderQueue,
       tabgate: {
         read: async () => ({
           ...(await tabgate.readWithVersion()),
@@ -239,6 +260,7 @@ export const startCore = async (): Promise<void> => {
     // First, so closing the connection is not taken for a failed picture.
     queue.close();
     recorder.stop();
+    renderQueue.stop();
     takes.stop();
     video.stop();
     publisher.stop();
