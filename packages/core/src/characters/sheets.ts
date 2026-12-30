@@ -14,7 +14,7 @@ import {
   type Subject,
 } from "@packages/db/worlds/worlds";
 import type { PictureFile } from "@packages/pictures/picture-file";
-import { libraryFlowTarget } from "../library/library-flow-target";
+import { libraryPictureProject } from "../library/library-picture-project";
 import { readPicture, savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
@@ -183,7 +183,7 @@ export const startSheet = async (
     onSaved: keep,
     references: attached,
     request: { prompt: whole, shape: "16:9", size: "2k" },
-    target: libraryFlowTarget(db),
+    target: libraryPictureProject(db),
   });
 };
 

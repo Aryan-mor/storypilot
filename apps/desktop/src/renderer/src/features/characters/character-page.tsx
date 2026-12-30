@@ -4,8 +4,8 @@ import { ActionButton } from "@/components/action-button";
 import { ActionMenu } from "@/components/action-menu";
 import { BackLink } from "@/components/back-link";
 import { SavedPicture } from "@/components/saved-picture";
-import { ChromeStatus } from "@/features/chrome-work/chrome-status";
-import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
+import { useWork, type Work } from "@/features/work/use-work";
+import { WorkStatus } from "@/features/work/work-status";
 import { useWorldName, useWorlds } from "@/features/worlds/use-worlds";
 import { NotFoundPage } from "@/layout/not-found-page";
 import { PageHeader } from "@/layout/page-header";
@@ -49,7 +49,7 @@ interface CharacterPageProps {
   characterId: string;
   characters: CommandOutput<"characters.list">;
   extraLanguages: readonly Language[];
-  savedWork: ChromeWork;
+  savedWork: Work;
 }
 
 /** Everything about one character. */
@@ -61,7 +61,7 @@ export const CharacterPage = ({
 }: CharacterPageProps) => {
   const router = useRouter();
   const reload = (): Promise<void> => router.invalidate();
-  const { isBusy, work } = useChromeWork(savedWork);
+  const { isBusy, work } = useWork(savedWork);
   const worlds = useWorlds();
   const worldName = useWorldName();
   const character = characters.find(({ id }) => id === characterId);
@@ -97,7 +97,7 @@ export const CharacterPage = ({
         title={name}
       />
       <div className="space-y-8">
-        <ChromeStatus work={work} />
+        <WorkStatus work={work} />
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
           <div className="rounded-xl border bg-card p-3 shadow-panel">
             <SheetPanel

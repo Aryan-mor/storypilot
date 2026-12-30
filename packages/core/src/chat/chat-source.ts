@@ -39,4 +39,6 @@ export interface ChatSource {
     task: ChatTask,
     hooks: ChatHooks,
   ) => Problem | { ok: true; step: ChatStep | "inLine"; stop: () => void };
+  /** A warning of Google holds back only the sources that go through tabgate. */
+  usesTabgate: boolean;
 }

@@ -5,8 +5,8 @@ import { lookId, looks } from "../characters/table";
 import { LANGUAGES, languageSchema, type Language } from "../episodes/languages";
 import { jsonText } from "../json-text";
 import { projectId, projects } from "../projects/table";
-import { flowProjectPathSchema, geminiChatPathSchema } from "../stories/google-paths";
 import { worldColumn } from "../worlds/world-column";
+import { flowProjectPathSchema, geminiChatPathSchema } from "./google-paths";
 import { storyIdSchema } from "./story-id";
 
 export const storyId = brandedText(storyIdSchema);

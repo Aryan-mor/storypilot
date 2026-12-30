@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PictureFile } from "@packages/pictures/picture-file";
+import { ServiceWarning } from "../run-abortable";
 import { createPictureMaker } from "./picture-maker";
 import type { PictureTask } from "./picture-source";
 import { createRequestSource } from "./request-source";
@@ -32,7 +33,19 @@ describe("request source", () => {
     }).start(TASK, hooks);
     expect(hooks.onFailed).not.toHaveBeenCalled();
     await settle();
-    expect(hooks.onFailed).toHaveBeenCalledExactlyOnceWith("No key");
+    expect(hooks.onFailed).toHaveBeenCalledExactlyOnceWith("No key", false);
+  });
+
+  it("passes on the steps of the work and marks a warning", async () => {
+    const hooks = createHooks();
+    createRequestSource(async (_task, _signal, onStep) => {
+      await Promise.resolve();
+      onStep("preparing");
+      throw new ServiceWarning("Unusual activity");
+    }).start(TASK, hooks);
+    await settle();
+    expect(hooks.onStep).toHaveBeenCalledExactlyOnceWith("preparing");
+    expect(hooks.onFailed).toHaveBeenCalledExactlyOnceWith("Unusual activity", true);
   });
 
   it("aborts on stop and ignores what comes after", async () => {

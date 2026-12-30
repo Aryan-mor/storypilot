@@ -2,7 +2,7 @@ import type { PictureStep } from "@packages/pictures/picture-options";
 
 /** What a picture does now, for the person who waits. */
 export const PICTURE_STEP_TEXT = {
-  inLine: "Waiting for another request in Chrome to finish.",
+  inLine: "Waiting in line.",
   making: "Making the picture.",
   opening: "Opening Flow in Chrome.",
   preparing: "Filling in the prompt, the pictures and the settings.",

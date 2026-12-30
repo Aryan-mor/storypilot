@@ -1,14 +1,14 @@
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { BackLink } from "@/components/back-link";
-import { ChromeStatus } from "@/features/chrome-work/chrome-status";
-import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
 import { PublishPanel } from "@/features/publish/publish-panel";
 import { ScriptCard } from "@/features/scripts/script-card";
 import { VersionCard } from "@/features/scripts/version-card";
 import { StoryboardPanel } from "@/features/storyboard/storyboard-panel";
 import { VideoPanel } from "@/features/video/video-panel";
 import { VoicePanel } from "@/features/voice/voice-panel";
+import { useWork, type Work } from "@/features/work/use-work";
+import { WorkStatus } from "@/features/work/work-status";
 import { PageHeader } from "@/layout/page-header";
 import { valueOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
@@ -53,7 +53,7 @@ interface EpisodePageProps {
   savedScript: CommandOutput<"scripts.get">;
   savedText: CommandOutput<"publish.getText">;
   savedVideo: VideoState;
-  savedWork: ChromeWork;
+  savedWork: Work;
   story: CommandOutput<"stories.list">[number];
   storyboard: CommandOutput<"storyboard.get">;
   voiceParts: CommandOutput<"voice.get">;
@@ -75,7 +75,7 @@ export const EpisodePage = ({
   voiceParts,
 }: EpisodePageProps) => {
   const router = useRouter();
-  const { isBusy, work } = useChromeWork(savedWork);
+  const { isBusy, work } = useWork(savedWork);
   const reload = useCallback((): Promise<void> => router.invalidate(), [router]);
   const languages = languagesOf(story);
   // Until an old story gets its original language, its first language stands in for the tabs.
@@ -156,7 +156,7 @@ export const EpisodePage = ({
             ))}
           </div>
         ) : null}
-        <ChromeStatus episodeId={episode.id} work={work} />
+        <WorkStatus episodeId={episode.id} work={work} />
         <NewPictureNotice {...shared} storyboard={storyboard} />
         <EpisodeTabs
           contents={{

@@ -1,9 +1,6 @@
 packages:
   - "apps/*"
   - "packages/*"
-  # tabgate, a subtree: the extension, the connection to it and the messages between them.
-  - "vendor/tabgate/apps/*"
-  - "vendor/tabgate/packages/*"
 allowBuilds:
   # Only for Squirrel installers, which we do not make.
   electron-winstaller: false

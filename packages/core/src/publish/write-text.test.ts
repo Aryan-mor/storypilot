@@ -57,13 +57,14 @@ const promptOf = (ending: "end_of_story" | "question" | "to_be_continued"): stri
   );
   let prompt = "";
   const chat: ChatWriter = {
-    clear: () => undefined,
     send: (message) => {
       prompt = message.prompt;
       return { ok: true };
     },
     state: () => ({ state: "idle" }),
     stop: () => undefined,
+    isWarned: () => false,
+    warningGone: () => undefined,
   };
   expect(startText({ chat, db }, episodeId)).toEqual({ ok: true });
   return prompt;

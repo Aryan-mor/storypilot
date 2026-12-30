@@ -5,7 +5,7 @@ import type { PlaceId } from "@packages/db/places/place-id";
 import { approvePlace, savePlacePicture } from "@packages/db/places/query";
 import type { Place } from "@packages/db/places/table";
 import type { PictureFile } from "@packages/pictures/picture-file";
-import { libraryFlowTarget } from "../library/library-flow-target";
+import { libraryPictureProject } from "../library/library-picture-project";
 import { readPicture, savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";
 import { withNote } from "../pictures/with-note";
@@ -118,7 +118,7 @@ export const startPlacePicture = async (
     },
     references,
     request: { prompt: withNote(drawing.prompt, note), shape: "9:16", size: "2k" },
-    target: libraryFlowTarget(db),
+    target: libraryPictureProject(db),
   });
 };
 

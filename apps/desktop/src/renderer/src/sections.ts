@@ -1,5 +1,4 @@
 import {
-  AppWindow,
   Cable,
   CalendarClock,
   Clapperboard,
@@ -119,14 +118,7 @@ export const CONNECTIONS = {
   title: "Connections",
 } as const satisfies Section;
 
-export const CHROME = {
-  icon: AppWindow,
-  slug: "chrome",
-  summary: "The extension that works in your own Gemini and Flow tabs, and what may use it.",
-  title: "Chrome",
-} as const satisfies Section;
-
-export const SYSTEM_SECTIONS: readonly Section[] = [CONNECTIONS, CHROME];
+export const SYSTEM_SECTIONS: readonly Section[] = [CONNECTIONS];
 
 const ALL_SECTIONS = [...STUDIO_SECTIONS, ...CHANNEL_SECTIONS, ...SYSTEM_SECTIONS];
 

@@ -35,16 +35,9 @@ export const ChatProgress = ({ episodeId, state }: ChatProgressProps) => {
       return null;
     }
     case "failed": {
-      // A warning stops the messages of every episode.
+      // A warning of Gemini stops the messages of every episode.
       return state.episodeId === episodeId || state.isWarning ? (
-        <JobFailed
-          isWarning={state.isWarning}
-          onContinue={() => {
-            void window.storypilot.chat.clear();
-          }}
-          problem={state.problem}
-          site="Gemini"
-        />
+        <JobFailed isWarning={state.isWarning} problem={state.problem} />
       ) : null;
     }
     case "working": {

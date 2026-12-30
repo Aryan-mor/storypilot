@@ -75,6 +75,7 @@ export const createTestApp = async () => {
     folder,
     onChange: () => undefined,
     source: () => ({
+      usesTabgate: true,
       start: (task, hooks) => {
         drawings.push({ hooks, task });
         return { ok: true, step: "inLine", stop: () => undefined };
@@ -87,6 +88,7 @@ export const createTestApp = async () => {
   const chat = createChatWriter({
     onChange: () => undefined,
     source: () => ({
+      usesTabgate: true,
       start: (task, hooks) => {
         messages.push({ hooks, task });
         return { ok: true, step: "inLine", stop: () => undefined };

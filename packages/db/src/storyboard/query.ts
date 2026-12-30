@@ -5,6 +5,8 @@ import type { PictureName } from "../pictures/picture-name";
 import { episodePictures, pictureQueue, type EpisodePicture } from "./table";
 
 const QUEUE_ROW = 1;
+/** Holds Flow's warning, which outlasts what the queue draws with other services. */
+const WARNING_ROW = 2;
 
 export interface QueueRow {
   episodeId: EpisodeId | null;
@@ -68,5 +70,24 @@ export const writeQueue = (db: Database, row: QueueRow): void => {
 };
 
 export const clearQueue = (db: Database): void => {
-  db.delete(pictureQueue).run();
+  db.delete(pictureQueue).where(eq(pictureQueue.id, QUEUE_ROW)).run();
+};
+
+export const readFlowWarning = (db: Database): string | undefined =>
+  db
+    .select({ problem: pictureQueue.problem })
+    .from(pictureQueue)
+    .where(eq(pictureQueue.id, WARNING_ROW))
+    .get()?.problem ?? undefined;
+
+export const saveFlowWarning = (db: Database, problem: string): void => {
+  const row = { episodeId: null, isWarning: true, problem };
+  db.insert(pictureQueue)
+    .values({ ...row, id: WARNING_ROW })
+    .onConflictDoUpdate({ set: row, target: pictureQueue.id })
+    .run();
+};
+
+export const clearFlowWarning = (db: Database): void => {
+  db.delete(pictureQueue).where(eq(pictureQueue.id, WARNING_ROW)).run();
 };

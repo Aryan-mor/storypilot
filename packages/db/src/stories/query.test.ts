@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeDatabase, openDatabase, type Database } from "../database";
 import { deleteProject, insertProject } from "../projects/query";
 import type { Project } from "../projects/table";
-import { flowProjectPathSchema } from "../stories/google-paths";
+import { flowProjectPathSchema } from "./google-paths";
 import { deleteStory, findStory, insertStory, listStories, setFlowProject } from "./query";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../migrations");

@@ -1,6 +1,5 @@
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
 import { insertLook, listLooks, listStoryLooks } from "@packages/db/characters/look-query";
 import { deleteCharacter, findCharacter, insertCharacter } from "@packages/db/characters/query";
 import type { Character } from "@packages/db/characters/table";
@@ -25,11 +24,8 @@ import { findScript } from "@packages/db/scripts/query";
 import { geminiChatPathSchema } from "@packages/db/stories/google-paths";
 import { findStory, insertStory } from "@packages/db/stories/query";
 import type { Story } from "@packages/db/stories/table";
-import { splitAnswer } from "@packages/protocol/chat";
-import type { JobOrder, JobReport } from "@packages/protocol/jobs";
-import type { Peer } from "@packages/protocol/peer";
 import { createChatWriter, type ChatWriter } from "../chat/chat-writer";
-import { createGeminiSource } from "../chat/gemini-source";
+import { createFakeChat, type FakeChatStart } from "../chat/fake-chat-source";
 import { runCommand } from "../commands";
 import type { ScriptWish } from "./keep-script";
 import { approveEpisodeScript, changeScript, startScript } from "./write-script";
@@ -67,23 +63,19 @@ const ANSWER = {
 let chat: ChatWriter;
 let db: Database;
 let episode: Episode;
-let gemini: Peer<JobReport>;
 let mina: Character;
-let orders: JobOrder[];
+let starts: FakeChatStart[];
 let story: Story;
 
-const lastPrompt = (): string => {
-  const order = orders.at(-1);
-  return order?.type === "chatStart" ? order.prompt : "";
-};
+const lastPrompt = (): string => starts.at(-1)?.task.prompt ?? "";
+
+const lastChat = () => starts.at(-1)?.task.target.chat;
 
 /** Gemini's answer to the last message. */
 const reply = (value: unknown, path = CHAT): void => {
-  const id = orders.at(-1)?.id ?? "";
-  gemini.receive({ id, path, type: "chatOpened" });
-  for (const part of splitAnswer(JSON.stringify(value))) {
-    gemini.receive({ ...part, id, type: "chatAnswerPart" });
-  }
+  const last = starts.at(-1);
+  last?.task.target.onOpened(path);
+  last?.hooks.onAnswer(JSON.stringify(value));
 };
 
 /** Gemini writes the script and then finds nothing to fix in it. */
@@ -115,13 +107,9 @@ beforeEach(() => {
   episode = insertEpisode(db, story.id);
   mina = insertCharacter(db, TEXT);
   chooseCast(db, episode.id, [mina.id]);
-  const chrome = createChromeJobs();
-  const source = createGeminiSource(chrome);
-  chat = createChatWriter({ onChange: () => undefined, source: () => source });
-  orders = [];
-  gemini = chrome.onConnected((order) => {
-    orders.push(order);
-  });
+  const fake = createFakeChat();
+  starts = fake.starts;
+  chat = createChatWriter({ onChange: () => undefined, source: () => fake.source });
 });
 
 afterEach(() => {
@@ -203,7 +191,7 @@ describe("script from Gemini", () => {
     const old = savedScript();
     approveEpisodeScript(db, episode.id, old.id);
     expect(changeScript({ chat, db }, episode.id, "Make it sad")).toEqual({ ok: true });
-    expect(orders.at(-1)).toMatchObject({ chat: CHAT });
+    expect(lastChat()).toBe(CHAT);
     expect(lastPrompt()).toContain("Make it sad");
     expect(lastPrompt()).toContain('"speaker":"narrator","style":"quiet","text":"بیرون رفت."');
     answer({ ...ANSWER, hook: "غم" });
@@ -232,7 +220,7 @@ describe("script from Gemini", () => {
     const second = insertEpisode(db, story.id);
     const wish: ScriptWish = { idea: "She answers the letter", language: "fa" };
     expect(startScript({ chat, db }, second.id, wish)).toEqual({ ok: true });
-    expect(orders.at(-1)).toMatchObject({ chat: CHAT });
+    expect(lastChat()).toBe(CHAT);
     expect(lastPrompt()).toContain("Episode: 2");
     expect(chat.state()).toMatchObject({ episodeId: second.id });
     answer({ ...ANSWER, hook: "جواب" });
@@ -538,12 +526,12 @@ describe("the check of a script", () => {
     reply(ANSWER);
     expect(savedScript().hook).toBe(ANSWER.hook);
     expect(chat.state()).toMatchObject({ isChecking: true, state: "working" });
-    expect(orders.at(-1)).toMatchObject({ chat: CHAT, type: "chatStart" });
+    expect(lastChat()).toBe(CHAT);
     expect(lastPrompt()).toContain("Check the script that you just wrote");
     reply(CHECKED);
     expect(chat.state()).toMatchObject({ state: "done" });
     expect(savedScript()).toMatchObject({ approvedAt: null, hook: CHECKED.hook });
-    expect(orders).toHaveLength(2);
+    expect(starts).toHaveLength(2);
   });
 
   it("knows what the user asked to change", () => {
@@ -585,7 +573,7 @@ describe("the check of a script", () => {
   it("is not asked for a script that cannot be used", () => {
     start();
     reply({});
-    expect(orders).toHaveLength(1);
+    expect(starts).toHaveLength(1);
   });
 });
 

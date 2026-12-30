@@ -9,29 +9,8 @@ import {
   CHOOSE_SHEET_CHANNEL,
   START_SHEET_CHANNEL,
 } from "../shared/character-channels";
-import {
-  CHAT_STATE_CHANNEL,
-  CLEAR_CHAT_CHANNEL,
-  READ_CHAT_CHANNEL,
-  STOP_CHAT_CHANNEL,
-} from "../shared/chat-channels";
+import { CHAT_STATE_CHANNEL, READ_CHAT_CHANNEL, STOP_CHAT_CHANNEL } from "../shared/chat-channels";
 import { DATA_CHANGED_CHANNEL, RUN_COMMAND_CHANNEL } from "../shared/commands";
-import {
-  EXTENSION_STATUS_CHANNEL,
-  READ_EXTENSION_CHANNEL,
-  START_PAIRING_CHANNEL,
-  UNPAIR_EXTENSION_CHANNEL,
-} from "../shared/extension-channels";
-import {
-  COPY_LOCAL_API_SETUP_CHANNEL,
-  LOCAL_API_STATE_CHANNEL,
-  READ_LOCAL_API_CHANNEL,
-  RENEW_LOCAL_API_KEY_CHANNEL,
-  STOP_LOCAL_API_CHANNEL,
-  TURN_LOCAL_API_OFF_CHANNEL,
-  TURN_LOCAL_API_ON_CHANNEL,
-  UNLOCK_SITE_CHANNEL,
-} from "../shared/local-api-channels";
 import {
   COPY_MCP_SETUP_CHANNEL,
   READ_MCP_CHANNEL,
@@ -40,7 +19,6 @@ import {
   TURN_MCP_ON_CHANNEL,
 } from "../shared/mcp-channels";
 import {
-  CLEAR_PICTURE_CHANNEL,
   OPEN_PICTURE_CHANNEL,
   PICTURE_STATE_CHANNEL,
   READ_PICTURE_CHANNEL,
@@ -90,7 +68,6 @@ import {
 import {
   APPROVE_PICTURE_CHANNEL,
   CHOOSE_PICTURE_CHANNEL,
-  CLEAR_QUEUE_CHANNEL,
   DRAW_PICTURES_CHANNEL,
   QUEUE_STATE_CHANNEL,
   READ_QUEUE_CHANNEL,
@@ -159,26 +136,9 @@ const api: WindowApi = {
     startSheet: (input) => ipcRenderer.invoke(START_SHEET_CHANNEL, input),
   },
   chat: {
-    clear: () => ipcRenderer.invoke(CLEAR_CHAT_CHANNEL),
     onState: (onChange) => listen(CHAT_STATE_CHANNEL, onChange),
     read: () => ipcRenderer.invoke(READ_CHAT_CHANNEL),
     stop: () => ipcRenderer.invoke(STOP_CHAT_CHANNEL),
-  },
-  extension: {
-    onStatus: (onChange) => listen(EXTENSION_STATUS_CHANNEL, onChange),
-    read: () => ipcRenderer.invoke(READ_EXTENSION_CHANNEL),
-    startPairing: () => ipcRenderer.invoke(START_PAIRING_CHANNEL),
-    unpair: () => ipcRenderer.invoke(UNPAIR_EXTENSION_CHANNEL),
-  },
-  localApi: {
-    copySetup: () => ipcRenderer.invoke(COPY_LOCAL_API_SETUP_CHANNEL),
-    onState: (onChange) => listen(LOCAL_API_STATE_CHANNEL, onChange),
-    read: () => ipcRenderer.invoke(READ_LOCAL_API_CHANNEL),
-    renewKey: () => ipcRenderer.invoke(RENEW_LOCAL_API_KEY_CHANNEL),
-    stop: () => ipcRenderer.invoke(STOP_LOCAL_API_CHANNEL),
-    turnOff: () => ipcRenderer.invoke(TURN_LOCAL_API_OFF_CHANNEL),
-    turnOn: () => ipcRenderer.invoke(TURN_LOCAL_API_ON_CHANNEL),
-    unlockSite: (site) => ipcRenderer.invoke(UNLOCK_SITE_CHANNEL, site),
   },
   mcp: {
     copySetup: (kind) => ipcRenderer.invoke(COPY_MCP_SETUP_CHANNEL, kind),
@@ -189,7 +149,6 @@ const api: WindowApi = {
   },
   onDataChanged: (onChange) => listen(DATA_CHANGED_CHANNEL, onChange),
   pictures: {
-    clear: () => ipcRenderer.invoke(CLEAR_PICTURE_CHANNEL),
     onState: (onChange) => listen(PICTURE_STATE_CHANNEL, onChange),
     open: (name) => ipcRenderer.invoke(OPEN_PICTURE_CHANNEL, name),
     read: () => ipcRenderer.invoke(READ_PICTURE_CHANNEL),
@@ -246,7 +205,6 @@ const api: WindowApi = {
   storyboard: {
     approve: (input) => ipcRenderer.invoke(APPROVE_PICTURE_CHANNEL, input),
     choose: (input) => ipcRenderer.invoke(CHOOSE_PICTURE_CHANNEL, input),
-    clear: () => ipcRenderer.invoke(CLEAR_QUEUE_CHANNEL),
     draw: (input) => ipcRenderer.invoke(DRAW_PICTURES_CHANNEL, input),
     onState: (onChange) => listen(QUEUE_STATE_CHANNEL, onChange),
     read: () => ipcRenderer.invoke(READ_QUEUE_CHANNEL),

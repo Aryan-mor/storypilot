@@ -2,14 +2,14 @@ import type { PictureFile } from "@packages/pictures/picture-file";
 import type { PictureStep } from "@packages/pictures/picture-options";
 import type { PictureRequest } from "@packages/pictures/picture-request";
 import type { Problem } from "../problem";
-import type { FlowTarget } from "../stories/flow-target";
+import type { PictureProject } from "../stories/picture-project";
 
 /** What a source needs to make one picture. */
 export interface PictureTask {
   references: readonly PictureFile[];
   request: PictureRequest;
-  /** Without a target, Flow makes the picture in the extension's own test project. */
-  target?: FlowTarget | undefined;
+  /** Without a target, a source that keeps projects uses one for tests. */
+  target?: PictureProject | undefined;
 }
 
 export interface PictureHooks {
@@ -25,4 +25,6 @@ export interface PictureSource {
     task: PictureTask,
     hooks: PictureHooks,
   ) => Problem | { ok: true; step: PictureStep | "inLine"; stop: () => void };
+  /** A warning of Google holds back only the sources that go through tabgate. */
+  usesTabgate: boolean;
 }

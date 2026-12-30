@@ -4,8 +4,8 @@ import { EmptyState } from "@/components/empty-state";
 import { Gallery } from "@/components/gallery";
 import { SearchField } from "@/components/search-field";
 import { Toolbar } from "@/components/toolbar";
-import { ChromeStatus } from "@/features/chrome-work/chrome-status";
-import { useChromeWork, type ChromeWork } from "@/features/chrome-work/use-chrome-work";
+import { useWork, type Work } from "@/features/work/use-work";
+import { WorkStatus } from "@/features/work/work-status";
 import { useWorlds } from "@/features/worlds/use-worlds";
 import { useWorldFilter, WorldFilter } from "@/features/worlds/world-filter";
 import { PageHeader } from "@/layout/page-header";
@@ -20,14 +20,14 @@ import { NewCharacter } from "./new-character";
 
 interface CharactersPageProps {
   characters: CommandOutput<"characters.list">;
-  savedWork: ChromeWork;
+  savedWork: Work;
 }
 
 /** The library of characters. */
 export const CharactersPage = ({ characters, savedWork }: CharactersPageProps) => {
   const router = useRouter();
   const reload = (): Promise<void> => router.invalidate();
-  const { work } = useChromeWork(savedWork);
+  const { work } = useWork(savedWork);
   const worlds = useWorlds();
   const { filter, firstWorld, setFilter, shown } = useWorldFilter("characters", characters);
   const [search, setSearch] = useKeptState("characters.search", "");
@@ -47,7 +47,7 @@ export const CharactersPage = ({ characters, savedWork }: CharactersPageProps) =
         title={CHARACTERS.title}
       />
       <div className="space-y-5">
-        <ChromeStatus work={work} />
+        <WorkStatus work={work} />
         {isEmpty ? (
           <EmptyState action={newCharacter} icon={UserRound}>
             No characters yet.

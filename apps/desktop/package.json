@@ -15,12 +15,10 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@packages/bridge": "workspace:*",
     "@packages/core": "workspace:*",
     "@packages/db": "workspace:*",
     "@packages/mcp": "workspace:*",
     "@packages/pictures": "workspace:*",
-    "@packages/protocol": "workspace:*",
     "@packages/services": "workspace:*",
     "@packages/social": "workspace:*",
     "@packages/ui": "workspace:*",

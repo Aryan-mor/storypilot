@@ -1,47 +1,38 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createChromeJobs, type ChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
-import { geminiChatPathSchema } from "@packages/db/stories/google-paths";
-import type { JobOrder, JobReport } from "@packages/protocol/jobs";
-import type { Peer } from "@packages/protocol/peer";
-import { createChatWriter, type ChatWriter } from "./chat-writer";
-import { createGeminiSource } from "./gemini-source";
+import type { ChatSource } from "./chat-source";
+import { createChatWriter, WARNED, type ChatWriter } from "./chat-writer";
+import { createFakeChat, type FakeChatStart } from "./fake-chat-source";
 
 const EPISODE_ID = episodeIdSchema.parse("3f0c4b1e-8f3a-4c57-9f0e-2d7b8a6c5e41");
-const CHAT = geminiChatPathSchema.parse("/app/9b17");
+const TARGET = { chat: null, episodeId: EPISODE_ID, onOpened: vi.fn() };
 
-let chrome: ChromeJobs;
 let writer: ChatWriter;
-let orders: JobOrder[];
-let gemini: Peer<JobReport>;
+let source: ChatSource;
+let starts: FakeChatStart[];
 const onAnswer = vi.fn();
-const onOpened = vi.fn();
 
-const send = (): string => {
-  const target = { chat: null, onOpened, episodeId: EPISODE_ID };
-  expect(writer.send({ onAnswer, prompt: "Write", target })).toEqual({ ok: true });
-  return orders.at(-1)?.id ?? "";
+const send = (): FakeChatStart => {
+  expect(writer.send({ onAnswer, prompt: "Write", target: TARGET })).toEqual({ ok: true });
+  const last = starts.at(-1);
+  if (!last) {
+    throw new Error("Nothing was sent.");
+  }
+  return last;
 };
+
+const refused = () => writer.send({ onAnswer, prompt: "Write", target: TARGET });
 
 beforeEach(() => {
   onAnswer.mockReset();
-  onOpened.mockReset();
-  chrome = createChromeJobs();
-  const source = createGeminiSource(chrome);
+  const chat = createFakeChat();
+  ({ source, starts } = chat);
   writer = createChatWriter({ onChange: () => undefined, source: () => source });
-  orders = [];
-  gemini = chrome.onConnected((order) => {
-    orders.push(order);
-  });
 });
 
 describe("chat writer", () => {
-  it("puts the answer together and passes on which chat was used", () => {
-    const id = send();
-    gemini.receive({ id, path: CHAT, type: "chatOpened" });
-    gemini.receive({ id, isLast: false, text: "one ", type: "chatAnswerPart" });
-    gemini.receive({ id, isLast: true, text: "two", type: "chatAnswerPart" });
-    expect(onOpened).toHaveBeenCalledExactlyOnceWith(CHAT);
+  it("passes on the answer of the message", () => {
+    send().hooks.onAnswer("one two");
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith("one two");
     expect(writer.state()).toEqual({ state: "done", episodeId: EPISODE_ID });
   });
@@ -50,41 +41,53 @@ describe("chat writer", () => {
     onAnswer.mockImplementation(() => {
       throw new Error("No scenes");
     });
-    const id = send();
-    gemini.receive({ id, isLast: true, text: "{}", type: "chatAnswerPart" });
+    send().hooks.onAnswer("{}");
     expect(writer.state()).toMatchObject({ problem: "No scenes", state: "failed" });
-    expect(orders).toHaveLength(1);
+    expect(starts).toHaveLength(1);
     onAnswer.mockReset();
     send();
   });
 
-  it("does not work while another job runs in Chrome", () => {
-    const other = chrome.start({ onLost: vi.fn(), onReport: vi.fn() });
-    const target = { chat: null, onOpened, episodeId: EPISODE_ID };
-    expect(writer.send({ onAnswer, prompt: "Write", target })).toMatchObject({ ok: false });
-    if (other.ok) {
-      other.job.end();
-    }
+  it("sends one message at a time", () => {
     send();
+    expect(refused()).toMatchObject({ ok: false });
   });
 
-  it("starts nothing after a warning until the user continues", () => {
-    const id = send();
-    gemini.receive({ id, isWarning: true, problem: "Limit reached", type: "chatFailed" });
-    const target = { chat: null, onOpened, episodeId: EPISODE_ID };
-    expect(writer.send({ onAnswer, prompt: "Write", target })).toMatchObject({ ok: false });
-    writer.clear();
-    send();
-  });
-
-  it("ignores the answer after the user stopped, and gives up when the connection is lost", () => {
-    const id = send();
+  it("starts nothing after a warning until the service no longer holds it", () => {
+    send().hooks.onFailed("Limit reached", true);
+    expect(refused()).toMatchObject({ ok: false });
     writer.stop();
-    expect(orders.at(-1)).toEqual({ id, type: "chatStop" });
-    gemini.receive({ id, isLast: true, text: "late", type: "chatAnswerPart" });
+    expect(refused()).toMatchObject({ ok: false });
+    writer.warningGone();
+    send();
+  });
+
+  it("holds back Gemini only, also after switching to another service and back", () => {
+    send().hooks.onFailed("Limit reached", true);
+
+    source.usesTabgate = false;
+    send().hooks.onAnswer("one two");
+    expect(writer.state()).toEqual({ state: "done", episodeId: EPISODE_ID });
+    expect(writer.isWarned()).toBe(true);
+
+    source.usesTabgate = true;
+    expect(refused()).toEqual({ ok: false, problem: WARNED });
+    expect(writer.state()).toMatchObject({ isWarning: true, problem: "Limit reached" });
+    expect(starts).toHaveLength(2);
+  });
+
+  it("keeps another failure when a warning is gone", () => {
+    send().hooks.onFailed("No answer", false);
+    writer.warningGone();
+    expect(writer.state()).toMatchObject({ problem: "No answer", state: "failed" });
+  });
+
+  it("ignores the answer after the user stopped", () => {
+    const stopped = send();
+    writer.stop();
+    expect(stopped.isStopped).toBe(true);
+    stopped.hooks.onAnswer("late");
     expect(onAnswer).not.toHaveBeenCalled();
     send();
-    gemini.closed();
-    expect(writer.state()).toMatchObject({ isWarning: false, state: "failed" });
   });
 });

@@ -70,21 +70,14 @@ changes.
   and limits that every service shares.
   `packages/mcp`: offers the commands and the app's jobs to agents. `packages/ui`: shadcn/ui components, the
   theme and the icon, no app logic. `packages/voice`: speech through the service the user chose. `packages/services`: the saved
-  services, and pictures and chat answers from the ones that are not Chrome. `packages/render`: the finished
+  services, pictures and chat answers from them, and the client of tabgate. `packages/render`: the finished
   video from pictures and speech, with ffmpeg. `packages/social`: the Postiz client, without Electron, and a
   stand-in Postiz for tests. Create a new package only when its first code lands.
-- **tabgate.** `vendor/tabgate` is a git subtree of [tabgate](https://github.com/Aryan-mor/tabgate) and part
-  of this workspace. `apps/extension`: the Chrome extension. `apps/bridge`: the local API as a program in a
-  terminal. `packages/bridge`: the server the extension connects to, the jobs for Gemini and Flow and the
-  local API for programs (`src/api`), without Electron or a database. `packages/protocol`: messages between
-  app and extension. Change them here, together with the code that uses them. Keep StoryPilot's own things
-  out of them, and write their commit messages for tabgate's readers too, because those appear there.
-- **Subtree sync.** Get changes with
-  `git subtree pull --prefix=vendor/tabgate https://github.com/Aryan-mor/tabgate.git main --squash -m "chore: update tabgate"`,
-  and publish with `git subtree push --prefix=vendor/tabgate https://github.com/Aryan-mor/tabgate.git main`,
-  which is a push to a public repo. Never rebase or squash-merge the commits that `git subtree` made. Run
-  pnpm from the root of StoryPilot. After a dependency change under `vendor/tabgate`, also run
-  `pnpm --dir vendor/tabgate install --lockfile-only`, because tabgate's CI installs from its own lockfile.
+- **tabgate service.** Gemini and Google Flow run through [tabgate](https://github.com/Aryan-mor/tabgate),
+  a separate program with its own repo and Chrome extension. StoryPilot talks to it over HTTP only, through
+  `packages/services/src/tabgate`, and imports none of its code. Tests use the stand-in there. Connecting it
+  is never in MCP. Only the person lifts a Google warning, on tabgate's own page: StoryPilot has no channel,
+  tool or call for it, and only learns from tabgate's status that the warning is gone.
 - **Desktop folders.** `src/main` (window, system access), `src/preload` (the small API given to the
   UI), `src/renderer` (React), `src/shared` (types and schemas both sides use). In the renderer, one
   folder per feature in `src/features`.
@@ -98,9 +91,6 @@ changes.
   out gets its reason in `apps/desktop/src/main/mcp/mcp-coverage.test.ts`.
 - **Services.** Adding, choosing, installing ([plugins](docs/plugins.md)) and removing them is never a command, because a command line runs
   programs and a service costs money. The same goes for the settings of a plugin, which hold keys.
-- **Local API.** Turning it on or off, renewing its key and lifting a warning are never commands, so an
-  agent cannot do them. A failure that the OpenAI libraries would repeat (408, 409, 429, 5xx) is used only
-  when nothing was sent, or it carries `x-should-retry: false`.
 - **Publishing.** Connecting Postiz is never a command: it acts on the user's
   channels. A post is saved as "sending" before its request, and nothing is sent to that channel again until
   Postiz was asked. A post carries the id of its upload in its settings.
@@ -109,23 +99,10 @@ changes.
   `pnpm --filter @packages/db db:generate --name <change>`. Never edit a migration that was released.
   `openDatabase` keeps foreign keys off while it migrates, so take the `PRAGMA foreign_keys` lines out of a
   generated one, and copy the data of a replaced column by hand.
-- **Extension.** It is `vendor/tabgate/apps/extension`, and the paths in the next rule start there. Ask only for permissions that are used now. Register Chrome event listeners at the top
-  level of `background.ts`.
-- **Page scripts.** `src/flow-page.ts` and `src/gemini-page.ts` are each built on their own as one plain
-  file, because Chrome runs them inside the page. Everything they look for is in `page/selectors.ts` of
-  their site. What both sites need is in `src/page`, `src/tabs` and `src/desk`. The extension presses
-  Flow's button through `chrome.debugger`, and the user presses it only when that fails. Gemini needs no
-  debugger.
-- **Jobs in Chrome.** Each one starts through `createChromeJobs` in `packages/bridge`, so only one runs at
-  a time. The app's own jobs go through `start`, requests of other programs through `api`, which waits
-  behind the app. A warning of Flow or Gemini locks that site there; only the user's click unlocks it. A message to Gemini must explain everything itself, because the chat can be gone. The one
-  exception is the check of a new script: it relies on the chat, and its answer is dropped when the
-  chat changed.
 - **Installer.** `apps/desktop/electron-builder.yml`. Vite bundles everything the app needs into `out`,
   so packages of the desktop app belong in `devDependencies`.
 - **Icon.** The source is `packages/ui/assets/icon.svg`. `apps/desktop/resources/icon.png` (window),
-  `icon.ico` (installer and shortcuts) are exports of it, so make them again when it changes. The extension
-  has tabgate's own icon.
+  `icon.ico` (installer and shortcuts) are exports of it, so make them again when it changes.
 - **Main and UI.** The UI has no Node access. Each new channel gets a constant and a type in
   `src/shared`, and the main process parses its input with Zod.
   Zod stays out of the renderer: import only types and plain constants there. API keys never reach

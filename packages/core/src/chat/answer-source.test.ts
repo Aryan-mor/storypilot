@@ -71,6 +71,7 @@ describe("a follow-up that cannot start", () => {
   it("is shown as a failure and frees the writer", async () => {
     let starts = 0;
     const source: ChatSource = {
+      usesTabgate: false,
       start: (_task, hooks) => {
         starts += 1;
         if (starts === 2) {

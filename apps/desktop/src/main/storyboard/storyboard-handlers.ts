@@ -19,7 +19,6 @@ import {
 import {
   APPROVE_PICTURE_CHANNEL,
   CHOOSE_PICTURE_CHANNEL,
-  CLEAR_QUEUE_CHANNEL,
   DRAW_PICTURES_CHANNEL,
   QUEUE_STATE_CHANNEL,
   READ_QUEUE_CHANNEL,
@@ -73,7 +72,6 @@ export const registerStoryboardHandlers = ({ db, folder, queue }: StoryboardTool
       return { ok: true };
     }),
   );
-  ipcMain.handle(CLEAR_QUEUE_CHANNEL, queue.clear);
   ipcMain.handle(READ_QUEUE_CHANNEL, queue.state);
   ipcMain.handle(STOP_QUEUE_CHANNEL, queue.stop);
 };

@@ -42,8 +42,6 @@ export type StartPictureResult = Problem | { ok: true };
 export type OpenPictureResult = Problem | { file: PictureFile; ok: true };
 
 export interface PicturesApi {
-  /** Forgets the last result, also a warning from Flow. */
-  clear: () => Promise<void>;
   /** Returns a function that stops listening. */
   onState: (onChange: (state: PictureState) => void) => () => void;
   /** Reads a saved picture by its file name. */

@@ -17,28 +17,38 @@ afterEach(() => {
   closeDatabase(db);
 });
 
-/** Dismisses a paused queue while the picture maker shows a warning of Flow. */
-const dismiss = (isQueueWarning: boolean) => {
-  writeQueue(db, { episodeId: null, isWarning: isQueueWarning, problem: "Paused" });
+const paused = (isWarning: boolean) => {
+  writeQueue(db, { episodeId: null, isWarning, problem: "Paused" });
   const clear = vi.fn();
   const pictures: PictureMaker = {
     clear,
+    heldBack: () => undefined,
+    isWarned: () => isWarning,
     start: () => ({ ok: true }),
-    state: () => ({ isWarning: true, problem: "Unusual activity", state: "failed" }),
+    state: () => ({ state: "idle" }),
     stop: () => undefined,
+    warningGone: () => undefined,
   };
   const queue = createPictureQueue({ db, folder: "", onChange: () => undefined, pictures });
-  queue.clear();
-  expect(queue.state()).toEqual({ state: "idle" });
-  return clear;
+  return { clear, queue };
 };
 
-describe("dismissing a paused queue", () => {
-  it("leaves a warning that the queue did not pause for", () => {
-    expect(dismiss(false)).not.toHaveBeenCalled();
+describe("a paused queue", () => {
+  it("cannot dismiss a warning, and continues when Flow no longer holds it", () => {
+    const { clear, queue } = paused(true);
+    queue.clear();
+    expect(clear).not.toHaveBeenCalled();
+    expect(queue.state()).toMatchObject({ isWarning: true, state: "paused" });
+    queue.warningGone();
+    expect(queue.state()).toEqual({ state: "idle" });
   });
 
-  it("continues after the warning that the queue paused for", () => {
-    expect(dismiss(true)).toHaveBeenCalledOnce();
+  it("is dismissed after another failure, which a gone warning does not touch", () => {
+    const { clear, queue } = paused(false);
+    queue.warningGone();
+    expect(queue.state()).toMatchObject({ state: "paused" });
+    queue.clear();
+    expect(clear).toHaveBeenCalledOnce();
+    expect(queue.state()).toEqual({ state: "idle" });
   });
 });

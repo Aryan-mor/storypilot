@@ -5,15 +5,14 @@ import type { ChatHooks, ChatSource, ChatTarget, ChatTurn } from "./chat-source"
 import type { ChatStep } from "./chat-steps";
 
 export type ChatState =
-  /** Without an episode, for a warning from before the app was started. */
-  | { episodeId: EpisodeId | null; isWarning: boolean; problem: string; state: "failed" }
+  | { episodeId: EpisodeId; isWarning: boolean; problem: string; state: "failed" }
   | { episodeId: EpisodeId; state: "done" }
   | { state: "idle" }
   | {
       episodeId: EpisodeId;
       isChecking: boolean;
       state: "working";
-      /** `inLine` while a request of another program still runs in Chrome. */
+      /** `inLine` until the service says what it does. */
       step: ChatStep | "inLine";
       subject: ChatSubject;
     };
@@ -43,20 +42,18 @@ export interface ChatMessage {
 
 interface ChatWriterOptions {
   onChange: (state: ChatState) => void;
-  /** The user looked at Gemini after its warning. */
-  onWarningSeen?: (() => void) | undefined;
   /** Read when the user's message starts. What follows it goes to the same source. */
   source: () => ChatSource;
-  /** A warning from Gemini that was not looked at before the app closed. */
-  warning?: string | undefined;
 }
 
 export interface ChatWriter {
-  /** Forgets the last result, also a warning from Gemini, so the next message may start. */
-  clear: () => void;
+  /** Gemini warned and still holds it, whoever writes meanwhile. */
+  isWarned: () => boolean;
   send: (message: ChatMessage) => Problem | { ok: true };
   state: () => ChatState;
   stop: () => void;
+  /** Gemini no longer holds its warning, so it may write again. */
+  warningGone: () => void;
 }
 
 interface Job {
@@ -68,17 +65,12 @@ interface Job {
 }
 
 const BUSY = "StoryPilot is already writing. Wait, or stop it.";
+export const WARNED = "Gemini showed a warning. Look at it first, then lift it in tabgate.";
 
 /** Sends one message at a time. It never sends one again by itself. */
-export const createChatWriter = ({
-  onChange,
-  onWarningSeen,
-  source,
-  warning,
-}: ChatWriterOptions): ChatWriter => {
-  let state: ChatState = warning
-    ? { episodeId: null, isWarning: true, problem: warning, state: "failed" }
-    : { state: "idle" };
+export const createChatWriter = ({ onChange, source }: ChatWriterOptions): ChatWriter => {
+  let state: ChatState = { state: "idle" };
+  let warned: string | undefined;
   let job: Job | undefined;
 
   const show = (next: ChatState): void => {
@@ -92,7 +84,11 @@ export const createChatWriter = ({
     isWarning = false,
   ): void => {
     const { episodeId } = target;
-    show({ episodeId, isWarning, problem: `${failurePrefix}${problem}`, state: "failed" });
+    const shown = `${failurePrefix}${problem}`;
+    if (isWarning) {
+      warned = shown;
+    }
+    show({ episodeId, isWarning, problem: shown, state: "failed" });
   };
 
   const fail = (id: string, problem: string, isWarning = false): void => {
@@ -165,24 +161,21 @@ export const createChatWriter = ({
   };
 
   return {
-    clear: () => {
-      if (job) {
-        return;
-      }
-      if (state.state === "failed" && state.isWarning) {
-        onWarningSeen?.();
-      }
-      show({ state: "idle" });
-    },
+    isWarned: () => warned !== undefined,
     send: (message) => {
-      if (state.state === "failed" && state.isWarning) {
-        const problem = "Gemini showed a warning. Look at it in Gemini first, then continue here.";
-        return { ok: false, problem };
+      const used = source();
+      if (used.usesTabgate && warned !== undefined) {
+        // Shown again, with its button, because other work may have replaced it.
+        if (!job) {
+          const { episodeId } = message.target;
+          show({ episodeId, isWarning: true, problem: warned, state: "failed" });
+        }
+        return { ok: false, problem: WARNED };
       }
       if (job) {
         return { ok: false, problem: BUSY };
       }
-      return begin(message, source(), []);
+      return begin(message, used, []);
     },
     state: () => state,
     stop: () => {
@@ -193,6 +186,12 @@ export const createChatWriter = ({
       job = undefined;
       stop();
       show({ state: "idle" });
+    },
+    warningGone: () => {
+      warned = undefined;
+      if (state.state === "failed" && state.isWarning) {
+        show({ state: "idle" });
+      }
     },
   };
 };
