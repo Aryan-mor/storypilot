@@ -22,6 +22,8 @@ export const SELECTORS = {
   reference: 'img[alt="Ingredient image"]',
   settingChoice: '[role="radio"]',
   settings: 'button[aria-label="Settings trigger"]',
+  /** On the home page. Reported on 2026-12-29. */
+  tab: '[role="tab"]',
   tile: "flow-grid-tile-container",
   tilePicture: 'img[src*="/asb/"]',
 } as const;
@@ -34,5 +36,7 @@ export const TEXTS = {
   model: "Nano Banana 3",
   noAssets: "No assets found",
   newProject: /New project$/,
+  /** The home page tab with that button. An icon's name may come before the label. */
+  projectsTab: /^(?:[a-z0-9_]+\s*)?Projects$/,
   retry: /retry/i,
 } as const;

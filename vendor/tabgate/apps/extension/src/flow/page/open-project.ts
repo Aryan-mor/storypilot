@@ -26,14 +26,41 @@ const findWayIn = (): "ready" | HTMLElement | undefined => {
   return isInProject() ? undefined : findNewProject();
 };
 
+/** The home page's Projects tab, while another tab is selected. */
+const findClosedProjectsTab = (): HTMLElement | undefined => {
+  if (isInProject()) {
+    return undefined;
+  }
+  return findAll(SELECTORS.tab).find(
+    (tab) => TEXTS.projectsTab.test(textOf(tab)) && tab.getAttribute("aria-selected") !== "true",
+  );
+};
+
+const findWayInOrTab = (): "ready" | HTMLElement | undefined =>
+  findWayIn() ?? findClosedProjectsTab();
+
+/** Flow's home page can be on a tab without the New project button, such as Quick Flows. */
+const showProjects = async (signal: AbortSignal): Promise<void> => {
+  if (findWayIn() || !findClosedProjectsTab()) {
+    return;
+  }
+  await pause(signal);
+  // Looked for again, because the button or the selected tab may show up late.
+  if (!findWayIn()) {
+    findClosedProjectsTab()?.click();
+  }
+};
+
 /** Waits for the open project. Makes one on Flow's home page, or when the project is gone. */
 export const openProject = async (signal: AbortSignal): Promise<FlowProjectPath> => {
   await leavePictureView(signal);
-  await waitFor(() => findWayBack() ?? findWayIn(), TIMEOUT_MS, signal);
+  await waitFor(() => findWayBack() ?? findWayInOrTab(), TIMEOUT_MS, signal);
   if (findWayBack()) {
     await pause(signal);
     findWayBack()?.click();
+    await waitFor(findWayInOrTab, TIMEOUT_MS, signal);
   }
+  await showProjects(signal);
   const wayIn = await waitFor(findWayIn, TIMEOUT_MS, signal);
   if (!wayIn) {
     throw missing(isInProject() ? "the prompt box" : "the New project button");
