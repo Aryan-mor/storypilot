@@ -24,9 +24,9 @@ const BAND = {
   background: "#FFFFFF",
   bottomY: 1700,
   fadeMs: 40,
-  maxLetters: 30,
+  maxLetters: 26,
   paddingY: 20,
-  size: 56,
+  size: 64,
   textColor: "#111111",
 };
 

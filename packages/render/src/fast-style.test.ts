@@ -70,8 +70,8 @@ describe("fast-style render building blocks", () => {
   });
 
   it.each([
-    { centerY: 1642, text: "هیچ‌کس نباید بفهمه." },
-    { centerY: 1604, text: "اسم جدید. قیافه‌ی جدید. هیچ‌کس نباید بفهمه." },
+    { centerY: 1637, text: "هیچ‌کس نباید بفهمه." },
+    { centerY: 1594, text: "اسم جدید. قیافه‌ی جدید. هیچ‌کس نباید بفهمه." },
     { centerY: undefined, text: "one two three four five six seven eight nine ten eleven twelve" },
   ])(
     "puts the white band below the faces and above the Reels controls: $text",
