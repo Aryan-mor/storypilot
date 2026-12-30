@@ -82,7 +82,7 @@ export const DRAW_TOOLS = [
   defineTool({
     annotations: READ,
     description:
-      "Read what is being drawn. picture is the single picture that is drawn now or was drawn last: working, done (with its name), failed or idle. queue is the drawing of an episode: drawing, paused (with the problem that paused it) or idle. isWarning means that Flow showed a warning, which only the user can lift in the app.",
+      "Read what is being drawn. picture is the single picture that is drawn now or was drawn last: working, done (with its name), failed or idle. queue is the drawing of an episode: drawing, paused (with the problem that paused it) or idle. isWarning means that Google Flow showed a warning, which holds back Flow only and which only the user can lift, on tabgate's own page.",
     input: z.object({}),
     name: "pictures_status",
     run: ({ pictures, queue }) => ({
@@ -104,7 +104,7 @@ export const DRAW_TOOLS = [
   defineTool({
     annotations: DISCARD,
     description:
-      "Clear the drawing queue of an episode: forget why it paused. It deletes no pictures, and storyboard_draw draws what is still missing. A warning of Flow cannot be cleared here: the user has to look at Flow and clear it in the app.",
+      "Clear the drawing queue of an episode: forget why it paused. It deletes no pictures, and storyboard_draw draws what is still missing. A pause for a warning of Google Flow cannot be cleared here: the user has to look at the site and lift it on tabgate's own page.",
     input: z.object({}),
     name: "pictures_clearQueue",
     run: ({ queue }) => {
@@ -114,7 +114,7 @@ export const DRAW_TOOLS = [
       }
       if (state.state === "paused" && state.isWarning) {
         throw new Error(
-          "Flow showed a warning. Only the user can clear it, in the app, after looking at Flow",
+          "Google Flow showed a warning. Only the user can lift it, on tabgate's own page, after looking at the site",
         );
       }
       queue.clear();

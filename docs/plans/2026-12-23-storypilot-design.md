@@ -2,6 +2,10 @@
 
 Date: 2026-12-23. Status: draft, with the decisions below made.
 
+**Changed on 2026-12-30:** the Chrome extension and the Local API are no longer part of StoryPilot. Gemini and
+Flow are used through the separate program tabgate, see [StoryPilot and tabgate](../tabgate.md). Where this
+document says that the extension works for the app, tabgate's extension does.
+
 StoryPilot is an open-source desktop app that runs story channels on Instagram and YouTube, from the first idea to answering comments. A Chrome extension works in the user's own Gemini and Google Flow tabs, so text and pictures need no API key. The user can instead add services, such as an API key or a command line program, and choose one for chat, pictures and voice.
 
 ## Decisions
@@ -150,7 +154,7 @@ Making one picture is built: the extension and the Pictures card on the Connecti
 - **The shape can change by itself** when a reference is added, so the extension sets and checks it last.
 - **Say how close the camera is.** "From the waist up" alone gave a distant full-body picture. Naming the distance brought it closer.
 
-**The pictures of an episode.** The places come first, then the shots in the order of the script, one at a time. A shot waits until the script, the sheet of everyone in it and the picture of its place are approved. The queue pauses at the first failure. It never starts a picture again by itself, also not after a restart, and a warning from Flow keeps it paused until the user looked. What is left to draw is read from the saved story, so nothing is lost when the app closes. A saved warning also stops character sheets and test pictures.
+**The pictures of an episode.** The places come first, then the shots in the order of the script, one at a time. A shot waits until the script, the sheet of everyone in it and the picture of its place are approved. The queue pauses at the first failure. It never starts a picture again by itself, also not after a restart, and a warning from Flow keeps it paused until the user looked. What is left to draw is read from the saved story, so nothing is lost when the app closes. A saved warning also stops character sheets and test pictures. It holds back Flow only: other services keep drawing.
 
 **A place that changed.** On the first real story the cars moved and lost their damage from shot to
 shot, because only words described them. Every shot was drawn from the empty place, which kept the

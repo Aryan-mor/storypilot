@@ -326,6 +326,39 @@ describe("choosing", () => {
   });
 });
 
+describe("tabgate", () => {
+  it("says how it is and what the user has to do, without anything secret", async () => {
+    expect(await app.ok("tabgate_status")).toEqual({
+      isUsedFor: ["chat", "picture"],
+      nextStep: null,
+      state: "ready",
+      version: "0.2.0",
+      warnings: [],
+    });
+    const secrets = { address: "http://127.0.0.1:1", code: "K7QM", key: "tg_secret" };
+    app.tabgate.state = { ...secrets, state: "waiting" };
+    const waiting = await app.call("tabgate_status");
+    expect(waiting.text).toContain("allow StoryPilot");
+    for (const secret of Object.values(secrets)) {
+      expect(waiting.text).not.toContain(secret);
+    }
+    app.tabgate.isUsedFor = [];
+    app.tabgate.state = { state: "notRunning" };
+    expect(await app.ok("tabgate_status")).toMatchObject({ nextStep: null });
+  });
+
+  it("shows a warning that only the user can lift, without the account", async () => {
+    app.tabgate.isUsedFor = [];
+    app.tabgate.state = {
+      state: "warning",
+      warnings: [{ message: "Unusual activity for someone@example.com", site: "flow" }],
+    };
+    const status = await app.ok<{ nextStep: string; warnings: unknown }>("tabgate_status");
+    expect(status.warnings).toEqual([{ problem: "Unusual activity for [account]", site: "flow" }]);
+    expect(status.nextStep).toContain("Only the user");
+  });
+});
+
 describe("writing with the app's AI", () => {
   it("starts, is watched and stops", async () => {
     const { episodeId } = story;
@@ -644,7 +677,7 @@ describe("help", () => {
       ...tools.map(({ description }) => description ?? ""),
     ].join(" ");
     const mentioned = written.match(
-      /\b(?:characters|episodes|help|looks|pictures|places|projects|publish|scripts|stories|storyboard|video|voice|worlds|writing)_[a-zA-Z]+/g,
+      /\b(?:characters|episodes|help|looks|pictures|places|projects|publish|scripts|stories|storyboard|tabgate|video|voice|worlds|writing)_[a-zA-Z]+/g,
     );
     expect([...new Set(mentioned)].filter((name) => !names.has(name))).toEqual([]);
   });

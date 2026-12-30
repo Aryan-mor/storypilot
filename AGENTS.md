@@ -87,7 +87,8 @@ changes.
 - **Agents.** A new feature that the user can use in the app gets, in the same change, its MCP tool, its agent
   help (`packages/mcp/src/help/help-topics.ts`) and a test, through the same code as the UI. A job, which is no
   command, is a tool in `packages/mcp`. Sign-ins, keys, plugins and connections stay out of MCP, because they
-  open the user's accounts, run programs or cost money, and so does lifting a warning. Anything else that stays
+  open the user's accounts, run programs or cost money, and so does lifting a warning. Of tabgate, agents can only
+  read the state (`tabgate_status`), never its key, code, address or accounts. Anything else that stays
   out gets its reason in `apps/desktop/src/main/mcp/mcp-coverage.test.ts`.
 - **Services.** Adding, choosing, installing ([plugins](docs/plugins.md)) and removing them is never a command, because a command line runs
   programs and a service costs money. The same goes for the settings of a plugin, which hold keys.

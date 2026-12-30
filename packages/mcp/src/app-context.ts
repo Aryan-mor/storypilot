@@ -7,6 +7,7 @@ import type { Publisher } from "@packages/core/publish/publisher";
 import type { PictureQueue } from "@packages/core/storyboard/picture-queue";
 import type { VideoMaker } from "@packages/core/video/video-maker";
 import type { VoiceRecorder } from "@packages/core/voice/recorder";
+import type { TabgateReport } from "./tabgate/tabgate-tools";
 
 /**
  * The running parts of the app that its buttons use. The tools get the same objects, so both share
@@ -22,6 +23,8 @@ export interface AppServices {
   publisher: Publisher;
   queue: PictureQueue;
   recorder: VoiceRecorder;
+  /** Only read: connecting tabgate is the user's. */
+  tabgate: { read: () => Promise<TabgateReport> };
   video: VideoMaker;
 }
 

@@ -48,6 +48,7 @@ import { createTabgateJobs } from "../tabgate/tabgate-jobs";
 import { createTabgateLink } from "../tabgate/tabgate-link";
 import { createTabgatePictureSource } from "../tabgate/tabgate-picture-source";
 import { createTabgateStore } from "../tabgate/tabgate-store";
+import { tabgateWorks } from "../tabgate/tabgate-works";
 import { createWarningWatch } from "../tabgate/warning-watch";
 import { registerVideoHandlers, showVideoState } from "../video/video-handlers";
 import {
@@ -162,6 +163,12 @@ export const startCore = async (): Promise<void> => {
       publisher,
       queue,
       recorder,
+      tabgate: {
+        read: async () => ({
+          ...(await tabgate.readWithVersion()),
+          isUsedFor: tabgateWorks(services.read()),
+        }),
+      },
       video,
     },
     onChange: () => {

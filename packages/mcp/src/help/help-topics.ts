@@ -62,23 +62,38 @@ A shot keeps its picture and approval while its words and references stay the sa
   jobs: {
     title: "How to start, watch and stop long jobs",
     text: `These return at once. Ask the status tool every few seconds until the work has ended.
-- drawing: characters_drawSheet, looks_drawSheet, places_drawPicture, worlds_drawOutfit, storyboard_draw. Watch pictures_status, stop pictures_stop. A paused episode queue says why; pictures_clearQueue forgets it. In Flow, the step waitingForPress or waitingForRetry means that the user has to press the button in Flow, so tell them.
+- drawing: characters_drawSheet, looks_drawSheet, places_drawPicture, worlds_drawOutfit, storyboard_draw. Watch pictures_status, stop pictures_stop. A paused episode queue says why; pictures_clearQueue forgets it. The step waitingForPress or waitingForRetry means that the user has to press the button in the chosen service's page in Chrome, so tell them.
 - writing by the app's AI: scripts_write, scripts_change, scripts_rewriteVersion, publish_writeText. Watch writing_status, stop writing_stop.
 - recording: voice_record. Watch voice_status, stop voice_stop.
 - video: video_make. Watch video_status, stop video_stop.
 - scheduling: publish_schedule. Watch publish_status. publish_stop works only before the first post is sent.
-Only one job of each of these five runs at a time, and it is shared with the user, who sees your work in the app. Drawing with Flow and writing with Gemini also take turns in Chrome, so a job can wait in line (step inLine). Nothing is tried again by itself.`,
+Only one job of each of these five runs at a time, and it is shared with the user, who sees your work in the app. Nothing is tried again by itself.
+Gemini and Google Flow are used through tabgate (topic tabgate), which runs one request at a time, also for other programs, so drawing and writing can wait in line (step inLine). pictures_stop and writing_stop also cancel the request there. What was already sent to Google can still arrive.`,
   },
   errors: {
     title: "Common errors and what to do",
     text: `"already drawing / writing / recording / making a video / scheduling": watch the status tool and wait, or stop the job.
-A warning of Flow or Gemini (isWarning): stop working with that site and tell the user. Only the user can lift it, in the app.
+A warning (isWarning, or state warning in tabgate_status): stop working with Flow or Gemini, whichever warned, and tell the user. Other services keep working. Only the user can lift it, on tabgate's own page.
+"tabgate is not running", "tabgate is not connected", or "tabgate did not answer": call tabgate_status and tell the user its nextStep. After "did not answer" or "tabgate was restarted", the user looks in Gemini or Flow before you try again, so that nothing is made twice.
 "Approve ... first": see the topic approvals.
 "This story does not use ...": that language is not one of the story (stories_list). Use one of its languages.\n"The episodes of this story do not agree on one original language": choose it with stories_setLanguages.\n"This picture was replaced", "This script was replaced", "The script has changed": read it again and use the new name or id. Every change of a script gives all its parts new ids.
 A character without a voice: characters_chooseVoice.
 A kind without an outfit picture: worlds_drawOutfit or worlds_chooseOutfit.
-No service for pictures, voice or writing, Chrome or its extension not ready, or Postiz not connected: only the user can set these up in the app. Keys, sign-ins, plugins and connections are never done through MCP.
+No service for pictures, voice or writing, or Postiz not connected: only the user can set these up in the app. Keys, sign-ins, plugins and connections are never done through MCP.
 A paused picture queue: read its problem, fix it, then call storyboard_draw again.
 A post that failed or is unknown: publish_refresh. Freeing the channel of a failed post is done by the user in the app.`,
+  },
+  tabgate: {
+    title: "Gemini and Google Flow through tabgate",
+    text: `tabgate is a separate program on this computer that works in the user's own Gemini and Flow tabs in Chrome. StoryPilot uses it while Gemini writes or Flow draws. Other services do not need it.
+tabgate_status gives its state, what uses it (isUsedFor) and nextStep, the thing to tell the user. You cannot connect, install or start tabgate.
+- ready: drawing and writing can start.
+- notInstalled, notRunning: the user installs or starts tabgate.
+- otherProgram: another program answers at its address. Nothing is sent to it.
+- tooOld: the user updates tabgate.
+- notConnected, removed: the user connects it under Connections in StoryPilot.
+- waiting: the user allows StoryPilot in tabgate.
+- chromeNotPaired, chromeOffline: the user pairs the extension, or opens Chrome.
+- warning: Google warned on a site. Stop work with that site (Flow draws, Gemini writes) and tell the user. Other services keep working. Only the person lifts it, with a click on tabgate's own page. No tool, program or key can do that, and StoryPilot cannot either.`,
   },
 } as const;

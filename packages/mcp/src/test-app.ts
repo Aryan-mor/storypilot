@@ -17,6 +17,7 @@ import { FAKE_KEY, startFakePostiz } from "@packages/social/fake-postiz";
 import { createPostizClient } from "@packages/social/postiz";
 import type { AppServices } from "./app-context";
 import { openMcpLink } from "./mcp-link";
+import type { TabgateReport } from "./tabgate/tabgate-tools";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../db/migrations");
 
@@ -148,6 +149,11 @@ export const createTestApp = async () => {
   const clothes = path.join(root, "clothes.jpg");
   await writeFile(clothes, "clothes");
   const ofEveryKind = { boy: clothes, girl: clothes, man: clothes, woman: clothes };
+  const tabgate: TabgateReport = {
+    isUsedFor: ["chat", "picture"],
+    state: { state: "ready" },
+    version: "0.2.0",
+  };
   const services: AppServices = {
     chat,
     clothes: { anime: ofEveryKind, real: ofEveryKind, webtoon: ofEveryKind },
@@ -157,6 +163,7 @@ export const createTestApp = async () => {
     publisher,
     queue,
     recorder,
+    tabgate: { read: () => Promise.resolve(tabgate) },
     video,
   };
 
@@ -260,6 +267,7 @@ export const createTestApp = async () => {
     root,
     settle,
     speech,
+    tabgate,
     upload,
   };
 };

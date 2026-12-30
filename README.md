@@ -35,7 +35,8 @@ Gemini and Google Flow are used through [tabgate](https://github.com/Aryan-mor/t
 program that works in your own Chrome. Install it, open **Connections** in StoryPilot, choose **Connect**
 and allow it in tabgate. tabgate's own page explains how to pair its Chrome extension. When Google shows a
 warning, only you can lift it, with a click on tabgate's page. Google may restrict an account that uses
-automation.
+automation. [StoryPilot and tabgate](docs/tabgate.md) says how to connect, move from an earlier version and
+go back.
 
 To connect an agent, open **Connections**, choose **Agents**, turn on **Your own agent** and copy the
 setup. It works while StoryPilot is open. The copied text contains a key, so keep it private.
