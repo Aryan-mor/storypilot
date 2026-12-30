@@ -8,6 +8,7 @@ import { VoiceForm } from "@/features/characters/voice-form";
 import { problemOf, valueOf } from "@/lib/command-result";
 import type { CommandOutput } from "@packages/core/commands";
 import type { Problem } from "@packages/core/problem";
+import { languageName, type Language } from "@packages/db/episodes/languages";
 import { Button } from "@packages/ui/components/button";
 import type { RecorderState } from "../../../../shared/voice";
 import { useRecorderState } from "./use-recorder-state";
@@ -30,12 +31,10 @@ const toApprove = (parts: Parts): HeardRecording[] =>
           : [],
       );
 
-const LANGUAGE_NAME = { en: "English", fa: "Persian" } as const;
-
 interface VoicePanelProps {
   episodeId: string;
   isExtra?: boolean;
-  language?: "en" | "fa";
+  language?: Language;
   onChanged: () => Promise<void>;
   onOpenScript: () => void;
   parts: Parts;
@@ -104,7 +103,7 @@ export const VoicePanel = ({
         <p className="text-sm text-pretty text-muted-foreground">
           The service that you chose for voice speaks the lines, with one request for each line.{" "}
           {isExtra && language
-            ? `The narrator has the ${LANGUAGE_NAME[language]} voice chosen here. Recording waits until that voice and each speaking character's ${LANGUAGE_NAME[language]} voice are chosen.`
+            ? `The narrator has the ${languageName(language)} voice chosen here. Recording waits until that voice and each speaking character's ${languageName(language)} voice are chosen.`
             : "The narrator has the voice that you chose under Connections."}{" "}
           Listen to each part before you approve it.
         </p>
@@ -113,12 +112,12 @@ export const VoicePanel = ({
             <FormDialogButton
               buttonText={
                 narrator
-                  ? `${LANGUAGE_NAME[language]} narrator`
-                  : `Choose ${LANGUAGE_NAME[language]} narrator`
+                  ? `${languageName(language)} narrator`
+                  : `Choose ${languageName(language)} narrator`
               }
               description="This voice is only for this language. The source language keeps the voice under Connections."
               isDisabled={isBusy}
-              title={`${LANGUAGE_NAME[language]} narrator voice`}
+              title={`${languageName(language)} narrator voice`}
               variant="outline"
             >
               {(finish) => (

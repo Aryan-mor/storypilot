@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import { otherLanguage, type Language } from "@packages/db/episodes/languages";
+import { languageWriting, type Language } from "@packages/db/episodes/languages";
 import { isQuestionEnding } from "@packages/db/scripts/endings";
 import { findScript } from "@packages/db/scripts/query";
 import { findScriptVersion, saveScriptVersion } from "@packages/db/scripts/version-query";
@@ -9,10 +9,9 @@ import type { ChatWriter } from "../chat/chat-writer";
 import { chatOf } from "../chat/story-chat";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
+import { mustEpisodeLanguage } from "../stories/story-languages";
 import { OPTION_COUNT, TEXT_LENGTHS } from "./script-limits";
 import { sourceLanguage } from "./spoken-script";
-
-const LANGUAGES = { en: "English", fa: "colloquial Persian" } as const;
 
 const answerSchema = z.object({
   hook: z.string().trim().min(1).max(TEXT_LENGTHS.hook),
@@ -48,7 +47,7 @@ const prompt = (
   notes: string | undefined,
 ): string =>
   [
-    `Rewrite the spoken lines of this short video into ${LANGUAGES[language]}. Keep the same shots, the same speakers and the same order. Keep a similar length. Write how people speak, not a word-for-word translation. Picture directions stay unused.`,
+    `Rewrite the spoken lines of this short video into ${languageWriting(language)}. Keep the same shots, the same speakers and the same order. Keep a similar length. Write how people speak, not a word-for-word translation. Picture directions stay unused.`,
     `Hook: ${script.hook}`,
     ...(isQuestionEnding(script.ending)
       ? [`Vote: ${script.question}\n${script.options.map((option) => `- ${option}`).join("\n")}`]
@@ -70,14 +69,18 @@ const prompt = (
 export const rewriteVersion = (
   { chat, db }: { chat: ChatWriter; db: Database },
   episodeId: EpisodeId,
+  language: Language,
   notes?: string,
 ): Problem | { ok: true } => {
   const episode = mustFindEpisode(db, episodeId);
+  mustEpisodeLanguage(db, episodeId, language);
   const script = findScript(db, episodeId);
   if (!script?.approvedAt) {
     throw new Error("Approve the script first");
   }
-  const language = otherLanguage(sourceLanguage(db, episodeId));
+  if (language === sourceLanguage(db, episodeId)) {
+    throw new Error("The source language is the script itself");
+  }
   const before = findScriptVersion(db, episodeId, language);
   return chat.send({
     onAnswer: (answer) => {

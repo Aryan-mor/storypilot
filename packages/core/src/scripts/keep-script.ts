@@ -9,6 +9,7 @@ import { listEpisodePlaces } from "@packages/db/places/query";
 import { isQuestionEnding, type EpisodeEnding } from "@packages/db/scripts/endings";
 import { saveScript, type ScriptContent } from "@packages/db/scripts/query";
 import { mustFindEpisode } from "../episodes/must-find-episode";
+import { mustFindStory } from "../stories/must-find-story";
 import { peopleOf } from "./cast";
 import { keepOrDropVersions, snapshotVersions } from "./keep-versions";
 
@@ -17,7 +18,7 @@ export interface ScriptWish {
   /** Missing means a question, which is how every older script ends. */
   ending?: EpisodeEnding;
   idea: string;
-  language: Language;
+  language?: Language;
 }
 
 const withEnding = (wish: ScriptWish, script: ScriptContent): ScriptContent => {
@@ -64,7 +65,8 @@ export const keepScript = (
   checkCharacters(db, episodeId, script);
   checkLooks(db, episode, script);
   checkPlaces(db, episodeId, script);
-  describeEpisode(db, episodeId, { idea: wish.idea, language: wish.language });
+  const language = wish.language ?? mustFindStory(db, episode.storyId).originalLanguage;
+  describeEpisode(db, episodeId, { idea: wish.idea, language });
   const saved = withEnding(wish, script);
   const before = snapshotVersions(db, episodeId);
   saveScript(db, episodeId, saved);

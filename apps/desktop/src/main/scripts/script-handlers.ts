@@ -46,8 +46,8 @@ export const registerScriptHandlers = (tools: ScriptTools): void => {
   );
   ipcMain.handle(REWRITE_VERSION_CHANNEL, (_event, input: unknown) =>
     attempt(() => {
-      const { episodeId, notes } = versionRewriteSchema.parse(input);
-      return rewriteVersion(tools, episodeId, notes);
+      const { episodeId, language, notes } = versionRewriteSchema.parse(input);
+      return rewriteVersion(tools, episodeId, language, notes);
     }),
   );
   ipcMain.handle(START_SCRIPT_CHANNEL, (_event, input: unknown) =>

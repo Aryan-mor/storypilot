@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import type { Language } from "@packages/db/episodes/languages";
+import { LANGUAGE_CATALOG, type Language } from "@packages/db/episodes/languages";
 import { draftKey, finishDraft, saveEpisodeRecording } from "@packages/db/recordings/query";
 import { recordingIdSchema } from "@packages/db/recordings/recording-file";
 import { cutRecording } from "@packages/render/clip";
@@ -55,10 +55,8 @@ interface VoiceRecorderOptions {
 const BUSY = "StoryPilot is already recording. Wait, or stop it.";
 const NOTHING = "Nothing can be recorded now.";
 const INCOMPLETE = "The service did not send every line. Look at the part and try again.";
-const LANGUAGE_TAGS = { en: "en-US", fa: "fa-IR" } as const;
-
 const toScene = ({ language, lines }: VoicePart): Scene => ({
-  language: language ? LANGUAGE_TAGS[language] : undefined,
+  language: language ? LANGUAGE_CATALOG[language].speech : undefined,
   lines: lines.map(({ speaker, style, text }) => ({ speaker, style, text })),
   voices: Object.fromEntries(
     lines.flatMap(({ speaker, voice }) => (voice ? [[speaker, voice]] : [])),

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Field } from "@/components/field";
 import { ProblemText } from "@/components/problem-text";
+import type { Language } from "@packages/db/episodes/languages";
 
 const STEP_MS = 100;
 
 interface CoverPickerProps {
   coverMs: number;
   episodeId: string;
-  language?: "en" | "fa";
+  language?: Language;
   onChange: (coverMs: number) => void;
   /** Runs when the slider is let go. */
   onDone: () => void;

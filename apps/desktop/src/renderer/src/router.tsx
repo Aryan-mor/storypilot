@@ -21,6 +21,7 @@ import { ProjectsPage } from "@/features/projects/projects-page";
 import { ChannelsPage } from "@/features/publish/channels-page";
 import { SchedulePage } from "@/features/publish/schedule-page";
 import { SettingsPage } from "@/features/settings/settings-page";
+import { extraLanguagesOf } from "@/features/stories/extra-languages";
 import { StoriesPage } from "@/features/stories/stories-page";
 import { StoryPage } from "@/features/stories/story-page";
 import { WORLD_PATH } from "@/features/worlds/world-actions";
@@ -196,11 +197,12 @@ const characterRoute = createRoute({
   gcTime: 0,
   getParentRoute: () => rootRoute,
   loader: async () => {
-    const [characters, savedWork] = await Promise.all([
+    const [characters, savedWork, stories] = await Promise.all([
       window.storypilot.run("characters.list", {}).then(valueOf),
       readChromeWork(),
+      window.storypilot.run("stories.list", {}).then(valueOf),
     ]);
-    return { characters, savedWork };
+    return { characters, extraLanguages: extraLanguagesOf(stories), savedWork };
   },
   path: `/${CHARACTERS.slug}/$characterId`,
 });
@@ -273,7 +275,7 @@ const storiesRoute = createRoute({
   path: `/${STORIES.slug}`,
 });
 
-const findStory = async (storyId: string): Promise<CommandOutput<"stories.rename">> => {
+const findStory = async (storyId: string): Promise<CommandOutput<"stories.list">[number]> => {
   const stories = valueOf(await window.storypilot.run("stories.list", {}));
   const story = stories.find(({ id }) => id === storyId);
   if (!story) {

@@ -104,6 +104,7 @@ describe("the tools", () => {
       ["stories_delete", false, true],
       ["stories_list", true, false],
       ["stories_rename", false, false],
+      ["stories_setLanguages", false, false],
       ["episodes_chooseCharacters", false, false],
       ["episodes_choosePlaces", false, false],
       ["episodes_create", false, false],
@@ -162,6 +163,36 @@ describe("the tools", () => {
     expect(await call(client, "projects_delete", { id })).toEqual({ isError: false, text: "Done" });
     expect(await call(client, "projects_list", {})).toEqual({ isError: false, text: "[]" });
     expect(onChange).toHaveBeenCalledTimes(3);
+  });
+
+  it("creates a story with its languages and rejects a language the story does not have", async () => {
+    await link.turnOn();
+    const client = await connect();
+    const project = JSON.parse((await call(client, "projects_create", { name: "Shop" })).text) as {
+      id: string;
+    };
+    const created = JSON.parse(
+      (
+        await call(client, "stories_create", {
+          languages: ["en"],
+          originalLanguage: "en",
+          projectId: project.id,
+          title: "Only English",
+        })
+      ).text,
+    ) as { id: string; languages: string[]; originalLanguage: string };
+    expect(created).toMatchObject({ languages: ["en"], originalLanguage: "en" });
+    const listed = JSON.parse(
+      (await call(client, "stories_list", { projectId: project.id })).text,
+    ) as unknown;
+    expect(listed).toMatchObject([{ languages: ["en"], originalLanguage: "en" }]);
+    const episodes = JSON.parse(
+      (await call(client, "episodes_list", { storyId: created.id })).text,
+    ) as { id: string }[];
+    const episodeId = episodes[0]?.id;
+    const rejected = await call(client, "scripts_getVersion", { episodeId, language: "de" });
+    expect(rejected.isError).toBe(true);
+    expect(rejected.text).toContain("This story does not use German");
   });
 
   it.each([
