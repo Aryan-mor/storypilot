@@ -70,12 +70,21 @@ const EXAMPLE = {
   ],
 };
 
-const spokenFields = (ending: EpisodeEnding): string =>
-  isQuestionEnding(ending) ? "hook, text, question and options" : "hook and text";
+const spokenFields = (ending: EpisodeEnding): string => {
+  if (isQuestionEnding(ending)) {
+    return "hook, text, question and options";
+  }
+  if (ending === "to_be_continued") {
+    return "hook, text and teaser";
+  }
+  return "hook and text";
+};
 
 const closeRules = (ending: EpisodeEnding): string => {
   if (ending === "to_be_continued") {
-    return `- The last line ends on a hook. It never asks the viewers to choose, vote or comment.
+    return `- The last line ends on a hook. It never asks the viewers to choose, vote, comment or follow.
+- teaser is one short question about this episode's cliffhanger and its main character, in the language of the story, ending with a question mark.
+- Do not write a follow invite. The app adds the fixed follow text after the teaser.
 - Do not include question or options.`;
   }
   if (ending === "end_of_story") {
@@ -120,7 +129,7 @@ Rules for the pictures:
 - No text, captions or watermarks in a picture.
 - motion is how the video moves over the still: ${MOTIONS.join(", ")}.
 
-Longest allowed texts, in characters: hook ${TEXT_LENGTHS.hook}, text ${TEXT_LENGTHS.lineText}, style ${TEXT_LENGTHS.style}, picture ${TEXT_LENGTHS.picture}, description ${WANTED_PLACE_DESCRIPTION_LENGTH}, name ${TEXT_LENGTHS.placeName}, time ${TEXT_LENGTHS.time}, question ${TEXT_LENGTHS.question}, option ${TEXT_LENGTHS.option}. A shot has at most ${MAX_LINES} lines.`;
+Longest allowed texts, in characters: hook ${TEXT_LENGTHS.hook}, text ${TEXT_LENGTHS.lineText}, style ${TEXT_LENGTHS.style}, picture ${TEXT_LENGTHS.picture}, description ${WANTED_PLACE_DESCRIPTION_LENGTH}, name ${TEXT_LENGTHS.placeName}, time ${TEXT_LENGTHS.time}, question ${TEXT_LENGTHS.question}, option ${TEXT_LENGTHS.option}${brief.ending === "to_be_continued" ? `, teaser ${TEXT_LENGTHS.teaser}` : ""}. A shot has at most ${MAX_LINES} lines.`;
 
 const checks = (
   ending: EpisodeEnding,
@@ -130,6 +139,10 @@ As the writer:
 - Each shot follows from the one before. Nothing happens without a cause, and nobody knows or holds something that no earlier shot explains.
 - Each spoken line fits what its picture shows.${
   isQuestionEnding(ending) ? "\n- Each option leads the story a different way." : ""
+}${
+  ending === "to_be_continued"
+    ? "\n- The teaser is one short question about this cliffhanger and the main character, and it ends with a question mark."
+    : ""
 }
 
 As the director:
@@ -147,15 +160,18 @@ As the camera operator:
 const ANSWER_START =
   "Answer with the complete script as one JSON object in one code block, and nothing else. Mark the code block as text (```text), not as json.";
 
-const exampleOf = (ending: EpisodeEnding): unknown =>
-  isQuestionEnding(ending)
-    ? EXAMPLE
-    : {
-        hook: EXAMPLE.hook,
-        looks: EXAMPLE.looks,
-        places: EXAMPLE.places,
-        scenes: EXAMPLE.scenes,
-      };
+const exampleOf = (ending: EpisodeEnding): unknown => {
+  if (isQuestionEnding(ending)) {
+    return EXAMPLE;
+  }
+  const closed = {
+    hook: EXAMPLE.hook,
+    looks: EXAMPLE.looks,
+    places: EXAMPLE.places,
+    scenes: EXAMPLE.scenes,
+  };
+  return ending === "to_be_continued" ? { ...closed, teaser: "..." } : closed;
+};
 
 const answerForm = (ending: EpisodeEnding): string => `${ANSWER_START} The form is:
 
@@ -288,7 +304,7 @@ export const writePrompt = (brief: StoryBrief, before: Ending | null): string =>
 
 const toAnswer = (
   { cast, ending, places: known }: StoryBrief,
-  { hook, looks, options, places, question, scenes }: ScriptContent,
+  { hook, looks, options, places, question, scenes, teaser }: ScriptContent,
 ): string =>
   JSON.stringify({
     hook,
@@ -322,6 +338,7 @@ const toAnswer = (
       })),
       time,
     })),
+    ...(ending === "to_be_continued" ? { teaser: teaser ?? "" } : {}),
   });
 
 const NEW_PARTS =

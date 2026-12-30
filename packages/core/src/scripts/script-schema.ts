@@ -144,6 +144,14 @@ export const createScriptSchema = <
         .default("")
         .describe("What the viewers vote on at the end. Empty when the ending is not a question."),
       scenes: z.array(sceneSchema).min(1),
+      teaser: z
+        .string()
+        .trim()
+        .max(TEXT_LENGTHS.teaser)
+        .default("")
+        .describe(
+          "A short closing question about this episode's cliffhanger and main character. Empty when the ending is not to_be_continued, and on older scripts.",
+        ),
     })
     .superRefine(({ ending, options, question, scenes }, context) => {
       if (scenes.reduce((sum, { shots }) => sum + shots.length, 0) > MAX_SHOTS) {
@@ -171,7 +179,13 @@ export const createScriptSchema = <
         });
       }
     })
-    .transform((script) =>
-      script.ending === "question" ? script : { ...script, options: [], question: "" },
-    );
+    .transform((script) => {
+      if (script.ending === "question") {
+        return { ...script, teaser: "" };
+      }
+      if (script.ending === "to_be_continued") {
+        return { ...script, options: [], question: "" };
+      }
+      return { ...script, options: [], question: "", teaser: "" };
+    });
 };

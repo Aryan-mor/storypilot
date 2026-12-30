@@ -153,6 +153,7 @@ export const createVideoMaker = ({
   const mustFitLength = (
     episodeId: EpisodeId,
     voice: { card: Clip; shots: readonly (readonly Clip[])[] },
+    cardLead: number | undefined,
   ): void => {
     const episode = mustFindEpisode(db, episodeId);
     const { maxSeconds } = mustFindStory(db, episode.storyId);
@@ -160,6 +161,7 @@ export const createVideoMaker = ({
     const timeline = buildTimeline(
       voice.shots.map((clips) => clips.map(secondsOf)),
       secondsOf(voice.card),
+      cardLead,
     );
     const seconds = toSeconds(timeline.totalFrames);
     if (seconds > maxSeconds) {
@@ -177,7 +179,7 @@ export const createVideoMaker = ({
     const workDir = await newWorkFolder(folders.videos);
     try {
       const voice = await collectVoice(episodeId, ready, signal);
-      mustFitLength(episodeId, voice);
+      mustFitLength(episodeId, voice, ready.reel.cardLead);
       const output = path.join(workDir, "video.mp4");
       await render(
         ready.reel,

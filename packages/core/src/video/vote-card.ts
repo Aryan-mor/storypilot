@@ -21,13 +21,17 @@ export const voteCard = ({
   };
 };
 
-/** The vote card, or the title of a question-free ending. */
+/** The vote card, the continuation title with its follow invite, or the end-of-story title. */
 export const endingCard = (
   script: { ending?: EpisodeEnding; options: readonly string[]; question: string },
   language: Language,
+  follow?: string,
 ): Card => {
   const ending = script.ending ?? "question";
-  if (ending === "to_be_continued" || ending === "end_of_story") {
+  if (ending === "to_be_continued") {
+    return { follow: follow ?? "", title: endTitle(ending, language) };
+  }
+  if (ending === "end_of_story") {
     return { title: endTitle(ending, language) };
   }
   return voteCard(script);

@@ -71,11 +71,13 @@ export const keepOrDropVersions = (
     }
     const voteKept =
       isQuestionEnding(next.ending ?? "question") && script.options.length === next.options.length;
+    const teaserKept = (next.ending ?? "question") === "to_be_continued";
     markVersionForReview(db, episodeId, version.language, {
       hook: version.hook,
       lines: remapLines(script, saved, version),
       options: voteKept ? version.options : [],
       question: voteKept ? version.question : "",
+      teaser: teaserKept ? version.teaser : "",
     });
   }
 };

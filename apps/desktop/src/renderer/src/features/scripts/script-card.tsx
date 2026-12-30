@@ -34,6 +34,64 @@ interface ScriptCardProps {
   savedScript: CommandOutput<"scripts.get">;
 }
 
+const ClosingForm = ({
+  episodeId,
+  isBusy,
+  onChanged,
+  onProblem,
+  script,
+}: {
+  episodeId: string;
+  isBusy: boolean;
+  onChanged: () => Promise<void>;
+  onProblem: (problem: string) => void;
+  script: Script;
+}) => {
+  const [teaser, setTeaser] = useState(script.teaser);
+
+  const save = async (): Promise<void> => {
+    onProblem(
+      problemOf(
+        await window.storypilot.run("scripts.setClosing", {
+          episodeId,
+          teaser: teaser.trim(),
+        }),
+      ),
+    );
+    await onChanged();
+  };
+
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-medium">Closing teaser</h3>
+      <p className="text-sm text-muted-foreground">
+        A short question about this episode&apos;s cliffhanger. The follow invite is added after it.
+      </p>
+      {script.teaser.trim() === "" ? (
+        <p className="text-sm font-medium">The closing teaser is missing.</p>
+      ) : null}
+      <Input
+        dir="auto"
+        maxLength={TEXT_LENGTHS.teaser}
+        onChange={(event) => {
+          setTeaser(event.target.value);
+        }}
+        placeholder="What happens next?"
+        value={teaser}
+      />
+      <Button
+        disabled={isBusy || teaser.trim() === ""}
+        onClick={() => {
+          void save();
+        }}
+        type="button"
+      >
+        Save teaser
+      </Button>
+    </section>
+  );
+};
+
 const VoteForm = ({
   episodeId,
   isBusy,
@@ -222,6 +280,16 @@ export const ScriptCard = ({
                 episodeId={episodeId}
                 isBusy={isBusy}
                 key={`${script.id}-${script.question}-${script.options.join("|")}`}
+                onChanged={onChanged}
+                onProblem={setProblem}
+                script={script}
+              />
+            ) : null}
+            {script.ending === "to_be_continued" ? (
+              <ClosingForm
+                episodeId={episodeId}
+                isBusy={isBusy}
+                key={`${script.id}-${script.teaser}`}
                 onChanged={onChanged}
                 onProblem={setProblem}
                 script={script}

@@ -27,6 +27,8 @@ interface Pace {
 
 const SHOT_PACE: Pace = { lead: 0.15, minimum: 2.5, tail: 0.35 };
 export const CARD_PACE: Pace = { lead: 0.3, minimum: 5, tail: 0.5 };
+/** Pause after the last shot before a to-be-continued closing line. */
+export const FOLLOW_CARD_LEAD = 1;
 const LINE_GAP = 0.3;
 const FRAME_EPSILON = 1e-6;
 
@@ -50,6 +52,7 @@ const placeLines = (start: number, lineSeconds: readonly number[], pace: Pace): 
 export const buildTimeline = (
   shots: readonly (readonly number[])[],
   cardSeconds: number,
+  cardLead = CARD_PACE.lead,
 ): Timeline => {
   const windows: ShotWindow[] = [];
   let start = 0;
@@ -58,6 +61,6 @@ export const buildTimeline = (
     windows.push(window);
     start += window.frames;
   }
-  const card = placeLines(start, [cardSeconds], CARD_PACE);
+  const card = placeLines(start, [cardSeconds], { ...CARD_PACE, lead: cardLead });
   return { card, shots: windows, totalFrames: start + card.frames };
 };

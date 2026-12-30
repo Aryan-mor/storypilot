@@ -20,6 +20,7 @@ export interface ScriptVersion {
   needsReview: boolean;
   options: readonly string[];
   question: string;
+  teaser: string;
 }
 
 export interface VersionContent {
@@ -27,6 +28,7 @@ export interface VersionContent {
   lines: readonly VersionLine[];
   options: readonly string[];
   question: string;
+  teaser?: string;
 }
 
 export const findScriptVersion = (
@@ -87,6 +89,7 @@ export const saveScriptVersion = (
         needsReview: false,
         options: [...content.options],
         question: content.question,
+        teaser: content.teaser ?? "",
       })
       .onConflictDoUpdate({
         set: {
@@ -95,6 +98,7 @@ export const saveScriptVersion = (
           needsReview: false,
           options: [...content.options],
           question: content.question,
+          teaser: content.teaser ?? "",
         },
         target: [scriptVersions.episodeId, scriptVersions.language],
       })
@@ -105,6 +109,26 @@ export const saveScriptVersion = (
         .run();
     }
   });
+};
+
+/** Writes the extra-language closing teaser. Pictures and line ids stay. */
+export const setVersionTeaser = (
+  db: Database,
+  episodeId: EpisodeId,
+  language: Language,
+  teaser: string,
+): void => {
+  const version = findScriptVersion(db, episodeId, language);
+  if (!version) {
+    throw new Error("This language has no lines yet. Write them first");
+  }
+  if (version.teaser === teaser) {
+    return;
+  }
+  db.update(scriptVersions)
+    .set({ approvedAt: null, needsReview: true, teaser })
+    .where(and(eq(scriptVersions.episodeId, episodeId), eq(scriptVersions.language, language)))
+    .run();
 };
 
 export const approveScriptVersion = (
@@ -155,6 +179,7 @@ export const markVersionForReview = (
         needsReview: true,
         options: [...content.options],
         question: content.question,
+        teaser: content.teaser ?? "",
       })
       .where(and(eq(scriptVersions.episodeId, episodeId), eq(scriptVersions.language, language)))
       .run();

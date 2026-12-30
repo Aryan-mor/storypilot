@@ -31,7 +31,7 @@ interface VersionCardProps {
   version: Version | null;
 }
 
-type VersionChange = Partial<Pick<Version, "hook" | "options" | "question">> & {
+type VersionChange = Partial<Pick<Version, "hook" | "options" | "question" | "teaser">> & {
   line?: { position: number; shotId: string; style: string; text: string };
 };
 
@@ -70,6 +70,7 @@ export const VersionCard = ({
       lines,
       options: script.ending === "question" ? [...(change.options ?? version.options)] : [],
       question: script.ending === "question" ? (change.question ?? version.question) : "",
+      teaser: script.ending === "to_be_continued" ? (change.teaser ?? version.teaser) : "",
     });
     setProblem(problemOf(result));
     await onChanged();
@@ -183,6 +184,25 @@ export const VersionCard = ({
                 })}
               </section>
             ))}
+            {script.ending === "to_be_continued" ? (
+              <section className="space-y-1">
+                <h3 className="text-sm font-medium">Closing teaser</h3>
+                <p className="text-xs text-muted-foreground" dir="auto">
+                  {script.teaser}
+                </p>
+                {version.teaser.trim() === "" ? (
+                  <p className="text-sm font-medium">The closing teaser is missing.</p>
+                ) : null}
+                <Input
+                  defaultValue={version.teaser}
+                  dir="auto"
+                  key={`teaser-${version.teaser}`}
+                  onBlur={(event) => {
+                    saveText(version.teaser, event.target.value, (teaser) => ({ teaser }));
+                  }}
+                />
+              </section>
+            ) : null}
             {script.ending === "question" ? (
               <section className="space-y-1">
                 <h3 className="text-sm font-medium">Vote</h3>

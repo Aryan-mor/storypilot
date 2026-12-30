@@ -91,6 +91,33 @@ describe("an end card", () => {
   });
 });
 
+describe("a continuation card", () => {
+  it.each([
+    ["en", "To be continued", "Follow so you don't miss the next episode."],
+    ["fa", "ادامه دارد", "فالو کن تا قسمت بعد رو از دست ندی."],
+  ] as const)("shows the title and the follow invite in %s", (language, title, follow) => {
+    const card = { follow, title };
+    const document = cardDocument(card, language, { end: 5, start: 0 });
+    for (const word of title.split(" ")) {
+      expect(document).toContain(word);
+    }
+    expect(document).toContain(follow.slice(0, 8));
+    expect(document).toContain("\\pos(540,740)");
+    expect(document).toContain("\\pos(540,1160)");
+    expect(document).toMatch(/\\fs(8\d|9\d|10\d|110)/);
+    expect(document).not.toContain("Comment");
+    expect(document).not.toContain("کامنت");
+    expect(document).not.toContain("MORE");
+    expect(cardNarration(card, language)).toBe(title);
+  });
+
+  it("keeps the end-of-story card unchanged", () => {
+    const document = cardDocument({ title: "The End" }, "en", { end: 5, start: 0 });
+    expect(document).toContain("\\pos(540,960)");
+    expect(document).not.toContain("Follow so you don't miss");
+  });
+});
+
 describe("ASS text", () => {
   it("writes colors with blue first", () => {
     expect(assColor("#FF4D6D")).toBe("&H006D4DFF");

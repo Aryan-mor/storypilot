@@ -1,8 +1,9 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { geminiChatPathSchema } from "@packages/protocol/chat";
 import { flowProjectPathSchema } from "@packages/protocol/flow-project";
 import { brandedText } from "../branded-text";
 import { lookId, looks } from "../characters/table";
+import { LANGUAGES } from "../episodes/languages";
 import { projectId, projects } from "../projects/table";
 import { worldColumn } from "../worlds/world-column";
 import { DEFAULT_MAX_SECONDS, DEFAULT_MIN_SECONDS } from "./defaults";
@@ -51,4 +52,20 @@ export const storyLooks = sqliteTable(
       .references(() => stories.id, { onDelete: "cascade" }),
   },
   (table) => [index("story_looks_story_id_idx").on(table.storyId)],
+);
+
+/** The follow invite of a story in one language. A missing row means the default of that language. */
+export const storyFollowTexts = sqliteTable(
+  "story_follow_texts",
+  {
+    language: text("language", { enum: LANGUAGES }).notNull(),
+    storyId: storyId("story_id")
+      .notNull()
+      .references(() => stories.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.storyId, table.language] }),
+    index("story_follow_texts_story_id_idx").on(table.storyId),
+  ],
 );

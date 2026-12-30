@@ -26,6 +26,8 @@ export interface VoteCard {
 
 /** A title at the end, with no vote. */
 export interface TitleCard {
+  /** Follow invite under a to-be-continued title. Missing on the end-of-story card. */
+  follow?: string;
   title: string;
 }
 
@@ -35,6 +37,8 @@ export const isVoteCard = (card: Card): card is VoteCard => "options" in card;
 
 export interface Reel {
   card: Card;
+  /** Seconds before the card narration. Missing means the usual short pause. */
+  cardLead?: number;
   /** Shown near the top during the first picture. */
   hook?: string;
   language: Language;

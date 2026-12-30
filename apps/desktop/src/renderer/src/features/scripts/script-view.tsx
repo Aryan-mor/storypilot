@@ -47,7 +47,7 @@ interface ScriptViewProps extends NameOf {
 
 /** The whole script to read before approving it. */
 export const ScriptView = ({ nameOf, script }: ScriptViewProps) => {
-  const { ending, hook, looks, options, places, question, scenes } = script;
+  const { ending, hook, looks, options, places, question, scenes, teaser } = script;
   const firstNumbers = scenes.map(
     (_scene, index) =>
       1 + scenes.slice(0, index).reduce((count, { shots }) => count + shots.length, 0),
@@ -125,6 +125,14 @@ export const ScriptView = ({ nameOf, script }: ScriptViewProps) => {
               ))}
             </ol>
           </>
+        ) : null}
+        {ending === "to_be_continued" && teaser.trim() === "" ? (
+          <p className="text-sm font-medium">The closing teaser is missing. Fill it in below.</p>
+        ) : null}
+        {ending === "to_be_continued" && teaser.trim() !== "" ? (
+          <p className="text-left" dir="auto">
+            {teaser}
+          </p>
         ) : null}
       </section>
     </div>

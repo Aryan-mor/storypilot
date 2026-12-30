@@ -235,8 +235,19 @@ it("asks for a hook or a resolved end, and does not mention a vote after a quest
   expect(writePrompt({ ...BRIEF, ending: "to_be_continued" }, null)).toContain(
     "it stops on a hook so the story can go on later",
   );
+  expect(writePrompt({ ...BRIEF, ending: "to_be_continued" }, null)).toContain(
+    "teaser is one short question",
+  );
+  expect(writePrompt({ ...BRIEF, ending: "to_be_continued" }, null)).toContain(
+    "Do not write a follow invite",
+  );
+  expect(writePrompt({ ...BRIEF, ending: "to_be_continued" }, null)).toContain('"teaser"');
   expect(writePrompt({ ...BRIEF, ending: "to_be_continued" }, null)).not.toContain(
     "question is only the short question",
+  );
+  expect(writePrompt(BRIEF, null)).not.toContain("teaser is one short question");
+  expect(writePrompt({ ...BRIEF, ending: "end_of_story" }, null)).not.toContain(
+    "teaser is one short question",
   );
   expect(writePrompt({ ...BRIEF, ending: "end_of_story" }, null)).toContain(
     "it brings the story to its end",

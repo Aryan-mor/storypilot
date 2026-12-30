@@ -214,6 +214,7 @@ export const renderReel = async (
   const timeline = buildTimeline(
     spoken.shots.map((clips) => clips.map(clipSeconds)),
     clipSeconds(spoken.card),
+    reel.cardLead,
   );
   const pieces = listPieces(reel, timeline);
   await Promise.all([
