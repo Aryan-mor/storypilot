@@ -19,9 +19,10 @@ const FADE_MS = 60;
 
 const HOOK = { color: "#FFD84A", fadeMs: 150, maxLetters: 22, size: 84, top: 300 };
 const FLASHBACK = { color: "#FFF3D1", fadeMs: 180, maxLetters: 24, size: 60, top: 210 };
+/** Below the faces, and above the caption and buttons at the bottom of Instagram Reels. */
 const BAND = {
   background: "#FFFFFF",
-  centerY: 1440,
+  bottomY: 1700,
   fadeMs: 40,
   maxLetters: 30,
   paddingY: 20,
@@ -48,10 +49,11 @@ const bandEvents = ({ end, start, text }: Cue): TextEvent[] => {
   const wrapped = wrapText(text, BAND.maxLetters);
   const lineCount = wrapped.split(String.raw`\N`).length;
   const bandHeight = lineCount * Math.round(BAND.size * 1.35) + BAND.paddingY * 2;
-  const topY = Math.round(BAND.centerY - bandHeight / 2);
+  const topY = BAND.bottomY - bandHeight;
+  const centerY = Math.round(topY + bandHeight / 2);
   const rect = `m 0 0 l ${String(WIDTH)} 0 l ${String(WIDTH)} ${String(bandHeight)} l 0 ${String(bandHeight)}`;
   const boxStyle = `\\an7\\pos(0,${String(topY)})\\1c${assColor(BAND.background)}\\bord0\\shad0${fade(BAND.fadeMs)}\\p1`;
-  const textStyle = `\\an${String(MIDDLE_CENTER)}\\pos(${String(WIDTH / 2)},${String(BAND.centerY)})\\fs${String(BAND.size)}\\1c${assColor(BAND.textColor)}\\bord0\\shad0${fade(BAND.fadeMs)}`;
+  const textStyle = `\\an${String(MIDDLE_CENTER)}\\pos(${String(WIDTH / 2)},${String(centerY)})\\fs${String(BAND.size)}\\1c${assColor(BAND.textColor)}\\bord0\\shad0${fade(BAND.fadeMs)}`;
   return [
     { end, layer: 0, start, text: `{${boxStyle}}${rect}{\\p0}` },
     { end, layer: 1, start, text: `{${textStyle}}${wrapped}` },

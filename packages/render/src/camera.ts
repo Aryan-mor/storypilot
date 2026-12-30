@@ -53,7 +53,12 @@ const resolveCrop = (
 };
 
 /** The part of the picture seen at `progress`, an ffmpeg expression that goes from 0 to 1. */
-const viewAt = (motion: Exclude<Motion, "static">, progress: string, pace: StoryPace): View => {
+const viewAt = (
+  motion: Exclude<Motion, "static">,
+  progress: string,
+  pace: StoryPace,
+  framing: Framing,
+): View => {
   const push = pace === "fast" ? PUSH_IN_FAST : PUSH_IN_STANDARD;
   const pan = pace === "fast" ? PAN_ZOOM_FAST : PAN_ZOOM_STANDARD;
   let zoom: string;
@@ -70,7 +75,9 @@ const viewAt = (motion: Exclude<Motion, "static">, progress: string, pace: Story
       break;
   }
   const spareX = `(W-W/${zoom})`;
-  const y = `(H-H/${zoom})/2`;
+  // In fast episodes the moving camera takes the lower part of the picture, so faces rise above
+  // the subtitles. An insert stays on the object in its middle.
+  const y = pace === "fast" && framing !== "insert" ? `(H-H/${zoom})` : `(H-H/${zoom})/2`;
   switch (motion) {
     case "pan_left":
       return { x: `${spareX}*(1-${progress})`, y, zoom };
@@ -111,7 +118,7 @@ const cameraFilter = (
     motion === "static"
       ? []
       : [
-          moveFilter(viewAt(motion, progress, pace)),
+          moveFilter(viewAt(motion, progress, pace, options.framing ?? "wide")),
           `scale=${String(WIDTH)}:${String(HEIGHT)}:flags=bicubic`,
         ];
   const looks = [...(options.flashback ? [FLASHBACK_LOOK] : []), ...(extraLook ? [extraLook] : [])];

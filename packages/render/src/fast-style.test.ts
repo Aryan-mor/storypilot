@@ -18,6 +18,18 @@ describe("fast-style render building blocks", () => {
     expect(fb).toContain("vignette=PI/4");
   });
 
+  it("moves fast camera views toward the lower picture to keep faces above subtitles", () => {
+    const top = (filter: string): string => /:y0='([^']*)'/.exec(filter)?.[1] ?? "";
+    for (const motion of ["push_in", "punch_in", "pan_left", "pan_right"] as const) {
+      expect(top(shotFilter(motion, 90, { framing: "closeup", pace: "fast" }))).not.toMatch(/\/2$/);
+      expect(top(shotFilter(motion, 90, { framing: "closeup", pace: "fast" }))).toMatch(
+        /^\(H-H\/.+\)$/,
+      );
+      expect(top(shotFilter(motion, 90, { framing: "insert", pace: "fast" }))).toMatch(/\/2$/);
+      expect(top(shotFilter(motion, 90, { pace: "standard" }))).toMatch(/\/2$/);
+    }
+  });
+
   it("uses tighter shot pacing and configurable lineGapMs in buildTimeline", () => {
     const fast = buildTimeline([[1.2, 1.2]], 3, 0.3, { lineGapMs: 150, pace: "fast" });
     const standard = buildTimeline([[1.2, 1.2]], 3, 0.3, { lineGapMs: 300, pace: "standard" });
@@ -56,6 +68,27 @@ describe("fast-style render building blocks", () => {
     expect(doc).toContain("Dialogue: 2,");
     expect(doc).toContain("یک سال قبل");
   });
+
+  it.each([
+    { centerY: 1642, text: "هیچ‌کس نباید بفهمه." },
+    { centerY: 1604, text: "اسم جدید. قیافه‌ی جدید. هیچ‌کس نباید بفهمه." },
+    { centerY: undefined, text: "one two three four five six seven eight nine ten eleven twelve" },
+  ])(
+    "puts the white band below the faces and above the Reels controls: $text",
+    ({ centerY, text }) => {
+      const doc = subtitlesDocument([{ end: 2, start: 0.2, text }], undefined, { style: "band" });
+      const top = Number(/\\an7\\pos\(0,(\d+)\)/.exec(doc)?.[1]);
+      const height = Number(/m 0 0 l \d+ 0 l \d+ (\d+)/.exec(doc)?.[1]);
+      const textY = Number(/\\an5\\pos\(\d+,(\d+)\)/.exec(doc)?.[1]);
+      expect(top).toBeGreaterThan(1400);
+      expect(top + height).toBe(1700);
+      expect(top + height).toBeLessThanOrEqual(1720);
+      expect(textY).toBe(Math.round(top + height / 2));
+      if (centerY !== undefined) {
+        expect(textY).toBe(centerY);
+      }
+    },
+  );
 
   it("mixes ducked music and delayed SFX into loudnorm=-14", () => {
     const filter = soundFilter(30, true, [
