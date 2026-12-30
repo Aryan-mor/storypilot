@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PictureImage } from "@/components/picture-image";
-import type { PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
 
 interface FilePictureProps {
   alt: string;

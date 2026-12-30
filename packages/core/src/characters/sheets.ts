@@ -13,7 +13,7 @@ import {
   type BuiltInWorld,
   type Subject,
 } from "@packages/db/worlds/worlds";
-import type { PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
 import { libraryFlowTarget } from "../library/library-flow-target";
 import { readPicture, savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";

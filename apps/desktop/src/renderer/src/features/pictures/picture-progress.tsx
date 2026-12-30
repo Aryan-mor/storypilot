@@ -1,7 +1,7 @@
 import { JobFailed, JobRunning } from "@/components/job-progress";
-import { PICTURE_STEP_TEXT } from "@packages/bridge/step-texts";
 import type { PictureState } from "../../../../shared/pictures";
 import { PictureResult } from "./picture-result";
+import { PICTURE_STEP_TEXT } from "./picture-step-text";
 
 interface PictureProgressProps {
   state: PictureState;

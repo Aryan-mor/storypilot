@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import type { ChatStep } from "@packages/protocol/chat-steps";
 import { onlyProblem, toProblem, type Problem } from "../problem";
 import type { ChatHooks, ChatSource, ChatTarget, ChatTurn } from "./chat-source";
+import type { ChatStep } from "./chat-steps";
 
 export type ChatState =
   /** Without an episode, for a warning from before the app was started. */

@@ -1,6 +1,6 @@
 import { generateImage } from "ai";
-import type { PictureFile } from "@packages/protocol/files";
-import type { PictureShape, PictureSize } from "@packages/protocol/picture-options";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import type { PictureShape, PictureSize } from "@packages/pictures/picture-options";
 import { makeProgramPicture } from "./command-work";
 import { makeOpenRouterPicture, type PictureJob } from "./openrouter-picture";
 import { toPictureFile } from "./picture-file";

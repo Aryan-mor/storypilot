@@ -1,7 +1,8 @@
 import { expect, vi } from "vitest";
 import { createChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
 import { createWarningLock } from "@packages/bridge/warnings/warning-lock";
-import { splitFile, toFileInfo, type PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import { splitFile, toFileInfo } from "@packages/protocol/files";
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
 import { createFlowSource } from "./flow-source";

@@ -1,11 +1,8 @@
 import type { Database } from "@packages/db/database";
+import type { FlowProjectPath } from "@packages/db/stories/google-paths";
 import { setFlowProject } from "@packages/db/stories/query";
 import type { StoryId } from "@packages/db/stories/story-id";
-import {
-  NEW_FLOW_PROJECT,
-  type FlowProjectChoice,
-  type FlowProjectPath,
-} from "@packages/protocol/flow-project";
+import { NEW_FLOW_PROJECT, type FlowProjectChoice } from "@packages/protocol/flow-project";
 import { mustFindStory } from "./must-find-story";
 
 /** The Flow project in which a picture is made. */

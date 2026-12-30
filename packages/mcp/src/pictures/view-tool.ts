@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { readPicture } from "@packages/core/pictures/picture-files";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
-import type { PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
 import { defineTool } from "../define-tool";
 import { READ } from "../hints";
 

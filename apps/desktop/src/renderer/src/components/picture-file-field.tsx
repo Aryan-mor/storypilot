@@ -1,5 +1,5 @@
 import { Field } from "@/components/field";
-import { PICTURE_MEDIA_TYPES } from "@packages/protocol/picture-options";
+import { PICTURE_MEDIA_TYPES } from "@packages/pictures/picture-options";
 import { Input } from "@packages/ui/components/input";
 
 interface PictureFileFieldProps {

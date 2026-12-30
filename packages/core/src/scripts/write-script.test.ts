@@ -22,9 +22,10 @@ import {
 } from "@packages/db/places/query";
 import { insertProject } from "@packages/db/projects/query";
 import { findScript } from "@packages/db/scripts/query";
+import { geminiChatPathSchema } from "@packages/db/stories/google-paths";
 import { findStory, insertStory } from "@packages/db/stories/query";
 import type { Story } from "@packages/db/stories/table";
-import { geminiChatPathSchema, splitAnswer } from "@packages/protocol/chat";
+import { splitAnswer } from "@packages/protocol/chat";
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
 import { createChatWriter, type ChatWriter } from "../chat/chat-writer";

@@ -1,6 +1,6 @@
 import type { ApiActivity } from "@packages/bridge/api/activity";
-import type { DoorStatus } from "@packages/bridge/keyed-door";
 import type { Site } from "@packages/bridge/warnings/warning-lock";
+import type { DoorStatus } from "@packages/mcp/door/keyed-door";
 
 export type { ApiActivity } from "@packages/bridge/api/activity";
 export type { Site } from "@packages/bridge/warnings/warning-lock";

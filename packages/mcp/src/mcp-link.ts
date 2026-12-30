@@ -1,5 +1,5 @@
-import { openKeyedDoor, type DoorStatus } from "@packages/bridge/keyed-door";
-import type { TokenStore } from "@packages/bridge/token";
+import { openKeyedDoor, type DoorStatus } from "./door/keyed-door";
+import type { TokenStore } from "./door/token";
 import { serveMcp } from "./serve";
 import { setupText, type SetupKind } from "./setup-text";
 import type { ToolServerOptions } from "./tool-server";

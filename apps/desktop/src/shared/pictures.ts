@@ -2,10 +2,10 @@ import { z } from "zod";
 import type { PictureState } from "@packages/core/pictures/picture-maker";
 import type { Problem } from "@packages/core/problem";
 import { storyIdSchema } from "@packages/db/stories/story-id";
-import type { PictureFile } from "@packages/protocol/files";
-import { MAX_FILE_BYTES, MAX_REFERENCES } from "@packages/protocol/limits";
-import { PICTURE_MEDIA_TYPES } from "@packages/protocol/picture-options";
-import { pictureRequestSchema } from "@packages/protocol/pictures";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import { MAX_FILE_BYTES, MAX_REFERENCES } from "@packages/pictures/picture-limits";
+import { PICTURE_MEDIA_TYPES } from "@packages/pictures/picture-options";
+import { pictureRequestSchema } from "@packages/pictures/picture-request";
 import { toPictureFile } from "@packages/services/picture-file";
 
 export type { PictureState } from "@packages/core/pictures/picture-maker";

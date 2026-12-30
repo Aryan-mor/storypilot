@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
 import { createPictureMaker } from "./picture-maker";
 import type { PictureTask } from "./picture-source";
 import { createRequestSource } from "./request-source";

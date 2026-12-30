@@ -1,4 +1,4 @@
-import type { PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
 import { runAbortable } from "../run-abortable";
 import type { PictureSource, PictureTask } from "./picture-source";
 

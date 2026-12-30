@@ -1,6 +1,6 @@
-import type { PictureFile } from "@packages/protocol/files";
-import type { PictureStep } from "@packages/protocol/picture-options";
-import type { PictureRequest } from "@packages/protocol/pictures";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import type { PictureStep } from "@packages/pictures/picture-options";
+import type { PictureRequest } from "@packages/pictures/picture-request";
 import type { Problem } from "../problem";
 import type { FlowTarget } from "../stories/flow-target";
 

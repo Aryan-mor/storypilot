@@ -3,10 +3,10 @@ import { once } from "node:events";
 import { createServer, request } from "node:http";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TokenStore } from "@packages/bridge/token";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import type { AppServices } from "./app-context";
 import { APP_TOOLS } from "./app-tools";
+import type { TokenStore } from "./door/token";
 import { openMcpLink, type McpLink } from "./mcp-link";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../db/migrations");

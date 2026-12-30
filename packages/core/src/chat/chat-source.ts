@@ -1,7 +1,7 @@
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import type { GeminiChatPath } from "@packages/protocol/chat";
-import type { ChatStep } from "@packages/protocol/chat-steps";
+import type { GeminiChatPath } from "@packages/db/stories/google-paths";
 import type { Problem } from "../problem";
+import type { ChatStep } from "./chat-steps";
 
 /** The chat in Gemini that a message goes to. */
 export interface ChatTarget {

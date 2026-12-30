@@ -11,9 +11,10 @@ import { setLibraryProject } from "@packages/db/library/query";
 import { listEpisodePlaces, listPlaces, listProjectsOfPlace } from "@packages/db/places/query";
 import { insertProject } from "@packages/db/projects/query";
 import { findScript, type ScriptContent } from "@packages/db/scripts/query";
+import { flowProjectPathSchema } from "@packages/db/stories/google-paths";
 import { insertStory } from "@packages/db/stories/query";
 import type { StoryId } from "@packages/db/stories/story-id";
-import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
+import { NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import { mustFindCharacter } from "../characters/must-find-character";
 import { approveCharacterSheet, startSheet, type SheetId } from "../characters/sheets";
 import {

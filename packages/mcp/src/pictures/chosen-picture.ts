@@ -3,8 +3,8 @@ import path from "node:path";
 import { z } from "zod";
 import { readPicture } from "@packages/core/pictures/picture-files";
 import { pictureNameSchema, type PictureName } from "@packages/db/pictures/picture-name";
-import type { PictureFile } from "@packages/protocol/files";
-import { MAX_FILE_BYTES } from "@packages/protocol/limits";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import { MAX_FILE_BYTES } from "@packages/pictures/picture-limits";
 import { toPictureFile } from "@packages/services/picture-file";
 
 /** How an agent says which picture to take, in place of the file dialog of the app. */

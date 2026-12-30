@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import type { PictureName } from "@packages/db/pictures/picture-name";
-import type { PictureFile } from "@packages/protocol/files";
-import type { PictureStep } from "@packages/protocol/picture-options";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import type { PictureStep } from "@packages/pictures/picture-options";
 import { onlyProblem, toProblem, type Problem } from "../problem";
 import { savePicture } from "./picture-files";
 import type { PictureHooks, PictureSource, PictureTask } from "./picture-source";

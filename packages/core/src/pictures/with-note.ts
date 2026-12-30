@@ -1,4 +1,4 @@
-import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
+import { MAX_PROMPT_LENGTH } from "@packages/pictures/picture-limits";
 import { oneLine } from "./one-line";
 
 /**

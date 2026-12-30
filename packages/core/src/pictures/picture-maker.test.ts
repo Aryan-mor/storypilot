@@ -3,11 +3,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createChromeJobs, type ChromeJobs } from "@packages/bridge/extension-link/chrome-jobs";
-import { splitFile, toFileInfo, type PictureFile } from "@packages/protocol/files";
-import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
+import { flowProjectPathSchema } from "@packages/db/stories/google-paths";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import type { PictureRequest } from "@packages/pictures/picture-request";
+import { splitFile, toFileInfo } from "@packages/protocol/files";
+import { NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import type { JobOrder, JobReport } from "@packages/protocol/jobs";
 import type { Peer } from "@packages/protocol/peer";
-import type { PictureRequest } from "@packages/protocol/pictures";
 import { createFlowSource } from "./flow-source";
 import { createPictureMaker, type PictureMaker } from "./picture-maker";
 

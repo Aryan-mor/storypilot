@@ -4,7 +4,7 @@ import type { PictureName } from "@packages/db/pictures/picture-name";
 import type { PlaceId } from "@packages/db/places/place-id";
 import { approvePlace, savePlacePicture } from "@packages/db/places/query";
 import type { Place } from "@packages/db/places/table";
-import type { PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
 import { libraryFlowTarget } from "../library/library-flow-target";
 import { readPicture, savePicture } from "../pictures/picture-files";
 import type { PictureMaker } from "../pictures/picture-maker";

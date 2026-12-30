@@ -12,7 +12,7 @@ import { createPictureQueue } from "@packages/core/storyboard/picture-queue";
 import { createVideoMaker } from "@packages/core/video/video-maker";
 import { createVoiceRecorder } from "@packages/core/voice/recorder";
 import { closeDatabase, openDatabase } from "@packages/db/database";
-import type { PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
 import { FAKE_KEY, startFakePostiz } from "@packages/social/fake-postiz";
 import { createPostizClient } from "@packages/social/postiz";
 import type { AppServices } from "./app-context";

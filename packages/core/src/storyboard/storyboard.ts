@@ -35,7 +35,7 @@ import {
 } from "@packages/db/storyboard/query";
 import type { EpisodePicture } from "@packages/db/storyboard/table";
 import type { Subject } from "@packages/db/worlds/worlds";
-import type { PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
 import { mustFindCharacter, mustFindLook } from "../characters/must-find-character";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { savePicture } from "../pictures/picture-files";

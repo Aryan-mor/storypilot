@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { PictureFile } from "@packages/protocol/files";
-import { PICTURE_EXTENSIONS } from "@packages/protocol/picture-options";
+import type { PictureFile } from "@packages/pictures/picture-file";
+import { PICTURE_EXTENSIONS } from "@packages/pictures/picture-options";
 import { checkAnswer } from "./answer-text";
 import { inJobFolder } from "./job-folder";
 import type { PictureJob } from "./openrouter-picture";

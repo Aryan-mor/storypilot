@@ -1,5 +1,5 @@
 import { FilePicture } from "@/components/file-picture";
-import type { PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
 
 interface PictureResultProps {
   file: PictureFile;

@@ -1,6 +1,6 @@
 import { JobFailed, JobRunning } from "@/components/job-progress";
-import { CHAT_STEP_TEXT } from "@packages/bridge/step-texts";
 import type { ChatState } from "../../../../shared/chat";
+import { CHAT_STEP_TEXT } from "./chat-step-text";
 
 const ANSWERING_TEXT = {
   script: "The script is being written. This can take a few minutes.",

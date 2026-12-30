@@ -2,9 +2,10 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import { insertProject } from "@packages/db/projects/query";
+import { flowProjectPathSchema } from "@packages/db/stories/google-paths";
 import { deleteStory, insertStory } from "@packages/db/stories/query";
 import type { Story } from "@packages/db/stories/table";
-import { flowProjectPathSchema, NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
+import { NEW_FLOW_PROJECT } from "@packages/protocol/flow-project";
 import { storyFlowTarget } from "./flow-target";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");

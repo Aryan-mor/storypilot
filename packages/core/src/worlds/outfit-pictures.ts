@@ -7,7 +7,7 @@ import { setKindPicture } from "@packages/db/worlds/query";
 import type { OwnKind, OwnWorld } from "@packages/db/worlds/table";
 import type { OwnKindId } from "@packages/db/worlds/world-id";
 import { isBuiltInWorld, type WorldId } from "@packages/db/worlds/worlds";
-import type { PictureFile } from "@packages/protocol/files";
+import type { PictureFile } from "@packages/pictures/picture-file";
 import type { ClothesFiles } from "../characters/sheets";
 import type { CoreContext } from "../define-command";
 import { libraryFlowTarget } from "../library/library-flow-target";

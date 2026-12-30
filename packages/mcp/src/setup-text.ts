@@ -1,5 +1,5 @@
-import { bearer } from "@packages/bridge/token";
 import { mcpUrl } from "./address";
+import { bearer } from "./door/token";
 
 const SERVER_NAME = "storypilot";
 

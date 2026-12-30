@@ -1,4 +1,4 @@
-import { APP_HOST } from "@packages/protocol/address";
+import { APP_HOST } from "./door/address";
 
 export const MCP_PORT = 47_651;
 export const MCP_PATH = "/mcp";

@@ -66,7 +66,8 @@ changes.
 - **What we build and why:** [docs/plans/2026-12-23-storypilot-design.md](docs/plans/2026-12-23-storypilot-design.md).
 - **Language.** All code, UI text, docs and commits are in English.
 - **Packages.** `apps/desktop`: Electron app. `packages/core`:
-  commands, without Electron. `packages/db`: SQLite tables and queries.
+  commands, without Electron. `packages/db`: SQLite tables and queries. `packages/pictures`: picture types
+  and limits that every service shares.
   `packages/mcp`: offers the commands and the app's jobs to agents. `packages/ui`: shadcn/ui components, the
   theme and the icon, no app logic. `packages/voice`: speech through the service the user chose. `packages/services`: the saved
   services, and pictures and chat answers from the ones that are not Chrome. `packages/render`: the finished

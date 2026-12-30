@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_WORLDS } from "@packages/db/worlds/worlds";
-import { MAX_PROMPT_LENGTH } from "@packages/protocol/limits";
+import { MAX_PROMPT_LENGTH } from "@packages/pictures/picture-limits";
 import { MAX_PICTURE_NOTE_LENGTH } from "../pictures/picture-limits";
 import { withNote } from "../pictures/with-note";
 import { kindsOf, WORLDS } from "../worlds/worlds";

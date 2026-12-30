@@ -1,11 +1,10 @@
 import { desc, eq, inArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import type { GeminiChatPath } from "@packages/protocol/chat";
-import type { FlowProjectPath } from "@packages/protocol/flow-project";
 import { looks } from "../characters/table";
 import type { Database } from "../database";
 import { DEFAULT_ORIGINAL_LANGUAGE, DEFAULT_STORY_LANGUAGES } from "../episodes/languages";
 import type { ProjectId } from "../projects/project-id";
+import type { FlowProjectPath, GeminiChatPath } from "../stories/google-paths";
 import { DEFAULT_WORLD, type WorldId } from "../worlds/worlds";
 import { storyIdSchema, type StoryId } from "./story-id";
 import { stories, storyLooks, type Story, type StoryLanguages } from "./table";

@@ -14,6 +14,7 @@
     "./characters/sheets": "./src/characters/sheets.ts",
     "./chat/answer-source": "./src/chat/answer-source.ts",
     "./chat/chat-source": "./src/chat/chat-source.ts",
+    "./chat/chat-steps": "./src/chat/chat-steps.ts",
     "./chat/chat-writer": "./src/chat/chat-writer.ts",
     "./chat/gemini-source": "./src/chat/gemini-source.ts",
     "./commands": "./src/commands.ts",
@@ -56,6 +57,7 @@
   "dependencies": {
     "@packages/bridge": "workspace:*",
     "@packages/db": "workspace:*",
+    "@packages/pictures": "workspace:*",
     "@packages/protocol": "workspace:*",
     "@packages/render": "workspace:*",
     "@packages/social": "workspace:*",
