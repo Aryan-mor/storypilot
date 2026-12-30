@@ -6,6 +6,7 @@ import { cutRecording, type Clip } from "@packages/render/clip";
 import { SAMPLE_RATE } from "@packages/render/format";
 import { renderReel } from "@packages/render/render-reel";
 import { buildTimeline, toSeconds } from "@packages/render/timeline";
+import { extractAudioClip } from "@packages/render/video-audio";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
 import { runAbortable } from "../run-abortable";
@@ -58,6 +59,8 @@ interface VideoMakerOptions {
   };
   onChange: (job: VideoJob) => void;
   render?: typeof renderReel;
+  /** Folder holding saved shot videos for video episodes. */
+  takesFolder?: () => string | undefined;
 }
 
 const BUSY = "StoryPilot is already making a video. Wait, or stop it.";
@@ -69,6 +72,7 @@ export const createVideoMaker = ({
   folders,
   onChange,
   render = renderReel,
+  takesFolder,
 }: VideoMakerOptions): VideoMaker => {
   const cutPart = createPartCutter({ cut, db, folder: folders.recordings });
   let job: VideoJob = { state: "idle" };
@@ -85,7 +89,7 @@ export const createVideoMaker = ({
   };
 
   const collect = (episodeId: EpisodeId, language?: Language) =>
-    collectReel(db, episodeId, folders.pictures, language, folders.audio);
+    collectReel(db, episodeId, folders.pictures, language, folders.audio, takesFolder?.());
 
   const ofLanguage = (episodeId: EpisodeId, language?: Language) => {
     const source = sourceLanguage(db, episodeId);
@@ -110,7 +114,17 @@ export const createVideoMaker = ({
       );
     }
     // A part can begin or end inside a shot, so each shot takes as many clips as it has lines.
-    const shots = reel.shots.map(({ lines }) => spoken.splice(0, lines.length));
+    const shots: Clip[][] = [];
+    for (const shot of reel.shots) {
+      const tts = spoken.splice(0, shot.lines.length);
+      if (shot.useVideoAudio && shot.video) {
+        const text = shot.lines.join(" ");
+        const style = tts[0]?.style ?? "";
+        shots.push([await extractAudioClip(shot.video, text, style, signal)]);
+      } else {
+        shots.push(tts);
+      }
+    }
     return { card, shots };
   };
 
@@ -126,9 +140,9 @@ export const createVideoMaker = ({
       voice.shots.map((clips) => clips.map(secondsOf)),
       secondsOf(voice.card),
       reel.cardLead,
-      { lineGapMs: reel.lineGapMs, pace: reel.pace },
+      { fps: reel.fps, lineGapMs: reel.lineGapMs, pace: reel.pace },
     );
-    const seconds = toSeconds(timeline.totalFrames);
+    const seconds = toSeconds(timeline.totalFrames, reel.fps);
     if (seconds > maxSeconds) {
       throw new Error(
         `The finished video is ${seconds.toFixed(1)} seconds. This story allows at most ${String(maxSeconds)} seconds, including the end card.`,

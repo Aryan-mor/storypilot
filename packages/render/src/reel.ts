@@ -30,6 +30,10 @@ export interface Shot {
   lines: readonly string[];
   motion: Motion;
   sfx?: SfxKind | undefined;
+  /** Keep the take video's own speech audio (for model-voice shots) instead of TTS recordings. */
+  useVideoAudio?: boolean | undefined;
+  /** Optional local video clip to use instead of the still `image`. */
+  video?: string | undefined;
 }
 
 export interface CardOption {
@@ -58,6 +62,8 @@ export interface Reel {
   card: Card;
   /** Seconds before the card narration. Missing means the usual short pause. */
   cardLead?: number;
+  /** Frame rate of the finished video. Defaults to 30; video episodes use 24. */
+  fps?: number | undefined;
   /** Shown near the top during the first picture. */
   hook?: string;
   language: Language;

@@ -89,4 +89,55 @@ describe.skipIf(!hasFfmpeg)("renderReel", () => {
     // A B-frame is softer than its neighbours, which shows as flicker.
     expect(types).not.toContain("B");
   }, 120_000);
+
+  it("assembles video shots at 24 fps with punch_in and a blurred last-frame end card", async () => {
+    const clipFile = path.join(folder, "shot.mp4");
+    await runFfmpeg([
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=navy:s=704x1280:r=24",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:sample_rate=48000",
+      "-t",
+      "3",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "ultrafast",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      clipFile,
+    ]);
+    const image = path.join(folder, "picture.png");
+    reel = {
+      card: { title: "To be continued" },
+      fps: 24,
+      language: "en",
+      shots: [
+        { image, lines: ["One"], motion: "push_in", video: clipFile },
+        { image, lines: ["Two"], motion: "punch_in", video: clipFile },
+      ],
+      subtitleStyle: "band",
+    };
+    await render({});
+    const output = path.join(folder, "video.mp4");
+    expect((await stat(output)).size).toBeGreaterThan(0);
+    const probe = [
+      "-v",
+      "error",
+      "-select_streams",
+      "v",
+      "-show_entries",
+      "stream=width,height,r_frame_rate",
+      "-of",
+      "csv=p=0",
+      output,
+    ];
+    expect(spawnSync("ffprobe", probe, { encoding: "utf8" }).stdout.trim()).toBe("1080,1920,24/1");
+  }, 120_000);
 });

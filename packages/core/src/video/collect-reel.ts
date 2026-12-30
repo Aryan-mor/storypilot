@@ -89,10 +89,7 @@ const flashbackOf = (
   return { caption, isFlashback };
 };
 
-const approvedVersionOf = (
-  state: ShotTakeState | undefined,
-  spokenIn: Language,
-) => {
+const approvedVersionOf = (state: ShotTakeState | undefined, spokenIn: Language) => {
   if (!state || state.kind === "picture" || state.kind === "unclear") {
     return undefined;
   }

@@ -20,7 +20,8 @@
     "./render-reel": "./src/render-reel.ts",
     "./sound": "./src/sound.ts",
     "./still": "./src/still.ts",
-    "./timeline": "./src/timeline.ts"
+    "./timeline": "./src/timeline.ts",
+    "./video-audio": "./src/video-audio.ts"
   },
   "dependencies": {
     "@packages/db": "workspace:*"

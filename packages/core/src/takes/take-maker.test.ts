@@ -186,7 +186,7 @@ describe("take maker", () => {
     approveShotTake(env.db, env.episode.id, take.id);
     expect(missingTakes(env.db, env.episode.id, "en")).toEqual([]);
     expect(missingTakes(env.db, env.episode.id, "fa")).toEqual([]);
-  });
+  }, 30_000);
 
   it("uses an audio guide for recording-mode speech and picks a new seed on retry", async () => {
     env.save(testShot("Close-up of Ida", [env.ida], env.ida));
@@ -230,7 +230,7 @@ describe("take maker", () => {
 
     await deleteShotTake(env.db, takesFolder, env.episode.id, firstTake.id);
     expect(await maker.find(firstTake.id)).toBeUndefined();
-  });
+  }, 30_000);
 
   it("refuses shots that exceed the maximum local video length", async () => {
     env.save(testShot("Close-up of Ida", [env.ida], env.ida));

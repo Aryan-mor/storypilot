@@ -19,6 +19,8 @@ export interface Timeline {
 }
 
 export interface TimelineOptions {
+  /** Frame rate of the finished video. Defaults to 30. */
+  fps?: number | undefined;
   /** Pause between spoken lines of a shot, in milliseconds. */
   lineGapMs?: number | undefined;
   /** Editing pace of the story. */
@@ -41,24 +43,26 @@ export const FOLLOW_CARD_LEAD = 1;
 const LINE_GAP = 0.3;
 const FRAME_EPSILON = 1e-6;
 
-export const toSeconds = (frames: number): number => frames / FPS;
+export const toSeconds = (frames: number, fps = FPS): number => frames / fps;
 
-export const windowEnd = ({ frames, start }: Window): number => toSeconds(start + frames);
+export const windowEnd = ({ frames, start }: Window, fps = FPS): number =>
+  toSeconds(start + frames, fps);
 
 const placeLines = (
   start: number,
   lineSeconds: readonly number[],
   pace: Pace,
   lineGap: number,
+  fps: number,
 ): ShotWindow => {
   const lineStarts: number[] = [];
   let at = pace.lead;
   for (const seconds of lineSeconds) {
-    lineStarts.push(toSeconds(start) + at);
+    lineStarts.push(toSeconds(start, fps) + at);
     at += seconds + lineGap;
   }
   const spoken = lineSeconds.length > 0 ? at - lineGap + pace.tail : 0;
-  const frames = Math.ceil(Math.max(pace.minimum, spoken) * FPS - FRAME_EPSILON);
+  const frames = Math.ceil(Math.max(pace.minimum, spoken) * fps - FRAME_EPSILON);
   return { frames, lineStarts, start };
 };
 
@@ -69,16 +73,17 @@ export const buildTimeline = (
   cardLead = CARD_PACE.lead,
   options: TimelineOptions = {},
 ): Timeline => {
+  const fps = options.fps ?? FPS;
   const shotPace = options.pace === "fast" ? FAST_SHOT_PACE : SHOT_PACE;
   const lineGap =
     options.lineGapMs !== undefined ? Math.max(0, options.lineGapMs / 1000) : LINE_GAP;
   const windows: ShotWindow[] = [];
   let start = 0;
   for (const lineSeconds of shots) {
-    const window = placeLines(start, lineSeconds, shotPace, lineGap);
+    const window = placeLines(start, lineSeconds, shotPace, lineGap, fps);
     windows.push(window);
     start += window.frames;
   }
-  const card = placeLines(start, [cardSeconds], { ...CARD_PACE, lead: cardLead }, LINE_GAP);
+  const card = placeLines(start, [cardSeconds], { ...CARD_PACE, lead: cardLead }, LINE_GAP, fps);
   return { card, shots: windows, totalFrames: start + card.frames };
 };

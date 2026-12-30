@@ -156,3 +156,49 @@ export const shotFilter = (
 /** Holds the end of the last shot, blurred and darker, behind the vote card. */
 export const cardFilter = (motion: Motion, options: ShotFilterOptions = {}): string =>
   cameraFilter(motion, "1", options, CARD_LOOK);
+
+/** Scales a pre-cropped video shot to fill 1080x1920. Only `punch_in` moves on top of the model. */
+export const videoShotFilter = (
+  motion: Motion,
+  frames: number,
+  options: Pick<ShotFilterOptions, "flashback" | "pace"> = {},
+): string => {
+  const pace = options.pace ?? "fast";
+  const scale = motion === "punch_in" ? SUPERSAMPLE : 1;
+  const size = `${String(WIDTH * scale)}:${String(HEIGHT * scale)}`;
+  const move =
+    motion === "punch_in"
+      ? [
+          moveFilter(
+            viewAt("punch_in", `((on-1)/${String(Math.max(frames - 1, 1))})`, pace, "wide"),
+          ),
+          `scale=${String(WIDTH)}:${String(HEIGHT)}:flags=bicubic`,
+        ]
+      : [];
+  const looks = options.flashback ? [FLASHBACK_LOOK] : [];
+  return [
+    `scale=${size}:force_original_aspect_ratio=increase:flags=lanczos:out_range=tv`,
+    `crop=${size}`,
+    "format=yuv444p",
+    ...move,
+    ...looks,
+    "tpad=stop_mode=clone:stop_duration=10",
+    "format=yuv420p",
+    "setsar=1",
+  ].join(",");
+};
+
+/** Holds the last frame of a video shot, blurred and darker, behind the end card. */
+export const videoCardFilter = (options: Pick<ShotFilterOptions, "flashback"> = {}): string => {
+  const size = `${String(WIDTH)}:${String(HEIGHT)}`;
+  const looks = [...(options.flashback ? [FLASHBACK_LOOK] : []), CARD_LOOK];
+  return [
+    `scale=${size}:force_original_aspect_ratio=increase:flags=lanczos:out_range=tv`,
+    `crop=${size}`,
+    "format=yuv444p",
+    "loop=loop=-1:size=1",
+    ...looks,
+    "format=yuv420p",
+    "setsar=1",
+  ].join(",");
+};
