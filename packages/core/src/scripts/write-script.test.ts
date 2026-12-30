@@ -550,6 +550,18 @@ describe("the episode before", () => {
     start();
     expect(lastPrompt()).not.toContain("came before this one");
   });
+
+  it("adds video episode rules when the episode uses video", () => {
+    expect(runCommand({ db }, "episodes.setVisuals", { id: episode.id, visuals: "video" })).toEqual(
+      {
+        ok: true,
+        value: { id: episode.id, visuals: "video" },
+      },
+    );
+    start();
+    expect(lastPrompt()).toContain("Rules for video episodes:");
+    expect(lastPrompt()).toContain("At most one visible speaker per talking shot");
+  });
 });
 
 describe("the length of a story", () => {

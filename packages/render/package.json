@@ -18,6 +18,8 @@
     "./loudness": "./src/loudness.ts",
     "./reel": "./src/reel.ts",
     "./render-reel": "./src/render-reel.ts",
+    "./sound": "./src/sound.ts",
+    "./still": "./src/still.ts",
     "./timeline": "./src/timeline.ts"
   },
   "dependencies": {

@@ -52,6 +52,17 @@ const resolveCrop = (
   };
 };
 
+/** Cuts a picture to what the framing shows of it. None for the whole picture. */
+export const cropFilters = (framing?: Framing, crop?: Crop): string[] => {
+  const { x, y, zoom } = resolveCrop(framing, crop);
+  const by = zoom.toFixed(4);
+  return zoom > 1.001
+    ? [
+        `crop=w=iw/${by}:h=ih/${by}:x='(iw-iw/${by})*${x.toFixed(4)}':y='(ih-ih/${by})*${y.toFixed(4)}'`,
+      ]
+    : [];
+};
+
 /** The part of the picture seen at `progress`, an ffmpeg expression that goes from 0 to 1. */
 const viewAt = (
   motion: Exclude<Motion, "static">,
@@ -106,14 +117,8 @@ const cameraFilter = (
   const pace = options.pace ?? "standard";
   const scale = motion === "static" ? 1 : SUPERSAMPLE;
   const size = `${String(WIDTH * scale)}:${String(HEIGHT * scale)}`;
-  const { x, y, zoom } = resolveCrop(options.framing, options.crop);
-  const preCrop =
-    zoom > 1.001
-      ? [
-          `crop=w=iw/${zoom.toFixed(4)}:h=ih/${zoom.toFixed(4)}:x='(iw-iw/${zoom.toFixed(4)})*${x.toFixed(4)}':y='(ih-ih/${zoom.toFixed(4)})*${y.toFixed(4)}'`,
-        ]
-      : [];
-  const sharpen = zoom > 1.001 ? [CROP_UNSHARP] : [];
+  const preCrop = cropFilters(options.framing, options.crop);
+  const sharpen = preCrop.length > 0 ? [CROP_UNSHARP] : [];
   const move =
     motion === "static"
       ? []

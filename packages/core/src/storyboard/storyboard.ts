@@ -264,7 +264,7 @@ const shotDrawing = (
 };
 
 /** Said instead of thrown, so that the other pictures of the episode can still be read. */
-const unsafeWords = (prompt: string): string | null => {
+export const unsafeWords = (prompt: string): string | null => {
   try {
     checkChildWords(prompt);
     return null;

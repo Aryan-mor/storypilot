@@ -319,6 +319,9 @@ importers:
       '@packages/db':
         specifier: workspace:*
         version: link:../db
+      '@packages/local-video':
+        specifier: workspace:*
+        version: link:../local-video
       '@packages/pictures':
         specifier: workspace:*
         version: link:../pictures

@@ -2,7 +2,6 @@ import path from "node:path";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
-import { saveRecordingFiles } from "@packages/db/recordings/query";
 import { cutRecording, type Clip } from "@packages/render/clip";
 import { SAMPLE_RATE } from "@packages/render/format";
 import { renderReel } from "@packages/render/render-reel";
@@ -13,9 +12,8 @@ import { runAbortable } from "../run-abortable";
 import { sourceLanguage } from "../scripts/spoken-script";
 import { mustFindStory } from "../stories/must-find-story";
 import { mustEpisodeLanguage } from "../stories/story-languages";
-import { linesOfFiles, type CutRecording } from "../voice/check-recording";
-import { readRecording } from "../voice/recording-files";
-import type { VoicePart } from "../voice/voice-parts";
+import type { CutRecording } from "../voice/check-recording";
+import { createPartCutter } from "../voice/cut-part";
 import { collectReel, type ReadyReel } from "./collect-reel";
 import {
   findVideo,
@@ -72,6 +70,7 @@ export const createVideoMaker = ({
   onChange,
   render = renderReel,
 }: VideoMakerOptions): VideoMaker => {
+  const cutPart = createPartCutter({ cut, db, folder: folders.recordings });
   let job: VideoJob = { state: "idle" };
   let cancel: (() => void) | undefined;
 
@@ -93,49 +92,6 @@ export const createVideoMaker = ({
     const wanted = language ?? source;
     mustEpisodeLanguage(db, episodeId, wanted);
     return { isSource: wanted === source, language: wanted };
-  };
-
-  /** A clip for each line of a part. A file that cannot be cut is marked, so it is recorded again. */
-  const cutPart = async (
-    episodeId: EpisodeId,
-    { lines, recording, title }: VoicePart,
-    signal: AbortSignal,
-  ): Promise<Clip[]> => {
-    if (!recording) {
-      throw new Error(`${title} is not recorded`);
-    }
-    const texts = linesOfFiles(
-      recording.files,
-      lines.map(({ text }) => text),
-    );
-    const styles = linesOfFiles(
-      recording.files,
-      lines.map(({ style }) => style),
-    );
-    const clips: Clip[] = [];
-    for (const [index, file] of recording.files.entries()) {
-      const audio = await readRecording(folders.recordings, file.name);
-      const cutClips = await cut(audio, texts[index] ?? [], signal);
-      if (cutClips) {
-        const fileStyles = styles[index] ?? [];
-        clips.push(
-          ...cutClips.map((clip, clipIndex) => ({
-            ...clip,
-            style: fileStyles[clipIndex] ?? clip.style,
-          })),
-        );
-        continue;
-      }
-      if (file.lineCount === 1) {
-        throw new Error(`${title} has a recording without any sound. Record it again.`);
-      }
-      const files = recording.files.map((other) =>
-        other.name === file.name ? { ...other, isUnclear: true } : other,
-      );
-      saveRecordingFiles(db, episodeId, recording.id, files);
-      throw new Error(`The lines of ${title} cannot be told apart. Record it again.`);
-    }
-    return clips;
   };
 
   const collectVoice = async (

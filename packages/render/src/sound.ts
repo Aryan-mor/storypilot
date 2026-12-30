@@ -1,4 +1,5 @@
 import type { Clip } from "./clip";
+import { runFfmpeg } from "./ffmpeg";
 import { SAMPLE_RATE } from "./format";
 import { toInt16 } from "./loudness";
 
@@ -33,6 +34,21 @@ export const voiceTrack = (placed: readonly PlacedClip[], seconds: number): Int1
     track.set(toInt16(clip.samples), Math.round(start * SAMPLE_RATE));
   }
   return track;
+};
+
+/** Saves clips as one sound file, in the format that the extension of its name says. */
+export const saveVoiceTrack = async (
+  placed: readonly PlacedClip[],
+  seconds: number,
+  file: string,
+  signal?: AbortSignal,
+): Promise<void> => {
+  const track = voiceTrack(placed, seconds);
+  const format = ["-f", "s16le", "-ar", String(SAMPLE_RATE), "-ac", "1"];
+  await runFfmpeg([...format, "-i", "pipe:0", file], {
+    input: new Uint8Array(track.buffer),
+    signal,
+  });
 };
 
 /** Makes `[sound]` from the voice in input 1, optional music in input 2, and optional SFX after. */

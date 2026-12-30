@@ -32,7 +32,7 @@ export interface ScriptTools {
 
 const toBrief = (
   db: Database,
-  { id, number, storyId }: Episode,
+  { id, number, storyId, visuals }: Episode,
   wish: ScriptWish & { language: Language },
 ): StoryBrief => {
   const { maxSeconds, minSeconds, pace, title, world } = mustFindStory(db, storyId);
@@ -46,6 +46,7 @@ const toBrief = (
     pace,
     places: readKnownPlaces(db, id),
     title,
+    visuals,
     world: mustFindWorld(db, world),
   };
 };

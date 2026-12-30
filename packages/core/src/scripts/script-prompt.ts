@@ -1,4 +1,5 @@
 import { LANGUAGES, languageWriting, type Language } from "@packages/db/episodes/languages";
+import type { Visuals } from "@packages/db/episodes/visuals";
 import {
   EPISODE_ENDINGS,
   isQuestionEnding,
@@ -120,6 +121,7 @@ interface RuleWords {
   pace: StoryPace;
   pictureWord: string;
   spoken: string;
+  visuals: Visuals;
 }
 
 const fastPaceRules = (): string => `Rules for fast-paced dramatic episodes (golden structure):
@@ -133,6 +135,13 @@ const fastPaceRules = (): string => `Rules for fast-paced dramatic episodes (gol
 - Reuse a single 9:16 picture across multiple shots with reusePictureOf (zero-based index of an earlier shot) and framing (${FRAMINGS.join(", ")}) plus optional cropX, cropY (0 to 1) and cropZoom (1 to 3). Compose base pictures cleanly with clear subjects so tight crops stay sharp.
 - Reserve motion "punch_in" for sharp shock or reveal beats, and optionally set sfx (${SFX_KINDS.join(", ")}) on key beats.`;
 
+const videoShotRules = (): string => `Rules for video episodes:
+- Each shot becomes a short video clip made from its approved picture, at most 10 seconds long.
+- Keep every shot short (about 2 to 6 seconds) with 1 or 2 short lines, never long speeches.
+- At most one visible speaker per talking shot: a talking shot holds only that speaker's lines, never two characters speaking on camera in the same shot. Split back-and-forth dialogue into shot and reverse-shot.
+- Give the narrator separate shots, or play narration over silent place or reaction shots where nobody speaks on camera.
+- Describe one simple, still moment that works with a tiny movement (no walking across the room, turning around, entering or leaving).`;
+
 const ruleText = ({
   close,
   ending,
@@ -141,6 +150,7 @@ const ruleText = ({
   pace,
   pictureWord,
   spoken,
+  visuals,
 }: RuleWords): string => `Rules for the story:
 - ${spoken} are in ${language}. Everything else is in English.
 - ${pace === "fast" ? "2 to 3 parallel threads that cross-cut tightly, every beat escalating the conflict." : "One thread that holds together: one situation, one or two places if possible (a changed place does not count), every line following the one before."}
@@ -171,6 +181,12 @@ Rules for the pictures:
 
 ${fastPaceRules()}`
     : ""
+}${
+  visuals === "video"
+    ? `
+
+${videoShotRules()}`
+    : ""
 }
 
 Longest allowed texts, in characters: hook ${TEXT_LENGTHS.hook}, text ${TEXT_LENGTHS.lineText}, style ${TEXT_LENGTHS.style}, picture ${TEXT_LENGTHS.picture}, description ${WANTED_PLACE_DESCRIPTION_LENGTH}, name ${TEXT_LENGTHS.placeName}, time ${TEXT_LENGTHS.time}, question ${TEXT_LENGTHS.question}, option ${TEXT_LENGTHS.option}${ending === "to_be_continued" ? `, teaser ${TEXT_LENGTHS.teaser}` : ""}. A shot has at most ${MAX_LINES} lines.`;
@@ -184,6 +200,7 @@ const rules = (brief: StoryBrief): string =>
     pace: brief.pace ?? "fast",
     pictureWord: brief.world.pictureWord,
     spoken: spokenFields(brief.ending),
+    visuals: brief.visuals ?? "pictures",
   });
 
 const checks = (
@@ -335,6 +352,7 @@ export interface StoryBrief {
   pace?: StoryPace | undefined;
   places: KnownPlaces;
   title: string;
+  visuals?: Visuals | undefined;
   world: World;
 }
 
@@ -481,7 +499,9 @@ export const scriptGuide = (): string =>
       ).join("\n"),
       pictureWord: "(photorealistic, or the other style of the story's world)",
       spoken: "The spoken fields (hook, text, and with a question ending question and options)",
+      visuals: "pictures",
     }),
+    `When the episode is made of video (episodes_setVisuals with video), also follow these rules:\n${videoShotRules()}`,
     childRuleText("every character of a kind that is a child (worlds_list shows the kinds)"),
     "The check about options is only for a question ending. The check about the teaser is only for a to_be_continued ending.",
     checks("question"),
