@@ -438,9 +438,6 @@ importers:
       '@packages/pictures':
         specifier: workspace:*
         version: link:../pictures
-      '@packages/protocol':
-        specifier: workspace:*
-        version: link:../../vendor/tabgate/packages/protocol
       ai:
         specifier: ^7.1.17
         version: 7.1.17(zod@4.6.7)

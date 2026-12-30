@@ -1,9 +1,9 @@
 import { generateImage } from "ai";
 import type { PictureFile } from "@packages/pictures/picture-file";
-import type { PictureShape, PictureSize } from "@packages/pictures/picture-options";
 import { makeProgramPicture } from "./command-work";
 import { makeOpenRouterPicture, type PictureJob } from "./openrouter-picture";
 import { toPictureFile } from "./picture-file";
+import { PICTURE_PIXELS } from "./picture-pixels";
 import { createGoogleProvider, createOpenAiProvider, createVertexProvider } from "./providers";
 import type { ApiService, Performer } from "./settings";
 
@@ -13,11 +13,6 @@ type ModelOptions = Pick<
   Parameters<typeof generateImage>[0],
   "aspectRatio" | "model" | "providerOptions" | "size"
 >;
-
-const PIXELS = {
-  "1k": { "1:1": "1024x1024", "9:16": "720x1280", "16:9": "1280x720" },
-  "2k": { "1:1": "2048x2048", "9:16": "1152x2048", "16:9": "2048x1152" },
-} as const satisfies Record<PictureSize, Record<PictureShape, `${number}x${number}`>>;
 
 /** Gemini takes a shape and a rough size, OpenAI-style services take pixels. */
 const modelOptions = (
@@ -44,13 +39,13 @@ const modelOptions = (
     case "custom": {
       return {
         model: createOpenAiProvider(service.secret, service.baseUrl).image(modelId),
-        size: PIXELS[size][shape],
+        size: PICTURE_PIXELS[size][shape],
       };
     }
     case "openai": {
       return {
         model: createOpenAiProvider(service.secret).image(modelId),
-        size: PIXELS[size][shape],
+        size: PICTURE_PIXELS[size][shape],
       };
     }
   }

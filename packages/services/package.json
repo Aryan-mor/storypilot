@@ -16,6 +16,14 @@
     "./run-command": "./src/run-command.ts",
     "./service-types": "./src/service-types.ts",
     "./settings": "./src/settings.ts",
+    "./tabgate/address": "./src/tabgate/address.ts",
+    "./tabgate/make-picture": "./src/tabgate/make-picture.ts",
+    "./tabgate/schemas": "./src/tabgate/schemas.ts",
+    "./tabgate/stand-in": "./src/tabgate/stand-in.ts",
+    "./tabgate/tabgate-client": "./src/tabgate/tabgate-client.ts",
+    "./tabgate/tabgate-http": "./src/tabgate/tabgate-http.ts",
+    "./tabgate/tabgate-error": "./src/tabgate/tabgate-error.ts",
+    "./tabgate/write-answer": "./src/tabgate/write-answer.ts",
     "./write-answer": "./src/write-answer.ts"
   },
   "dependencies": {
@@ -23,7 +31,6 @@
     "@ai-sdk/google-vertex": "^5.0.171",
     "@ai-sdk/openai": "^4.0.143",
     "@packages/pictures": "workspace:*",
-    "@packages/protocol": "workspace:*",
     "ai": "^7.1.17",
     "google-auth-library": "^11.4.1",
     "zod": "^4.6.7"

@@ -1,5 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { MAX_ANSWER_LENGTH } from "@packages/protocol/limits";
+import { MAX_ANSWER_LENGTH } from "./answer-limits";
 
 const SHOWN_ERROR_LENGTH = 500;
 /** How long output can still come after the program ended. A program that it left can hold it open. */
