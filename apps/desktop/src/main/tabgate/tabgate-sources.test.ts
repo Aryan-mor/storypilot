@@ -4,7 +4,7 @@ import type { PictureHooks, PictureTask } from "@packages/core/pictures/picture-
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { startStandIn, type StandIn } from "@packages/services/tabgate/stand-in";
 import { createTabgateChatSource } from "./tabgate-chat-source";
-import { NOT_CONNECTED } from "./tabgate-job";
+import { NOT_CONNECTED, NOT_RUNNING } from "./tabgate-job";
 import { createTabgateJobs } from "./tabgate-jobs";
 import { createTabgatePictureSource } from "./tabgate-picture-source";
 import type { TabgateSettings } from "./tabgate-store";
@@ -125,11 +125,11 @@ describe("the sources of tabgate", () => {
     }, PATIENCE);
   });
 
-  it("say that tabgate is not connected when a saved connection gets no answer", async () => {
+  it("say that tabgate is not running when a saved connection gets no answer", async () => {
     await standIn.close();
     const { hooks } = draw();
     await vi.waitFor(() => {
-      expect(hooks.onFailed).toHaveBeenCalledExactlyOnceWith(NOT_CONNECTED, false);
+      expect(hooks.onFailed).toHaveBeenCalledExactlyOnceWith(NOT_RUNNING, false);
     }, PATIENCE);
     standIn = await startStandIn();
   });

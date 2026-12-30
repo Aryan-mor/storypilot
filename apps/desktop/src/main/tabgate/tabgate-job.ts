@@ -9,6 +9,9 @@ import type { TabgateSettings } from "./tabgate-store";
 export const NOT_CONNECTED =
   "tabgate is not connected. Open Connections to connect it, or choose another service.";
 
+export const NOT_RUNNING =
+  "tabgate is not running. Start it, under Connections, or choose another service.";
+
 const NO_ANSWER = "tabgate did not answer. Look in Flow or Gemini before you try again.";
 
 /** What the sources of tabgate need. */
@@ -30,7 +33,10 @@ export const proveTabgate = async ({
   try {
     await createTabgateClient({ address, key }).prove(appId);
   } catch (error) {
-    if (hasCode(error, "unreachable") || hasCode(error, "app_not_found")) {
+    if (hasCode(error, "unreachable")) {
+      throw new Error(NOT_RUNNING, { cause: error });
+    }
+    if (hasCode(error, "app_not_found")) {
       throw new Error(NOT_CONNECTED, { cause: error });
     }
     throw error;
