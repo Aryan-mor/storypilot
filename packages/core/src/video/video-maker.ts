@@ -100,12 +100,22 @@ export const createVideoMaker = ({
       recording.files,
       lines.map(({ text }) => text),
     );
+    const styles = linesOfFiles(
+      recording.files,
+      lines.map(({ style }) => style),
+    );
     const clips: Clip[] = [];
     for (const [index, file] of recording.files.entries()) {
       const audio = await readRecording(folders.recordings, file.name);
       const cutClips = await cut(audio, texts[index] ?? [], signal);
       if (cutClips) {
-        clips.push(...cutClips);
+        const fileStyles = styles[index] ?? [];
+        clips.push(
+          ...cutClips.map((clip, clipIndex) => ({
+            ...clip,
+            style: fileStyles[clipIndex] ?? clip.style,
+          })),
+        );
         continue;
       }
       if (file.lineCount === 1) {

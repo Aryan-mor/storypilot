@@ -1,5 +1,6 @@
 import type { Clip } from "./clip";
 import { SAMPLE_RATE } from "./format";
+import { toInt16 } from "./loudness";
 
 const FORMAT = `aformat=sample_rates=${String(SAMPLE_RATE)}:channel_layouts=stereo`;
 /** The level Instagram and YouTube play at, so they do not change it again. */
@@ -20,7 +21,7 @@ export interface PlacedClip {
 export const voiceTrack = (placed: readonly PlacedClip[], seconds: number): Int16Array => {
   const track = new Int16Array(Math.round(seconds * SAMPLE_RATE));
   for (const { clip, start } of placed) {
-    track.set(clip.samples, Math.round(start * SAMPLE_RATE));
+    track.set(toInt16(clip.samples), Math.round(start * SAMPLE_RATE));
   }
   return track;
 };

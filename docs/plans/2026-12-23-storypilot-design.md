@@ -224,7 +224,7 @@ Built on 2026-12-26, as [the video step](2026-12-26-video.md) describes. `packag
 - **Pictures.** A picture stays for all its lines and moves without a jump between them. The camera moves in parts of a pixel, and every frame has the same quality, because the first real video stuttered and flashed.
 - **Subtitles.** Up to four words at a time. Each sentence starts when it is spoken.
 - **Vote card.** The question with two or three options, read aloud, over the last picture blurred.
-- **Sound.** About -14 LUFS, the level SA uses for Instagram and YouTube. Music is optional, and the repo has none, because the license of SA's themes was not checked.
+- **Sound.** Each voice line, including the end-card narration, is brought to about -16 LUFS with constant gain before mixing. Lines whose style is whisper, hushed, quiet or soft stay about 2 LU quieter, at about -18 LUFS. True peaks of each line stay at or below -1 dBTP. The finished mix is then about -14 LUFS, the level SA uses for Instagram and YouTube. Music is optional, and the repo has none, because the license of SA's themes was not checked.
 - **Speed.** The 25-second sample took between 21 and 42 seconds on the owner's computer.
 
 The vote card is one more part to record, and every option is a numbered comment. Each recorded line is saved as it arrives, and a recording whose lines cannot be told apart has to be made again. The cover picture moved to publishing.

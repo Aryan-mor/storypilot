@@ -5,10 +5,10 @@ import { findSpeech } from "./speech";
 
 const seconds = (length: number, level: number) =>
   Array.from({ length: length * SAMPLE_RATE }, () => level);
-const QUIET = 50;
-const LOUD = 9000;
+const QUIET = 50 / 32_768;
+const LOUD = 9000 / 32_768;
 
-const recording = Int16Array.from([
+const recording = Float32Array.from([
   ...seconds(0.5, QUIET),
   ...seconds(1, LOUD),
   ...seconds(1, QUIET),

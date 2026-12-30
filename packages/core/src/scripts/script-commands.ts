@@ -86,7 +86,7 @@ const mustMatchSource = (
 export const SCRIPT_COMMANDS = {
   "scripts.get": defineCommand({
     description:
-      "Read the script of an episode: its ending, places, looks, scenes, shots and spoken lines, with the idea and the language. looks lists the looks that it uses. A place without placeId or a look without lookId is new and enters the library when the user approves the script. A script without approvedAt still waits for the user. ending is question, to_be_continued, or end_of_story. A missing ending is a question. Keep the spoken length and the finished video within minSeconds and maxSeconds of the story (stories.get).",
+      "Read the script of an episode: its ending, places, looks, scenes, shots and spoken lines, with the idea and the language. Each line has a style, which is how it is spoken. looks lists the looks that it uses. A place without placeId or a look without lookId is new and enters the library when the user approves the script. A script without approvedAt still waits for the user. ending is question, to_be_continued, or end_of_story. A missing ending is a question. Keep the spoken length and the finished video within minSeconds and maxSeconds of the story (stories.get).",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema }),
     run: ({ db }, { episodeId }) => readScript(db, episodeId),

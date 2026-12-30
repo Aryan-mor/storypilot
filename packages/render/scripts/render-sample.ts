@@ -85,7 +85,7 @@ const speakLines = async (name: string, scene: Scene): Promise<Clip[]> => {
   if (!clips) {
     throw new Error(`Could not find the lines in ${name}`);
   }
-  return clips;
+  return clips.map((clip, index) => ({ ...clip, style: scene.lines[index]?.style ?? "" }));
 };
 
 await mkdir(outDir, { recursive: true });
