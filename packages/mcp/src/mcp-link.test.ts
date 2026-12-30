@@ -5,6 +5,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TokenStore } from "@packages/bridge/token";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
+import type { AppServices } from "./app-context";
+import { APP_TOOLS } from "./app-tools";
 import { openMcpLink, type McpLink } from "./mcp-link";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../db/migrations");
@@ -35,8 +37,11 @@ let store: TokenStore;
 let link: McpLink;
 let clients: Client[];
 
+// The tools of the running app have their own tests.
+const services = {} as AppServices;
+
 const open = (port = 0): Promise<McpLink> =>
-  openMcpLink({ context: { db }, onChange, port, store, version: "1.2.3" });
+  openMcpLink({ context: { db }, onChange, port, services, store, version: "1.2.3" });
 
 const access = (): Setup["mcpServers"]["storypilot"] => {
   const setup = JSON.parse(link.setup("json") ?? "") as Setup;
@@ -88,11 +93,14 @@ describe("the tools", () => {
   it("say which ones change or delete something", async () => {
     await link.turnOn();
     const { tools } = await (await connect()).listTools();
-    const hints = tools.map(({ annotations, name }) => [
-      name,
-      annotations?.readOnlyHint,
-      annotations?.destructiveHint,
-    ]);
+    const appTools = new Set(APP_TOOLS.map(({ name }) => name));
+    const hints = tools
+      .filter(({ name }) => !appTools.has(name))
+      .map(({ annotations, name }) => [
+        name,
+        annotations?.readOnlyHint,
+        annotations?.destructiveHint,
+      ]);
     expect(hints).toEqual([
       ["projects_chooseCharacters", false, false],
       ["projects_choosePlaces", false, false],
@@ -144,6 +152,7 @@ describe("the tools", () => {
       ["worlds_list", true, false],
       ["worlds_update", false, false],
       ["worlds_updateKind", false, false],
+      ["scripts_saveShot", false, true],
     ]);
   });
 

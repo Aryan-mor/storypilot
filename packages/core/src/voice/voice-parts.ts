@@ -313,8 +313,8 @@ export interface HeardRecording {
 }
 
 /**
- * Approves all of them, or none when one was replaced meanwhile. Only for the user's own click.
- * This must never become a command, because an agent could run it.
+ * Approves all of them, or none when one was replaced meanwhile. For the user's click, or their
+ * agent through the MCP tool for it. Never a command.
  */
 export const approveRecordings = (
   db: Database,

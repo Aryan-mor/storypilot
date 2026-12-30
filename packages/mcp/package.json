@@ -9,6 +9,7 @@
   },
   "exports": {
     "./address": "./src/address.ts",
+    "./app-tools": "./src/app-tools.ts",
     "./mcp-link": "./src/mcp-link.ts",
     "./setup-text": "./src/setup-text.ts"
   },
@@ -17,11 +18,14 @@
     "@modelcontextprotocol/server": "^2.6.0",
     "@packages/bridge": "workspace:*",
     "@packages/core": "workspace:*",
-    "@packages/protocol": "workspace:*"
+    "@packages/db": "workspace:*",
+    "@packages/protocol": "workspace:*",
+    "@packages/services": "workspace:*",
+    "@packages/social": "workspace:*",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.6.0",
-    "@packages/db": "workspace:*",
     "vitest": "^5.1.2"
   }
 }

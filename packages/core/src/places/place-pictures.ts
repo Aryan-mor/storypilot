@@ -122,7 +122,7 @@ export const startPlacePicture = async (
   });
 };
 
-/** Only for the user's own click. This must never become a command, because an agent could run it. */
+/** For the user's click, or their agent through the MCP tool for it. Never a command. */
 export const approvePlacePicture = (db: Database, id: PlaceId, picture: PictureName): void => {
   const { changedFrom, isOutdated, waitingFor } = readPlaceState(db, mustFindPlace(db, id));
   if (waitingFor) {

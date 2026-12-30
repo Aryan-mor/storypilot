@@ -166,7 +166,9 @@ export const createVoiceRecorder = ({
       }
       const part =
         key === undefined
-          ? findMissing(episodeId, language)
+          ? (findMissing(episodeId, language) ??
+            // A blocked one says what is needed first.
+            listVoiceParts(db, episodeId, language).find(({ recording }) => recording === null))
           : mustFindPart(listVoiceParts(db, episodeId, language), key);
       const problem = part ? part.waitingFor : NOTHING;
       if (!part || problem) {

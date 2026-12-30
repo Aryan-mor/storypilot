@@ -1,0 +1,84 @@
+import { scriptGuide } from "@packages/core/scripts/script-prompt";
+
+/**
+ * What an agent can read with help_get. A new topic is one more entry. Keep each one true to the
+ * code: change it in the same change as the behaviour.
+ */
+export const HELP_TOPICS = {
+  parts: {
+    title: "What the parts are",
+    text: `project: a folder for stories. Its videos go to the channels chosen for it.
+story: a series in a project. Its world decides how it is drawn.
+episode: one video of a story. It has characters, places, one script, pictures, a voice and a video.
+character: a person or animal in the library, which all projects share. Its identity sheet is the picture that shows who it is. An episode chooses its characters.
+look: another outfit or condition of a character, with its own outfit sheet.
+place: a location in the library, with one picture. A place that something changed for good is a place of its own.
+world: a drawing style and its kinds of character. The worlds of the app are fixed, except for added kinds. A kind of the user's own world with subject adult has an outfit picture.
+script: the hook, scenes, shots and spoken lines of an episode, and how it ends: a question with options (a vote), to be continued, or the end of the story.
+pictures: one for each place and each shot of a script. Character and place sheets are pictures too.
+voice: the recordings of the spoken lines, in parts. The last part is the vote or end card. An episode can also be told in one other language.
+video: the pictures and recordings of an episode, made into one video.
+post: the video of an episode on one channel, at one time, through Postiz.`,
+  },
+  workflow: {
+    title: "The order of work from a project to a published episode",
+    text: `1. projects_create, then stories_create (it starts with one episode). worlds_list shows the worlds.
+2. characters_create or episodes_chooseCharacters. places_create or episodes_choosePlaces.
+3. characters_drawSheet, look at it with pictures_view, characters_approveSheet. The same for looks (looks_drawSheet, looks_approveSheet).
+4. scripts_save (you write it; read the topic script first) or scripts_write (the app's AI writes it). Read it with scripts_get, then scripts_approve. New places and looks of the script enter the library with this.
+5. Places without an approved picture: storyboard_draw with kind place (or places_drawPicture), then storyboard_approvePictures or places_approvePicture.
+6. New looks of the script need their sheets: looks_drawSheet, looks_approveSheet.
+7. storyboard_draw with kind shot, then storyboard_approvePictures. storyboard_get shows what waits.
+8. characters_chooseVoice for each speaking character, voice_record, voice_approve.
+9. video_make, and video_status until it is there.
+10. publish_writeText or publish_saveText. publish_getChannels, publish_chooseChannels.
+11. publish_schedule, publish_status, publish_get. publish_takeBack takes back a post that waits.
+For the other language: scripts_saveVersion or scripts_rewriteVersion, scripts_approveVersion, choose voices with that language (characters_chooseVoice, voice_chooseNarrator), then voice_record, voice_approve, video_make and publish with language.`,
+  },
+  script: {
+    title: "Writing a script: the director rules and the self-check",
+    text: scriptGuide(),
+  },
+  approvals: {
+    title: "What needs approval first, and what withdraws an approval",
+    text: `The approve tools approve for real, the same as the user's click. Use them only when the user asked you to approve.
+
+Needed first:
+- an outfit sheet: the approved identity sheet of its character.
+- the picture of a changed place: the approved picture of the place before.
+- drawing shots: an approved script, approved sheets of everyone in the shot, and an approved picture of its place.
+- recording: an approved script (for the other language, its approved lines) and a voice for each speaker.
+- a video: the approved script, approved shot pictures and approved recordings.
+- a post: a video that is current.
+
+Withdraws approval:
+- a new picture of a sheet or place, drawn or chosen, needs approval again. A new identity sheet also withdraws the outfit sheets of that character, and they must be drawn again from it. A new place picture also withdraws the places that changed from it.
+- a new description or kind of a character, a new outfit or reference picture of a look, a new description of a place.
+- a new style of a world, or new words or a new outfit picture of a kind.
+- any change of a script (scripts_save, scripts_saveShot, scripts_change, scripts_write, scripts_setEnding, scripts_setVote) withdraws the script, and the lines of the other language must be read and approved again.
+- scripts_saveVersion withdraws the lines of that language.
+A shot keeps its picture and approval while its words and references stay the same. A recording stays while its words and voices stay the same. An episode keeps using the sheets and place pictures that its shots were drawn from, until storyboard_takeSheet or storyboard_takePlace.`,
+  },
+  jobs: {
+    title: "How to start, watch and stop long jobs",
+    text: `These return at once. Ask the status tool every few seconds until the work has ended.
+- drawing: characters_drawSheet, looks_drawSheet, places_drawPicture, worlds_drawOutfit, storyboard_draw. Watch pictures_status, stop pictures_stop. A paused episode queue says why; pictures_clearQueue forgets it. In Flow, the step waitingForPress or waitingForRetry means that the user has to press the button in Flow, so tell them.
+- writing by the app's AI: scripts_write, scripts_change, scripts_rewriteVersion, publish_writeText. Watch writing_status, stop writing_stop.
+- recording: voice_record. Watch voice_status, stop voice_stop.
+- video: video_make. Watch video_status, stop video_stop.
+- scheduling: publish_schedule. Watch publish_status. publish_stop works only before the first post is sent.
+Only one job of each of these five runs at a time, and it is shared with the user, who sees your work in the app. Drawing with Flow and writing with Gemini also take turns in Chrome, so a job can wait in line (step inLine). Nothing is tried again by itself.`,
+  },
+  errors: {
+    title: "Common errors and what to do",
+    text: `"already drawing / writing / recording / making a video / scheduling": watch the status tool and wait, or stop the job.
+A warning of Flow or Gemini (isWarning): stop working with that site and tell the user. Only the user can lift it, in the app.
+"Approve ... first": see the topic approvals.
+"This picture was replaced", "This script was replaced", "The script has changed": read it again and use the new name or id. Every change of a script gives all its parts new ids.
+A character without a voice: characters_chooseVoice.
+A kind without an outfit picture: worlds_drawOutfit or worlds_chooseOutfit.
+No service for pictures, voice or writing, Chrome or its extension not ready, or Postiz not connected: only the user can set these up in the app. Keys, sign-ins, plugins and connections are never done through MCP.
+A paused picture queue: read its problem, fix it, then call storyboard_draw again.
+A post that failed or is unknown: publish_refresh. Freeing the channel of a failed post is done by the user in the app.`,
+  },
+} as const;

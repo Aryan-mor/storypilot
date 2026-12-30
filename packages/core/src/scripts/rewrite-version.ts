@@ -66,7 +66,7 @@ const prompt = (
       : 'Answer with one JSON object in one code block and nothing else. Mark the code block as text (```text), not as json. The form is:\n\n{"hook":"...","lines":[{"style":"...","text":"..."}]}',
   ].join("\n\n");
 
-/** Has the chat write colloquial extra-language lines. Only the user starts this, in the app. */
+/** Has the chat write colloquial extra-language lines. */
 export const rewriteVersion = (
   { chat, db }: { chat: ChatWriter; db: Database },
   episodeId: EpisodeId,

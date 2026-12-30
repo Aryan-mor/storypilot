@@ -1,0 +1,28 @@
+import type { ClothesFiles } from "@packages/core/characters/sheets";
+import type { ChatWriter } from "@packages/core/chat/chat-writer";
+import type { CoreContext } from "@packages/core/define-command";
+import type { PictureMaker } from "@packages/core/pictures/picture-maker";
+import type { PostizAccess } from "@packages/core/publish/publish-views";
+import type { Publisher } from "@packages/core/publish/publisher";
+import type { PictureQueue } from "@packages/core/storyboard/picture-queue";
+import type { VideoMaker } from "@packages/core/video/video-maker";
+import type { VoiceRecorder } from "@packages/core/voice/recorder";
+
+/**
+ * The running parts of the app that its buttons use. The tools get the same objects, so both share
+ * one queue and one set of checks.
+ */
+export interface AppServices {
+  chat: ChatWriter;
+  clothes: ClothesFiles;
+  /** Where the pictures are saved. */
+  folder: string;
+  pictures: PictureMaker;
+  postiz: PostizAccess;
+  publisher: Publisher;
+  queue: PictureQueue;
+  recorder: VoiceRecorder;
+  video: VideoMaker;
+}
+
+export type AppContext = AppServices & Pick<CoreContext, "db">;

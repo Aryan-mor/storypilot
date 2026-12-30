@@ -129,7 +129,7 @@ const checkUnused = (db: Database, id: Kind): void => {
 export const WORLD_COMMANDS = {
   "worlds.addKind": defineCommand({
     description:
-      "Add a kind of character to any world, also one of the app, such as old man, elf, dog or cat. An adult kind then needs an outfit picture, which the user gives it in the app. A child or an animal is drawn from words.",
+      "Add a kind of character to any world, also one of the app, such as old man, elf, dog or cat. An adult kind then needs an outfit picture, which the user gives it in the app, or an agent with worlds_drawOutfit or worlds_chooseOutfit. A child or an animal is drawn from words.",
     effect: "write",
     input: z.object({ ...KIND_TEXT, worldId: worldIdSchema }),
     run: ({ db }, { body = "", clothes = "", subject = "adult", worldId, ...text }) => {

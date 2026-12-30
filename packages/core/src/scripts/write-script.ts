@@ -122,10 +122,11 @@ export const changeScript = (
 };
 
 /**
- * Its new looks and places enter the library too. Only for the user's own click. This must never become a
- * command, because an agent could run it.
+ * Its new looks and places enter the library too. For the user's click, or their agent through the
+ * MCP tool for it. Never a command.
  */
 export const approveEpisodeScript = (db: Database, episodeId: EpisodeId, id: ScriptId): void => {
+  mustFindEpisode(db, episodeId);
   const script = findScript(db, episodeId);
   if (script?.id !== id) {
     throw new Error("This script was replaced. Read the new one first");
@@ -142,14 +143,13 @@ export const approveEpisodeScript = (db: Database, episodeId: EpisodeId, id: Scr
   });
 };
 
-/**
- * Only for the user's own click. This must never become a command, because an agent could run it.
- */
+/** For the user's click, or their agent through the MCP tool for it. Never a command. */
 export const approveEpisodeVersion = (
   db: Database,
   episodeId: EpisodeId,
   language: Language,
 ): void => {
+  mustFindEpisode(db, episodeId);
   const version = findScriptVersion(db, episodeId, language);
   if (!version) {
     throw new Error("This language has no lines yet. Write them first");
