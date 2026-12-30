@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
-import path from "node:path";
+import { fontPath } from "./fonts";
 
 /** Width of Vazirmatn ExtraBold, after Arabic joining, in the pixels ASS uses for a size. */
 
-const FONT_FILE = path.resolve(import.meta.dirname, "../assets/fonts/Vazirmatn-ExtraBold.ttf");
 /** ASS Fontsize is the Windows font height, not the em square. */
 let sizeUnits = 3500;
 
@@ -164,7 +163,7 @@ const featureLookups = (buf: Buffer, featureList: number, tag: string): number[]
 };
 
 const loadFont = (): Font => {
-  const buf = readFileSync(FONT_FILE);
+  const buf = readFileSync(fontPath("vazirmatnExtraBold"));
   const tables = tableMap(buf);
   const cmap = need(tables, "cmap");
   const encodingCount = u16(buf, cmap + 2);

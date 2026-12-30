@@ -20,6 +20,7 @@
     "@packages/db": "workspace:*",
     "@packages/mcp": "workspace:*",
     "@packages/protocol": "workspace:*",
+    "@packages/render": "workspace:*",
     "@packages/services": "workspace:*",
     "@packages/social": "workspace:*",
     "@packages/ui": "workspace:*",

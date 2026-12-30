@@ -5,6 +5,7 @@ import { cardDocument } from "./card";
 import type { Clip } from "./clip";
 import { lineCues, type Cue } from "./cues";
 import { runFfmpeg } from "./ffmpeg";
+import { mustHaveFonts } from "./fonts";
 import { FPS, SAMPLE_RATE } from "./format";
 import { normalizeVoice, type LineLoudness } from "./loudness";
 import type { Reel } from "./reel";
@@ -202,6 +203,7 @@ export const renderReel = async (
   options: RenderOptions = {},
 ): Promise<void> => {
   const { fontsDir, output, workDir } = paths;
+  mustHaveFonts(fontsDir);
   await mkdir(workDir, { recursive: true });
   await mkdir(path.dirname(path.resolve(output)), { recursive: true });
   // ffmpeg runs inside the work folder, so no filter holds a Windows path that needs escaping.

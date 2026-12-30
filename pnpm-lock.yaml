@@ -247,6 +247,9 @@ importers:
       '@packages/protocol':
         specifier: workspace:*
         version: link:../../vendor/tabgate/packages/protocol
+      '@packages/render':
+        specifier: workspace:*
+        version: link:../../packages/render
       '@packages/services':
         specifier: workspace:*
         version: link:../../packages/services
