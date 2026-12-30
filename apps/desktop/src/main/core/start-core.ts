@@ -7,6 +7,7 @@ import { createPictureMaker } from "@packages/core/pictures/picture-maker";
 import { createPublisher } from "@packages/core/publish/publisher";
 import { adoptOldPlaces } from "@packages/core/storyboard/adopt-places";
 import { createPictureQueue, savedWarning } from "@packages/core/storyboard/picture-queue";
+import { createTakeMaker } from "@packages/core/takes/take-maker";
 import { createVideoMaker } from "@packages/core/video/video-maker";
 import { createVoiceRecorder } from "@packages/core/voice/recorder";
 import { outfitCopier } from "@packages/core/worlds/outfit-pictures";
@@ -111,7 +112,15 @@ export const startCore = async (): Promise<void> => {
     createEngine: (engineFolder) => createWangpEngine({ folder: engineFolder }),
     store: localVideoStore,
   });
-  registerLocalVideoHandlers(localVideo, path.join(app.getPath("logs"), "local-video"));
+  const localVideoLogs = path.join(app.getPath("logs"), "local-video");
+  registerLocalVideoHandlers(localVideo, localVideoLogs);
+  const takes = createTakeMaker({
+    db,
+    engine: localVideo.current,
+    folders: { logs: localVideoLogs, pictures: folder, recordings },
+    onChange: () => undefined,
+  });
+  await takes.removeLeftovers();
   const quit = new AbortController();
   const jobs = createTabgateJobs(quit.signal);
   const tabgateTools = { accounts: readAccounts, connection: tabgateStore.current, jobs };
@@ -180,6 +189,7 @@ export const startCore = async (): Promise<void> => {
           isUsedFor: tabgateWorks(services.read()),
         }),
       },
+      takes,
       video,
     },
     onChange: () => {
@@ -227,6 +237,7 @@ export const startCore = async (): Promise<void> => {
     // First, so closing the connection is not taken for a failed picture.
     queue.close();
     recorder.stop();
+    takes.stop();
     video.stop();
     publisher.stop();
     warningWatch.close();

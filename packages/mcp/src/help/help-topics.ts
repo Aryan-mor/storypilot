@@ -67,6 +67,7 @@ A shot keeps its picture and approval while its words and references stay the sa
 - writing by the app's AI: scripts_write, scripts_change, scripts_rewriteVersion, takes_writeMovements, publish_writeText. Watch writing_status, stop writing_stop.
 - recording: voice_record. Watch voice_status, stop voice_stop.
 - video: video_make. Watch video_status, stop video_stop.
+- shot videos (takes): takes_make. Watch takes_status, stop takes_stop. takes_view shows start, middle and end frames; takes_approve approves one; takes_delete removes one.
 - scheduling: publish_schedule. Watch publish_status. publish_stop works only before the first post is sent.
 Only one job of each of these five runs at a time, and it is shared with the user, who sees your work in the app. Nothing is tried again by itself.
 Gemini and Google Flow are used through tabgate (topic tabgate), which runs one request at a time, also for other programs, so drawing and writing can wait in line (step inLine). pictures_stop and writing_stop also cancel the request there. What was already sent to Google can still arrive.`,
@@ -107,7 +108,8 @@ Who is seen speaking decides how many videos a shot needs:
 scripts_setShotMovement sets the one small movement of a shot. takes_writeMovements has the app's AI write those that are missing. These choices keep the script approved. They stay with a shot while the words of its picture stay the same; a new picture text clears the movement.
 Rules for a movement:
 ${MOVEMENT_RULES}
-stories_setSpeech sets, for each language of the story, if the video model speaks by itself (model) or if the lips follow the approved recording (recording), and which language is heard. stories_getSpeech reads it.`,
+stories_setSpeech sets, for each language of the story, if the video model speaks by itself (model) or if the lips follow the approved recording (recording), and which language is heard. stories_getSpeech reads it.
+takes_status shows every shot's kind, movement, prompt, waitingFor reasons and saved takes. takes_make makes one short video (omit language for shared shots, omit seed for a fresh seed on retry). takes_view extracts start, middle and end frames to inspect before approving. takes_approve approves a take (only when the user asked), takes_delete removes one, and takes_stop stops the running job.`,
   },
   localVideo: {
     title: "Videos made from pictures on this computer",

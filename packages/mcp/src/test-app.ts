@@ -9,10 +9,12 @@ import { createPictureMaker } from "@packages/core/pictures/picture-maker";
 import type { PictureHooks, PictureTask } from "@packages/core/pictures/picture-source";
 import { createPublisher } from "@packages/core/publish/publisher";
 import { createPictureQueue } from "@packages/core/storyboard/picture-queue";
+import { createTakeMaker } from "@packages/core/takes/take-maker";
 import { createVideoMaker } from "@packages/core/video/video-maker";
 import { createVoiceRecorder } from "@packages/core/voice/recorder";
 import { closeDatabase, openDatabase } from "@packages/db/database";
 import type { LocalVideoState } from "@packages/local-video/engine-link";
+import { createStandInEngine } from "@packages/local-video/stand-in";
 import type { PictureFile } from "@packages/pictures/picture-file";
 import { FAKE_KEY, startFakePostiz } from "@packages/social/fake-postiz";
 import { createPostizClient } from "@packages/social/postiz";
@@ -160,6 +162,14 @@ export const createTestApp = async () => {
   const engine: { state: LocalVideoState } = {
     state: { card: "NVIDIA GeForce RTX 4070", folder: root, state: "ready", warnings: [] },
   };
+  const takeEngine = createStandInEngine();
+  const takes = createTakeMaker({
+    cut,
+    db,
+    engine: () => ({ engine: takeEngine, takesFolder: path.join(root, "takes") }),
+    folders: { logs: path.join(root, "logs"), pictures: folder, recordings },
+    onChange: () => undefined,
+  });
   const services: AppServices = {
     chat,
     clothes: { anime: ofEveryKind, real: ofEveryKind, webtoon: ofEveryKind },
@@ -171,6 +181,7 @@ export const createTestApp = async () => {
     queue,
     recorder,
     tabgate: { read: () => Promise.resolve(tabgate) },
+    takes,
     video,
   };
 
@@ -276,6 +287,8 @@ export const createTestApp = async () => {
     settle,
     speech,
     tabgate,
+    takeEngine,
+    takes,
     upload,
   };
 };

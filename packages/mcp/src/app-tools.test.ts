@@ -404,6 +404,76 @@ describe("videos of the shots", () => {
       { movement: "She blinks" },
     ]);
   });
+
+  it("makes, inspects, approves, deletes and stops shot videos", async () => {
+    const { episodeId } = story;
+    await approveSheet(app, story);
+    await saveScript(app, story);
+    await approveScript(app, story);
+    await approvePictures(app, story);
+    await approveVoice(app, story);
+
+    const realPng = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    const initial = await app.ok<{
+      job: Job;
+      shots: {
+        kind: string;
+        picture: string | null;
+        shotId: string;
+        versions: { language: string | null; waitingFor: string | null }[];
+      }[];
+    }>("takes_status", { episodeId });
+    expect(initial.job).toEqual({ state: "idle" });
+    expect(initial.shots).toHaveLength(2);
+    for (const shot of initial.shots) {
+      if (shot.picture) {
+        await writeFile(path.join(app.root, "pictures", shot.picture), realPng);
+      }
+    }
+
+    const [firstShot] = initial.shots;
+    if (!firstShot) {
+      throw new Error("Expected first shot");
+    }
+    const language = firstShot.versions[0]?.language ?? null;
+    await app.ok("takes_make", { episodeId, language, shotId: firstShot.shotId });
+    const done = await app.settle<{
+      job: Job;
+      shots: {
+        versions: {
+          approvedTake: { id: string } | null;
+          takes: { id: string; isApproved: boolean }[];
+        }[];
+      }[];
+    }>("takes_status", ({ job }) => job.state === "making", { episodeId });
+    expect(done.job).toEqual({ state: "idle" });
+    const take = done.shots[0]?.versions[0]?.takes[0];
+    if (!take) {
+      throw new Error("Expected take");
+    }
+    expect(take).toMatchObject({ isApproved: false });
+
+    const viewed = await app.call("takes_view", { takeId: take.id });
+    expect(viewed.isError).toBe(false);
+    expect(viewed.content.filter(({ type }) => type === "image")).toHaveLength(3);
+
+    const approved = await app.ok<{ isApproved: boolean }>("takes_approve", {
+      episodeId,
+      takeId: take.id,
+    });
+    expect(approved.isApproved).toBe(true);
+
+    await app.ok("takes_delete", { episodeId, takeId: take.id });
+    const afterDelete = await app.ok<{
+      shots: { versions: { takes: unknown[] }[] }[];
+    }>("takes_status", { episodeId });
+    expect(afterDelete.shots[0]?.versions[0]?.takes).toEqual([]);
+
+    await app.ok("takes_stop");
+  });
 });
 
 describe("writing with the app's AI", () => {

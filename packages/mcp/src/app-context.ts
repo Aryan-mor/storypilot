@@ -5,6 +5,7 @@ import type { PictureMaker } from "@packages/core/pictures/picture-maker";
 import type { PostizAccess } from "@packages/core/publish/publish-views";
 import type { Publisher } from "@packages/core/publish/publisher";
 import type { PictureQueue } from "@packages/core/storyboard/picture-queue";
+import type { TakeMaker } from "@packages/core/takes/take-maker";
 import type { VideoMaker } from "@packages/core/video/video-maker";
 import type { VoiceRecorder } from "@packages/core/voice/recorder";
 import type { EngineLink } from "@packages/local-video/engine-link";
@@ -28,6 +29,7 @@ export interface AppServices {
   recorder: VoiceRecorder;
   /** Only read: connecting tabgate is the user's. */
   tabgate: { read: () => Promise<TabgateReport> };
+  takes: TakeMaker;
   video: VideoMaker;
 }
 
