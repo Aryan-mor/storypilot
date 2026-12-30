@@ -1,6 +1,6 @@
 import { storyLanguage, type Language } from "@packages/db/episodes/languages";
 import type { EpisodeEnding } from "@packages/db/scripts/endings";
-import { endTitle } from "@packages/render/card-words";
+import { continueInvite, endTitle } from "@packages/render/card-words";
 import type { Card } from "@packages/render/reel";
 
 export { storyLanguage };
@@ -21,13 +21,16 @@ export const voteCard = ({
   };
 };
 
-/** The vote card, or the title of a question-free ending. */
+/** The vote card, the continuation title with its invitation, or the end-of-story title. */
 export const endingCard = (
   script: { ending?: EpisodeEnding; options: readonly string[]; question: string },
   language: Language,
 ): Card => {
   const ending = script.ending ?? "question";
-  if (ending === "to_be_continued" || ending === "end_of_story") {
+  if (ending === "to_be_continued") {
+    return { invite: continueInvite(language), title: endTitle(ending, language) };
+  }
+  if (ending === "end_of_story") {
     return { title: endTitle(ending, language) };
   }
   return voteCard(script);

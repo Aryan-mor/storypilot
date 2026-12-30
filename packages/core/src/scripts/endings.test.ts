@@ -1,13 +1,17 @@
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import { describeEpisode, insertEpisode } from "@packages/db/episodes/query";
 import { insertProject } from "@packages/db/projects/query";
+import { saveEpisodeRecording } from "@packages/db/recordings/query";
+import { recordingFileSchema, recordingIdSchema } from "@packages/db/recordings/recording-file";
 import { findScript, saveScript } from "@packages/db/scripts/query";
 import { findScriptVersion, saveScriptVersion } from "@packages/db/scripts/version-query";
 import { insertStory } from "@packages/db/stories/query";
 import { runCommand } from "../commands";
+import { keyOf } from "../storyboard/storyboard";
 import { endingCard } from "../video/vote-card";
 import { listVoiceParts } from "../voice/voice-parts";
 import { WORLDS } from "../worlds/worlds";
@@ -263,7 +267,7 @@ it("asks for a hook or a resolved end, and does not mention a vote after a quest
   expect(text.toLowerCase()).not.toContain("vote");
 });
 
-it("keeps question recording keys and speaks only the title of the other endings", () => {
+it("keeps question recording keys and speaks the continuation invitation", () => {
   saveQuestion();
   const question = findScript(db, episodeId);
   if (!question) {
@@ -276,6 +280,12 @@ it("keeps question recording keys and speaks only the title of the other endings
   expect(spoken).toContain("Comment a number to vote.");
   expect(spoken.toLowerCase()).not.toContain("like");
   expect(endingCard(question, "en")).toMatchObject({ question: "What now?" });
+  expect(vote?.key).toBe(
+    keyOf(
+      ["voice", "en", "narrator", "", "friendly and lively, inviting viewers to vote", spoken],
+      [],
+    ),
+  );
 
   runCommand({ db }, "scripts.setEnding", { ending: "to_be_continued", episodeId });
   const paused = findScript(db, episodeId);
@@ -285,10 +295,66 @@ it("keeps question recording keys and speaks only the title of the other endings
   approveEpisodeScript(db, episodeId, paused.id);
   const continued = listVoiceParts(db, episodeId).at(-1);
   expect(continued?.title).toBe("To be continued");
-  expect(continued?.lines[0]?.text).toBe("To be continued");
-  expect(continued?.lines[0]?.text).not.toMatch(/like|comment/i);
+  expect(continued?.lines[0]?.text).toBe("To be continued. For the next episode, comment MORE.");
+  expect(continued?.lines[0]?.text.toLowerCase()).not.toContain("like");
+  expect(continued?.lines[0]?.text.toLowerCase()).not.toContain("vote");
+  expect(endingCard(paused, "en")).toMatchObject({
+    invite: { word: "MORE" },
+    title: "To be continued",
+  });
+
+  const oldKey = keyOf(["voice", "en", "narrator", "", "calm and clear", "To be continued"], []);
+  const id = recordingIdSchema.parse(randomUUID());
+  saveEpisodeRecording(db, {
+    episodeId,
+    files: [
+      recordingFileSchema.parse({
+        lineCount: 1,
+        mediaType: "audio/wav",
+        name: `${id}-1.wav`,
+      }),
+    ],
+    id,
+    key: oldKey,
+  });
+  expect(listVoiceParts(db, episodeId).at(-1)?.recording).toBeNull();
+  expect(continued?.key).not.toBe(oldKey);
 
   describeEpisode(db, episodeId, { idea: "نامه", language: "fa" });
+  saveScript(db, episodeId, {
+    ending: "to_be_continued",
+    hook: "نامه‌ای در نان",
+    looks: [],
+    options: [],
+    places: [{ description: "A small bakery", name: "bakery" }],
+    question: "",
+    scenes: SCENE.scenes,
+  });
+  const persian = findScript(db, episodeId);
+  if (!persian) {
+    throw new Error("No script");
+  }
+  approveEpisodeScript(db, episodeId, persian.id);
+  expect(listVoiceParts(db, episodeId).at(-1)?.lines[0]?.text).toBe(
+    "ادامه دارد. برای قسمت بعد کامنت کن: ادامه.",
+  );
+  const oldPersian = keyOf(["voice", "fa", "narrator", "", "calm and clear", "ادامه دارد"], []);
+  const persianId = recordingIdSchema.parse(randomUUID());
+  saveEpisodeRecording(db, {
+    episodeId,
+    files: [
+      recordingFileSchema.parse({
+        lineCount: 1,
+        mediaType: "audio/wav",
+        name: `${persianId}-1.wav`,
+      }),
+    ],
+    id: persianId,
+    key: oldPersian,
+  });
+  expect(listVoiceParts(db, episodeId).at(-1)?.recording).toBeNull();
+  expect(listVoiceParts(db, episodeId).at(-1)?.key).not.toBe(oldPersian);
+
   saveScript(db, episodeId, {
     ending: "end_of_story",
     hook: "نامه‌ای در نان",
@@ -304,6 +370,7 @@ it("keeps question recording keys and speaks only the title of the other endings
   }
   approveEpisodeScript(db, episodeId, ended.id);
   expect(listVoiceParts(db, episodeId).at(-1)?.lines[0]?.text).toBe("پایان");
+  expect(endingCard(ended, "fa")).toEqual({ title: "پایان" });
 });
 
 it("lets a mixed story use a question, then to be continued, then the end", () => {

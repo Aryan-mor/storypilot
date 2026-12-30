@@ -77,6 +77,7 @@ const toReel = ({ items, language, parts, picturesFolder, script }: Sources): Re
         hook,
         ending,
         "title" in card ? card.title : "",
+        ...("invite" in card && card.invite ? [card.invite.line] : []),
         ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
         ...parts.map(({ recording }) => recording?.id ?? ""),
       ];

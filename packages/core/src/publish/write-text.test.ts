@@ -48,12 +48,27 @@ afterEach(() => {
   closeDatabase(db);
 });
 
-const promptOf = (ending: "end_of_story" | "question" | "to_be_continued"): string => {
+const promptOf = (
+  ending: "end_of_story" | "question" | "to_be_continued",
+  language: "en" | "fa" = "en",
+): string => {
+  describeEpisode(db, episodeId, {
+    idea: language === "fa" ? "نامه" : "A letter",
+    language,
+  });
   keepScript(
     db,
     episodeId,
-    { ending, idea: "A letter", language: "en" },
-    ending === "question" ? SCENE : { ...SCENE, ending, options: [], question: "" },
+    { ending, idea: language === "fa" ? "نامه" : "A letter", language },
+    ending === "question"
+      ? SCENE
+      : {
+          ...SCENE,
+          ending,
+          hook: language === "fa" ? "نامه‌ای در نان" : SCENE.hook,
+          options: [],
+          question: "",
+        },
   );
   let prompt = "";
   const chat: ChatWriter = {
@@ -69,13 +84,36 @@ const promptOf = (ending: "end_of_story" | "question" | "to_be_continued"): stri
   return prompt;
 };
 
-it("asks a question caption to end with the vote and not to ask for a like", () => {
-  const prompt = promptOf("question");
-  expect(prompt).toContain("it ends with the vote question");
-  expect(prompt).toContain("Do not ask the viewers to like");
-  expect(prompt).toContain("commenting a number");
-});
+it.each(["en", "fa"] as const)(
+  "asks a question caption to end with the vote and not to ask for a like in %s",
+  (language) => {
+    const prompt = promptOf("question", language);
+    expect(prompt).toContain("it ends with the vote question");
+    expect(prompt).toContain("Do not ask the viewers to like");
+    expect(prompt).toContain("commenting a number");
+  },
+);
 
-it("does not ask a question-free caption to like, comment or vote", () => {
-  expect(promptOf("to_be_continued")).toContain("Do not ask the viewers to like, comment or vote.");
-});
+it.each([
+  ["en", 'For the next episode, comment: "MORE"'],
+  ["fa", "برای قسمت بعد کامنت کن: ادامه"],
+] as const)(
+  "asks a to-be-continued caption to end with the comment invitation in %s",
+  (language, invite) => {
+    const prompt = promptOf("to_be_continued", language);
+    expect(prompt).toContain(`it ends with: ${invite}`);
+    expect(prompt).toContain("Do not ask the viewers to like or to vote.");
+    expect(prompt).toContain("Do not say that the next episode depends on comments.");
+    expect(prompt).not.toContain("Do not ask the viewers to like, comment or vote.");
+  },
+);
+
+it.each(["en", "fa"] as const)(
+  "does not ask an end-of-story caption to like, comment or vote in %s",
+  (language) => {
+    const prompt = promptOf("end_of_story", language);
+    expect(prompt).toContain("Do not ask the viewers to like, comment or vote.");
+    expect(prompt).not.toContain("MORE");
+    expect(prompt).not.toContain("کامنت کن: ادامه");
+  },
+);

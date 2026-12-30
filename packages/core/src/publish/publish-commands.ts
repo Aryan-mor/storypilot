@@ -20,7 +20,7 @@ export const PUBLISH_COMMANDS = {
   }),
   "publish.saveText": defineCommand({
     description:
-      "Save the title (YouTube only), caption and hashtags of the video of an episode. Without language, that of the source script. The caption must not give away the ending. When the script ends on a question, the caption ends with the vote question and does not ask for a like. The user reads the text and schedules the video in the app. Posts that are scheduled keep their old text.",
+      "Save the title (YouTube only), caption and hashtags of the video of an episode. Without language, that of the source script. The caption must not give away the ending. When the script ends on a question, the caption ends with the vote question and does not ask for a like. When it is to be continued, the caption ends by asking the viewer to comment for the next episode, and it does not ask for a like or a vote. The user reads the text and schedules the video in the app. Posts that are scheduled keep their old text.",
     effect: "write",
     input: z.object({
       coverMs: z.number().int().nonnegative().optional(),

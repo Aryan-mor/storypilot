@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import { deleteEpisode, insertEpisode } from "@packages/db/episodes/query";
+import { deleteEpisode, describeEpisode, insertEpisode } from "@packages/db/episodes/query";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import { insertProject } from "@packages/db/projects/query";
 import { findScript } from "@packages/db/scripts/query";
@@ -52,15 +52,20 @@ const shot = (picture: string, ...texts: string[]) => ({
 });
 
 /** Nine narrator lines, so that the recorder has one part that spans both shots. */
-const writeScript = (question = "What now?"): void => {
+const writeScript = (
+  question = "What now?",
+  ending: "end_of_story" | "question" | "to_be_continued" = "question",
+  language: "en" | "fa" = "en",
+): void => {
   const resolved = resolveLooks(
     readCast(db, episodeId),
     resolvePlaces(readKnownPlaces(db, episodeId), {
+      ending,
       hook: "A letter",
       looks: [],
-      options: ["Open it", "Burn it"],
+      options: ending === "question" ? ["Open it", "Burn it"] : [],
       places: [{ description: "A small bakery", name: "bakery" }],
-      question,
+      question: ending === "question" ? question : "",
       scenes: [
         {
           place: "bakery",
@@ -70,7 +75,12 @@ const writeScript = (question = "What now?"): void => {
       ],
     }),
   );
-  keepScript(db, episodeId, { idea: "A letter", language: "en" }, resolved);
+  keepScript(
+    db,
+    episodeId,
+    { ending, idea: language === "fa" ? "نامه" : "A letter", language },
+    resolved,
+  );
   const id = findScript(db, episodeId)?.id;
   if (id) {
     approveEpisodeScript(db, episodeId, id);
@@ -206,6 +216,140 @@ it("gives each shot the clips of its lines, also when one part speaks several sh
   expect(video).toMatchObject({ isCurrent: true });
   expect(await maker.find(episodeId)).toMatchObject({ key: video?.key });
   expect(await workFolders()).toEqual([]);
+});
+
+it("treats a continuation video made with the old title-only card as outdated", async () => {
+  writeScript("What now?", "to_be_continued");
+  draw("place");
+  draw("shot");
+  await record();
+  const script = findScript(db, episodeId);
+  if (!script) {
+    throw new Error("No script");
+  }
+  const pictures = listDrawable(db, episodeId)
+    .filter(({ kind }) => kind === "shot")
+    .flatMap(({ picture }) => (picture ? [picture] : []));
+  const parts = listVoiceParts(db, episodeId);
+  const shots = script.scenes.flatMap(({ shots: ofScene }) => ofScene);
+  const current = collectReel(db, episodeId, path.join(folder, "pictures")).ready?.key;
+  const oldKey = keyOf(
+    [
+      "video",
+      "en",
+      script.hook,
+      "to_be_continued",
+      "To be continued",
+      ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
+      ...parts.map(({ recording }) => recording?.id ?? ""),
+    ],
+    pictures,
+  );
+  expect(current).toBe(
+    keyOf(
+      [
+        "video",
+        "en",
+        script.hook,
+        "to_be_continued",
+        "To be continued",
+        'For the next episode, comment: "MORE"',
+        ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
+        ...parts.map(({ recording }) => recording?.id ?? ""),
+      ],
+      pictures,
+    ),
+  );
+  expect(current).not.toBe(oldKey);
+  expect(parts.at(-1)?.lines[0]?.text).toBe("To be continued. For the next episode, comment MORE.");
+
+  const videosFolder = path.join(videos, episodeId);
+  await mkdir(videosFolder, { recursive: true });
+  await writeFile(path.join(videosFolder, `en-${oldKey}.mp4`), "old");
+  expect((await maker.read(episodeId)).video).toMatchObject({ isCurrent: false, key: oldKey });
+});
+
+it("treats a Persian continuation video made with the old title-only card as outdated", async () => {
+  describeEpisode(db, episodeId, { idea: "نامه", language: "fa" });
+  writeScript("What now?", "to_be_continued", "fa");
+  draw("place");
+  draw("shot");
+  await record();
+  const script = findScript(db, episodeId);
+  if (!script) {
+    throw new Error("No script");
+  }
+  const pictures = listDrawable(db, episodeId)
+    .filter(({ kind }) => kind === "shot")
+    .flatMap(({ picture }) => (picture ? [picture] : []));
+  const parts = listVoiceParts(db, episodeId);
+  const shots = script.scenes.flatMap(({ shots: ofScene }) => ofScene);
+  const current = collectReel(db, episodeId, path.join(folder, "pictures")).ready?.key;
+  const oldKey = keyOf(
+    [
+      "video",
+      "fa",
+      script.hook,
+      "to_be_continued",
+      "ادامه دارد",
+      ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
+      ...parts.map(({ recording }) => recording?.id ?? ""),
+    ],
+    pictures,
+  );
+  expect(current).toBe(
+    keyOf(
+      [
+        "video",
+        "fa",
+        script.hook,
+        "to_be_continued",
+        "ادامه دارد",
+        "برای قسمت بعد کامنت کن: ادامه",
+        ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
+        ...parts.map(({ recording }) => recording?.id ?? ""),
+      ],
+      pictures,
+    ),
+  );
+  expect(current).not.toBe(oldKey);
+  expect(parts.at(-1)?.lines[0]?.text).toBe("ادامه دارد. برای قسمت بعد کامنت کن: ادامه.");
+
+  const videosFolder = path.join(videos, episodeId);
+  await mkdir(videosFolder, { recursive: true });
+  await writeFile(path.join(videosFolder, `fa-${oldKey}.mp4`), "old");
+  expect((await maker.read(episodeId)).video).toMatchObject({ isCurrent: false, key: oldKey });
+});
+
+it("keeps the end-of-story video key without an invitation", async () => {
+  writeScript("What now?", "end_of_story");
+  draw("place");
+  draw("shot");
+  await record();
+  const script = findScript(db, episodeId);
+  if (!script) {
+    throw new Error("No script");
+  }
+  const pictures = listDrawable(db, episodeId)
+    .filter(({ kind }) => kind === "shot")
+    .flatMap(({ picture }) => (picture ? [picture] : []));
+  const parts = listVoiceParts(db, episodeId);
+  const shots = script.scenes.flatMap(({ shots: ofScene }) => ofScene);
+  expect(parts.at(-1)?.lines[0]?.text).toBe("The End");
+  expect(collectReel(db, episodeId, path.join(folder, "pictures")).ready?.key).toBe(
+    keyOf(
+      [
+        "video",
+        "en",
+        script.hook,
+        "end_of_story",
+        "The End",
+        ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
+        ...parts.map(({ recording }) => recording?.id ?? ""),
+      ],
+      pictures,
+    ),
+  );
 });
 
 it("keeps the old video, as not current, until a new one replaces it", async () => {

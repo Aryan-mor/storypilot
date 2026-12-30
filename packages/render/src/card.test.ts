@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { assColor, wrapText } from "./ass";
 import { cardDocument } from "./card";
-import { cardNarration } from "./card-words";
+import { cardNarration, continueInvite, endTitle } from "./card-words";
 import type { Card } from "./reel";
+import { fitTitle } from "./title-fit";
 
 const card: Card = {
   options: [
@@ -67,10 +68,45 @@ describe("a long vote card", () => {
   });
 });
 
+describe("a continuation card", () => {
+  it.each(["en", "fa"] as const)("draws the title and the comment invitation in %s", (language) => {
+    const title = endTitle("to_be_continued", language);
+    const invite = continueInvite(language);
+    const card = { invite, title };
+    const fitted = fitTitle(title);
+    const document = cardDocument(card, language, { end: 5, start: 0 });
+    expect(document).toContain(`\\fs${String(fitted.size)}`);
+    expect(document).toContain(invite.word);
+    expect(document).toContain(invite.sentence);
+    expect(document).toContain("\\p1");
+    expect(document).toContain(`\\fs${String(language === "en" ? 106 : 112)}`);
+    expect(document).toContain("\\fs140");
+    expect(document).toContain("\\pos(540,760)");
+    expect(document).toContain("\\pos(540,1188)");
+    expect(document).toContain("\\pos(540,1430)");
+    expect(fitted.size).toBeGreaterThan(140);
+    expect(document).not.toContain("Like");
+    expect(document).not.toContain("لایک");
+    expect(document.toLowerCase()).not.toContain("vote");
+    expect(document).not.toContain("رای بده");
+  });
+
+  it.each(["en", "fa"] as const)("speaks the title and the invitation once in %s", (language) => {
+    const title = endTitle("to_be_continued", language);
+    const invite = continueInvite(language);
+    const spoken = cardNarration({ invite, title }, language);
+    expect(spoken).toBe(`${title}. ${invite.spoken}`);
+    expect(spoken.startsWith(`${title}. `)).toBe(true);
+    expect(spoken.endsWith(invite.spoken)).toBe(true);
+    expect(spoken.split(invite.spoken)).toHaveLength(2);
+    expect(spoken.toLowerCase()).not.toContain("like");
+    expect(spoken).not.toContain("لایک");
+    expect(spoken.toLowerCase()).not.toContain("vote");
+  });
+});
+
 describe("an end card", () => {
   it.each([
-    ["en", "To be continued"],
-    ["fa", "ادامه دارد"],
     ["en", "The End"],
     ["fa", "پایان"],
   ] as const)("shows and speaks only %s %s", (language, title) => {
@@ -84,8 +120,10 @@ describe("an end card", () => {
     expect(document).toMatch(/\\shad\d+/);
     expect(document).not.toContain("Like");
     expect(document).not.toContain("Comment");
+    expect(document).not.toContain("MORE");
     expect(document).not.toContain("لایک");
     expect(document).not.toContain("کامنت");
+    expect(document).not.toContain("ادامه");
     expect(document).not.toContain("{\\fs150}");
     expect(document).toMatch(/\\fs\d+/);
   });

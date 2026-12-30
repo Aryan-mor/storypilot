@@ -37,4 +37,25 @@ describe("Persian on screen", () => {
     expect(document).toContain("کامنت کن ۲");
     expect(document).not.toContain("لایک");
   });
+
+  it("draws the Persian continuation invitation with ادامه in a badge", () => {
+    const document = cardDocument(
+      {
+        invite: {
+          sentence: "برای قسمت بعد کامنت کن:",
+          line: "برای قسمت بعد کامنت کن: ادامه",
+          spoken: "برای قسمت بعد کامنت کن: ادامه.",
+          word: "ادامه",
+        },
+        title: "ادامه دارد",
+      },
+      "fa",
+      { end: 5, start: 0 },
+    );
+    expect(document).toContain("ادامه دارد");
+    expect(document).toContain("برای قسمت بعد کامنت کن:");
+    expect(document).toContain("ادامه");
+    expect(document).toContain("\\p1");
+    expect(document).not.toContain("لایک");
+  });
 });

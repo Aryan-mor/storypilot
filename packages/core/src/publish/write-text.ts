@@ -5,6 +5,7 @@ import type { Language } from "@packages/db/episodes/languages";
 import { findEpisodeText, saveEpisodeText } from "@packages/db/posts/query";
 import { isQuestionEnding } from "@packages/db/scripts/endings";
 import type { Script } from "@packages/db/scripts/query";
+import { continueInvite } from "@packages/render/card-words";
 import type { ChatWriter } from "../chat/chat-writer";
 import { chatOf } from "../chat/story-chat";
 import { mustFindEpisode } from "../episodes/must-find-episode";
@@ -33,6 +34,16 @@ const textIntro = (ending: Script["ending"]): string => {
   return "Write the text that stands under a short vertical video on Instagram and YouTube. The video tells a story with pictures and spoken lines, and the viewers vote on how it goes on.";
 };
 
+const captionRule = (ending: Script["ending"], language: keyof typeof LANGUAGES): string => {
+  if (isQuestionEnding(ending)) {
+    return `- caption: at most ${WANTED_CAPTION_LENGTH} characters. It never gives away how the story ends, and it ends with the vote question. Do not ask the viewers to like. They vote by commenting a number.`;
+  }
+  if (ending === "to_be_continued") {
+    return `- caption: at most ${WANTED_CAPTION_LENGTH} characters. It never gives away how the story ends, and it ends with: ${continueInvite(language).line} Do not ask the viewers to like or to vote. Do not say that the next episode depends on comments.`;
+  }
+  return `- caption: at most ${WANTED_CAPTION_LENGTH} characters. It never gives away how the story ends. Do not ask the viewers to like, comment or vote.`;
+};
+
 const prompt = (
   script: Script,
   language: keyof typeof LANGUAGES,
@@ -51,9 +62,7 @@ const prompt = (
       "Rules:",
       `- Everything is in ${LANGUAGES[language]}. Hashtags can also be English.`,
       `- title: for YouTube, at most ${MAX_TITLE_LENGTH} characters. It makes people curious.`,
-      isQuestionEnding(script.ending)
-        ? `- caption: at most ${WANTED_CAPTION_LENGTH} characters. It never gives away how the story ends, and it ends with the vote question. Do not ask the viewers to like. They vote by commenting a number.`
-        : `- caption: at most ${WANTED_CAPTION_LENGTH} characters. It never gives away how the story ends. Do not ask the viewers to like, comment or vote.`,
+      captionRule(script.ending, language),
       `- hashtags: ${MIN_HASHTAGS} to ${MAX_HASHTAGS}, without spaces.`,
       "- Do not use the signs < and >.",
     ].join("\n"),

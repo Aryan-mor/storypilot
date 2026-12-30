@@ -1,4 +1,4 @@
-import { isVoteCard, type Card, type Language } from "./reel";
+import { isVoteCard, type Card, type Language, type TitleInvite } from "./reel";
 
 /** Title of an end card that has no vote. */
 export const endTitle = (
@@ -10,6 +10,24 @@ export const endTitle = (
   }
   return language === "fa" ? "ادامه دارد" : "To be continued";
 };
+
+const CONTINUE_INVITE: Record<Language, TitleInvite> = {
+  en: {
+    line: 'For the next episode, comment: "MORE"',
+    sentence: "For the next episode, comment:",
+    spoken: "For the next episode, comment MORE.",
+    word: "MORE",
+  },
+  fa: {
+    line: "برای قسمت بعد کامنت کن: ادامه",
+    sentence: "برای قسمت بعد کامنت کن:",
+    spoken: "برای قسمت بعد کامنت کن: ادامه.",
+    word: "ادامه",
+  },
+};
+
+/** Asks the viewer to comment for the next episode. */
+export const continueInvite = (language: Language): TitleInvite => CONTINUE_INVITE[language];
 
 interface CardWords {
   badge: (number: string) => string;
@@ -42,10 +60,10 @@ const optionNumber = (position: number, language: Language): string =>
 export const badgeText = (position: number, language: Language): string =>
   CARD_WORDS[language].badge(optionNumber(position, language));
 
-/** What the narrator says over the card: the question and how to vote, or only the title. */
+/** What the narrator says over the card: the vote, the title and invitation, or only the title. */
 export const cardNarration = (card: Card, language: Language): string => {
   if (!isVoteCard(card)) {
-    return card.title;
+    return card.invite ? `${card.title}. ${card.invite.spoken}` : card.title;
   }
   const { options, question } = card;
   const { option, ordinals, vote } = CARD_WORDS[language];

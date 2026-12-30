@@ -24,8 +24,19 @@ export interface VoteCard {
   question: string;
 }
 
+/** The comment invitation under a to-be-continued title. */
+export interface TitleInvite {
+  /** The invitation as one line, for captions and the video key. */
+  line: string;
+  /** The sentence above the badge. */
+  sentence: string;
+  spoken: string;
+  word: string;
+}
+
 /** A title at the end, with no vote. */
 export interface TitleCard {
+  invite?: TitleInvite;
   title: string;
 }
 

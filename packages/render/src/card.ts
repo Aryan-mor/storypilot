@@ -9,7 +9,8 @@ import {
 } from "./ass";
 import { badgeText } from "./card-words";
 import { WIDTH } from "./format";
-import { isVoteCard, type Card, type CardOption, type Language } from "./reel";
+import { textWidth } from "./glyph-width";
+import { isVoteCard, type Card, type CardOption, type Language, type TitleInvite } from "./reel";
 import { fitTitle, titleAss } from "./title-fit";
 
 /** The largest a text may be: its size, the letters in a line at that size, and its height. */
@@ -48,9 +49,23 @@ const FADE_IN_MS = 300;
 const SIZE_STEP = 4;
 const MIN_SIZE = 32;
 const PANEL = { alpha: 0x24, border: 6, color: "#120E1A", radius: 42, width: 900 };
+/** The invitation sits on two lines under a title that moves up to balance the card. */
+const INVITE = {
+  badgeHeight: 188,
+  badgePad: 72,
+  badgeSize: 140,
+  badgeY: 1430,
+  minBadge: 360,
+  sentenceSize: 112,
+  sentenceY: 1188,
+  titleY: 760,
+};
+const SAFE_WIDTH = WIDTH - 2 * 90;
 
-const place = (y: number): string =>
-  `\\an${String(MIDDLE_CENTER)}\\pos(${String(WIDTH / 2)},${String(y)})\\fad(${String(FADE_IN_MS)},0)`;
+const placeAt = (x: number, y: number): string =>
+  `\\an${String(MIDDLE_CENTER)}\\pos(${String(x)},${String(y)})\\fad(${String(FADE_IN_MS)},0)`;
+
+const place = (y: number): string => placeAt(WIDTH / 2, y);
 
 /** A rounded rectangle in ASS drawing commands. */
 const pill = (width: number, height: number, radius: number): string => {
@@ -77,8 +92,11 @@ const fitText = (text: string, { maxLetters, size, textHeight }: TextBox): strin
   return `{\\fs${String(fitted)}}${wrapped}`;
 };
 
+const drawingAt = (x: number, y: number, look: string, shape: string): string =>
+  `{${placeAt(x, y)}\\p1\\shad0${look}}${shape}{\\p0}`;
+
 const drawing = (y: number, look: string, shape: string): string =>
-  `{${place(y)}\\p1\\shad0${look}}${shape}{\\p0}`;
+  drawingAt(WIDTH / 2, y, look, shape);
 
 const optionTexts = (
   { text }: CardOption,
@@ -101,6 +119,33 @@ const optionTexts = (
   ];
 };
 
+const fittedSize = (text: string, wanted: number): number => {
+  let size = wanted;
+  while (size > 48 && textWidth(text, size) > SAFE_WIDTH) {
+    size -= 2;
+  }
+  return size;
+};
+
+const inviteTexts = (invite: TitleInvite): string[] => {
+  const sentenceSize = fittedSize(invite.sentence, INVITE.sentenceSize);
+  const badgeSize = fittedSize(invite.word, INVITE.badgeSize);
+  const badgeWidth = Math.max(
+    INVITE.minBadge,
+    textWidth(invite.word, badgeSize) + 2 * INVITE.badgePad,
+  );
+  const color = assColor(OPTION_COLORS[0]);
+  return [
+    `{${place(INVITE.sentenceY)}\\fs${String(sentenceSize)}}${invite.sentence}`,
+    drawingAt(
+      WIDTH / 2,
+      INVITE.badgeY,
+      `\\bord0\\1c${color}`,
+      pill(badgeWidth, INVITE.badgeHeight, INVITE.badgeHeight / 2),
+    ),
+    `{${place(INVITE.badgeY)}\\fs${String(badgeSize)}\\bord3\\shad0}${invite.word}`,
+  ];
+};
 /** The vote card, or a title with no vote boxes. */
 export const cardDocument = (
   card: Card,
@@ -108,9 +153,14 @@ export const cardDocument = (
   window: Pick<TextEvent, "end" | "start">,
 ): string => {
   if (!isVoteCard(card)) {
-    return assDocument(STYLE, [
-      { ...window, text: `{${place(960)}}${titleAss(fitTitle(card.title))}` },
-    ]);
+    const texts = [
+      `{${place(card.invite ? INVITE.titleY : 960)}}${titleAss(fitTitle(card.title))}`,
+      ...(card.invite ? inviteTexts(card.invite) : []),
+    ];
+    return assDocument(
+      STYLE,
+      texts.map((text) => ({ ...window, text })),
+    );
   }
   const { options, question } = card;
   const layout = options.length > 2 ? THREE_OPTIONS : TWO_OPTIONS;
