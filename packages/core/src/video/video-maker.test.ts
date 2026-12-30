@@ -189,7 +189,23 @@ it("keeps the video key words of a question ending", async () => {
     script.hook,
     script.question,
     ...script.options,
-    ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
+    "style",
+    "fast",
+    "150",
+    "tense",
+    "band",
+    ...shots.map(({ cropX, cropY, cropZoom, framing, lines, motion, sfx }) =>
+      [
+        motion,
+        String(lines.length),
+        framing,
+        String(cropX ?? ""),
+        String(cropY ?? ""),
+        String(cropZoom ?? ""),
+        "",
+        sfx,
+      ].join("|"),
+    ),
     ...parts.map(({ recording }) => recording?.id ?? ""),
   ];
   expect(collectReel(db, episodeId, path.join(folder, "pictures")).ready?.key).toBe(

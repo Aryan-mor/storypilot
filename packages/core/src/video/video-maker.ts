@@ -1,4 +1,4 @@
-﻿import path from "node:path";
+import path from "node:path";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
@@ -51,7 +51,13 @@ export interface VideoMaker {
 interface VideoMakerOptions {
   cut?: CutRecording;
   db: Database;
-  folders: { fonts: string; pictures: string; recordings: string; videos: string };
+  folders: {
+    audio?: string | undefined;
+    fonts: string;
+    pictures: string;
+    recordings: string;
+    videos: string;
+  };
   onChange: (job: VideoJob) => void;
   render?: typeof renderReel;
 }
@@ -80,7 +86,7 @@ export const createVideoMaker = ({
   };
 
   const collect = (episodeId: EpisodeId, language?: Language) =>
-    collectReel(db, episodeId, folders.pictures, language);
+    collectReel(db, episodeId, folders.pictures, language, folders.audio);
 
   const ofLanguage = (episodeId: EpisodeId, language?: Language) => {
     const source = sourceLanguage(db, episodeId);
@@ -155,7 +161,7 @@ export const createVideoMaker = ({
   const mustFitLength = (
     episodeId: EpisodeId,
     voice: { card: Clip; shots: readonly (readonly Clip[])[] },
-    cardLead: number | undefined,
+    reel: ReadyReel["reel"],
   ): void => {
     const episode = mustFindEpisode(db, episodeId);
     const { maxSeconds } = mustFindStory(db, episode.storyId);
@@ -163,7 +169,8 @@ export const createVideoMaker = ({
     const timeline = buildTimeline(
       voice.shots.map((clips) => clips.map(secondsOf)),
       secondsOf(voice.card),
-      cardLead,
+      reel.cardLead,
+      { lineGapMs: reel.lineGapMs, pace: reel.pace },
     );
     const seconds = toSeconds(timeline.totalFrames);
     if (seconds > maxSeconds) {
@@ -181,12 +188,12 @@ export const createVideoMaker = ({
     const workDir = await newWorkFolder(folders.videos);
     try {
       const voice = await collectVoice(episodeId, ready, signal);
-      mustFitLength(episodeId, voice, ready.reel.cardLead);
+      mustFitLength(episodeId, voice, ready.reel);
       const output = path.join(workDir, "video.mp4");
       await render(
         ready.reel,
         voice,
-        { fontsDir: folders.fonts, output, workDir },
+        { audioDir: folders.audio, fontsDir: folders.fonts, output, workDir },
         {
           onPiece: (done, total) => {
             if (!signal.aborted) {

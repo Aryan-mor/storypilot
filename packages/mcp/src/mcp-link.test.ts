@@ -1,4 +1,4 @@
-﻿import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { once } from "node:events";
 import { createServer, request } from "node:http";
 import path from "node:path";
@@ -116,6 +116,8 @@ describe("the tools", () => {
       ["stories_setLength", false, false],
       ["stories_getFollowTexts", true, false],
       ["stories_setFollowText", false, false],
+      ["stories_getStyle", true, false],
+      ["stories_setStyle", false, false],
       ["stories_setLanguages", false, false],
       ["episodes_chooseCharacters", false, false],
       ["episodes_choosePlaces", false, false],
@@ -159,6 +161,10 @@ describe("the tools", () => {
       ["worlds_update", false, false],
       ["worlds_updateKind", false, false],
       ["scripts_saveShot", false, true],
+      ["scripts_setSceneFlashback", false, false],
+      ["scripts_setShotFlashback", false, false],
+      ["scripts_setShotFraming", false, false],
+      ["scripts_setShotSfx", false, false],
     ]);
   });
 

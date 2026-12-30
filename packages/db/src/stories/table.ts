@@ -5,25 +5,39 @@ import { lookId, looks } from "../characters/table";
 import { LANGUAGES, languageSchema, type Language } from "../episodes/languages";
 import { jsonText } from "../json-text";
 import { projectId, projects } from "../projects/table";
+import { MUSIC_TRACKS, STORY_PACES, SUBTITLE_STYLES } from "../scripts/style-enums";
 import { worldColumn } from "../worlds/world-column";
-import { DEFAULT_MAX_SECONDS, DEFAULT_MIN_SECONDS } from "./defaults";
+import {
+  DEFAULT_LINE_GAP_MS,
+  DEFAULT_MAX_SECONDS,
+  DEFAULT_MIN_SECONDS,
+  DEFAULT_MUSIC_TRACK,
+  DEFAULT_PACE,
+  DEFAULT_SUBTITLE_STYLE,
+} from "./defaults";
 import { flowProjectPathSchema, geminiChatPathSchema } from "./google-paths";
 import { storyIdSchema } from "./story-id";
 
-export { DEFAULT_MAX_SECONDS, DEFAULT_MIN_SECONDS };
+export {
+  DEFAULT_LINE_GAP_MS,
+  DEFAULT_MAX_SECONDS,
+  DEFAULT_MIN_SECONDS,
+  DEFAULT_MUSIC_TRACK,
+  DEFAULT_PACE,
+  DEFAULT_SUBTITLE_STYLE,
+} from "./defaults";
 
 export const storyId = brandedText(storyIdSchema);
 const flowProjectPath = brandedText(flowProjectPathSchema);
 const geminiChatPath = brandedText(geminiChatPathSchema);
 
-/** A series. Its chat and Flow project are shared by all of its episodes. */
 export const stories = sqliteTable(
   "stories",
   {
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-    /** Empty until the first picture of the story opens a project in Flow. */
+    /** Where Flow keeps the pictures of this story. Set the first time a picture is drawn. */
     flowProjectPath: flowProjectPath("flow_project_path"),
-    /** Empty until the first message of the story opens a chat in Gemini. */
+    /** Where Gemini keeps the conversation of this story. Set the first time it writes a script. */
     geminiChatPath: geminiChatPath("gemini_chat_path"),
     id: storyId("id").primaryKey(),
     /** Ordered languages of the story. Always includes the original. */
@@ -31,14 +45,25 @@ export const stories = sqliteTable(
     /** The language the scripts are written in. */
     /** Empty only for an old story whose episodes disagree on it, until the user chooses it. */
     originalLanguage: text("original_language", { enum: LANGUAGES }),
+    /** Pause between spoken lines of a shot, in milliseconds. */
+    lineGapMs: integer("line_gap_ms").notNull().default(DEFAULT_LINE_GAP_MS),
     /** Longest finished video of an episode, including the end card. */
     maxSeconds: integer("max_seconds").notNull().default(DEFAULT_MAX_SECONDS),
     /** Shortest spoken length of an episode. */
     minSeconds: integer("min_seconds").notNull().default(DEFAULT_MIN_SECONDS),
+    /** Built-in background music bed under episodes of this story. */
+    musicTrack: text("music_track", { enum: MUSIC_TRACKS }).notNull().default(DEFAULT_MUSIC_TRACK),
+    /** Editing and camera pace of episodes in this story. */
+    pace: text("pace", { enum: STORY_PACES }).notNull().default(DEFAULT_PACE),
     projectId: projectId("project_id")
       .notNull()
-      .references(() => projects.id, { onDelete: "restrict" }),
+      .references(() => projects.id),
+    /** Burned-in subtitle treatment for episodes in this story. */
+    subtitleStyle: text("subtitle_style", { enum: SUBTITLE_STYLES })
+      .notNull()
+      .default(DEFAULT_SUBTITLE_STYLE),
     title: text("title").notNull(),
+    /** The visual style of this story's pictures. Locked once a story is created. */
     world: worldColumn(),
   },
   (table) => [index("stories_project_id_idx").on(table.projectId)],
@@ -52,6 +77,10 @@ export interface StoryLanguages {
 }
 
 /** The looks that belong to one story, because its script added them. All others are for every story. */
+/**
+ * Looks that belong only to this story, and not to the project. Deleting the story deletes
+ * them too.
+ */
 export const storyLooks = sqliteTable(
   "story_looks",
   {
@@ -65,7 +94,10 @@ export const storyLooks = sqliteTable(
   (table) => [index("story_looks_story_id_idx").on(table.storyId)],
 );
 
-/** The follow invite of a story in one language. A missing row means the default of that language. */
+/**
+ * Fixed follow invite of a story, spoken and shown after the closing teaser of a to-be-continued
+ * episode. Missing rows fall back to the default of that language.
+ */
 export const storyFollowTexts = sqliteTable(
   "story_follow_texts",
   {

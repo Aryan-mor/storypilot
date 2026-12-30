@@ -26,6 +26,7 @@ export interface Style {
 
 export interface TextEvent {
   end: number;
+  layer?: number | undefined;
   start: number;
   text: string;
 }
@@ -124,7 +125,7 @@ export const assDocument = (style: Style, events: readonly TextEvent[]): string 
     "[Events]",
     "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ...events.map(
-      ({ end, start, text }) =>
-        `Dialogue: 0,${assTime(start)},${assTime(end)},${style.name},,0,0,0,,${text}`,
+      ({ end, layer = 0, start, text }) =>
+        `Dialogue: ${String(layer)},${assTime(start)},${assTime(end)},${style.name},,0,0,0,,${text}`,
     ),
   ].join("\n")}\n`;

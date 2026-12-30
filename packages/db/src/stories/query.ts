@@ -4,12 +4,17 @@ import { looks } from "../characters/table";
 import type { Database } from "../database";
 import { DEFAULT_ORIGINAL_LANGUAGE, DEFAULT_STORY_LANGUAGES } from "../episodes/languages";
 import type { ProjectId } from "../projects/project-id";
+import type { MusicTrack, StoryPace, SubtitleStyle } from "../scripts/style-enums";
 import { DEFAULT_WORLD, type WorldId } from "../worlds/worlds";
 import type { FlowProjectPath, GeminiChatPath } from "./google-paths";
 import { storyIdSchema, type StoryId } from "./story-id";
 import {
+  DEFAULT_LINE_GAP_MS,
   DEFAULT_MAX_SECONDS,
   DEFAULT_MIN_SECONDS,
+  DEFAULT_MUSIC_TRACK,
+  DEFAULT_PACE,
+  DEFAULT_SUBTITLE_STYLE,
   stories,
   storyLooks,
   type Story,
@@ -44,11 +49,15 @@ export const insertStory = (
     flowProjectPath: null,
     geminiChatPath: null,
     id: storyIdSchema.parse(randomUUID()),
+    lineGapMs: DEFAULT_LINE_GAP_MS,
     languages: [...chosen.languages],
     originalLanguage: chosen.originalLanguage,
     maxSeconds: DEFAULT_MAX_SECONDS,
     minSeconds: DEFAULT_MIN_SECONDS,
+    musicTrack: DEFAULT_MUSIC_TRACK,
+    pace: DEFAULT_PACE,
     projectId,
+    subtitleStyle: DEFAULT_SUBTITLE_STYLE,
     title,
     world,
   };
@@ -74,6 +83,35 @@ export const setStoryLength = (
   id: StoryId,
   length: { maxSeconds: number; minSeconds: number },
 ): Story | undefined => db.update(stories).set(length).where(eq(stories.id, id)).returning().get();
+
+export interface StoryStyleUpdate {
+  lineGapMs?: number | undefined;
+  musicTrack?: MusicTrack | undefined;
+  pace?: StoryPace | undefined;
+  subtitleStyle?: SubtitleStyle | undefined;
+}
+
+/** Updates pace, music, subtitle style, or line gap of a story. Undefined when missing. */
+export const setStoryStyle = (
+  db: Database,
+  id: StoryId,
+  style: StoryStyleUpdate,
+): Story | undefined => {
+  const patch: Partial<Pick<Story, "lineGapMs" | "musicTrack" | "pace" | "subtitleStyle">> = {};
+  if (style.lineGapMs !== undefined) {
+    patch.lineGapMs = style.lineGapMs;
+  }
+  if (style.musicTrack !== undefined) {
+    patch.musicTrack = style.musicTrack;
+  }
+  if (style.pace !== undefined) {
+    patch.pace = style.pace;
+  }
+  if (style.subtitleStyle !== undefined) {
+    patch.subtitleStyle = style.subtitleStyle;
+  }
+  return db.update(stories).set(patch).where(eq(stories.id, id)).returning().get();
+};
 
 /** Undefined when the story does not exist. */
 export const renameStory = (db: Database, id: StoryId, title: string): Story | undefined =>

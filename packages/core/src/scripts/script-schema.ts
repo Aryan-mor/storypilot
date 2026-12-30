@@ -3,6 +3,7 @@ import type { CharacterId } from "@packages/db/characters/character-id";
 import { EPISODE_ENDINGS } from "@packages/db/scripts/endings";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { PersonContent } from "@packages/db/scripts/query";
+import { FRAMINGS, SFX_KINDS } from "@packages/db/scripts/style-enums";
 import {
   MAX_LINES,
   MAX_LOOKS,
@@ -91,11 +92,63 @@ export const createScriptSchema = <
       .min(1)
       .max(MAX_LINES)
       .describe("What is heard while the picture is shown"),
+    cropX: z
+      .number()
+      .min(0)
+      .max(1)
+      .nullish()
+      .describe("Optional horizontal crop focus in [0, 1] when framing crops the picture"),
+    cropY: z
+      .number()
+      .min(0)
+      .max(1)
+      .nullish()
+      .describe("Optional vertical crop focus in [0, 1] when framing crops the picture"),
+    cropZoom: z
+      .number()
+      .min(1)
+      .max(3)
+      .nullish()
+      .describe("Optional zoom factor in [1, 3] when framing crops the picture"),
+    flashbackCaption: z
+      .string()
+      .trim()
+      .max(TEXT_LENGTHS.flashbackCaption)
+      .optional()
+      .describe("Short time label shown at top during a flashback shot, in the story language"),
+    framing: z
+      .enum(FRAMINGS)
+      .optional()
+      .describe("Render-time framing: wide, medium, closeup, or insert"),
+    isFlashback: z
+      .boolean()
+      .optional()
+      .describe("True when this shot is a flashback cut-in with warm desaturated memory grading"),
     motion: z.enum(MOTIONS).describe("How the video moves over the picture"),
     picture: textSchema(TEXT_LENGTHS.picture, "What the camera sees, in English"),
+    reusePictureOf: z
+      .number()
+      .int()
+      .min(0)
+      .nullish()
+      .describe("Zero-based index of an earlier shot whose picture this shot reuses with a crop"),
+    sfx: z
+      .enum(SFX_KINDS)
+      .optional()
+      .describe("Optional sound effect on the shot beat: none, whoosh, footsteps, door, shock"),
   });
 
   const sceneSchema = z.object({
+    flashbackCaption: z
+      .string()
+      .trim()
+      .max(TEXT_LENGTHS.flashbackCaption)
+      .optional()
+      .describe("Short time label shown at top during a flashback scene, in the story language"),
+    isFlashback: z
+      .boolean()
+      .optional()
+      .describe("True when this scene is a flashback with warm desaturated memory grading"),
     place: textSchema(TEXT_LENGTHS.placeName, "The name of a place of the episode or of a new one"),
     shots: z.array(shotSchema).min(1),
     time: textSchema(TEXT_LENGTHS.time, "Time of day, light and weather, in English"),

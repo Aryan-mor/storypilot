@@ -10,16 +10,23 @@ export interface Cue {
   text: string;
 }
 
+export type CueMode = "chunks" | "sentences";
+
+export interface LineCuesOptions {
+  mode?: CueMode | undefined;
+}
+
 const MAX_WORDS = 4;
+const MAX_SENTENCE_WORDS = 12;
 /** The last words of a line stay this long after the voice stops. */
 const LINGER = 0.4;
 
 export const splitSentences = (line: string): string[] => line.trim().split(/(?<=[.!?؟…])\s+/u);
 
-/** Even groups of up to four words. Splits at spaces only, so a zero-width joiner keeps a word whole. */
-export const chunkWords = (sentence: string): string[] => {
+/** Even groups of up to `maxWords` words. Splits at spaces only, so a zero-width joiner keeps a word whole. */
+export const chunkWords = (sentence: string, maxWords = MAX_WORDS): string[] => {
   const words = sentence.trim().split(/\s+/u);
-  const count = Math.ceil(words.length / MAX_WORDS);
+  const count = Math.ceil(words.length / maxWords);
   return Array.from({ length: count }, (_, index) =>
     words
       .slice(
@@ -31,8 +38,9 @@ export const chunkWords = (sentence: string): string[] => {
 };
 
 /** Shows the chunks of one sentence while it is spoken, each for its share of the letters. */
-const sentenceCues = (sentence: string, spans: readonly Span[]): Cue[] => {
-  const chunks = chunkWords(sentence);
+const sentenceCues = (sentence: string, spans: readonly Span[], mode: CueMode): Cue[] => {
+  const chunks =
+    mode === "sentences" ? chunkWords(sentence, MAX_SENTENCE_WORDS) : chunkWords(sentence);
   const start = spans[0]?.start ?? 0;
   const length = (spans.at(-1)?.end ?? start) - start;
   const letters = countLetters(sentence) || 1;
@@ -45,12 +53,18 @@ const sentenceCues = (sentence: string, spans: readonly Span[]): Cue[] => {
 };
 
 /** The subtitles of a line that starts at `start`. Nothing stays on screen after `until`. */
-export const lineCues = ({ spans, text }: Clip, start: number, until: number): Cue[] => {
+export const lineCues = (
+  { spans, text }: Clip,
+  start: number,
+  until: number,
+  options: LineCuesOptions = {},
+): Cue[] => {
+  const mode = options.mode ?? "chunks";
   const sentences = splitSentences(text);
   const matched = matchSpeech(spans, sentences);
   const cues = matched
-    ? sentences.flatMap((sentence, index) => sentenceCues(sentence, matched[index] ?? []))
-    : sentenceCues(text, spans);
+    ? sentences.flatMap((sentence, index) => sentenceCues(sentence, matched[index] ?? [], mode))
+    : sentenceCues(text, spans, mode);
   const inVideo = (samples: number): number => start + samples / SAMPLE_RATE;
   return cues.map((cue, index) => {
     const next = cues[index + 1];

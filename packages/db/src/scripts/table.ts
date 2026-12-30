@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import { brandedText } from "../branded-text";
 import { characterId, characters, lookId, looks } from "../characters/table";
@@ -15,6 +15,7 @@ import {
   scriptPlaceIdSchema,
   shotIdSchema,
 } from "./script-id";
+import { FRAMINGS, SFX_KINDS } from "./style-enums";
 
 const scriptId = brandedText(scriptIdSchema);
 const scriptPlaceId = brandedText(scriptPlaceIdSchema);
@@ -97,7 +98,11 @@ export const scriptLooks = sqliteTable(
 export const scriptScenes = sqliteTable(
   "script_scenes",
   {
+    /** Short caption shown at the top of a flashback scene, in the story's language. */
+    flashbackCaption: text("flashback_caption").notNull().default(""),
     id: sceneId("id").primaryKey(),
+    /** True when the whole scene is a flashback. */
+    isFlashback: integer("is_flashback", { mode: "boolean" }).notNull().default(false),
     placeId: scriptPlaceId("place_id")
       .notNull()
       .references(() => scriptPlaces.id, { onDelete: "cascade" }),
@@ -117,14 +122,30 @@ export const scriptScenes = sqliteTable(
 export const scriptShots = sqliteTable(
   "script_shots",
   {
+    /** Optional normalized horizontal crop center (0..1). */
+    cropX: real("crop_x"),
+    /** Optional normalized vertical crop center (0..1). */
+    cropY: real("crop_y"),
+    /** Optional crop zoom factor (>= 1.0). */
+    cropZoom: real("crop_zoom"),
+    /** Short caption shown at the top when this shot is a flashback cut-in. */
+    flashbackCaption: text("flashback_caption").notNull().default(""),
+    /** Framing preset used when cropping the source picture at render time. */
+    framing: text("framing", { enum: FRAMINGS }).notNull().default("wide"),
     id: shotId("id").primaryKey(),
+    /** True when this shot is a flashback cut-in. */
+    isFlashback: integer("is_flashback", { mode: "boolean" }).notNull().default(false),
     motion: text("motion", { enum: MOTIONS }).notNull(),
     /** What the camera sees, in English. */
     picture: text("picture").notNull(),
     position: integer("position").notNull(),
+    /** Earlier shot in this script whose generated picture this shot reuses via framing/crop. */
+    reuseShotId: shotId("reuse_shot_id"),
     sceneId: sceneId("scene_id")
       .notNull()
       .references(() => scriptScenes.id, { onDelete: "cascade" }),
+    /** Short sound effect triggered at the start of this shot. */
+    sfx: text("sfx", { enum: SFX_KINDS }).notNull().default("none"),
   },
   (table) => [index("script_shots_scene_id_idx").on(table.sceneId)],
 );

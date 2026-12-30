@@ -1,4 +1,4 @@
-﻿import { LANGUAGES, languageWriting, type Language } from "@packages/db/episodes/languages";
+import { LANGUAGES, languageWriting, type Language } from "@packages/db/episodes/languages";
 import {
   EPISODE_ENDINGS,
   isQuestionEnding,
@@ -6,6 +6,7 @@ import {
 } from "@packages/db/scripts/endings";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
+import { FRAMINGS, SFX_KINDS, type StoryPace } from "@packages/db/scripts/style-enums";
 import { DEFAULT_MAX_SECONDS, DEFAULT_MIN_SECONDS } from "@packages/db/stories/defaults";
 import { dressOf } from "../characters/sheet-prompt";
 import {
@@ -100,9 +101,12 @@ export const lengthRules = ({
   ending,
   maxSeconds,
   minSeconds,
-}: Pick<StoryBrief, "ending" | "maxSeconds" | "minSeconds">): string => {
+  pace = "fast",
+}: Pick<StoryBrief, "ending" | "maxSeconds" | "minSeconds"> & {
+  pace?: StoryPace;
+}): string => {
   const spokenMax = spokenMaxSeconds(maxSeconds, ending);
-  const shots = wantedShots(minSeconds, spokenMax);
+  const shots = wantedShots(minSeconds, spokenMax, pace);
   const card = isQuestionEnding(ending) ? "vote card" : "end card";
   return `- ${String(minSeconds)} to ${String(spokenMax)} seconds when spoken, in ${String(shots.min)} to ${String(shots.max)} shots. A shot is one still picture and has 1 to 3 short lines, never none.
 - The video adds a short pause before and after every shot, and between lines of the same shot, about ${String(pauseReserveSeconds(maxSeconds, ending))} seconds together for this length. After the last line comes the ${card}, which takes about ${String(cardReserveSeconds(ending))} seconds. Keep the whole finished video, including those pauses and the ${card}, at ${String(maxSeconds)} seconds or less.`;
@@ -113,20 +117,33 @@ interface RuleWords {
   ending: EpisodeEnding;
   length: string;
   language: string;
+  pace: StoryPace;
   pictureWord: string;
   spoken: string;
 }
+
+const fastPaceRules = (): string => `Rules for fast-paced dramatic episodes (golden structure):
+- Cold open at the hottest moment of conflict — zero slow setup or exposition.
+- Run 2 to 3 parallel storylines and cross-cut briskly between them so tension builds across scenes.
+- Deliver a fresh turn, secret, threat, or reveal every 15 to 20 seconds, and cut hard on a cliffhanger.
+- Dialogue-driven: advance the plot through sharp, short character lines. Keep the narrator to at most 1 or 2 very short lines in the entire episode, and only if the plot would otherwise be unclear.
+- Write short, punchy sentences and give each line an energetic, tense, emotional TTS style (for example: "urgent, breathless", "sharp, defensive", "cold, menacing") — never slow or flat.
+- Reveal backstory through dialogue plus brief 2 to 4 second flashback cut-ins. Mark a flashback scene or shot with isFlashback: true and flashbackCaption (a short time label in the story language), using the characters' looks from that earlier time.
+- Cut fast: 2.5 to 4 seconds per shot, using shot/reverse-shot close-ups during dialogue (speaker, then reaction).
+- Reuse a single 9:16 picture across multiple shots with reusePictureOf (zero-based index of an earlier shot) and framing (${FRAMINGS.join(", ")}) plus optional cropX, cropY (0 to 1) and cropZoom (1 to 3). Compose base pictures cleanly with clear subjects so tight crops stay sharp.
+- Reserve motion "punch_in" for sharp shock or reveal beats, and optionally set sfx (${SFX_KINDS.join(", ")}) on key beats.`;
 
 const ruleText = ({
   close,
   ending,
   language,
   length,
+  pace,
   pictureWord,
   spoken,
 }: RuleWords): string => `Rules for the story:
 - ${spoken} are in ${language}. Everything else is in English.
-- One thread that holds together: one situation, one or two places if possible (a changed place does not count), every line following the one before.
+- ${pace === "fast" ? "2 to 3 parallel threads that cross-cut tightly, every beat escalating the conflict." : "One thread that holds together: one situation, one or two places if possible (a changed place does not count), every line following the one before."}
 ${length}
 - A scene is one place at one time. Keep scenes short, with at most two different speakers in each, and count the narrator as one.
 - speaker is the key of a character, or "${NARRATOR}". Use only the characters listed above.
@@ -148,6 +165,13 @@ Rules for the pictures:
 - The camera always looks at a place from the same side, never back from the far end. Things stay where the description of the place puts them.
 - No text, captions or watermarks in a picture.
 - motion is how the video moves over the still: ${MOTIONS.join(", ")}.
+- Optional shot fields: framing (${FRAMINGS.join(", ")}), cropX/cropY (0 to 1), cropZoom (1 to 3), reusePictureOf (0-based index of an earlier shot), isFlashback, flashbackCaption (in the story language), and sfx (${SFX_KINDS.join(", ")}). Scenes may also set isFlashback and flashbackCaption.${
+  pace === "fast"
+    ? `
+
+${fastPaceRules()}`
+    : ""
+}
 
 Longest allowed texts, in characters: hook ${TEXT_LENGTHS.hook}, text ${TEXT_LENGTHS.lineText}, style ${TEXT_LENGTHS.style}, picture ${TEXT_LENGTHS.picture}, description ${WANTED_PLACE_DESCRIPTION_LENGTH}, name ${TEXT_LENGTHS.placeName}, time ${TEXT_LENGTHS.time}, question ${TEXT_LENGTHS.question}, option ${TEXT_LENGTHS.option}${ending === "to_be_continued" ? `, teaser ${TEXT_LENGTHS.teaser}` : ""}. A shot has at most ${MAX_LINES} lines.`;
 
@@ -157,6 +181,7 @@ const rules = (brief: StoryBrief): string =>
     ending: brief.ending,
     length: lengthRules(brief),
     language: languageWriting(brief.language),
+    pace: brief.pace ?? "fast",
     pictureWord: brief.world.pictureWord,
     spoken: spokenFields(brief.ending),
   });
@@ -307,6 +332,7 @@ export interface StoryBrief {
   language: Language;
   maxSeconds: number;
   minSeconds: number;
+  pace?: StoryPace | undefined;
   places: KnownPlaces;
   title: string;
   world: World;
@@ -425,11 +451,13 @@ export const scriptGuide = (): string =>
         (language) => `${language}: ${languageWriting(language)}`,
       ).join(", ")})`,
       ending: "to_be_continued",
+      pace: "fast",
       length: EPISODE_ENDINGS.map((ending) =>
         lengthRules({
           ending,
           maxSeconds: DEFAULT_MAX_SECONDS,
           minSeconds: DEFAULT_MIN_SECONDS,
+          pace: "fast",
         }),
       ).join("\n"),
       pictureWord: "(photorealistic, or the other style of the story's world)",

@@ -9,6 +9,7 @@
     "test": "vitest run"
   },
   "exports": {
+    "./audio": "./src/audio.ts",
     "./card-words": "./src/card-words.ts",
     "./clip": "./src/clip.ts",
     "./fonts": "./src/fonts.ts",

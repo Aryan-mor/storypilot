@@ -1,15 +1,16 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { audioDirOf, sfxPath } from "./audio";
 import { cardFilter, shotFilter } from "./camera";
 import { cardDocument } from "./card";
 import type { Clip } from "./clip";
-import { lineCues, type Cue } from "./cues";
+import { lineCues, type Cue, type CueMode } from "./cues";
 import { runFfmpeg } from "./ffmpeg";
 import { mustHaveFonts } from "./fonts";
 import { FPS, SAMPLE_RATE } from "./format";
 import { normalizeVoice, type LineLoudness } from "./loudness";
-import type { Reel } from "./reel";
-import { soundFilter, voiceTrack, type PlacedClip } from "./sound";
+import type { Reel, SfxKind } from "./reel";
+import { soundFilter, voiceTrack, type PlacedClip, type PlacedSfx } from "./sound";
 import { subtitlesDocument } from "./subtitles";
 import { buildTimeline, toSeconds, windowEnd, type ShotWindow, type Timeline } from "./timeline";
 
@@ -21,6 +22,8 @@ export interface ReelVoice {
 }
 
 export interface RenderPaths {
+  /** Folder holding built-in music and SFX files. Defaults to the package's own audio folder. */
+  audioDir?: string | undefined;
   fontsDir: string;
   output: string;
   /** Holds the pieces of the video while it is made. */
@@ -60,27 +63,38 @@ const clipSeconds = ({ samples }: Clip): number => samples.length / SAMPLE_RATE;
 const placeClips = (clips: readonly Clip[], { lineStarts }: ShotWindow): PlacedClip[] =>
   clips.map((clip, index) => ({ clip, start: lineStarts[index] ?? 0 }));
 
-const shotCues = (clips: readonly Clip[], window: ShotWindow): Cue[] =>
+const shotCues = (clips: readonly Clip[], window: ShotWindow, mode: CueMode): Cue[] =>
   clips.flatMap((clip, index) =>
     lineCues(
       clip,
       window.lineStarts[index] ?? 0,
       window.lineStarts[index + 1] ?? windowEnd(window),
+      { mode },
     ),
   );
 
-const listPieces = ({ shots }: Reel, timeline: Timeline): Piece[] => {
-  const pieces = shots.map(({ image, motion }, index) => {
+const listPieces = ({ pace, shots }: Reel, timeline: Timeline): Piece[] => {
+  const pieces = shots.map(({ crop, flashback, framing, image, motion }, index) => {
     const frames = timeline.shots[index]?.frames ?? 0;
     const file = `shot-${String(index + 1)}.mp4`;
-    return { file, filter: shotFilter(motion, frames), frames, image: path.resolve(image) };
+    return {
+      file,
+      filter: shotFilter(motion, frames, { crop, flashback, framing, pace }),
+      frames,
+      image: path.resolve(image),
+    };
   });
   const last = shots.at(-1);
   if (!last) {
     throw new Error("A video needs at least one picture");
   }
   const { frames } = timeline.card;
-  const filter = cardFilter(last.motion);
+  const filter = cardFilter(last.motion, {
+    crop: last.crop,
+    flashback: last.flashback,
+    framing: last.framing,
+    pace,
+  });
   return [...pieces, { file: "card.mp4", filter, frames, image: path.resolve(last.image) }];
 };
 
@@ -135,18 +149,78 @@ const copyFonts = async (from: string, to: string): Promise<void> => {
   }
 };
 
+const flashbackCues = ({ shots }: Reel, timeline: Timeline): Cue[] => {
+  const cues: Cue[] = [];
+  for (const [index, shot] of shots.entries()) {
+    const caption = shot.flashbackCaption?.trim();
+    const window = timeline.shots[index];
+    if (!shot.flashback || !caption || !window) {
+      continue;
+    }
+    const start = toSeconds(window.start);
+    const end = windowEnd(window);
+    const previous = cues.at(-1);
+    if (previous?.text === caption && Math.abs(previous.end - start) < 0.05) {
+      previous.end = end;
+    } else {
+      cues.push({ end, start, text: caption });
+    }
+  }
+  return cues;
+};
+
+const collectSfx = ({ shots }: Reel, timeline: Timeline, audioDir: string): PlacedSfx[] => {
+  const placed: PlacedSfx[] = [];
+  const add = (kind: SfxKind, start: number): void => {
+    const file = sfxPath(kind, audioDir);
+    if (file) {
+      placed.push({ file: path.resolve(file), start });
+    }
+  };
+  for (const [index, shot] of shots.entries()) {
+    const window = timeline.shots[index];
+    if (!window) {
+      continue;
+    }
+    const start = toSeconds(window.start);
+    const prevFlashback = index > 0 ? Boolean(shots[index - 1]?.flashback) : false;
+    const isFlashback = Boolean(shot.flashback);
+    const transitionWhoosh = isFlashback !== prevFlashback;
+    if (transitionWhoosh) {
+      add("whoosh", start);
+    }
+    const explicit = shot.sfx ?? "none";
+    if (explicit !== "none" && !(transitionWhoosh && explicit === "whoosh")) {
+      add(explicit, start);
+    }
+  }
+  // If the last shot was a flashback, play a whoosh out as the card begins.
+  if (shots.at(-1)?.flashback) {
+    add("whoosh", toSeconds(timeline.card.start));
+  }
+  return placed;
+};
+
 const writeTexts = async (
-  { card, hook, language }: Reel,
+  reel: Reel,
   { shots: clips }: ReelVoice,
   timeline: Timeline,
   workDir: string,
 ): Promise<void> => {
-  const cues = timeline.shots.flatMap((window, index) => shotCues(clips[index] ?? [], window));
+  const { card, hook, language, subtitleStyle } = reel;
+  const mode: CueMode = subtitleStyle === "band" ? "sentences" : "chunks";
+  const cues = timeline.shots.flatMap((window, index) =>
+    shotCues(clips[index] ?? [], window, mode),
+  );
   const [first] = timeline.shots;
   const hookCue = hook && first ? { end: windowEnd(first), start: 0, text: hook } : undefined;
+  const flashbacks = flashbackCues(reel, timeline);
   const cardWindow = { end: windowEnd(timeline.card), start: toSeconds(timeline.card.start) };
   await Promise.all([
-    writeFile(path.join(workDir, "subtitles.ass"), subtitlesDocument(cues, hookCue)),
+    writeFile(
+      path.join(workDir, "subtitles.ass"),
+      subtitlesDocument(cues, hookCue, { flashbacks, style: subtitleStyle }),
+    ),
     writeFile(path.join(workDir, "card.ass"), cardDocument(card, language, cardWindow)),
   ]);
 };
@@ -168,16 +242,20 @@ const finish = async (
   pieces: readonly Piece[],
   seconds: number,
   music: string | undefined,
+  sfx: readonly PlacedSfx[],
   { output, workDir }: RenderPaths,
-  signal: AbortSignal | undefined,
+  signal?: AbortSignal,
 ): Promise<void> => {
-  const list = pieces.map(({ file }) => `file '${file}'`).join("\n");
-  await writeFile(path.join(workDir, "pieces.txt"), list);
+  await writeFile(
+    path.join(workDir, "pieces.txt"),
+    pieces.map(({ file }) => `file '${file}'`).join("\n"),
+  );
   const picture = ["-f", "concat", "-i", "pieces.txt"];
   const voice = ["-f", "s16le", "-ar", String(SAMPLE_RATE), "-ac", "1", "-i", "voice.pcm"];
   const theme = music ? ["-stream_loop", "-1", "-i", path.resolve(music)] : [];
+  const sfxInputs = sfx.flatMap(({ file }) => ["-i", file]);
   const texts = ["subtitles.ass", "card.ass"].map((file) => `ass=filename=${file}:fontsdir=fonts`);
-  const filter = `[0:v]${texts.join(",")}[picture];${soundFilter(seconds, music !== undefined)}`;
+  const filter = `[0:v]${texts.join(",")}[picture];${soundFilter(seconds, music !== undefined, sfx)}`;
   const streams = ["-map", "[picture]", "-map", "[sound]", "-t", String(seconds)];
   const encoding = [...VIDEO, ...FINAL_QUALITY, ...FINAL_AUDIO];
   await runFfmpeg(
@@ -185,6 +263,7 @@ const finish = async (
       ...picture,
       ...voice,
       ...theme,
+      ...sfxInputs,
       "-filter_complex",
       filter,
       ...streams,
@@ -202,7 +281,7 @@ export const renderReel = async (
   paths: RenderPaths,
   options: RenderOptions = {},
 ): Promise<void> => {
-  const { fontsDir, output, workDir } = paths;
+  const { audioDir = audioDirOf(import.meta.dirname), fontsDir, output, workDir } = paths;
   mustHaveFonts(fontsDir);
   await mkdir(workDir, { recursive: true });
   await mkdir(path.dirname(path.resolve(output)), { recursive: true });
@@ -217,13 +296,15 @@ export const renderReel = async (
     spoken.shots.map((clips) => clips.map(clipSeconds)),
     clipSeconds(spoken.card),
     reel.cardLead,
+    { lineGapMs: reel.lineGapMs, pace: reel.pace },
   );
   const pieces = listPieces(reel, timeline);
+  const sfx = collectSfx(reel, timeline, audioDir);
   await Promise.all([
     writeTexts(reel, spoken, timeline, workDir),
     writeVoice(spoken, timeline, workDir),
   ]);
   await renderPieces(pieces, workDir, options);
   const seconds = toSeconds(timeline.totalFrames);
-  await finish(pieces, seconds, reel.music, paths, options.signal);
+  await finish(pieces, seconds, reel.music, sfx, paths, options.signal);
 };
