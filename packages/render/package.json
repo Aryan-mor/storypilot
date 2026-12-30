@@ -12,6 +12,7 @@
     "./audio": "./src/audio.ts",
     "./card-words": "./src/card-words.ts",
     "./clip": "./src/clip.ts",
+    "./ffmpeg": "./src/ffmpeg.ts",
     "./fonts": "./src/fonts.ts",
     "./format": "./src/format.ts",
     "./loudness": "./src/loudness.ts",

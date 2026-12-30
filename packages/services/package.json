@@ -12,6 +12,7 @@
     "./make-picture": "./src/make-picture.ts",
     "./picture-file": "./src/picture-file.ts",
     "./plugin-manifest": "./src/plugin-manifest.ts",
+    "./process-tree": "./src/process-tree.ts",
     "./providers": "./src/providers.ts",
     "./run-command": "./src/run-command.ts",
     "./service-types": "./src/service-types.ts",

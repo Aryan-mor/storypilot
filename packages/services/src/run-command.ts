@@ -1,9 +1,8 @@
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { spawn } from "node:child_process";
 import { MAX_ANSWER_LENGTH } from "./answer-limits";
+import { dropLateOutput, killTree, TREE_OPTIONS } from "./process-tree";
 
 const SHOWN_ERROR_LENGTH = 500;
-/** How long output can still come after the program ended. A program that it left can hold it open. */
-const DRAIN_MS = 2000;
 
 export interface Program {
   args?: readonly string[];
@@ -21,23 +20,6 @@ export interface RunOptions {
   signal: AbortSignal;
 }
 
-/** Also ends what the program started, which would go on without it. */
-const killTree = ({ pid }: ChildProcess): void => {
-  if (pid === undefined) {
-    return;
-  }
-  if (process.platform === "win32") {
-    // Sync, so that it is done also when the app is quitting.
-    spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], { windowsHide: true });
-    return;
-  }
-  try {
-    process.kill(-pid, "SIGKILL");
-  } catch {
-    // Already gone.
-  }
-};
-
 /** Resolves with what the program printed. Rejects when it fails or is stopped. */
 export const runProgram = (
   { args = [], env, file, shell = false }: Program,
@@ -46,12 +28,10 @@ export const runProgram = (
   new Promise((resolve, reject) => {
     signal.throwIfAborted();
     const child = spawn(file, args, {
+      ...TREE_OPTIONS,
       cwd,
-      // Its own group, so that the whole group can be ended. Windows uses taskkill instead.
-      detached: process.platform !== "win32",
       env,
       shell,
-      windowsHide: true,
     });
     let stdout = "";
     let stdoutEnd = "";
@@ -73,12 +53,7 @@ export const runProgram = (
     };
     signal.addEventListener("abort", stop, { once: true });
     child.on("error", reject);
-    child.on("exit", () => {
-      setTimeout(() => {
-        child.stdout.destroy();
-        child.stderr.destroy();
-      }, DRAIN_MS).unref();
-    });
+    dropLateOutput(child);
     child.on("close", (code) => {
       signal.removeEventListener("abort", stop);
       if (signal.aborted) {

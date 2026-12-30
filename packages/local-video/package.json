@@ -1,0 +1,27 @@
+{
+  "name": "@packages/local-video",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "exports": {
+    "./computer": "./src/computer.ts",
+    "./engine": "./src/engine.ts",
+    "./log-files": "./src/log-files.ts",
+    "./stand-in": "./src/stand-in.ts",
+    "./take-format": "./src/take-format.ts",
+    "./wangp/wangp-engine": "./src/wangp/wangp-engine.ts",
+    "./wangp/wangp-folder": "./src/wangp/wangp-folder.ts"
+  },
+  "dependencies": {
+    "@packages/render": "workspace:*",
+    "@packages/services": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

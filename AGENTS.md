@@ -71,13 +71,16 @@ changes.
   `packages/mcp`: offers the commands and the app's jobs to agents. `packages/ui`: shadcn/ui components, the
   theme and the icon, no app logic. `packages/voice`: speech through the service the user chose. `packages/services`: the saved
   services, pictures and chat answers from them, and the client of tabgate. `packages/render`: the finished
-  video from pictures and speech, with ffmpeg. `packages/social`: the Postiz client, without Electron, and a
-  stand-in Postiz for tests. Create a new package only when its first code lands.
+  video from pictures and speech, with ffmpeg. `packages/local-video`: short videos from a picture, made on this
+  computer. `packages/social`: the Postiz client, without Electron, and a stand-in Postiz for tests. Create a new package only when its first code lands.
 - **tabgate service.** Gemini and Google Flow run through [tabgate](https://github.com/Aryan-mor/tabgate),
   a separate program with its own repo and Chrome extension. StoryPilot talks to it over HTTP only, through
   `packages/services/src/tabgate`, and imports none of its code. Tests use the stand-in there. Connecting it
   is never in MCP. Only the person lifts a Google warning, on tabgate's own page: StoryPilot has no channel,
   tool or call for it, and only learns from tabgate's status that the warning is gone.
+- **Local video.** WanGP, a separate program that the user installs, makes the videos. StoryPilot starts it hidden
+  for one video at a time and imports none of its code; only `packages/local-video/src/wangp` knows it. It runs only
+  in the version that was tested (`WANGP_COMMIT`). Tests use the stand-in engine: none touches the graphics card.
 - **Desktop folders.** `src/main` (window, system access), `src/preload` (the small API given to the
   UI), `src/renderer` (React), `src/shared` (types and schemas both sides use). In the renderer, one
   folder per feature in `src/features`.
