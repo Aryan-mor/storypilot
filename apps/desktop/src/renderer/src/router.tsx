@@ -289,11 +289,12 @@ const storyRoute = createRoute({
   },
   getParentRoute: () => rootRoute,
   loader: async ({ params: { storyId } }) => {
-    const [episodes, story] = await Promise.all([
+    const [episodes, followTexts, story] = await Promise.all([
       window.storypilot.run("episodes.list", { storyId }),
+      window.storypilot.run("stories.getFollowTexts", { storyId }),
       findStory(storyId),
     ]);
-    return { episodes: valueOf(episodes), story };
+    return { episodes: valueOf(episodes), followTexts: valueOf(followTexts), story };
   },
   path: "/stories/$storyId",
 });

@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { LANGUAGES } from "@packages/db/episodes/languages";
 import { insertEpisode, listEpisodes } from "@packages/db/episodes/query";
 import { projectIdSchema } from "@packages/db/projects/project-id";
 import { findProject } from "@packages/db/projects/query";
 import { listCovers } from "@packages/db/stories/covers";
+import { followTextsOf, setFollowText } from "@packages/db/stories/follow-query";
 import { deleteStory, insertStory, listStories, renameStory } from "@packages/db/stories/query";
 import { storyIdSchema } from "@packages/db/stories/story-id";
 import { worldIdSchema } from "@packages/db/worlds/world-id";
@@ -10,7 +12,9 @@ import { defineCommand } from "../define-command";
 import { nameSchema } from "../name-schema";
 import { PROJECT_GONE, STORY_GONE } from "../problem";
 import { mustHaveNoPendingPost } from "../publish/delete-guard";
+import { TEXT_LENGTHS } from "../scripts/script-limits";
 import { mustFindWorld } from "../worlds/must-find-world";
+import { mustFindStory } from "./must-find-story";
 import { MAX_STORY_TITLE_LENGTH } from "./story-limits";
 
 const titleSchema = nameSchema("Give the story a title", MAX_STORY_TITLE_LENGTH);
@@ -74,6 +78,30 @@ export const STORY_COMMANDS = {
         throw new Error(STORY_GONE);
       }
       return story;
+    },
+  }),
+  "stories.getFollowTexts": defineCommand({
+    description:
+      "Read the follow invite of a story in Persian and English. A language with no saved text uses the default of that language. The invite is spoken and shown after the closing teaser of a to_be_continued episode.",
+    effect: "read",
+    input: z.object({ storyId: storyIdSchema }),
+    run: ({ db }, { storyId }) => {
+      mustFindStory(db, storyId);
+      return followTextsOf(db, storyId);
+    },
+  }),
+  "stories.setFollowText": defineCommand({
+    description:
+      "Set the follow invite of a story in one language. Pictures, scripts and recordings stay. A later to_be_continued video uses the new text, so an old recording of the closing line becomes outdated.",
+    effect: "write",
+    input: z.object({
+      language: z.enum(LANGUAGES),
+      storyId: storyIdSchema,
+      text: z.string().trim().min(1).max(TEXT_LENGTHS.follow),
+    }),
+    run: ({ db }, { language, storyId, text }) => {
+      mustFindStory(db, storyId);
+      return setFollowText(db, storyId, language, text);
     },
   }),
 };

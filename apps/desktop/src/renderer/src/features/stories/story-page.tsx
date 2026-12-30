@@ -10,14 +10,89 @@ import { PageHeader } from "@/layout/page-header";
 import { problemOf } from "@/lib/command-result";
 import { STORIES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
+import { TEXT_LENGTHS } from "@packages/core/scripts/script-limits";
 import { Button } from "@packages/ui/components/button";
+import { Input } from "@packages/ui/components/input";
 
 interface StoryPageProps {
   episodes: CommandOutput<"episodes.list">;
+  followTexts: CommandOutput<"stories.getFollowTexts">;
   story: CommandOutput<"stories.rename">;
 }
 
-export const StoryPage = ({ episodes, story }: StoryPageProps) => {
+const FollowTextsForm = ({
+  followTexts,
+  onChanged,
+  onProblem,
+  storyId,
+}: {
+  followTexts: CommandOutput<"stories.getFollowTexts">;
+  onChanged: () => Promise<void>;
+  onProblem: (problem: string) => void;
+  storyId: string;
+}) => {
+  const [en, setEn] = useState(followTexts.en);
+  const [fa, setFa] = useState(followTexts.fa);
+
+  const save = async (language: "en" | "fa", text: string): Promise<void> => {
+    onProblem(
+      problemOf(
+        await window.storypilot.run("stories.setFollowText", {
+          language,
+          storyId,
+          text: text.trim(),
+        }),
+      ),
+    );
+    await onChanged();
+  };
+
+  return (
+    <section className="space-y-2">
+      <h2 className="text-sm font-medium">Follow invite</h2>
+      <p className="text-sm text-muted-foreground">
+        Spoken and shown after the closing teaser of a to-be-continued episode.
+      </p>
+      <Input
+        dir="auto"
+        maxLength={TEXT_LENGTHS.follow}
+        onChange={(event) => {
+          setFa(event.target.value);
+        }}
+        value={fa}
+      />
+      <Button
+        disabled={fa.trim() === "" || fa.trim() === followTexts.fa}
+        onClick={() => {
+          void save("fa", fa);
+        }}
+        size="sm"
+        type="button"
+      >
+        Save Persian invite
+      </Button>
+      <Input
+        maxLength={TEXT_LENGTHS.follow}
+        onChange={(event) => {
+          setEn(event.target.value);
+        }}
+        value={en}
+      />
+      <Button
+        disabled={en.trim() === "" || en.trim() === followTexts.en}
+        onClick={() => {
+          void save("en", en);
+        }}
+        size="sm"
+        type="button"
+      >
+        Save English invite
+      </Button>
+    </section>
+  );
+};
+
+export const StoryPage = ({ episodes, followTexts, story }: StoryPageProps) => {
   const worldName = useWorldName();
   const router = useRouter();
   const [problem, setProblem] = useState("");
@@ -57,6 +132,13 @@ export const StoryPage = ({ episodes, story }: StoryPageProps) => {
       />
       <div className="space-y-4">
         <ProblemText problem={problem} />
+        <FollowTextsForm
+          followTexts={followTexts}
+          key={`${followTexts.en}-${followTexts.fa}`}
+          onChanged={reload}
+          onProblem={setProblem}
+          storyId={story.id}
+        />
         {isEmpty ? (
           <EmptyState action={newEpisode} icon={Film}>
             No episodes yet.

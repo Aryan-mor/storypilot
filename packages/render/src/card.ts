@@ -3,12 +3,15 @@ import {
   assColor,
   assDocument,
   MIDDLE_CENTER,
+  plainText,
+  SIDE_MARGIN,
   wrapText,
   type Style,
   type TextEvent,
 } from "./ass";
 import { badgeText } from "./card-words";
 import { WIDTH } from "./format";
+import { textWidth } from "./glyph-width";
 import { isVoteCard, type Card, type CardOption, type Language } from "./reel";
 import { fitTitle, titleAss } from "./title-fit";
 
@@ -48,6 +51,9 @@ const FADE_IN_MS = 300;
 const SIZE_STEP = 4;
 const MIN_SIZE = 32;
 const PANEL = { alpha: 0x24, border: 6, color: "#120E1A", radius: 42, width: 900 };
+/** Follow invite under a continuation title that moves up to balance the card. */
+const FOLLOW = { maxSize: 110, minSize: 80, preferOneLine: 100, titleY: 740, y: 1160 };
+const SAFE_WIDTH = WIDTH - 2 * SIDE_MARGIN;
 
 const place = (y: number): string =>
   `\\an${String(MIDDLE_CENTER)}\\pos(${String(WIDTH / 2)},${String(y)})\\fad(${String(FADE_IN_MS)},0)`;
@@ -101,6 +107,47 @@ const optionTexts = (
   ];
 };
 
+const followSize = (text: string): number => {
+  let size = FOLLOW.maxSize;
+  while (size > FOLLOW.minSize && textWidth(text, size) > SAFE_WIDTH) {
+    size -= 2;
+  }
+  return size;
+};
+
+const followLines = (text: string): string[] => {
+  const words = text.split(/\s+/).filter((word) => word !== "");
+  if (words.length < 2) {
+    return [text];
+  }
+  let best = 1;
+  let bestGap = Number.POSITIVE_INFINITY;
+  for (let at = 1; at < words.length; at += 1) {
+    const gap = Math.abs(
+      textWidth(words.slice(0, at).join(" "), FOLLOW.maxSize) -
+        textWidth(words.slice(at).join(" "), FOLLOW.maxSize),
+    );
+    if (gap < bestGap) {
+      best = at;
+      bestGap = gap;
+    }
+  }
+  return [words.slice(0, best).join(" "), words.slice(best).join(" ")];
+};
+
+const followAss = (text: string): string => {
+  const plain = plainText(text);
+  const one = followSize(plain);
+  if (textWidth(plain, one) <= SAFE_WIDTH && one >= FOLLOW.preferOneLine) {
+    return `{\\fs${String(one)}\\bord6\\shad3}${plain}`;
+  }
+  const lines = followLines(plain);
+  const longest = lines.reduce((widest, line) =>
+    textWidth(line, FOLLOW.maxSize) > textWidth(widest, FOLLOW.maxSize) ? line : widest,
+  );
+  const size = followSize(longest);
+  return `{\\fs${String(size)}\\bord6\\shad3}${lines.join(String.raw`\N`)}`;
+};
 /** The vote card, or a title with no vote boxes. */
 export const cardDocument = (
   card: Card,
@@ -108,9 +155,15 @@ export const cardDocument = (
   window: Pick<TextEvent, "end" | "start">,
 ): string => {
   if (!isVoteCard(card)) {
-    return assDocument(STYLE, [
-      { ...window, text: `{${place(960)}}${titleAss(fitTitle(card.title))}` },
-    ]);
+    const follow = card.follow?.trim() ?? "";
+    const texts = [
+      `{${place(follow === "" ? 960 : FOLLOW.titleY)}}${titleAss(fitTitle(card.title))}`,
+      ...(follow === "" ? [] : [`{${place(FOLLOW.y)}}${followAss(follow)}`]),
+    ];
+    return assDocument(
+      STYLE,
+      texts.map((text) => ({ ...window, text })),
+    );
   }
   const { options, question } = card;
   const layout = options.length > 2 ? THREE_OPTIONS : TWO_OPTIONS;

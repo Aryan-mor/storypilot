@@ -22,9 +22,13 @@ export interface ScriptWish {
 
 const withEnding = (wish: ScriptWish, script: ScriptContent): ScriptContent => {
   const ending = wish.ending ?? script.ending ?? "question";
-  return isQuestionEnding(ending)
-    ? { ...script, ending }
-    : { ...script, ending, options: [], question: "" };
+  if (isQuestionEnding(ending)) {
+    return { ...script, ending, teaser: "" };
+  }
+  if (ending === "to_be_continued") {
+    return { ...script, ending, options: [], question: "" };
+  }
+  return { ...script, ending, options: [], question: "", teaser: "" };
 };
 
 const checkCharacters = (db: Database, episodeId: EpisodeId, script: ScriptContent): void => {

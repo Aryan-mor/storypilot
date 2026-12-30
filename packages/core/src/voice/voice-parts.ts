@@ -15,8 +15,9 @@ import {
   type SavedScene,
   type Script,
 } from "@packages/db/scripts/query";
+import { followTextOf } from "@packages/db/stories/follow-query";
 import { findCharacterVoice, findNarratorVoice } from "@packages/db/voices/query";
-import { cardNarration } from "@packages/render/card-words";
+import { cardNarration, endTitle } from "@packages/render/card-words";
 import { groupBySpeakers, MAX_CONVERSATION_SPEAKERS } from "@packages/voice/scene";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { RECORDING_REPLACED } from "../problem";
@@ -162,10 +163,22 @@ const voteLine = (script: Script, language: Language, voice: string | null): Voi
   voice,
 });
 
+const closingText = (script: Script, language: Language, follow: string): string => {
+  if (script.ending !== "to_be_continued") {
+    return cardNarration(endingCard(script, language), language);
+  }
+  const teaser = script.teaser.trim();
+  if (teaser === "") {
+    return endTitle("to_be_continued", language);
+  }
+  return `${teaser} ${follow}`;
+};
+
 const closingPart = (
   script: Script,
   language: Language,
   voice: string | null,
+  follow: string,
 ): { line: VoiceLine; title: string } => {
   if (isQuestionEnding(script.ending)) {
     return { line: voteLine(script, language, voice), title: "Vote" };
@@ -176,7 +189,7 @@ const closingPart = (
       name: null,
       speaker: NARRATOR,
       style: END_STYLE,
-      text: cardNarration(endingCard(script, language), language),
+      text: closingText(script, language, follow),
       voice,
     },
     title,
@@ -246,7 +259,7 @@ export const listVoiceParts = (
     episode.language,
     script.question !== "" ? script.question : script.hook,
   );
-  const closing = closingPart(script, spokenIn, null);
+  const closing = closingPart(script, spokenIn, null, followTextOf(db, episode.storyId, spokenIn));
   const vote = toPart(closing.title, spokenIn, [closing.line]);
   return [...script.scenes.flatMap(readScene), vote];
 };
@@ -293,7 +306,13 @@ const listExtraParts = (db: Database, episodeId: EpisodeId, language: Language):
     });
   };
 
-  const closing = closingPart(script, language, narrator ?? null);
+  const { storyId } = mustFindEpisode(db, episodeId);
+  const closing = closingPart(
+    script,
+    language,
+    narrator ?? null,
+    followTextOf(db, storyId, language),
+  );
   const vote = toPart(closing.title, [closing.line]);
   return [...script.scenes.flatMap(readScene), vote];
 };

@@ -85,6 +85,8 @@ interface Content<Place, Look, Scene> {
   places: readonly Place[];
   question: string;
   scenes: readonly Scene[];
+  /** Closing teaser of a to-be-continued episode. Empty when missing or unused. */
+  teaser?: string;
 }
 
 export type ScriptContent = Content<PlaceContent, LookContent, SceneContent<ShotContent>>;
@@ -103,6 +105,7 @@ export interface Script extends Content<SavedPlace, SavedLook, SavedScene> {
   approvedAt: Date | null;
   ending: EpisodeEnding;
   id: ScriptId;
+  teaser: string;
 }
 
 const placeIdOf = (
@@ -132,6 +135,7 @@ export const saveScript = (db: Database, episodeId: EpisodeId, content: ScriptCo
   const { hook, options, question } = content;
   const ending = content.ending ?? "question";
   const vote = isQuestionEnding(ending);
+  const teaser = ending === "to_be_continued" ? (content.teaser ?? "") : "";
   const scriptId = scriptIdSchema.parse(randomUUID());
   const places = content.places.map((place) => ({
     ...place,
@@ -153,6 +157,7 @@ export const saveScript = (db: Database, episodeId: EpisodeId, content: ScriptCo
         id: scriptId,
         options: vote ? [...options] : [],
         question: vote ? question : "",
+        teaser,
       })
       .run();
     for (const [position, { changedFrom, description, id, name, placeId }] of places.entries()) {
@@ -310,7 +315,7 @@ export const findScript = (db: Database, episodeId: EpisodeId): Script | undefin
   if (!script) {
     return undefined;
   }
-  const { approvedAt, ending, hook, id, options, question } = script;
+  const { approvedAt, ending, hook, id, options, question, teaser } = script;
   const places = listScriptPlaces(db, id);
   const savedLooks = listScriptLooks(db, id);
   return {
@@ -323,6 +328,7 @@ export const findScript = (db: Database, episodeId: EpisodeId): Script | undefin
     places,
     question,
     scenes: listScenes(db, id, places, savedLooks),
+    teaser: ending === "to_be_continued" ? teaser : "",
   };
 };
 
@@ -331,6 +337,7 @@ const withdrawVersions = (
   episodeId: EpisodeId,
   options: readonly string[],
   clearVote: boolean,
+  clearTeaser = false,
 ): void => {
   const versions = db
     .select()
@@ -345,6 +352,7 @@ const withdrawVersions = (
         needsReview: true,
         options: keepVote ? version.options : [],
         question: keepVote ? version.question : "",
+        ...(clearTeaser ? { teaser: "" } : {}),
       })
       .where(
         and(eq(scriptVersions.episodeId, episodeId), eq(scriptVersions.language, version.language)),
@@ -370,16 +378,18 @@ export const setScriptEnding = (
     return;
   }
   const clearVote = !isQuestionEnding(ending);
+  const keepTeaser = ending === "to_be_continued";
   db.transaction((tx) => {
     tx.update(scripts)
       .set({
         approvedAt: null,
         ending,
         ...(clearVote ? { options: [], question: "" } : {}),
+        ...(keepTeaser ? {} : { teaser: "" }),
       })
       .where(eq(scripts.episodeId, episodeId))
       .run();
-    withdrawVersions(tx, episodeId, clearVote ? [] : script.options, clearVote);
+    withdrawVersions(tx, episodeId, clearVote ? [] : script.options, clearVote, !keepTeaser);
   });
 };
 
@@ -413,6 +423,30 @@ export const setScriptVote = (
       .where(eq(scripts.episodeId, episodeId))
       .run();
     withdrawVersions(tx, episodeId, options, false);
+  });
+};
+
+/**
+ * Writes the closing teaser of a to-be-continued script. Shot ids, line ids and pictures stay.
+ * Approval of the script and of every extra language is withdrawn.
+ */
+export const setScriptTeaser = (db: Database, episodeId: EpisodeId, teaser: string): void => {
+  const script = findScript(db, episodeId);
+  if (!script) {
+    throw new Error("This episode has no script yet");
+  }
+  if (script.ending !== "to_be_continued") {
+    throw new Error("This episode has no closing teaser");
+  }
+  if (script.teaser === teaser) {
+    return;
+  }
+  db.transaction((tx) => {
+    tx.update(scripts)
+      .set({ approvedAt: null, teaser })
+      .where(eq(scripts.episodeId, episodeId))
+      .run();
+    withdrawVersions(tx, episodeId, script.options, true);
   });
 };
 

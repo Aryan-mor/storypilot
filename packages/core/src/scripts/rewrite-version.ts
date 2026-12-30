@@ -27,6 +27,7 @@ const answerSchema = z.object({
     .max(OPTION_COUNT.max)
     .default([]),
   question: z.string().trim().max(TEXT_LENGTHS.question).default(""),
+  teaser: z.string().trim().max(TEXT_LENGTHS.teaser).default(""),
 });
 
 const sourceLines = (script: NonNullable<ReturnType<typeof findScript>>) =>
@@ -42,6 +43,28 @@ const sourceLines = (script: NonNullable<ReturnType<typeof findScript>>) =>
     ),
   );
 
+const closeNote = (script: NonNullable<ReturnType<typeof findScript>>): string => {
+  if (isQuestionEnding(script.ending)) {
+    return `Vote: ${script.question}\n${script.options.map((option) => `- ${option}`).join("\n")}`;
+  }
+  if (script.ending === "end_of_story") {
+    return "This episode is the end of the story. Do not add a question or options.";
+  }
+  return `This episode stops so the story can go on later. Do not add a question or options. Translate the closing teaser as one short question about this episode's cliffhanger and its main character, ending with a question mark. Do not write a follow invite; the app adds the fixed follow text.\nTeaser: ${script.teaser}`;
+};
+
+const answerForm = (ending: NonNullable<ReturnType<typeof findScript>>["ending"]): string => {
+  const start =
+    "Answer with one JSON object in one code block and nothing else. Mark the code block as text (```text), not as json. The form is:";
+  if (isQuestionEnding(ending)) {
+    return `${start}\n\n{"hook":"...","question":"...","options":["..."],"lines":[{"style":"...","text":"..."}]}`;
+  }
+  if (ending === "to_be_continued") {
+    return `${start}\n\n{"hook":"...","teaser":"...","lines":[{"style":"...","text":"..."}]}`;
+  }
+  return `${start}\n\n{"hook":"...","lines":[{"style":"...","text":"..."}]}`;
+};
+
 const prompt = (
   script: NonNullable<ReturnType<typeof findScript>>,
   language: Language,
@@ -50,20 +73,12 @@ const prompt = (
   [
     `Rewrite the spoken lines of this short video into ${LANGUAGES[language]}. Keep the same shots, the same speakers and the same order. Keep a similar length. Write how people speak, not a word-for-word translation. Picture directions stay unused.`,
     `Hook: ${script.hook}`,
-    ...(isQuestionEnding(script.ending)
-      ? [`Vote: ${script.question}\n${script.options.map((option) => `- ${option}`).join("\n")}`]
-      : [
-          script.ending === "end_of_story"
-            ? "This episode is the end of the story. Do not add a question or options."
-            : "This episode stops so the story can go on later. Do not add a question or options.",
-        ]),
+    closeNote(script),
     `Lines:\n${sourceLines(script)
       .map((line, index) => `${String(index + 1)}. (${line.style}) ${line.text}`)
       .join("\n")}`,
     ...(notes ? [`Change this:\n${notes}`] : []),
-    isQuestionEnding(script.ending)
-      ? 'Answer with one JSON object in one code block and nothing else. Mark the code block as text (```text), not as json. The form is:\n\n{"hook":"...","question":"...","options":["..."],"lines":[{"style":"...","text":"..."}]}'
-      : 'Answer with one JSON object in one code block and nothing else. Mark the code block as text (```text), not as json. The form is:\n\n{"hook":"...","lines":[{"style":"...","text":"..."}]}',
+    answerForm(script.ending),
   ].join("\n\n");
 
 /** Has the chat write colloquial extra-language lines. Only the user starts this, in the app. */
@@ -112,6 +127,7 @@ export const rewriteVersion = (
         })),
         options: vote ? parsed.data.options : [],
         question: vote ? parsed.data.question : "",
+        teaser: script.ending === "to_be_continued" ? parsed.data.teaser : "",
       });
       return undefined;
     },

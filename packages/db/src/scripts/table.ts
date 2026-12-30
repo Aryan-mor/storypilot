@@ -38,6 +38,8 @@ export const scripts = sqliteTable("scripts", {
   id: scriptId("id").primaryKey(),
   options: texts("options").notNull(),
   question: text("question").notNull(),
+  /** Closing teaser of a to-be-continued episode. Empty on older rows and other endings. */
+  teaser: text("teaser").notNull().default(""),
 });
 
 /**
@@ -189,6 +191,8 @@ export const scriptVersions = sqliteTable(
     needsReview: integer("needs_review", { mode: "boolean" }).notNull(),
     options: texts("options").notNull(),
     question: text("question").notNull(),
+    /** Translated closing teaser. Empty on older rows and other endings. */
+    teaser: text("teaser").notNull().default(""),
   },
   (table) => [primaryKey({ columns: [table.episodeId, table.language] })],
 );

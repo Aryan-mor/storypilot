@@ -4,7 +4,10 @@ import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
 import { isQuestionEnding } from "@packages/db/scripts/endings";
 import { findScript, type SavedShot, type Script } from "@packages/db/scripts/query";
+import { followTextOf } from "@packages/db/stories/follow-query";
 import type { Reel } from "@packages/render/reel";
+import { FOLLOW_CARD_LEAD } from "@packages/render/timeline";
+import { mustFindEpisode } from "../episodes/must-find-episode";
 import { findSpokenScript, sourceLanguage } from "../scripts/spoken-script";
 import { keyOf, listDrawable, SCRIPT_FIRST, type DrawableItem } from "../storyboard/storyboard";
 import { isPartReady } from "../voice/part-ready";
@@ -37,6 +40,7 @@ const listMissing = (shots: readonly DrawableItem[], parts: readonly VoicePart[]
 };
 
 interface Sources {
+  follow: string;
   items: readonly DrawableItem[];
   language: Language;
   parts: readonly VoicePart[];
@@ -44,7 +48,7 @@ interface Sources {
   script: Script;
 }
 
-const toReel = ({ items, language, parts, picturesFolder, script }: Sources): ReadyReel => {
+const toReel = ({ follow, items, language, parts, picturesFolder, script }: Sources): ReadyReel => {
   const shots: readonly SavedShot[] = script.scenes.flatMap((scene) => scene.shots);
   const pictures = items.map(({ picture, title }) => {
     if (!picture) {
@@ -58,8 +62,8 @@ const toReel = ({ items, language, parts, picturesFolder, script }: Sources): Re
       isQuestionEnding(script.ending) ? "The script has no vote" : "The script has no end card",
     );
   }
-  const { ending, hook, options, question } = script;
-  const card = endingCard(script, language);
+  const { ending, hook, options, question, teaser } = script;
+  const card = endingCard(script, language, follow);
   const words = isQuestionEnding(ending)
     ? [
         "video",
@@ -77,6 +81,7 @@ const toReel = ({ items, language, parts, picturesFolder, script }: Sources): Re
         hook,
         ending,
         "title" in card ? card.title : "",
+        ...(ending === "to_be_continued" ? [teaser, follow] : []),
         ...shots.map(({ lines, motion }) => `${motion} ${String(lines.length)}`),
         ...parts.map(({ recording }) => recording?.id ?? ""),
       ];
@@ -85,6 +90,7 @@ const toReel = ({ items, language, parts, picturesFolder, script }: Sources): Re
     language,
     reel: {
       card,
+      ...(ending === "to_be_continued" ? { cardLead: FOLLOW_CARD_LEAD } : {}),
       hook,
       language,
       shots: shots.map(({ lines, motion }, index) => ({
@@ -129,6 +135,13 @@ export const collectReel = (
   }
   return {
     missing: [],
-    ready: toReel({ items, language: wanted, parts, picturesFolder, script }),
+    ready: toReel({
+      follow: followTextOf(db, mustFindEpisode(db, episodeId).storyId, wanted),
+      items,
+      language: wanted,
+      parts,
+      picturesFolder,
+      script,
+    }),
   };
 };

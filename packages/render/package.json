@@ -12,7 +12,8 @@
     "./card-words": "./src/card-words.ts",
     "./clip": "./src/clip.ts",
     "./reel": "./src/reel.ts",
-    "./render-reel": "./src/render-reel.ts"
+    "./render-reel": "./src/render-reel.ts",
+    "./timeline": "./src/timeline.ts"
   },
   "devDependencies": {
     "@packages/voice": "workspace:*",

@@ -56,6 +56,7 @@ export const findSpokenScript = (
     hook: version.hook,
     options: [...version.options],
     question: version.question,
+    teaser: script.ending === "to_be_continued" ? version.teaser : "",
     scenes: script.scenes.map((scene) => ({
       ...scene,
       shots: scene.shots.map((shot) => overlayShot(shot, version)),

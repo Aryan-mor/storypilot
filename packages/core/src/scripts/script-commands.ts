@@ -4,9 +4,18 @@ import type { Database } from "@packages/db/database";
 import { episodeIdSchema, type EpisodeId } from "@packages/db/episodes/episode-id";
 import { LANGUAGES, otherLanguage } from "@packages/db/episodes/languages";
 import { EPISODE_ENDINGS, isQuestionEnding } from "@packages/db/scripts/endings";
-import { findScript, setScriptEnding, setScriptVote } from "@packages/db/scripts/query";
+import {
+  findScript,
+  setScriptEnding,
+  setScriptTeaser,
+  setScriptVote,
+} from "@packages/db/scripts/query";
 import { shotIdSchema } from "@packages/db/scripts/script-id";
-import { findScriptVersion, saveScriptVersion } from "@packages/db/scripts/version-query";
+import {
+  findScriptVersion,
+  saveScriptVersion,
+  setVersionTeaser,
+} from "@packages/db/scripts/version-query";
 import { defineCommand } from "../define-command";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { readCast } from "./cast";
@@ -86,14 +95,14 @@ const mustMatchSource = (
 export const SCRIPT_COMMANDS = {
   "scripts.get": defineCommand({
     description:
-      "Read the script of an episode: its ending, places, looks, scenes, shots and spoken lines, with the idea and the language. looks lists the looks that it uses. A place without placeId or a look without lookId is new and enters the library when the user approves the script. A script without approvedAt still waits for the user. ending is question, to_be_continued, or end_of_story. A missing ending is a question.",
+      "Read the script of an episode: its ending, places, looks, scenes, shots and spoken lines, with the idea and the language. looks lists the looks that it uses. A place without placeId or a look without lookId is new and enters the library when the user approves the script. A script without approvedAt still waits for the user. ending is question, to_be_continued, or end_of_story. A missing ending is a question. teaser is the closing question of a to_be_continued episode, or empty.",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema }),
     run: ({ db }, { episodeId }) => readScript(db, episodeId),
   }),
   "scripts.save": defineCommand({
     description:
-      "Write the script of an episode. It replaces the whole script, gives every part a new id and withdraws the user's approval, so the user has to read and approve it in the app. Use the places of the episode and the looks of its characters by name, and list only new ones in places and looks. A shot whose picture would be drawn from the same words keeps its picture. script.ending is question, to_be_continued, or end_of_story. Missing ending means question. A question ending needs a question and 2 or 3 options. The other endings need neither.",
+      "Write the script of an episode. It replaces the whole script, gives every part a new id and withdraws the user's approval, so the user has to read and approve it in the app. Use the places of the episode and the looks of its characters by name, and list only new ones in places and looks. A shot whose picture would be drawn from the same words keeps its picture. script.ending is question, to_be_continued, or end_of_story. Missing ending means question. A question ending needs a question and 2 or 3 options. The other endings need neither. A to_be_continued script may include teaser, a short closing question. Other endings ignore it.",
     // The old version is gone for good.
     effect: "delete",
     input: z.object({
@@ -143,9 +152,38 @@ export const SCRIPT_COMMANDS = {
       return readScript(db, episodeId);
     },
   }),
+  "scripts.setClosing": defineCommand({
+    description:
+      "Write only the closing teaser of a to_be_continued script, or of one extra language. Shot ids, line ids and pictures stay. This withdraws the user's approval of that script or language. Leave language out to change the source script. The teaser is a short question about this episode's cliffhanger; do not include the follow invite, which is a story setting.",
+    effect: "write",
+    input: z.object({
+      episodeId: episodeIdSchema,
+      language: z.enum(LANGUAGES).optional(),
+      teaser: z.string().trim().min(1).max(TEXT_LENGTHS.teaser),
+    }),
+    run: ({ db }, { episodeId, language, teaser }) => {
+      mustFindEpisode(db, episodeId);
+      const script = findScript(db, episodeId);
+      if (!script) {
+        throw new Error("This episode has no script yet");
+      }
+      if (script.ending !== "to_be_continued") {
+        throw new Error("This episode has no closing teaser");
+      }
+      if (!language || language === sourceLanguage(db, episodeId)) {
+        setScriptTeaser(db, episodeId, teaser);
+        return readScript(db, episodeId);
+      }
+      if (language !== otherLanguage(sourceLanguage(db, episodeId))) {
+        throw new Error("This episode can only add the other language");
+      }
+      setVersionTeaser(db, episodeId, language, teaser);
+      return findScriptVersion(db, episodeId, language) ?? null;
+    },
+  }),
   "scripts.getVersion": defineCommand({
     description:
-      "Read the extra-language spoken lines of an episode: ending, hook, vote, and each line with its shot id and position. null when that language is not written yet. A version without approvedAt still waits for the user. needsReview means the source script changed and the owner must read the lines again. question and options are empty when the source ending is not a question.",
+      "Read the extra-language spoken lines of an episode: ending, hook, vote, teaser, and each line with its shot id and position. null when that language is not written yet. A version without approvedAt still waits for the user. needsReview means the source script changed and the owner must read the lines again. question and options are empty when the source ending is not a question. teaser is empty when the source ending is not to_be_continued.",
     effect: "read",
     input: z.object({ episodeId: episodeIdSchema, language: z.enum(LANGUAGES) }),
     run: ({ db }, { episodeId, language }) => {
@@ -153,12 +191,17 @@ export const SCRIPT_COMMANDS = {
       if (!version) {
         return null;
       }
-      return { ...version, ending: findScript(db, episodeId)?.ending ?? "question" };
+      const ending = findScript(db, episodeId)?.ending ?? "question";
+      return {
+        ...version,
+        ending,
+        teaser: ending === "to_be_continued" ? version.teaser : "",
+      };
     },
   }),
   "scripts.saveVersion": defineCommand({
     description:
-      "Save the extra-language spoken lines of an episode. The pictures stay those of the source script. The lines must keep the same shots, speakers and order. This withdraws the user's approval of that language, so the user has to read and approve it in the app. question and options are required only when the source ending is a question.",
+      "Save the extra-language spoken lines of an episode. The pictures stay those of the source script. The lines must keep the same shots, speakers and order. This withdraws the user's approval of that language, so the user has to read and approve it in the app. question and options are required only when the source ending is a question. teaser is the translated closing question when the source ending is to_be_continued.",
     effect: "write",
     input: z.object({
       episodeId: episodeIdSchema,
@@ -170,17 +213,20 @@ export const SCRIPT_COMMANDS = {
         .max(OPTION_COUNT.max)
         .default([]),
       question: z.string().trim().max(TEXT_LENGTHS.question).default(""),
+      teaser: z.string().trim().max(TEXT_LENGTHS.teaser).default(""),
     }),
-    run: ({ db }, { episodeId, hook, language, lines, options, question }) => {
+    run: ({ db }, { episodeId, hook, language, lines, options, question, teaser }) => {
       mustFindEpisode(db, episodeId);
       mustMatchSource(db, episodeId, language, lines, options, question);
       const script = findScript(db, episodeId);
       const vote = script !== undefined && isQuestionEnding(script.ending);
+      const closing = script?.ending === "to_be_continued";
       saveScriptVersion(db, episodeId, language, {
         hook,
         lines,
         options: vote ? options : [],
         question: vote ? question : "",
+        teaser: closing ? teaser : "",
       });
       return findScriptVersion(db, episodeId, language) ?? null;
     },
