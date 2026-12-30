@@ -4,10 +4,11 @@ import type { GeminiChatPath } from "@packages/protocol/chat";
 import type { FlowProjectPath } from "@packages/protocol/flow-project";
 import { looks } from "../characters/table";
 import type { Database } from "../database";
+import { DEFAULT_ORIGINAL_LANGUAGE, DEFAULT_STORY_LANGUAGES } from "../episodes/languages";
 import type { ProjectId } from "../projects/project-id";
 import { DEFAULT_WORLD, type WorldId } from "../worlds/worlds";
 import { storyIdSchema, type StoryId } from "./story-id";
-import { stories, storyLooks, type Story } from "./table";
+import { stories, storyLooks, type Story, type StoryLanguages } from "./table";
 
 /** Newest first. All stories when no project is given. */
 export const listStories = (db: Database, projectId?: ProjectId): Story[] =>
@@ -18,20 +19,27 @@ export const listStories = (db: Database, projectId?: ProjectId): Story[] =>
     .orderBy(desc(stories.createdAt), stories.id)
     .all();
 
-export const findStory = (db: Database, id: StoryId): Story | undefined =>
-  db.select().from(stories).where(eq(stories.id, id)).get();
+export const findStory = (db: Database, id: StoryId): Story | undefined => {
+  return db.select().from(stories).where(eq(stories.id, id)).get();
+};
 
 export const insertStory = (
   db: Database,
   projectId: ProjectId,
   title: string,
   world: WorldId = DEFAULT_WORLD,
+  chosen: StoryLanguages = {
+    languages: DEFAULT_STORY_LANGUAGES,
+    originalLanguage: DEFAULT_ORIGINAL_LANGUAGE,
+  },
 ): Story => {
   const story = {
     createdAt: new Date(),
     flowProjectPath: null,
     geminiChatPath: null,
     id: storyIdSchema.parse(randomUUID()),
+    languages: [...chosen.languages],
+    originalLanguage: chosen.originalLanguage,
     projectId,
     title,
     world,
@@ -39,6 +47,18 @@ export const insertStory = (
   db.insert(stories).values(story).run();
   return story;
 };
+
+export const setStoryLanguages = (
+  db: Database,
+  id: StoryId,
+  chosen: StoryLanguages,
+): Story | undefined =>
+  db
+    .update(stories)
+    .set({ languages: [...chosen.languages], originalLanguage: chosen.originalLanguage })
+    .where(eq(stories.id, id))
+    .returning()
+    .get();
 
 /** Undefined when the story does not exist. */
 export const renameStory = (db: Database, id: StoryId, title: string): Story | undefined =>

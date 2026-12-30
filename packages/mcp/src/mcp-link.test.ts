@@ -5,6 +5,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TokenStore } from "@packages/bridge/token";
 import { closeDatabase, openDatabase, type Database } from "@packages/db/database";
+import type { AppServices } from "./app-context";
+import { APP_TOOLS } from "./app-tools";
 import { openMcpLink, type McpLink } from "./mcp-link";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../db/migrations");
@@ -35,8 +37,11 @@ let store: TokenStore;
 let link: McpLink;
 let clients: Client[];
 
+// The tools of the running app have their own tests.
+const services = {} as AppServices;
+
 const open = (port = 0): Promise<McpLink> =>
-  openMcpLink({ context: { db }, onChange, port, store, version: "1.2.3" });
+  openMcpLink({ context: { db }, onChange, port, services, store, version: "1.2.3" });
 
 const access = (): Setup["mcpServers"]["storypilot"] => {
   const setup = JSON.parse(link.setup("json") ?? "") as Setup;
@@ -88,11 +93,14 @@ describe("the tools", () => {
   it("say which ones change or delete something", async () => {
     await link.turnOn();
     const { tools } = await (await connect()).listTools();
-    const hints = tools.map(({ annotations, name }) => [
-      name,
-      annotations?.readOnlyHint,
-      annotations?.destructiveHint,
-    ]);
+    const appTools = new Set(APP_TOOLS.map(({ name }) => name));
+    const hints = tools
+      .filter(({ name }) => !appTools.has(name))
+      .map(({ annotations, name }) => [
+        name,
+        annotations?.readOnlyHint,
+        annotations?.destructiveHint,
+      ]);
     expect(hints).toEqual([
       ["projects_chooseCharacters", false, false],
       ["projects_choosePlaces", false, false],
@@ -104,6 +112,7 @@ describe("the tools", () => {
       ["stories_delete", false, true],
       ["stories_list", true, false],
       ["stories_rename", false, false],
+      ["stories_setLanguages", false, false],
       ["episodes_chooseCharacters", false, false],
       ["episodes_choosePlaces", false, false],
       ["episodes_create", false, false],
@@ -144,6 +153,7 @@ describe("the tools", () => {
       ["worlds_list", true, false],
       ["worlds_update", false, false],
       ["worlds_updateKind", false, false],
+      ["scripts_saveShot", false, true],
     ]);
   });
 
@@ -162,6 +172,36 @@ describe("the tools", () => {
     expect(await call(client, "projects_delete", { id })).toEqual({ isError: false, text: "Done" });
     expect(await call(client, "projects_list", {})).toEqual({ isError: false, text: "[]" });
     expect(onChange).toHaveBeenCalledTimes(3);
+  });
+
+  it("creates a story with its languages and rejects a language the story does not have", async () => {
+    await link.turnOn();
+    const client = await connect();
+    const project = JSON.parse((await call(client, "projects_create", { name: "Shop" })).text) as {
+      id: string;
+    };
+    const created = JSON.parse(
+      (
+        await call(client, "stories_create", {
+          languages: ["en"],
+          originalLanguage: "en",
+          projectId: project.id,
+          title: "Only English",
+        })
+      ).text,
+    ) as { id: string; languages: string[]; originalLanguage: string };
+    expect(created).toMatchObject({ languages: ["en"], originalLanguage: "en" });
+    const listed = JSON.parse(
+      (await call(client, "stories_list", { projectId: project.id })).text,
+    ) as unknown;
+    expect(listed).toMatchObject([{ languages: ["en"], originalLanguage: "en" }]);
+    const episodes = JSON.parse(
+      (await call(client, "episodes_list", { storyId: created.id })).text,
+    ) as { id: string }[];
+    const episodeId = episodes[0]?.id;
+    const rejected = await call(client, "scripts_getVersion", { episodeId, language: "de" });
+    expect(rejected.isError).toBe(true);
+    expect(rejected.text).toContain("This story does not use German");
   });
 
   it.each([

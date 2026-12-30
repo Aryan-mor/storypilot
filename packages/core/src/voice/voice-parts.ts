@@ -1,7 +1,7 @@
 import { listCast } from "@packages/db/characters/query";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import type { Language } from "@packages/db/episodes/languages";
+import { languageName, type Language } from "@packages/db/episodes/languages";
 import {
   approveEpisodeRecording,
   draftKey,
@@ -22,8 +22,9 @@ import { mustFindEpisode } from "../episodes/must-find-episode";
 import { RECORDING_REPLACED } from "../problem";
 import { NARRATOR } from "../scripts/cast";
 import { findSpokenScript, sourceLanguage } from "../scripts/spoken-script";
+import { mustEpisodeLanguage } from "../stories/story-languages";
 import { keyOf, SCRIPT_FIRST } from "../storyboard/storyboard";
-import { endingCard, storyLanguage, voteCard } from "../video/vote-card";
+import { endingCard, voteCard } from "../video/vote-card";
 
 const UNCLEAR = "The lines in this recording cannot be told apart. Record it again.";
 const VOTE_STYLE = "friendly and lively, inviting viewers to vote";
@@ -104,12 +105,10 @@ const extraBlocker = (
     return VERSION_FIRST;
   }
   if (!narrator) {
-    return `Choose a ${language === "fa" ? "Persian" : "English"} narrator voice first`;
+    return `Choose a ${languageName(language)} narrator voice first`;
   }
   const mute = lines.find(({ name, voice }) => name !== null && voice === null);
-  return mute
-    ? `Choose a ${language === "fa" ? "Persian" : "English"} voice for ${mute.name} first`
-    : null;
+  return mute ? `Choose a ${languageName(language)} voice for ${mute.name} first` : null;
 };
 
 const createSourceReader = (
@@ -195,6 +194,7 @@ export const listVoiceParts = (
   const episode = mustFindEpisode(db, episodeId);
   const source = sourceLanguage(db, episodeId);
   const wanted = language ?? source;
+  mustEpisodeLanguage(db, episodeId, wanted);
   if (wanted !== source) {
     return listExtraParts(db, episodeId, wanted);
   }
@@ -242,10 +242,7 @@ export const listVoiceParts = (
     });
   };
 
-  const spokenIn = storyLanguage(
-    episode.language,
-    script.question !== "" ? script.question : script.hook,
-  );
+  const spokenIn = source;
   const closing = closingPart(script, spokenIn, null);
   const vote = toPart(closing.title, spokenIn, [closing.line]);
   return [...script.scenes.flatMap(readScene), vote];
@@ -313,8 +310,8 @@ export interface HeardRecording {
 }
 
 /**
- * Approves all of them, or none when one was replaced meanwhile. Only for the user's own click.
- * This must never become a command, because an agent could run it.
+ * Approves all of them, or none when one was replaced meanwhile. For the user's click, or their
+ * agent through the MCP tool for it. Never a command.
  */
 export const approveRecordings = (
   db: Database,

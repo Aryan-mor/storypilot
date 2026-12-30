@@ -1,5 +1,9 @@
-import type { Language } from "@packages/db/episodes/languages";
-import { isQuestionEnding, type EpisodeEnding } from "@packages/db/scripts/endings";
+import { LANGUAGES, languageWriting, type Language } from "@packages/db/episodes/languages";
+import {
+  EPISODE_ENDINGS,
+  isQuestionEnding,
+  type EpisodeEnding,
+} from "@packages/db/scripts/endings";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { ScriptContent } from "@packages/db/scripts/query";
 import { dressOf } from "../characters/sheet-prompt";
@@ -22,11 +26,6 @@ import {
   WANTED_SECONDS,
   WANTED_SHOTS,
 } from "./script-limits";
-
-const LANGUAGE_RULES = {
-  en: "natural spoken English, never literary",
-  fa: "colloquial spoken Persian (محاوره‌ای), never literary",
-} as const satisfies Record<Language, string>;
 
 const EXAMPLE = {
   hook: "...",
@@ -81,14 +80,26 @@ const closeRules = (ending: EpisodeEnding): string => {
 - question is only the short question for the vote. options are ${OPTION_COUNT.min} or ${OPTION_COUNT.max} different ways the story can go on.`;
 };
 
-const rules = ({ ending, language, world }: StoryBrief): string => `Rules for the story:
-- ${spokenFields(ending)} are in ${LANGUAGE_RULES[language]}. Everything else is in English.
+interface RuleWords {
+  close: string;
+  language: string;
+  pictureWord: string;
+  spoken: string;
+}
+
+const ruleText = ({
+  close,
+  language,
+  pictureWord,
+  spoken,
+}: RuleWords): string => `Rules for the story:
+- ${spoken} are in ${language}. Everything else is in English.
 - One thread that holds together: one situation, one or two places if possible (a changed place does not count), every line following the one before.
 - ${WANTED_SECONDS.min} to ${WANTED_SECONDS.max} seconds when spoken, in ${WANTED_SHOTS.min} to ${WANTED_SHOTS.max} shots. A shot is one still picture and has 1 to 3 short lines, never none.
 - A scene is one place at one time. Keep scenes short, with at most two different speakers in each, and count the narrator as one.
 - speaker is the key of a character, or "${NARRATOR}". Use only the characters listed above.
 - hook is a few strong words shown over the first picture.
-${closeRules(ending)}
+${close}
 
 Rules for the pictures:
 - Every picture is drawn alone, by an image model that remembers nothing. It gets only the text of that picture, the reference pictures of its people and the picture of its place.
@@ -98,7 +109,7 @@ Rules for the pictures:
 - When the clothes or the condition of a person change for good, such as other clothes, a torn or wet coat, a bandage or a cast, add a new look to looks, at most ${MAX_LOOKS}. characterId is the key of the person, name is short and used once, and outfit says everything they wear from head to toe and their condition, because it is drawn from these words alone. Use the new look in every picture from then on. Face, hair and body never change. Leave looks empty when nobody changes, and never add one that is like a look above.
 - Name each vehicle or important thing with the same colour and words in every description and picture.
 - time locks the time of day, the light and the weather of the scene.
-- picture describes one ${world.pictureWord} vertical 9:16 still: first the framing and where the camera stands, then who is where, seated or standing, facing which way, what they do and feel, and which landmark is behind them.
+- picture describes one ${pictureWord} vertical 9:16 still: first the framing and where the camera stands, then who is where, seated or standing, facing which way, what they do and feel, and which landmark is behind them.
 - In picture, call the characters by their names. Do not describe their face or clothes, because reference pictures show them.
 - characters lists everyone in the picture once, at most ${MAX_PEOPLE}: the key of a person, such as "c1", when they wear what stands under Wears, the key of another look, such as "c1.2", or the exact name of a new look. A speaker can also be heard without being seen.
 - Keep each person on the same side of the frame during a scene, and say whether they are inside or outside a car or a room.
@@ -107,6 +118,14 @@ Rules for the pictures:
 - motion is how the video moves over the still: ${MOTIONS.join(", ")}.
 
 Longest allowed texts, in characters: hook ${TEXT_LENGTHS.hook}, text ${TEXT_LENGTHS.lineText}, style ${TEXT_LENGTHS.style}, picture ${TEXT_LENGTHS.picture}, description ${WANTED_PLACE_DESCRIPTION_LENGTH}, name ${TEXT_LENGTHS.placeName}, time ${TEXT_LENGTHS.time}, question ${TEXT_LENGTHS.question}, option ${TEXT_LENGTHS.option}. A shot has at most ${MAX_LINES} lines.`;
+
+const rules = ({ ending, language, world }: StoryBrief): string =>
+  ruleText({
+    close: closeRules(ending),
+    language: languageWriting(language),
+    pictureWord: world.pictureWord,
+    spoken: spokenFields(ending),
+  });
 
 const checks = (
   ending: EpisodeEnding,
@@ -207,6 +226,13 @@ const describeCast = (world: World, cast: Cast, hasChild: boolean): string =>
         })
         .join("\n")}`;
 
+const childRuleText = (
+  children: string,
+): string => `Rules for children, which come before all others:
+- Each of these is a child: ${children}.
+- In every line and picture a child is fully dressed in everyday children's clothes, does ordinary things that children do, and is calm and natural in how they sit and stand.
+- In a picture with a child, every person is fully dressed. When what a person wears shows less, give them a new look with ordinary everyday clothes and use it there.`;
+
 /** What the writer is told about the children of the cast. Also refuses words that do not fit them. */
 const childRules = (brief: StoryBrief, ...notes: readonly string[]): string[] => {
   const children = childrenOf(brief);
@@ -220,12 +246,7 @@ const childRules = (brief: StoryBrief, ...notes: readonly string[]): string[] =>
   ]);
   checkChildWords(brief.title, brief.idea, ...texts, ...notes);
   const names = children.map(({ name }) => name).join(", ");
-  return [
-    `Rules for children, which come before all others:
-- Each of these is a child: ${names}.
-- In every line and picture a child is fully dressed in everyday children's clothes, does ordinary things that children do, and is calm and natural in how they sit and stand.
-- In a picture with a child, every person is fully dressed. When what a person wears shows less, give them a new look with ordinary everyday clothes and use it there.`,
-  ];
+  return [childRuleText(names)];
 };
 
 const describePlaces = (places: KnownPlaces): string[] => {
@@ -337,4 +358,30 @@ export const reviewPrompt = (notes?: string, ending: EpisodeEnding = "question")
     checks(ending),
     "Copy every text that has no problem word for word, because its picture may exist already. Change only what breaks a rule or a check. When nothing does, answer with the script as it is.",
     `${ANSWER_START} Use the same form as before.`,
+  ].join("\n\n");
+
+const GUIDE_INTRO = `These are the director rules and the self-check that the app's own writer gets. Follow them when you write or change a script yourself, and check the script before you save it.
+
+Where they speak of keys and lists, this is what you give to scripts_save and scripts_saveShot:
+- The characters "listed above" are those of the episode (characters_list with episodeId). A key such as "c1" is the id of the character. The speaker "narrator" is null.
+- A look, such as "c1.2" or the name of a new one, is the id of the character with the name of the look. What stands under Wears is look null.
+- The places "listed above" are those of the episode (places_list with episodeId). A key such as "p1" is the name of the place.`;
+
+/** The rules and checks of the writer, for an agent that writes a script itself. */
+export const scriptGuide = (): string =>
+  [
+    GUIDE_INTRO,
+    ruleText({
+      close: EPISODE_ENDINGS.map(
+        (ending) => `When script.ending is ${ending}:\n${closeRules(ending)}`,
+      ).join("\n"),
+      language: `the original language of the story (${LANGUAGES.map(
+        (language) => `${language}: ${languageWriting(language)}`,
+      ).join(", ")})`,
+      pictureWord: "(photorealistic, or the other style of the story's world)",
+      spoken: "The spoken fields (hook, text, and with a question ending question and options)",
+    }),
+    childRuleText("every character of a kind that is a child (worlds_list shows the kinds)"),
+    "The check about options is only for a question ending.",
+    checks("question"),
   ].join("\n\n");

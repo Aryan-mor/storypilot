@@ -457,14 +457,15 @@ export const choosePicture = async (
 };
 
 /**
- * Uses the newer sheet of a character or look, so its shots have to be drawn again. Only for the
- * user's own click. This must never become a command, because an agent could run it.
+ * Uses the newer sheet of a character or look, so its shots have to be drawn again. For the user's
+ * click, or their agent through the MCP tool for it. Never a command.
  */
 export const takeNewSheet = (
   db: Database,
   episodeId: EpisodeId,
   { characterId, lookId, picture }: UsedSheet,
 ): void => {
+  mustFindEpisode(db, episodeId);
   const sheet = lookId ? mustFindLook(db, lookId) : mustFindCharacter(db, characterId);
   if (!sheet.approvedAt || sheet.picture !== picture) {
     throw new Error(REPLACED);
@@ -483,14 +484,15 @@ export interface SeenPicture {
 }
 
 /**
- * Uses the newer picture of a place, so its shots have to be drawn again. Only for the user's own
- * click. This must never become a command, because an agent could run it.
+ * Uses the newer picture of a place, so its shots have to be drawn again. For the user's click, or
+ * their agent through the MCP tool for it. Never a command.
  */
 export const takeNewPlace = (
   db: Database,
   episodeId: EpisodeId,
   { itemId, picture }: SeenPicture,
 ): void => {
+  mustFindEpisode(db, episodeId);
   const { drawing, newPicture } = mustFindItem(listDrawable(db, episodeId), itemId);
   if (drawing?.kind !== "place" || newPicture !== picture) {
     throw new Error(REPLACED);
@@ -499,14 +501,15 @@ export const takeNewPlace = (
 };
 
 /**
- * Approves all of them, or none when one was replaced meanwhile. Only for the user's own click.
- * This must never become a command, because an agent could run it.
+ * Approves all of them, or none when one was replaced meanwhile. For the user's click, or their
+ * agent through the MCP tool for it. Never a command.
  */
 export const approvePictures = (
   db: Database,
   episodeId: EpisodeId,
   seen: readonly SeenPicture[],
 ): void => {
+  mustFindEpisode(db, episodeId);
   const items = listDrawable(db, episodeId);
   db.transaction(() => {
     for (const { itemId, picture } of seen) {

@@ -3,6 +3,7 @@ import { migrate } from "drizzle-orm/node-sqlite/migrator";
 import { DatabaseSync } from "node:sqlite";
 import { backupBeforeMultilingual } from "./backup";
 import { adoptSourceLanguage } from "./posts/adopt-language";
+import { adoptStoryLanguages } from "./stories/adopt-languages";
 
 const connect = (client: DatabaseSync) => drizzle({ client });
 export type Database = ReturnType<typeof connect>;
@@ -29,6 +30,7 @@ export const openDatabase = (file: string, migrationsFolder: string): Database =
     const db = connect(client);
     migrate(db, { migrationsFolder });
     adoptSourceLanguage(db);
+    adoptStoryLanguages(db);
     checkReferences(client);
     client.exec("PRAGMA foreign_keys = ON");
     return db;

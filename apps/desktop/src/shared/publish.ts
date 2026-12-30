@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Problem } from "@packages/core/problem";
 import { MAX_NOTES_LENGTH } from "@packages/core/publish/publish-limits";
+import type { Refreshed } from "@packages/core/publish/publish-views";
 import type { PublishJob } from "@packages/core/publish/publisher";
 import { postTextSchema } from "@packages/core/publish/text-schema";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
@@ -10,6 +11,7 @@ import { projectIdSchema } from "@packages/db/projects/project-id";
 import { apiKeySchema, baseUrlSchema } from "@packages/services/fields";
 import type { Channel } from "@packages/social/channel";
 
+export type { Refreshed } from "@packages/core/publish/publish-views";
 export type { PublishJob } from "@packages/core/publish/publisher";
 export type { PostState } from "@packages/db/posts/post-states";
 export type { EpisodePost, ProjectChannel } from "@packages/db/posts/table";
@@ -75,15 +77,6 @@ export interface PublishView {
   isConnected: boolean;
   job: PublishJob;
   posts: EpisodePost[];
-}
-
-/** What asking Postiz brought, besides what it changed in the saved posts. */
-export interface Refreshed {
-  /** The ids of the channels that are switched off in Postiz. */
-  offChannels: string[];
-  problem: string;
-  /** The next free time of each channel of the project, by its id. */
-  slots: Partial<Record<string, Date>>;
 }
 
 export type ScheduledPost = EpisodePost & { number: number; storyId: string; title: string };

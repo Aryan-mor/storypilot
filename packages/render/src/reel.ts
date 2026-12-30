@@ -1,4 +1,6 @@
-export type Language = "en" | "fa";
+import type { Language } from "@packages/db/episodes/languages";
+
+export type { Language };
 
 /** `pan_left` moves the view from the right edge of the picture to its left. */
 export type Motion = "pan_left" | "pan_right" | "push_in" | "static";

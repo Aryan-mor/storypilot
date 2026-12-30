@@ -3,6 +3,7 @@ import { Film, Plus } from "lucide-react";
 import { useState } from "react";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
+import { FormDialogButton } from "@/components/form-dialog-button";
 import { ProblemText } from "@/components/problem-text";
 import { EpisodeList } from "@/features/episodes/episode-list";
 import { useWorldName } from "@/features/worlds/use-worlds";
@@ -10,11 +11,13 @@ import { PageHeader } from "@/layout/page-header";
 import { problemOf } from "@/lib/command-result";
 import { STORIES } from "@/sections";
 import type { CommandOutput } from "@packages/core/commands";
+import { languageName } from "@packages/db/episodes/languages";
 import { Button } from "@packages/ui/components/button";
+import { StoryLanguagesForm } from "./story-languages-form";
 
 interface StoryPageProps {
   episodes: CommandOutput<"episodes.list">;
-  story: CommandOutput<"stories.rename">;
+  story: CommandOutput<"stories.list">[number];
 }
 
 export const StoryPage = ({ episodes, story }: StoryPageProps) => {
@@ -52,10 +55,25 @@ export const StoryPage = ({ episodes, story }: StoryPageProps) => {
       <BackLink to={`/${STORIES.slug}`}>All stories</BackLink>
       <PageHeader
         action={isEmpty ? null : newEpisode}
-        summary={`World: ${worldName(story.world)}. Each episode has its own characters, script and pictures. A new one starts with the characters of the last one.`}
+        summary={`World: ${worldName(story.world)}. Languages: ${story.languages.map((language) => languageName(language)).join(", ")}. Original: ${story.originalLanguage === null ? "not chosen yet" : languageName(story.originalLanguage)}. Each episode has its own characters, script and pictures. A new one starts with the characters of the last one.`}
         title={story.title}
       />
       <div className="space-y-4">
+        <FormDialogButton
+          buttonText="Languages"
+          description="Add a language, or remove one that has no work yet."
+          title="Story languages"
+          variant="outline"
+        >
+          {(finish) => (
+            <StoryLanguagesForm
+              finish={finish}
+              hasScript={story.hasScript}
+              onChanged={reload}
+              story={story}
+            />
+          )}
+        </FormDialogButton>
         <ProblemText problem={problem} />
         {isEmpty ? (
           <EmptyState action={newEpisode} icon={Film}>

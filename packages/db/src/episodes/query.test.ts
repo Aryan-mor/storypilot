@@ -23,12 +23,12 @@ afterEach(() => {
 });
 
 describe("episodes", () => {
-  it("count on in each story, in the language of the last one", () => {
+  it("count on in each story, in the original language of the story", () => {
     const first = insertEpisode(db, storyId);
     describeEpisode(db, first.id, { idea: "A letter", language: "en" });
     expect(insertEpisode(db, storyId)).toMatchObject({ idea: null, language: "en", number: 2 });
     const other = insertStory(db, insertProject(db, "Other").id, "Elsewhere");
-    expect(insertEpisode(db, other.id)).toMatchObject({ language: null, number: 1 });
+    expect(insertEpisode(db, other.id)).toMatchObject({ language: "en", number: 1 });
     expect(numbers()).toEqual([1, 2]);
   });
 
