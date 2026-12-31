@@ -12,6 +12,7 @@ import type { Story } from "@packages/db/stories/table";
 import { createChatWriter, type ChatWriter } from "../chat/chat-writer";
 import { createFakeChat, type FakeChatStart } from "../chat/fake-chat-source";
 import { runCommand } from "../commands";
+import { listSkills } from "../helper-skills/skill-library";
 import { rewriteVersion } from "./rewrite-version";
 import { approveEpisodeScript, changeScript, startScript } from "./write-script";
 
@@ -106,7 +107,7 @@ it("leaves out a skill that is off for this story, and a skill of the user is in
 });
 
 it("tells the writer nothing of skills when all of them are off", () => {
-  for (const { slug } of runCommandList()) {
+  for (const { slug } of listSkills(db)) {
     runCommand({ db }, "helperSkills.setEnabled", { enabled: false, slug });
   }
   write();
@@ -133,8 +134,3 @@ it("repeats the skills when the script is changed, and gives a translation the w
   expect(lastPrompt()).toContain("colloquial Persian");
   expect(lastPrompt()).not.toContain("Hook: the first 15 seconds");
 });
-
-function runCommandList(): { slug: string }[] {
-  const result = runCommand({ db }, "helperSkills.list", {});
-  return result.ok && Array.isArray(result.value) ? result.value : [];
-}

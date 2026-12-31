@@ -20,6 +20,7 @@
     "./chat/story-chat": "./src/chat/story-chat.ts",
     "./commands": "./src/commands.ts",
     "./define-command": "./src/define-command.ts",
+    "./helper-skills/skill-limits": "./src/helper-skills/skill-limits.ts",
     "./pictures/picture-files": "./src/pictures/picture-files.ts",
     "./pictures/picture-limits": "./src/pictures/picture-limits.ts",
     "./pictures/picture-maker": "./src/pictures/picture-maker.ts",

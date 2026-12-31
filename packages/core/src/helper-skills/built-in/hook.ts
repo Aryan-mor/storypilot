@@ -1,14 +1,13 @@
 import { defineBuiltIn } from "./define-built-in";
 
 export const HOOK_SKILL = defineBuiltIn({
-  body: `- 0-3 s: a face and a visible conflict or injustice. No setup and no slow establishing shot. The first spoken line has at most 9 words, and the picture is already moving.
-- 3-8 s: the stakes. Show what the person can lose and who stands against them.
-- 8-15 s: promise the next step, so the viewer knows what they wait for.
-- Episode 2 and later open by paying off the cliffhanger of the episode before. No recap.
-- Something visibly changes every 10 to 15 seconds (a new beat, angle, place or reveal), and a bigger turn, secret, threat or reveal lands every 15 to 20 seconds.
-- Put a mini-peak at about 40 to 45 seconds.
-- End on a cliffhanger.
-- The import warns when the first spoken line starts after 3 seconds, or when the first 15 seconds hold no dialogue of a character.`,
+  body: `- 0-3 s: open cold on a face with visible conflict or injustice, picture already moving, no setup or title card, no caption over the face. First spoken line <=9 words, starts by ~0.5 s, lips visible (3/4 front, mouth parted), not the cover headline.
+- 3-8 s: raise the stakes: what this person loses right now.
+- 8-15 s: promise the payoff with a visible next step.
+- Episode 2+ pays off the previous cliffhanger in 0-3 s with no recap, followed by a "but / therefore" turn.
+- Something changes every 10-15 s (write a turn map), with a mini-peak around 40-45 s.
+- End on a cliffhanger (last frame is a face or reveal).
+- Import warns when the first line starts after 3 s or the first 15 s hold no dialogue.`,
   category: "hook",
   checks: ["first-line-timing"],
   description:
