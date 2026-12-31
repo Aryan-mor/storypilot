@@ -8,6 +8,7 @@ import { findScriptVersion, saveScriptVersion } from "@packages/db/scripts/versi
 import type { ChatWriter } from "../chat/chat-writer";
 import { chatOf } from "../chat/story-chat";
 import { mustFindEpisode } from "../episodes/must-find-episode";
+import { skillsPrompt, TRANSLATION_PROMPT_CATEGORIES } from "../helper-skills/skill-prompt";
 import type { Problem } from "../problem";
 import {
   cardReserveSeconds,
@@ -76,6 +77,7 @@ const prompt = (
   language: Language,
   notes: string | undefined,
   length: { maxSeconds: number; minSeconds: number },
+  skills: string,
 ): string => {
   const spokenMax = spokenMaxSeconds(length.maxSeconds, script.ending);
   const card = isQuestionEnding(script.ending) ? "vote card" : "end card";
@@ -85,6 +87,7 @@ const prompt = (
         ? ` Keep the question and each option short, so the vote card stays near ${String(VOTE_CARD_RESERVE_SECONDS)} seconds.`
         : ""
     } Write how people speak, not a word-for-word translation. Picture directions stay unused.`,
+    ...(skills ? [skills] : []),
     `Hook: ${script.hook}`,
     closeNote(script),
     `Lines:\n${sourceLines(script)
@@ -150,10 +153,13 @@ export const rewriteVersion = (
       });
       return undefined;
     },
-    prompt: prompt(script, language, notes ?? (before ? "Write them again." : undefined), {
-      maxSeconds,
-      minSeconds,
-    }),
+    prompt: prompt(
+      script,
+      language,
+      notes ?? (before ? "Write them again." : undefined),
+      { maxSeconds, minSeconds },
+      skillsPrompt(db, episode.storyId, TRANSLATION_PROMPT_CATEGORIES),
+    ),
     subject: "script",
     target: chatOf(db, episode),
   });

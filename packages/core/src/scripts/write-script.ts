@@ -11,6 +11,7 @@ import { adoptLooks } from "../characters/adopt-looks";
 import type { ChatWriter } from "../chat/chat-writer";
 import { chatOf } from "../chat/story-chat";
 import { mustFindEpisode } from "../episodes/must-find-episode";
+import { SCRIPT_PROMPT_CATEGORIES, skillsPrompt } from "../helper-skills/skill-prompt";
 import type { Problem } from "../problem";
 import { mustFindStory } from "../stories/must-find-story";
 import { mustEpisodeLanguage, mustOriginalLanguage } from "../stories/story-languages";
@@ -45,6 +46,7 @@ const toBrief = (
     minSeconds,
     pace,
     places: readKnownPlaces(db, id),
+    skills: skillsPrompt(db, storyId, SCRIPT_PROMPT_CATEGORIES),
     title,
     visuals,
     world: mustFindWorld(db, world),

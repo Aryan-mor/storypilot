@@ -355,6 +355,8 @@ export interface StoryBrief {
   minSeconds: number;
   pace?: StoryPace | undefined;
   places: KnownPlaces;
+  /** The enabled helper skills of the story, made by skillsPrompt. Empty or left out for none. */
+  skills?: string | undefined;
   title: string;
   visuals?: Visuals | undefined;
   world: World;
@@ -370,12 +372,15 @@ const describeStory = (brief: StoryBrief): string => {
   ].join("\n\n");
 };
 
+const skillsOf = ({ skills }: StoryBrief): string[] => (skills ? [skills] : []);
+
 /** Asks for a new script. */
 export const writePrompt = (brief: StoryBrief, before: Ending | null): string =>
   [
     writeIntro(brief.ending),
     describeStory(brief),
     ...(before ? [describeEnding(brief.cast, brief.places, before)] : []),
+    ...skillsOf(brief),
     rules(brief),
     ...childRules(brief),
     checks(brief.ending),
@@ -451,6 +456,7 @@ export const changePrompt = (brief: StoryBrief, script: ScriptContent, notes: st
   [
     changeIntro(brief.ending),
     describeStory(brief),
+    ...skillsOf(brief),
     rules(brief),
     ...childRules(brief, notes),
     `The script now:\n${toAnswer(brief, script)}`,

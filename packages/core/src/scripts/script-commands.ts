@@ -18,6 +18,7 @@ import {
 } from "@packages/db/scripts/version-query";
 import { defineCommand } from "../define-command";
 import { mustFindEpisode } from "../episodes/must-find-episode";
+import { runImportChecks } from "../helper-skills/import-checks/run-import-checks";
 import {
   mustEpisodeLanguage,
   mustOriginalLanguage,
@@ -242,7 +243,7 @@ export const SCRIPT_COMMANDS = {
   }),
   "scripts.importSequences": defineCommand({
     description:
-      "Import a sequence-based script JSON into an episode (one sequence = one continuous shot). Sequences longer than the local video limit split automatically into chained clips sharing the same start frame. Validates fixed left/right character positions within each continuous block and rejects talking sequences starting on a kissing or closed-mouth pose. Silent sequences (0 lines) are allowed. Saves the script and returns the saved script with clip split metadata.",
+      "Import a sequence-based script JSON into an episode (one sequence = one continuous shot). Sequences longer than the local video limit split automatically into chained clips sharing the same start frame. Validates fixed left/right character positions within each continuous block and rejects talking sequences starting on a kissing or closed-mouth pose. Silent sequences (0 lines) are allowed. Saves the script and returns the saved script with clip split metadata and warnings: hints from the built-in helper skills that are on for the story (a silent stretch over 4 seconds, a first line later than 3 seconds or no dialogue in the first 15 seconds, clothes or state that contradict each other in one sequence). A warning never stops the import. Read the skills with helperSkills_list and fix what the warnings name with scripts_importSequences again.",
     effect: "delete",
     input: z.object({
       episodeId: episodeIdSchema,
@@ -258,6 +259,7 @@ export const SCRIPT_COMMANDS = {
         throw new Error("The script is written in the original language of the story");
       }
       const cast = readCast(db, episodeId);
+      const warnings = runImportChecks(db, mustFindEpisode(db, episodeId).storyId, sequenceScript);
       const byName = new Map(
         [...cast.values()].map((member) => [member.name.trim().toLowerCase(), member.id]),
       );
@@ -286,6 +288,7 @@ export const SCRIPT_COMMANDS = {
         clips: converted.clips,
         ctaLine: converted.ctaLine,
         persianLines,
+        warnings,
       };
     },
   }),

@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { CHARACTER_COMMANDS } from "./characters/character-commands";
 import { LOOK_COMMANDS } from "./characters/look-commands";
+import { COVER_COMMANDS } from "./covers/cover-commands";
 import type { CommandEffect, CoreContext } from "./define-command";
 import { EPISODE_COMMANDS } from "./episodes/episode-commands";
+import { HELPER_SKILL_COMMANDS } from "./helper-skills/helper-skill-commands";
 import { PLACE_COMMANDS } from "./places/place-commands";
 import { toProblem, type Problem } from "./problem";
 import { PROJECT_COMMANDS } from "./projects/project-commands";
@@ -19,6 +21,8 @@ const COMMANDS = {
   ...PROJECT_COMMANDS,
   ...STORY_COMMANDS,
   ...EPISODE_COMMANDS,
+  ...HELPER_SKILL_COMMANDS,
+  ...COVER_COMMANDS,
   ...CHARACTER_COMMANDS,
   ...LOOK_COMMANDS,
   ...PLACE_COMMANDS,

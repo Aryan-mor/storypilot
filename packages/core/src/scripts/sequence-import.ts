@@ -149,7 +149,8 @@ export interface ConvertedSequenceScript {
   script: ScriptContent;
 }
 
-const isCtaSequence = (seq: SequenceItem): boolean =>
+/** The closing sequence with the call to action. */
+export const isCtaSequence = (seq: SequenceItem): boolean =>
   seq.storyline.toUpperCase() === "CTA" ||
   seq.storyDay.toUpperCase() === "CTA" ||
   seq.sequenceId.toUpperCase() === "S_CTA";
