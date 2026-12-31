@@ -10,6 +10,7 @@ import { CharacterPage } from "@/features/characters/character-page";
 import { CharactersPage } from "@/features/characters/characters-page";
 import { ConnectionsPage } from "@/features/connections/connections-page";
 import { EpisodePage } from "@/features/episodes/episode-page";
+import { HelperSkillsPage } from "@/features/helper-skills/helper-skills-page";
 import { OverviewPage } from "@/features/overview/overview-page";
 import { PlacePage } from "@/features/places/place-page";
 import { PlacesPage } from "@/features/places/places-page";
@@ -34,6 +35,7 @@ import {
   CHARACTERS,
   CONNECTIONS,
   findSection,
+  HELPER_SKILLS,
   OVERVIEW,
   PLACES,
   PROJECTS,
@@ -360,6 +362,22 @@ const episodeRoute = createRoute({
   path: "/stories/$storyId/episodes/$episodeId",
 });
 
+const helperSkillsRoute = createRoute({
+  component: function HelperSkillsRoute() {
+    return <HelperSkillsPage {...helperSkillsRoute.useLoaderData()} />;
+  },
+  gcTime: 0,
+  getParentRoute: () => rootRoute,
+  loader: async () => {
+    const [initialSkills, stories] = await Promise.all([
+      window.storypilot.run("helperSkills.list", {}).then(valueOf),
+      window.storypilot.run("stories.list", {}).then(valueOf),
+    ]);
+    return { initialSkills, stories };
+  },
+  path: `/${HELPER_SKILLS.slug}`,
+});
+
 const accountsRoute = createRoute({
   component: function AccountsRoute() {
     return <ChannelsPage saved={accountsRoute.useLoaderData()} />;
@@ -418,6 +436,7 @@ export const router = createRouter({
     storiesRoute,
     storyRoute,
     episodeRoute,
+    helperSkillsRoute,
     accountsRoute,
     scheduleRoute,
     plannedRoute,

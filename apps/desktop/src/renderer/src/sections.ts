@@ -1,4 +1,5 @@
 import {
+  BookOpenText,
   Cable,
   CalendarClock,
   Clapperboard,
@@ -76,12 +77,20 @@ export const SCHEDULE = {
   title: "Schedule",
 } as const satisfies Section;
 
+export const HELPER_SKILLS = {
+  icon: BookOpenText,
+  slug: "helper-skills",
+  summary: "Reusable rules and guides that the script writer, the checks and your agents use.",
+  title: "Helper Skills",
+} as const satisfies Section;
+
 export const STUDIO_SECTIONS: readonly Section[] = [
   PROJECTS,
   WORLDS_SECTION,
   CHARACTERS,
   PLACES,
   STORIES,
+  HELPER_SKILLS,
   {
     icon: MessagesSquare,
     plans: [
