@@ -9,9 +9,13 @@ import {
   type SavedShot,
   type Script,
 } from "@packages/db/scripts/query";
+import type { ShotId } from "@packages/db/scripts/script-id";
 import type { SpeechMode } from "@packages/db/stories/speech-modes";
 import { listSpeech } from "@packages/db/stories/speech-query";
 import type { Story } from "@packages/db/stories/table";
+import { listEpisodeTakes } from "@packages/db/takes/query";
+import type { EpisodeTake } from "@packages/db/takes/table";
+import type { TakeId } from "@packages/db/takes/take-id";
 import { toProblem } from "../problem";
 import { findSpokenScript, sourceLanguage } from "../scripts/spoken-script";
 import { storyOfEpisode } from "../stories/story-languages";
@@ -28,6 +32,12 @@ import { mustFindWorld } from "../worlds/must-find-world";
 import type { World } from "../worlds/world";
 import { listSeenPeople } from "./seen-people";
 import { shotKind, visibleSpeakers, type ShotKind } from "./shot-kind";
+import {
+  checkTalkingPicture,
+  planShotContinuity,
+  type ImagePromptMode,
+  type ShotContinuity,
+} from "./take-continuity";
 import { cameraOf, takePrompt, type Speech } from "./take-prompt";
 
 /** Where a line is recorded: its part of the voice, and its place in that part. */
@@ -38,8 +48,12 @@ export interface VoicedLine {
 
 /** Everything that one video of a shot is made from. */
 export interface TakePlan {
+  /** Approved previous take whose last frame starts this clip, when chaining split clips. */
+  chainsFrom: { frames: number; shotId: ShotId; takeId: TakeId; title: string } | null;
   /** The recording that the lips follow. Null when nobody is seen speaking, or the model speaks. */
   guide: { lines: readonly VoicedLine[]; ownLines: readonly number[] } | null;
+  /** Consistent across consecutive clips sharing the same picture/crop (never mixes `S` and `SE`). */
+  imagePromptMode: ImagePromptMode;
   /** The same for as long as the video would show and say the same. */
   key: string;
   picture: PictureName;
@@ -87,6 +101,7 @@ interface HeardLanguage {
 }
 
 interface Context {
+  approvedByKey: ReadonlyMap<string, EpisodeTake>;
   db: Database;
   episodeId: EpisodeId;
   heard: readonly HeardLanguage[];
@@ -96,6 +111,8 @@ interface Context {
 }
 
 interface ShotContext {
+  chainsFrom: TakePlan["chainsFrom"];
+  continuity: ShotContinuity;
   index: number;
   picture: PictureName;
   shot: SavedShot;
@@ -136,24 +153,32 @@ const findUnheard = (voice: readonly VoicedLine[]): string | null => {
 };
 
 /** What every video of a shot depends on. A better text of the app keeps the saved videos. */
-const lookOf = (shot: SavedShot): string[] => [
+const lookOf = (
+  shot: SavedShot,
+  continuity: ShotContinuity,
+  chainsFrom: TakePlan["chainsFrom"],
+): string[] => [
   "take",
   shot.framing,
   ...[shot.cropX, shot.cropY, shot.cropZoom].map((value) => String(value ?? "")),
-  cameraOf(shot),
+  cameraOf(continuity.mode === "SE" ? { motion: "static" } : shot),
   shot.movement,
+  continuity.mode,
+  ...(chainsFrom ? [`chain:${chainsFrom.takeId}`] : []),
 ];
 
 const promptOf = (
   { db, episodeId, script, world }: Context,
-  { shot, time }: ShotContext,
+  { continuity, shot, time }: ShotContext,
   speech?: Omit<Speech, "speaker"> & { speaker: CharacterId },
 ): { prompt: string; waitingFor: string | null } => {
   const people = listSeenPeople(db, episodeId, script, shot);
   const speaker = shot.characters.findIndex(({ id }) => id === speech?.speaker);
+  // Keep camera wording aligned with the locked end frame when the group uses SE.
+  const effectiveShot = continuity.mode === "SE" ? { ...shot, motion: "static" as const } : shot;
   const prompt = takePrompt({
     people,
-    shot,
+    shot: effectiveShot,
     ...(speech ? { speech: { ...speech, speaker } } : {}),
     time,
     world,
@@ -164,7 +189,7 @@ const promptOf = (
 
 const sharedVersion = (context: Context, shotContext: ShotContext): TakeVersion => {
   const { heard, story } = context;
-  const { index, picture, shot } = shotContext;
+  const { chainsFrom, continuity, index, picture, shot } = shotContext;
   const voices = heard.flatMap(({ shots, waitingFor }) => {
     const voice = shots[index]?.voice;
     return voice && waitingFor === null && findUnheard(voice) === null ? [voice] : [];
@@ -174,13 +199,19 @@ const sharedVersion = (context: Context, shotContext: ShotContext): TakeVersion 
     voices.length > 0
       ? null
       : (first?.waitingFor ?? findUnheard(first?.shots[index]?.voice ?? []) ?? SCRIPT_FIRST);
+  const chainWait =
+    continuity.chainsFrom && chainsFrom === null
+      ? `Approve the video of ${continuity.chainsFrom.title} first`
+      : null;
   const { prompt, waitingFor } = promptOf(context, shotContext);
   return {
     language: null,
     lines: [],
     plan: {
+      chainsFrom,
       guide: null,
-      key: keyOf([...lookOf(shot), "shared"], [picture]),
+      imagePromptMode: continuity.mode,
+      key: keyOf([...lookOf(shot, continuity, chainsFrom), "shared"], [picture]),
       picture,
       prompt,
       shot,
@@ -188,7 +219,7 @@ const sharedVersion = (context: Context, shotContext: ShotContext): TakeVersion 
       timing: story,
       voices,
     },
-    waitingFor: unheard ?? waitingFor,
+    waitingFor: chainWait ?? unheard ?? waitingFor,
   };
 };
 
@@ -198,7 +229,7 @@ const onCameraVersion = (
   speaker: CharacterId,
   { language, mode, shots, waitingFor: linesFirst }: HeardLanguage,
 ): TakeVersion => {
-  const { index, picture, shot } = shotContext;
+  const { chainsFrom, continuity, index, picture, shot } = shotContext;
   const { lines = [], voice = [] } = shots[index] ?? {};
   const ownLines = lines.flatMap((line, place) => (line.speaker === speaker ? [place] : []));
   const own = lines.filter((line) => line.speaker === speaker);
@@ -215,6 +246,11 @@ const onCameraVersion = (
     mode: followsRecording ? "recording" : "model",
     speaker,
   });
+  const talkingPictureWait = checkTalkingPicture(shot.picture);
+  const chainWait =
+    continuity.chainsFrom && chainsFrom === null
+      ? `Approve the video of ${continuity.chainsFrom.title} first`
+      : null;
   const { lineGapMs, pace } = context.story;
   const heardWords = [
     String(lineGapMs),
@@ -226,10 +262,12 @@ const onCameraVersion = (
     language,
     lines: own,
     plan: {
+      chainsFrom,
       guide: followsRecording ? { lines: voice, ownLines } : null,
+      imagePromptMode: continuity.mode,
       key: keyOf(
         [
-          ...lookOf(shot),
+          ...lookOf(shot, continuity, chainsFrom),
           "onCamera",
           language,
           speaker,
@@ -246,15 +284,40 @@ const onCameraVersion = (
       timing: { lineGapMs, pace },
       voices: [voice],
     },
-    waitingFor: findUnheard(voice) ?? waitingFor,
+    waitingFor: talkingPictureWait ?? chainWait ?? findUnheard(voice) ?? waitingFor,
   };
+};
+
+const chainForVersion = (
+  approvedByKey: ReadonlyMap<string, EpisodeTake>,
+  previousPlan: ShotPlan | undefined,
+  language: Language | null,
+  continuity: ShotContinuity,
+): TakePlan["chainsFrom"] => {
+  if (!continuity.chainsFrom || !previousPlan) {
+    return null;
+  }
+  const prevVersion =
+    previousPlan.versions.find((candidate) => candidate.language === language) ??
+    previousPlan.versions.find((candidate) => candidate.language === null);
+  const prevKey = prevVersion?.plan?.key;
+  const prevTake = prevKey === undefined ? undefined : approvedByKey.get(prevKey);
+  return prevTake
+    ? {
+        frames: prevTake.frames,
+        shotId: continuity.chainsFrom.shotId,
+        takeId: prevTake.id,
+        title: continuity.chainsFrom.title,
+      }
+    : null;
 };
 
 const listVersions = (
   context: Context,
   kind: ShotKind,
   item: DrawableItem,
-  place: Omit<ShotContext, "picture">,
+  place: Omit<ShotContext, "chainsFrom" | "picture">,
+  previousPlan: ShotPlan | undefined,
 ): TakeVersion[] => {
   const { isReady, picture, title } = item;
   const waits = `Approve the picture of ${title} first`;
@@ -266,14 +329,37 @@ const listVersions = (
     case "shared": {
       return [
         isDrawn
-          ? sharedVersion(context, { ...place, picture })
+          ? sharedVersion(context, {
+              ...place,
+              chainsFrom: chainForVersion(
+                context.approvedByKey,
+                previousPlan,
+                null,
+                place.continuity,
+              ),
+              picture,
+            })
           : { language: null, lines: [], plan: null, waitingFor: waits },
       ];
     }
     case "onCamera": {
       return context.heard.map((language) =>
         isDrawn
-          ? onCameraVersion(context, { ...place, picture }, kind.speaker, language)
+          ? onCameraVersion(
+              context,
+              {
+                ...place,
+                chainsFrom: chainForVersion(
+                  context.approvedByKey,
+                  previousPlan,
+                  language.language,
+                  place.continuity,
+                ),
+                picture,
+              },
+              kind.speaker,
+              language,
+            )
           : { language: language.language, lines: [], plan: null, waitingFor: waits },
       );
     }
@@ -287,7 +373,14 @@ export const planTakes = (db: Database, episodeId: EpisodeId): ShotPlan[] => {
     return [];
   }
   const story = storyOfEpisode(db, episodeId);
+  const approvedByKey = new Map<string, EpisodeTake>();
+  for (const take of listEpisodeTakes(db, episodeId)) {
+    if (take.approvedAt !== null) {
+      approvedByKey.set(take.key, take);
+    }
+  }
   const context: Context = {
+    approvedByKey,
     db,
     episodeId,
     // A language that is only read takes the videos of the one that is heard.
@@ -299,26 +392,41 @@ export const planTakes = (db: Database, episodeId: EpisodeId): ShotPlan[] => {
     world: mustFindWorld(db, story.world),
   };
   const items = listDrawable(db, episodeId).filter(({ kind }) => kind === "shot");
-  return script.scenes
-    .flatMap(({ shots, time }) => shots.map((shot) => ({ shot, time })))
-    .flatMap(({ shot, time }, index) => {
+  const flatShots = script.scenes.flatMap(({ shots, time }) =>
+    shots.map((shot) => ({ shot, time })),
+  );
+  const continuities = planShotContinuity(
+    flatShots.map(({ shot }, index) => {
       const item = items[index];
-      if (!item) {
-        return [];
-      }
-      const kind = shotKind(shot);
-      return [
-        {
-          kind: shot.usesPicture ? ("picture" as const) : kind.kind,
-          picture: item.picture,
-          shot,
-          speaker: kind.kind === "onCamera" ? kind.speaker : null,
-          speakers: visibleSpeakers(shot),
-          title: item.title,
-          versions: shot.usesPicture
-            ? []
-            : listVersions(context, kind, item, { index, shot, time }),
-        },
-      ];
+      return {
+        isPicture: shot.usesPicture,
+        motion: shot.motion,
+        picture: item?.picture ?? null,
+        shot,
+        title: item?.title ?? "",
+      };
+    }),
+  );
+  const plans: ShotPlan[] = [];
+  for (const [index, { shot, time }] of flatShots.entries()) {
+    const item = items[index];
+    const continuity = continuities[index];
+    if (!item || !continuity) {
+      continue;
+    }
+    const kind = shotKind(shot);
+    const previousPlan = continuity.chainsFrom ? plans[continuity.chainsFrom.index] : undefined;
+    plans.push({
+      kind: shot.usesPicture ? ("picture" as const) : kind.kind,
+      picture: item.picture,
+      shot,
+      speaker: kind.kind === "onCamera" ? kind.speaker : null,
+      speakers: visibleSpeakers(shot),
+      title: item.title,
+      versions: shot.usesPicture
+        ? []
+        : listVersions(context, kind, item, { continuity, index, shot, time }, previousPlan),
     });
+  }
+  return plans;
 };

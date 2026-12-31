@@ -39,7 +39,7 @@ export const MOVEMENT_RULES = `- One small, named movement for each clip, such a
 - Nobody turns around, enters, leaves, stands up, sits down, walks or comes closer. Somebody who is seen from behind stays that way. A bigger movement changes the face.
 - Ask only for what the picture shows. When its words tell a bigger action, such as somebody who walks in, take the one moment that is drawn and keep it almost still.
 - The video model knows no names. Write he, she or they, and with several people how each one looks, such as "the man in the grey coat".
-- Leave out what is said, lips, speaking, sound and the camera, because the app adds them.
+- Leave out what is said, lips, speaking, sound and the camera, because the app adds them. Avoid broad smiles or pressed lips on talking shots so the mouth can articulate clearly.
 - In a picture without people, only light, air, water, smoke, leaves or cloth that it shows can move.
 - A child does only calm, ordinary things that children do.
 - Write in English, at most ${String(WANTED_LENGTH)} characters.`;

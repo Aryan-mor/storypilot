@@ -4,6 +4,8 @@ import type { Computer } from "./computer";
 export interface TakeJob {
   /** The sound file that the lips follow. Left out, the model makes the sound itself. */
   audio?: string | undefined;
+  /** When set, locks the last frame of the video (`SE` mode) to prevent camera drift. */
+  endPicture?: string | undefined;
   /** From `framesFor`. */
   frames: number;
   /** The file of the picture that the video starts with. */

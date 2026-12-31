@@ -26,3 +26,26 @@ export const saveStill = async (
   ].join(",");
   await runFfmpeg(["-i", picture, "-vf", filter, "-frames:v", "1", file], { signal });
 };
+
+/** Extracts the exact last frame of a video clip so a chained continuation starts seamlessly. */
+export const saveLastFrame = async (
+  video: string,
+  frames: number,
+  file: string,
+  size?: { height: number; width: number },
+  signal?: AbortSignal,
+): Promise<void> => {
+  const index = Math.max(0, frames - 1);
+  const scale = size
+    ? [
+        `scale=${String(size.width)}:${String(size.height)}:force_original_aspect_ratio=increase:flags=lanczos`,
+        `crop=${String(size.width)}:${String(size.height)}`,
+        "setsar=1",
+      ]
+    : [];
+  const filter = [`select=eq(n\\,${String(index)})`, ...scale].join(",");
+  await runFfmpeg(
+    ["-y", "-i", video, "-vf", filter, "-fps_mode", "passthrough", "-frames:v", "1", file],
+    { signal },
+  );
+};

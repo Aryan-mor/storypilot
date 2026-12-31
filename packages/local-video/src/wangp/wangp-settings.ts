@@ -8,6 +8,7 @@ import { TAKE_HEIGHT, TAKE_WIDTH } from "../take-format";
 const MODEL = "ltx2_25_22B_distilled";
 
 const START_PICTURE = "S";
+const START_AND_END_PICTURES = "SE";
 /** The sound file drives the video, and is also its sound. */
 const OWN_SOUND = "AS";
 const FULL_STRENGTH = 1;
@@ -17,12 +18,13 @@ const plainPrompt = (prompt: string): string =>
   prompt.replaceAll("[/", "(").replaceAll(/\s+/g, " ").trim();
 
 /** The settings file of one video, as WanGP's own form would write it. */
-export const wangpSettings = ({ audio, frames, picture, prompt, seed }: TakeJob) =>
+export const wangpSettings = ({ audio, endPicture, frames, picture, prompt, seed }: TakeJob) =>
   Object.fromEntries<number | string>([
     ["model_type", MODEL],
     ["prompt", plainPrompt(prompt)],
-    ["image_prompt_type", START_PICTURE],
+    ["image_prompt_type", endPicture === undefined ? START_PICTURE : START_AND_END_PICTURES],
     ["image_start", picture],
+    ...(endPicture === undefined ? [] : ([["image_end", endPicture]] as const)),
     ["resolution", `${String(TAKE_WIDTH)}x${String(TAKE_HEIGHT)}`],
     ["video_length", frames],
     ["seed", seed],

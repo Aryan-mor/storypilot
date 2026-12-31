@@ -138,6 +138,8 @@ const fastPaceRules = (): string => `Rules for fast-paced dramatic episodes (gol
 const videoShotRules = (): string => `Rules for video episodes:
 - Each shot becomes a short video clip made from its approved picture, at most 10 seconds long.
 - Keep every shot short (about 2 to 6 seconds) with 1 or 2 short lines, never long speeches.
+- Keep a talking shot as one clip whenever it fits within 10 seconds instead of splitting it across clips of the same picture.
+- Never start or end a talking shot on a kissing or closed-mouth picture; use a separated, speaking-ready picture or make it a silent shot.
 - At most one visible speaker per talking shot: a talking shot holds only that speaker's lines, never two characters speaking on camera in the same shot. Split back-and-forth dialogue into shot and reverse-shot.
 - Give the narrator separate shots, or play narration over silent place or reaction shots where nobody speaks on camera.
 - Describe one simple, still moment that works with a tiny movement (no walking across the room, turning around, entering or leaving).`;

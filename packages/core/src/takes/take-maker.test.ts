@@ -253,4 +253,66 @@ describe("take maker", () => {
     const state = maker.state();
     expect(state.state === "failed" && state.problem).toContain("at most 10.0 seconds");
   });
+
+  it("locks split clips of the same picture to SE and chains from the previous last frame", async () => {
+    env.save(testShot("Wide shot of bakery", [env.ida], null), {
+      ...testShot("Wide shot of bakery", [env.ida], null, null),
+      reusePictureOf: 0,
+    });
+    env.approveScript();
+    await drawRealPictures();
+    saveSpeech(env.db, env.story.id, { language: "en", mode: "model", spokenIn: "en" });
+    await recordAll("en");
+
+    const [first, second] = env.shots();
+    if (!first || !second) {
+      throw new Error("Expected two shots");
+    }
+
+    // Second shot waits until the first shot's video is approved.
+    expect(maker.make({ episodeId: env.episode.id, shotId: second.id })).toMatchObject({
+      ok: false,
+      problem: expect.stringContaining("Approve the video of") as string,
+    });
+
+    expect(maker.make({ episodeId: env.episode.id, shotId: first.id })).toMatchObject({
+      ok: true,
+    });
+    await waitIdle();
+    const firstJob = engine.jobs[0];
+    expect(firstJob?.endPicture).toBe(firstJob?.picture);
+
+    const firstTake = listTakes(env.db, env.episode.id)[0]?.versions[0]?.takes[0];
+    if (!firstTake) {
+      throw new Error("Expected first take");
+    }
+    approveShotTake(env.db, env.episode.id, firstTake.id);
+
+    expect(maker.make({ episodeId: env.episode.id, shotId: second.id })).toMatchObject({
+      ok: true,
+    });
+    await waitIdle();
+    const secondJob = engine.jobs[1];
+    expect(secondJob?.endPicture).toBe(secondJob?.picture);
+    expect(secondJob?.picture).toMatch(/start\.png$/);
+  }, 30_000);
+
+  it("refuses to make a talking clip on a kissing or closed-mouth picture", async () => {
+    env.save(testShot("Wide shot of couple kissing in the living room", [env.ida], env.ida));
+    env.approveScript();
+    await drawRealPictures();
+    saveSpeech(env.db, env.story.id, { language: "en", mode: "model", spokenIn: "en" });
+    await recordAll("en");
+
+    const [shot] = env.shots();
+    if (!shot) {
+      throw new Error("Expected shot");
+    }
+    expect(
+      maker.make({ episodeId: env.episode.id, language: "en", shotId: shot.id }),
+    ).toMatchObject({
+      ok: false,
+      problem: expect.stringContaining("closed-mouth or kissing") as string,
+    });
+  });
 });

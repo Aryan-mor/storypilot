@@ -19,7 +19,7 @@ import { cutRecording, type Clip } from "@packages/render/clip";
 import { SAMPLE_RATE } from "@packages/render/format";
 import type { Crop } from "@packages/render/reel";
 import { saveVoiceTrack, type PlacedClip } from "@packages/render/sound";
-import { saveStill } from "@packages/render/still";
+import { saveLastFrame, saveStill } from "@packages/render/still";
 import { buildTimeline, toSeconds } from "@packages/render/timeline";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
@@ -210,23 +210,40 @@ export const createTakeMaker = ({
   };
 
   const prepareMedia = async (
+    takesFolder: string,
     episodeId: EpisodeId,
     plan: TakePlan,
     workDir: string,
     signal: AbortSignal,
   ): Promise<{ audio?: string | undefined; frames: number; picture: string }> => {
     const picture = path.join(workDir, "start.png");
-    await saveStill(
-      {
-        crop: cropOf(plan.shot),
-        framing: plan.shot.framing,
-        height: TAKE_HEIGHT,
-        picture: path.join(folders.pictures, plan.picture),
-        width: TAKE_WIDTH,
-      },
-      picture,
-      signal,
-    );
+    if (plan.chainsFrom) {
+      const previousFile = await findTakeFile(takesFolder, plan.chainsFrom.takeId);
+      if (!previousFile) {
+        throw new Error(
+          `The approved video of ${plan.chainsFrom.title} is missing. Make it again first.`,
+        );
+      }
+      await saveLastFrame(
+        previousFile,
+        plan.chainsFrom.frames,
+        picture,
+        { height: TAKE_HEIGHT, width: TAKE_WIDTH },
+        signal,
+      );
+    } else {
+      await saveStill(
+        {
+          crop: cropOf(plan.shot),
+          framing: plan.shot.framing,
+          height: TAKE_HEIGHT,
+          picture: path.join(folders.pictures, plan.picture),
+          width: TAKE_WIDTH,
+        },
+        picture,
+        signal,
+      );
+    }
     const cache = new Map<string, Clip[]>();
     if (plan.guide) {
       const clips = await cutVoicedLines(cutPart, episodeId, plan.guide.lines, cache, signal);
@@ -260,11 +277,12 @@ export const createTakeMaker = ({
   ): Promise<void> => {
     const workDir = await newTakeWorkFolder(connected.takesFolder);
     try {
-      const media = await prepareMedia(episodeId, plan, workDir, signal);
+      const media = await prepareMedia(connected.takesFolder, episodeId, plan, workDir, signal);
       const log = await newLogFile(folders.logs);
       const result = await connected.engine.make(
         {
           ...(media.audio ? { audio: media.audio } : {}),
+          ...(plan.imagePromptMode === "SE" ? { endPicture: media.picture } : {}),
           frames: media.frames,
           picture: media.picture,
           prompt: plan.prompt,

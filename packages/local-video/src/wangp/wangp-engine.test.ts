@@ -182,6 +182,14 @@ describe("the WanGP engine", () => {
     expect(settings).toHaveProperty("audio_scale", 1);
   });
 
+  it("locks the end frame with SE when endPicture is set", async () => {
+    const { made, note } = await start("ok", { ...JOB, endPicture: JOB.picture });
+    await made;
+    const { settings } = await note();
+    expect(settings).toHaveProperty("image_prompt_type", "SE");
+    expect(settings).toHaveProperty("image_end", JOB.picture);
+  });
+
   it.each([
     ["skip", "The start image is missing"],
     ["memory", "ran out of memory"],
