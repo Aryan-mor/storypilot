@@ -11,7 +11,7 @@ const listTopics = () => TOPICS.map((topic) => ({ title: HELP_TOPICS[topic].titl
 
 /** Sent to every agent when it connects, so it stays short. */
 export const INSTRUCTIONS = `StoryPilot makes story videos for Instagram and YouTube: project > story > episode > script > pictures > voice > video > post. Characters and places are in one library.
-Before you start, read help_get with the topics workflow and approvals. Topics: ${TOPICS.join(", ")}.
+Before you start, read help_get with the topics workflow and approvals. Before you write a script, a cover or a shot prompt, load the enabled helper skills of its category (topic helperSkills). Topics: ${TOPICS.join(", ")}.
 The approve tools approve for real and the publish tools post for real: use them only when the user asked. Drawing, recording and AI writing spend the user's credits. Long work returns at once: watch it with the status tool it names.
 Where a tool description says that the user does something in the app, you can also do it with a tool when the user asked you to, except for keys, sign-ins, plugins, connections and lifting a warning.`;
 

@@ -6,6 +6,17 @@ import { MOVEMENT_RULES } from "@packages/core/takes/write-movements";
  * code: change it in the same change as the behaviour.
  */
 export const HELP_TOPICS = {
+  helperSkills: {
+    title: "Helper skills: production know-how to load before you write",
+    text: `Helper skills are named, reusable rules and guides of the way these videos are made: a hook, pacing, the ending question, covers, continuity, wardrobe, vehicles, shot prompts, Google Flow, and how to write and translate. The app's own writer, the checks of the import and you all use the same ones.
+Before you write a script, a cover or a shot prompt, load the enabled skills of the category that fits, and follow them:
+1. helperSkills_list with the storyId of the episode's story, enabledOnly true and a category: script, hook, cover, wardrobe, sequence, image-provider, voice or subtitles. For a whole script load script, hook, wardrobe, sequence and subtitles. For a cover, cover. For a translation, subtitles. When a picture service refuses something, image-provider.
+2. helperSkills_get with each slug to read its markdown body.
+Built-in skills ship with the app, are read only and have a version. The user can switch them off for all stories or for one story (helperSkills_setEnabled, with storyId for one story; enabled null makes a story follow all stories again). The user's own skills are made with helperSkills_create, changed with helperSkills_update and removed with helperSkills_delete, for all stories or for one (storyId). Make or change a skill only when the user asked.
+The app puts the enabled skills of the right categories into the messages of its own writer (scripts_write, scripts_change, scripts_rewriteVersion), where they do not override its rules.
+Checks of the import: scripts_importSequences returns warnings from the built-in skills that are on for the story: a silent stretch over 4 seconds (pacing), a first spoken line after 3 seconds or no dialogue of a character in the first 15 seconds (hook), and clothes or state that contradict each other in one sequence (wardrobe). A warning never stops the import. Fix what it names and import again.
+Cover plan: covers_get reads the plan of an episode with the template of the series (1080x1920, key content in the centred 1080x1080 safe zone), covers_save saves one image prompt, a headline of 3 to 6 words and the badge for each language of the story. The app does not draw the finished cover picture yet: use the plan to make it.`,
+  },
   parts: {
     title: "What the parts are",
     text: `project: a folder for stories. Its videos go to the channels chosen for it.

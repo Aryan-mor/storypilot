@@ -809,6 +809,111 @@ describe("languages of a story", () => {
   });
 });
 
+describe("helper skills", () => {
+  interface Skill {
+    enabled: boolean;
+    slug: string;
+    source: string;
+  }
+
+  const storyIdOf = async (): Promise<string> => {
+    const stories = await app.ok<{ id: string; projectId: string }[]>("stories_list", {});
+    return stories.find(({ projectId }) => projectId === story.projectId)?.id ?? "";
+  };
+
+  it("lists, reads, writes and switches skills for one story", async () => {
+    const storyId = await storyIdOf();
+    const builtIn = await app.ok<Skill[]>("helperSkills_list", { category: "hook", storyId });
+    expect(builtIn).toMatchObject([
+      { enabled: true, slug: "hook-first-15-seconds", source: "builtin" },
+    ]);
+    expect(await app.ok("helperSkills_get", { slug: "hook-first-15-seconds" })).toMatchObject({
+      body: expect.stringContaining("0-3 s") as string,
+    });
+
+    const created = await app.ok<Skill>("helperSkills_create", {
+      body: "- Open on a face.",
+      category: "hook",
+      description: "Openings",
+      name: "Face first",
+    });
+    expect(created).toMatchObject({ slug: "face-first", source: "user" });
+    await app.ok("helperSkills_setEnabled", {
+      enabled: false,
+      slug: "hook-first-15-seconds",
+      storyId,
+    });
+    const enabled = await app.ok<Skill[]>("helperSkills_list", {
+      category: "hook",
+      enabledOnly: true,
+      storyId,
+    });
+    expect(enabled.map(({ slug }) => slug)).toEqual(["face-first"]);
+    expect(
+      await app.refused("helperSkills_update", { name: "Mine", slug: "hook-first-15-seconds" }),
+    ).toContain("cannot be changed");
+    await app.ok("helperSkills_update", { body: "- Open on two faces.", slug: "face-first" });
+    await app.ok("helperSkills_delete", { slug: "face-first" });
+    expect(await app.refused("helperSkills_get", { slug: "face-first" })).toBe(
+      "This skill no longer exists",
+    );
+  });
+
+  it("returns warnings from the import and keeps the script, unless the skill is off", async () => {
+    const storyId = await storyIdOf();
+    const sequenceScript = {
+      continuityBible: { newPlaces: [{ description: "A porch", name: "Porch" }] },
+      meta: { ending: "to_be_continued", hook: "She came back.", teaser: "What now?" },
+      sequences: [
+        {
+          characters: [{ clothes: "barefoot in black heels", name: "Sara", position: "left" }],
+          durationSec: 9,
+          lines: [],
+          location: "Porch",
+          sequenceId: "S01",
+          startFrame: "Sara stands on the porch.",
+        },
+      ],
+    };
+    const input = { episodeId: story.episodeId, idea: "Return", sequenceScript };
+    const checksOf = async (): Promise<string[]> => {
+      const { warnings } = await app.ok<{ warnings: { check: string }[] }>(
+        "scripts_importSequences",
+        input,
+      );
+      return warnings.map(({ check }) => check).toSorted();
+    };
+    expect(await checksOf()).toEqual(["first-line-timing", "wardrobe-conflict"]);
+    await app.ok("helperSkills_setEnabled", {
+      enabled: false,
+      slug: "wardrobe-by-story-day",
+      storyId,
+    });
+    expect(await checksOf()).toEqual(["first-line-timing"]);
+  });
+
+  it("saves a cover plan for each language and gives the template", async () => {
+    const { episodeId } = story;
+    expect(await app.ok("covers_get", { episodeId })).toMatchObject({
+      covers: [],
+      missingLanguages: ["en", "fa"],
+      template: { canvas: { height: 1920, width: 1080 } },
+    });
+    await app.ok("covers_save", {
+      episodeId,
+      headline: "She came back tonight",
+      imagePrompt: "A woman in shock. No text.",
+    });
+    expect(await app.ok("covers_get", { episodeId })).toMatchObject({
+      covers: [{ badge: "Ep 1", language: "en" }],
+      missingLanguages: ["fa"],
+    });
+    expect(
+      await app.refused("covers_save", { episodeId, headline: "Too short", imagePrompt: "x" }),
+    ).toContain("Use 3 to 6 words for the headline");
+  });
+});
+
 describe("help", () => {
   it("is offered to an agent that connects, topic by topic", async () => {
     expect(app.client.getInstructions()).toContain("help_get");
@@ -839,7 +944,7 @@ describe("help", () => {
       ...tools.map(({ description }) => description ?? ""),
     ].join(" ");
     const mentioned = written.match(
-      /\b(?:characters|episodes|help|localVideo|looks|pictures|places|projects|publish|scripts|stories|storyboard|tabgate|takes|video|voice|worlds|writing)_[a-zA-Z]+/g,
+      /\b(?:characters|covers|episodes|help|helperSkills|localVideo|looks|pictures|places|projects|publish|scripts|stories|storyboard|tabgate|takes|video|voice|worlds|writing)_[a-zA-Z]+/g,
     );
     expect([...new Set(mentioned)].filter((name) => !names.has(name))).toEqual([]);
   });
