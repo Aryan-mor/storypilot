@@ -195,6 +195,7 @@ export const createRenderQueue = ({
   let lastTemperatureC: number | null = null;
   let startedAt: number | null = null;
   let stoppedByUser = false;
+  let mustCoolBeforeNext = false;
   const wasStopped = (): boolean => stoppedByUser;
   let cancel: (() => void) | undefined;
 
@@ -222,9 +223,26 @@ export const createRenderQueue = ({
     onChange?.(snapshot());
   };
 
-  const waitForTakeIdle = async (signal: AbortSignal): Promise<void> => {
+  const recordTemp = (summary: RunSummary, temp: number | null): number | null => {
+    if (temp !== null) {
+      lastTemperatureC = temp;
+      summary.maxTempC = summary.maxTempC === null ? temp : Math.max(summary.maxTempC, temp);
+    }
+    return temp;
+  };
+
+  const waitForTakeIdle = async (signal: AbortSignal, summary: RunSummary): Promise<void> => {
+    let lastTempCheck = now();
     while (takes.state().state === "making") {
       await sleep(Math.min(pollMs, 50), signal);
+      if (now() - lastTempCheck >= pollMs) {
+        lastTempCheck = now();
+        const temp = recordTemp(summary, await readTempC());
+        // Remember peak heat across the render even if it cools slightly before finishing.
+        if (temp !== null && temp >= options.coolStartTempC) {
+          mustCoolBeforeNext = true;
+        }
+      }
     }
   };
 
@@ -239,12 +257,13 @@ export const createRenderQueue = ({
   };
 
   const coolIfNeeded = async (summary: RunSummary, signal: AbortSignal): Promise<boolean> => {
-    const temp = await readTempC();
-    if (temp !== null) {
-      lastTemperatureC = temp;
-      summary.maxTempC = summary.maxTempC === null ? temp : Math.max(summary.maxTempC, temp);
+    const temp = recordTemp(summary, await readTempC());
+    const wasHot = mustCoolBeforeNext;
+    mustCoolBeforeNext = false;
+    if (temp === null) {
+      return true;
     }
-    if (temp === null || temp < options.coolStartTempC) {
+    if (wasHot ? temp <= options.coolResumeTempC : temp < options.coolStartTempC) {
       return true;
     }
     summary.coolingPauses += 1;
@@ -254,17 +273,12 @@ export const createRenderQueue = ({
     const maxWaitMs = options.maxCoolWaitMinutes * 60_000;
     while (now() - coolStart < maxWaitMs) {
       await sleep(pollMs, signal);
-      const nextTemp = await readTempC();
-      if (nextTemp !== null) {
-        lastTemperatureC = nextTemp;
-        summary.maxTempC =
-          summary.maxTempC === null ? nextTemp : Math.max(summary.maxTempC, nextTemp);
-        if (nextTemp <= options.coolResumeTempC) {
-          summary.coolingSeconds += Math.round((now() - coolStart) / 1000);
-          runState = "running";
-          emit();
-          return true;
-        }
+      const nextTemp = recordTemp(summary, await readTempC());
+      if (nextTemp !== null && nextTemp <= options.coolResumeTempC) {
+        summary.coolingSeconds += Math.round((now() - coolStart) / 1000);
+        runState = "running";
+        emit();
+        return true;
       }
     }
     summary.coolingSeconds += Math.round((now() - coolStart) / 1000);
@@ -353,7 +367,7 @@ export const createRenderQueue = ({
     if (!result.ok) {
       return { approved: false, reason: result.problem };
     }
-    await waitForTakeIdle(signal);
+    await waitForTakeIdle(signal, summary);
     const state = takes.state();
     if (state.state === "failed") {
       return { approved: false, reason: state.problem };
@@ -495,6 +509,7 @@ export const createRenderQueue = ({
     const start = now();
     startedAt = start;
     stoppedByUser = false;
+    mustCoolBeforeNext = false;
     runState = "running";
     const summary: RunSummary = {
       afterActionTaken: "nothing",

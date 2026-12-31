@@ -255,6 +255,63 @@ describe("render queue", () => {
     expect(summary?.maxTempC).toBe(85);
   }, 30_000);
 
+  it("polls GPU temperature during a render and cools before the next clip if it spiked", async () => {
+    await prepareEpisode();
+    // Clip 1 starts cool (60 C), spikes to 88 C mid-render, drops to 76 C before clip 2, then cools to 69 C.
+    const readings: number[] = [];
+    let attempt = 0;
+    let clock = 0;
+    let beforeNextChecks = 0;
+    const queue = createRenderQueue({
+      countdownSeconds: 0,
+      db: env.db,
+      isSendingPost: () => false,
+      now: () => clock,
+      pollMs: 5000,
+      power: makePower(),
+      qualityCheck: () => {
+        attempt += 1;
+        return Promise.resolve(attempt === 1 ? { ok: false, reason: "retry" } : { ok: true });
+      },
+      readTempC: () => {
+        let val: number;
+        if (attempt === 0 && takes.state().state !== "making") {
+          val = 60;
+        } else if (takes.state().state === "making") {
+          val = attempt === 0 ? 88 : 65;
+        } else {
+          const coolTemps = [76, 74, 69];
+          val = coolTemps[beforeNextChecks] ?? 69;
+          beforeNextChecks += 1;
+        }
+        readings.push(val);
+        return Promise.resolve(val);
+      },
+      sleep: (ms) => {
+        clock += ms === 50 ? 5000 : ms;
+        return new Promise((resolve) => {
+          setTimeout(resolve, 1);
+        });
+      },
+      takes,
+      video,
+    });
+    queue.add({ episodeId: env.episode.id, languages: ["en"] });
+    queue.setOptions({ coolResumeTempC: 70, coolStartTempC: 85 });
+    queue.start({ autoApprove: true });
+    await vi.waitFor(
+      () => {
+        expect(queue.status().state).toBe("idle");
+      },
+      { interval: 20, timeout: 15_000 },
+    );
+    const summary = queue.summary();
+    expect(summary?.maxTempC).toBe(88);
+    expect(summary?.coolingPauses).toBe(1);
+    expect(summary?.autoApprovedShots).toBe(1);
+    expect(beforeNextChecks).toBeGreaterThanOrEqual(3);
+  }, 30_000);
+
   it("retries failed quality checks and skips after-queue action on recent input", async () => {
     await prepareEpisode();
     idleSeconds = 30;
