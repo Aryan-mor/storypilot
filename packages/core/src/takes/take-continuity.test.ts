@@ -4,9 +4,11 @@ import type { SavedShot } from "@packages/db/scripts/query";
 import { shotIdSchema } from "@packages/db/scripts/script-id";
 import {
   canMergeTalkingShots,
+  checkFixedPositions,
   checkTalkingPicture,
   isClosedOrKissingPicture,
   planShotContinuity,
+  splitSequenceDuration,
   type ContinuityShot,
 } from "./take-continuity";
 
@@ -87,6 +89,69 @@ describe("take continuity", () => {
 
     expect(checkTalkingPicture("A couple in a passionate kiss")).toContain("kissing");
     expect(checkTalkingPicture("A woman standing by the window")).toBeNull();
+    expect(isClosedOrKissingPicture("Victoria presses her lips firmly onto Damon's")).toBe(true);
+    expect(isClosedOrKissingPicture("Olivia has her lips tightly closed")).toBe(true);
+    expect(isClosedOrKissingPicture("Two people with lips sealed")).toBe(true);
+  });
+
+  it("detects swapped left/right positions inside the same continuous group", () => {
+    const ok = checkFixedPositions([
+      {
+        characters: [
+          { name: "Olivia", position: "left" },
+          { name: "Victoria", position: "right" },
+        ],
+        groupKey: "1",
+        sequenceId: "S01",
+      },
+      {
+        characters: [
+          { name: "Olivia", position: "left" },
+          { name: "Victoria", position: "right" },
+        ],
+        groupKey: "1",
+        sequenceId: "S03",
+      },
+      {
+        characters: [
+          { name: "Victoria", position: "left" },
+          { name: "Damon", position: "right" },
+        ],
+        groupKey: "2",
+        sequenceId: "S10",
+      },
+    ]);
+    expect(ok).toEqual([]);
+
+    const swapped = checkFixedPositions([
+      {
+        characters: [
+          { name: "Olivia", position: "left" },
+          { name: "Victoria", position: "right" },
+        ],
+        groupKey: "1",
+        sequenceId: "S01",
+      },
+      {
+        characters: [
+          { name: "Victoria", position: "left" },
+          { name: "Olivia", position: "right" },
+        ],
+        groupKey: "1",
+        sequenceId: "S02",
+      },
+    ]);
+    expect(swapped).toEqual([
+      { character: "Victoria", from: "right", sequenceId: "S02", to: "left" },
+      { character: "Olivia", from: "left", sequenceId: "S02", to: "right" },
+    ]);
+  });
+
+  it("splits continuous durations longer than the clip limit into balanced parts", () => {
+    expect(splitSequenceDuration(8.5, 10)).toEqual([8.5]);
+    expect(splitSequenceDuration(12.5, 10)).toEqual([6.25, 6.25]);
+    expect(splitSequenceDuration(25, 10)).toEqual([8.333, 8.333, 8.334]);
+    expect(splitSequenceDuration(0, 10)).toEqual([]);
   });
 
   it("flags split talking clips of the same frame that fit inside the length limit", () => {

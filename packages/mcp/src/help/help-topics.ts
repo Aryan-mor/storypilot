@@ -56,7 +56,7 @@ Withdraws approval:
 - a new picture of a sheet or place, drawn or chosen, needs approval again. A new identity sheet also withdraws the outfit sheets of that character, and they must be drawn again from it. A new place picture also withdraws the places that changed from it.
 - a new description or kind of a character, a new outfit or reference picture of a look, a new description of a place.
 - a new style of a world, or new words or a new outfit picture of a kind.
-- any change of a script (scripts_save, scripts_saveShot, scripts_change, scripts_write, scripts_setEnding, scripts_setVote) withdraws the script, and the lines of the other languages must be read and approved again.
+- any change of a script (scripts_save, scripts_saveShot, scripts_importSequences, scripts_change, scripts_write, scripts_setEnding, scripts_setVote) withdraws the script, and the lines of the other languages must be read and approved again.
 - scripts_saveVersion withdraws the lines of that language.
 A shot keeps its picture and approval while its words and references stay the same. A recording stays while its words and voices stay the same. An episode keeps using the sheets and place pictures that its shots were drawn from, until storyboard_takeSheet or storyboard_takePlace.`,
   },
@@ -110,7 +110,8 @@ scripts_setShotMovement sets the one small movement of a shot. takes_writeMoveme
 Rules for a movement:
 ${MOVEMENT_RULES}
 stories_setSpeech sets, for each language of the story, if the video model speaks by itself (model) or if the lips follow the approved recording (recording), and which language is heard. stories_getSpeech reads it.
-takes_status shows every shot's kind, movement, prompt, waitingFor reasons and saved takes. takes_make makes one short video (omit language for shared shots, omit seed for a fresh seed on retry). takes_view extracts start, middle and end frames to inspect before approving. takes_approve approves a take (only when the user asked), takes_delete removes one, and takes_stop stops the running job.`,
+takes_status shows every shot's kind, movement, prompt, waitingFor reasons and saved takes. takes_make makes one short video (omit language for shared shots, omit seed for a fresh seed on retry). takes_view extracts start, middle and end frames to inspect before approving. takes_approve approves a take (only when the user asked), takes_delete removes one, and takes_stop stops the running job.
+scripts_importSequences imports a sequence-based script JSON (one sequence = one continuous shot), splitting sequences over 10 seconds into chained clips sharing the same start frame, checking fixed left/right character positions, and rejecting talking sequences that start on a kissing or closed-mouth pose.`,
   },
   localVideo: {
     title: "Videos made from pictures on this computer",

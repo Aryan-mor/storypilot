@@ -136,7 +136,9 @@ const fastPaceRules = (): string => `Rules for fast-paced dramatic episodes (gol
 - Reserve motion "punch_in" for sharp shock or reveal beats, and optionally set sfx (${SFX_KINDS.join(", ")}) on key beats.`;
 
 const videoShotRules = (): string => `Rules for video episodes:
-- Each shot becomes a short video clip made from its approved picture, at most 10 seconds long.
+- One sequence equals one continuous shot. Each clip made from its approved picture is at most 10 seconds long.
+- When a sequence exceeds 10 seconds, split it into chained clips that share the same picture and chain each next clip from the previous clip's exact last frame.
+- Keep each character's left, center, or right screen position fixed within a continuous scene or sequence.
 - Keep every shot short (about 2 to 6 seconds) with 1 or 2 short lines, never long speeches.
 - Keep a talking shot as one clip whenever it fits within 10 seconds instead of splitting it across clips of the same picture.
 - Never start or end a talking shot on a kissing or closed-mouth picture; use a separated, speaking-ready picture or make it a silent shot.

@@ -29,6 +29,7 @@ import { resolveLooks } from "./known-looks";
 import { readKnownPlaces, resolvePlaces } from "./known-places";
 import { MAX_IDEA_LENGTH, OPTION_COUNT, TEXT_LENGTHS } from "./script-limits";
 import { createScriptSchema } from "./script-schema";
+import { convertSequenceScript, sequenceScriptSchema } from "./sequence-import";
 import { sourceLanguage } from "./spoken-script";
 
 export const scriptSchema = createScriptSchema({
@@ -237,6 +238,55 @@ export const SCRIPT_COMMANDS = {
         teaser: closing ? teaser : "",
       });
       return findScriptVersion(db, episodeId, language) ?? null;
+    },
+  }),
+  "scripts.importSequences": defineCommand({
+    description:
+      "Import a sequence-based script JSON into an episode (one sequence = one continuous shot). Sequences longer than the local video limit split automatically into chained clips sharing the same start frame. Validates fixed left/right character positions within each continuous block and rejects talking sequences starting on a kissing or closed-mouth pose. Silent sequences (0 lines) are allowed. Saves the script and returns the saved script with clip split metadata.",
+    effect: "delete",
+    input: z.object({
+      episodeId: episodeIdSchema,
+      idea: z.string().trim().min(1).max(MAX_IDEA_LENGTH).describe("What happens in the episode"),
+      language: languageSchema
+        .optional()
+        .describe("The language of the spoken lines. Left out, the original language of the story"),
+      sequenceScript: sequenceScriptSchema,
+    }),
+    run: ({ db }, { episodeId, idea, language, sequenceScript }) => {
+      const original = mustOriginalLanguage(storyOfEpisode(db, episodeId));
+      if (language !== undefined && language !== original) {
+        throw new Error("The script is written in the original language of the story");
+      }
+      const cast = readCast(db, episodeId);
+      const byName = new Map(
+        [...cast.values()].map((member) => [member.name.trim().toLowerCase(), member.id]),
+      );
+      const converted = convertSequenceScript(sequenceScript, (name) => {
+        const id = byName.get(name.trim().toLowerCase());
+        if (!id) {
+          throw new Error(`Character "${name}" is not in this episode`);
+        }
+        return id;
+      });
+      const resolved = resolveLooks(
+        cast,
+        resolvePlaces(readKnownPlaces(db, episodeId), converted.script),
+      );
+      keepScript(db, episodeId, { ending: resolved.ending, idea, language: original }, resolved);
+      const saved = readScript(db, episodeId);
+      const savedShots = saved.script?.scenes.flatMap(({ shots }) => shots) ?? [];
+      const persianLines = converted.persianLines.flatMap(
+        ({ position, shotIndex, style, text }) => {
+          const shot = savedShots[shotIndex];
+          return shot ? [{ position, shotId: shot.id, style, text }] : [];
+        },
+      );
+      return {
+        ...saved,
+        clips: converted.clips,
+        ctaLine: converted.ctaLine,
+        persianLines,
+      };
     },
   }),
 };

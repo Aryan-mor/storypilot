@@ -146,6 +146,7 @@ describe("the tools", () => {
       ["scripts_setClosing", false, false],
       ["scripts_getVersion", true, false],
       ["scripts_saveVersion", false, false],
+      ["scripts_importSequences", false, true],
       ["storyboard_get", true, false],
       ["voice_chooseNarrator", false, false],
       ["voice_get", true, false],

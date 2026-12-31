@@ -22,11 +22,26 @@ export interface ShotContinuity {
   mode: ImagePromptMode;
 }
 
+/** Screen side assigned to a character within a continuous sequence or shot. */
+export type ScreenPosition = "center" | "left" | "right";
+
+export interface PositionedCharacter {
+  name: string;
+  position: ScreenPosition;
+}
+
+export interface FixedPositionIssue {
+  character: string;
+  from: ScreenPosition;
+  sequenceId: string;
+  to: ScreenPosition;
+}
+
 export const CLOSED_OR_KISSING_PICTURE_MESSAGE =
   "A talking clip cannot start or end on a closed-mouth or kissing picture. Use a separated, speaking-ready picture or switch this shot to silent.";
 
 const CLOSED_OR_KISSING_PATTERN =
-  /\b(?:kiss(?:es|ing|ed)?|lips\s+(?:pressed|closed|shut|sealed|together)|mouths?\s+(?:closed|shut|sealed)|closed[- ]mouth)\b/i;
+  /\b(?:kiss(?:es|ing|ed)?|lips\s+(?:pressed|closed|shut|sealed|together|tightly\s+closed)|mouths?\s+(?:closed|shut|sealed|tightly\s+closed)|closed[- ]mouth|presses?\s+(?:her|his|their)\s+lips)\b/i;
 
 /** True when a picture description shows a kiss or closed/pressed lips unsuitable as talking endpoints. */
 export const isClosedOrKissingPicture = (description: string): boolean =>
@@ -35,6 +50,63 @@ export const isClosedOrKissingPicture = (description: string): boolean =>
 /** Returns a problem message when a talking clip would start or end on a kissing or closed-mouth picture. */
 export const checkTalkingPicture = (pictureDescription: string): string | null =>
   isClosedOrKissingPicture(pictureDescription) ? CLOSED_OR_KISSING_PICTURE_MESSAGE : null;
+
+/**
+ * Checks that no character swaps left/center/right position across shots in the same group.
+ * Groups are keyed by scene/location continuity (caller passes `groupKey` per continuous block).
+ */
+export const checkFixedPositions = (
+  shots: readonly {
+    characters: readonly PositionedCharacter[];
+    groupKey: string;
+    sequenceId: string;
+  }[],
+): FixedPositionIssue[] => {
+  const seen = new Map<string, Map<string, ScreenPosition>>();
+  const issues: FixedPositionIssue[] = [];
+  for (const shot of shots) {
+    let group = seen.get(shot.groupKey);
+    if (!group) {
+      group = new Map<string, ScreenPosition>();
+      seen.set(shot.groupKey, group);
+    }
+    for (const { name, position } of shot.characters) {
+      const key = name.trim().toLowerCase();
+      if (key === "") {
+        continue;
+      }
+      const previous = group.get(key);
+      if (previous !== undefined && previous !== position) {
+        issues.push({ character: name, from: previous, sequenceId: shot.sequenceId, to: position });
+      } else if (previous === undefined) {
+        group.set(key, position);
+      }
+    }
+  }
+  return issues;
+};
+
+/** Splits a continuous sequence duration into balanced clip lengths, each at most `maxSeconds`. */
+export const splitSequenceDuration = (
+  durationSec: number,
+  maxSeconds = MAX_TAKE_SECONDS,
+): number[] => {
+  if (durationSec <= 0) {
+    return [];
+  }
+  if (durationSec <= maxSeconds) {
+    return [durationSec];
+  }
+  const count = Math.ceil(durationSec / maxSeconds);
+  const each = Number((durationSec / count).toFixed(3));
+  const result = Array.from({ length: count }, () => each);
+  const last = result[count - 1];
+  if (last !== undefined) {
+    const used = each * (count - 1);
+    result[count - 1] = Number((durationSec - used).toFixed(3));
+  }
+  return result;
+};
 
 const sameCrop = (a: SavedShot, b: SavedShot): boolean =>
   a.framing === b.framing &&
