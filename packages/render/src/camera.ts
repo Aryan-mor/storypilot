@@ -177,12 +177,12 @@ export const videoShotFilter = (
       : [];
   const looks = options.flashback ? [FLASHBACK_LOOK] : [];
   return [
+    "setpts=PTS-STARTPTS",
     `scale=${size}:force_original_aspect_ratio=increase:flags=lanczos:out_range=tv`,
     `crop=${size}`,
     "format=yuv444p",
     ...move,
     ...looks,
-    "tpad=stop_mode=clone:stop_duration=10",
     "format=yuv420p",
     "setsar=1",
   ].join(",");

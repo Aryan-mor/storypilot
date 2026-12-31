@@ -3,6 +3,7 @@ import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { videoShotFilter } from "./camera";
 import type { Clip } from "./clip";
 import { runFfmpeg } from "./ffmpeg";
 import { SAMPLE_RATE } from "./format";
@@ -139,5 +140,112 @@ describe.skipIf(!hasFfmpeg)("renderReel", () => {
       output,
     ];
     expect(spawnSync("ffprobe", probe, { encoding: "utf8" }).stdout.trim()).toBe("1080,1920,24/1");
+    const countProbe = [
+      "-v",
+      "error",
+      "-select_streams",
+      "v",
+      "-show_entries",
+      "frame=pict_type",
+      "-of",
+      "csv=p=0",
+      output,
+    ];
+    const frames = spawnSync("ffprobe", countProbe, { encoding: "utf8" }).stdout.match(/[IPB]/g);
+    const expected = buildTimeline(
+      reel.shots.map(() => [1]),
+      1,
+      undefined,
+      { fps: 24 },
+    ).totalFrames;
+    expect(frames).toHaveLength(expected);
+  }, 120_000);
+
+  it("never appends blind tpad freeze-padding to video shot filters", () => {
+    const filter = videoShotFilter("static", 48);
+    expect(filter).not.toContain("tpad");
+    expect(filter).toContain("setpts=PTS-STARTPTS");
+  });
+
+  it("rejects a video shot shorter than its timeline window instead of padding", async () => {
+    const shortClip = path.join(folder, "short.mp4");
+    await runFfmpeg([
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=navy:s=704x1280:r=24",
+      "-t",
+      "0.5",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "ultrafast",
+      "-pix_fmt",
+      "yuv420p",
+      shortClip,
+    ]);
+    const image = path.join(folder, "picture.png");
+    reel = {
+      card: { title: "To be continued" },
+      fps: 24,
+      language: "en",
+      shots: [{ image, lines: ["One"], motion: "static", video: shortClip }],
+      subtitleStyle: "band",
+    };
+    await expect(render({})).rejects.toThrow(/shorter than required/);
+  }, 60_000);
+
+  it("does not duplicate frame 0 when concatenating moving video pieces", async () => {
+    const movingClip = path.join(folder, "moving.mp4");
+    await runFfmpeg([
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc=size=176x320:rate=24:duration=3",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "ultrafast",
+      "-pix_fmt",
+      "yuv420p",
+      movingClip,
+    ]);
+    const image = path.join(folder, "picture.png");
+    reel = {
+      card: { title: "To be continued" },
+      fps: 24,
+      language: "en",
+      shots: [{ image, lines: ["One"], motion: "static", video: movingClip }],
+      subtitleStyle: "band",
+    };
+    await render({});
+    const output = path.join(folder, "video.mp4");
+    const raw = await runFfmpeg([
+      "-v",
+      "error",
+      "-i",
+      output,
+      "-frames:v",
+      "3",
+      "-vf",
+      "scale=64:64",
+      "-f",
+      "rawvideo",
+      "-pix_fmt",
+      "gray",
+      "pipe:1",
+    ]);
+    const size = 64 * 64;
+    const meanDiff = (a: number, b: number): number => {
+      let total = 0;
+      for (let i = 0; i < size; i += 1) {
+        total += Math.abs((raw[a * size + i] ?? 0) - (raw[b * size + i] ?? 0));
+      }
+      return total / size;
+    };
+    const diff01 = meanDiff(0, 1);
+    const diff12 = meanDiff(1, 2);
+    expect(diff01).toBeGreaterThan(0.1);
+    expect(diff01).toBeGreaterThan(diff12 * 0.5);
   }, 120_000);
 });

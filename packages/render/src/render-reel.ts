@@ -1,5 +1,7 @@
+import { execFile } from "node:child_process";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { promisify } from "node:util";
 import { audioDirOf, sfxPath } from "./audio";
 import { cardFilter, shotFilter, videoCardFilter, videoShotFilter } from "./camera";
 import { cardDocument } from "./card";
@@ -60,12 +62,51 @@ const videoArgs = (fps: number): string[] => [
 ];
 /** The same quality for every frame, or a slow camera flickers and each keyframe flashes. */
 const EVEN_QUALITY = "ipratio=1:pbratio=1:mbtree=0:keyint=1200";
+/** Without B-frames, which come out softer and can offset concat start timestamps. */
+const NO_BFRAMES = `${EVEN_QUALITY}:bframes=0`;
 /** Nearly lossless, because the pieces are encoded once more at the end. */
-const PIECE_QUALITY = ["-crf", "12", "-preset", "veryfast", "-x264-params", EVEN_QUALITY];
-/** Without B-frames, which come out softer than the frames around them. */
-const FINAL_PARAMS = ["-x264-params", `${EVEN_QUALITY}:bframes=0`, "-movflags", "+faststart"];
+const PIECE_QUALITY = ["-crf", "12", "-preset", "veryfast", "-x264-params", NO_BFRAMES];
+const FINAL_PARAMS = ["-x264-params", NO_BFRAMES, "-movflags", "+faststart"];
 const FINAL_QUALITY = ["-crf", "18", "-preset", "medium", ...FINAL_PARAMS];
 const FINAL_AUDIO = ["-c:a", "aac", "-b:a", "192k", "-ar", String(SAMPLE_RATE)];
+
+const runProcess = promisify(execFile);
+
+const probeDuration = async (
+  file: string,
+  entry: readonly string[],
+  signal: AbortSignal,
+): Promise<number> => {
+  const { stdout } = await runProcess(
+    "ffprobe",
+    ["-v", "error", ...entry, "-of", "csv=p=0", file],
+    { signal, windowsHide: true },
+  );
+  const value = Number.parseFloat(stdout.trim());
+  return Number.isFinite(value) ? value : 0;
+};
+
+const mustCoverFrames = async (piece: Piece, fps: number, signal: AbortSignal): Promise<void> => {
+  if (!piece.video || piece.isCard) {
+    return;
+  }
+  const streamDuration = await probeDuration(
+    piece.video,
+    ["-select_streams", "v:0", "-show_entries", "stream=duration"],
+    signal,
+  );
+  const available =
+    streamDuration > 0
+      ? streamDuration
+      : await probeDuration(piece.video, ["-show_entries", "format=duration"], signal);
+  const required = piece.frames / fps;
+  // Allow only half a frame of container rounding tolerance; never freeze-pad short clips.
+  if (available < required - 0.5 / fps) {
+    throw new Error(
+      `Video shot ${path.basename(piece.video)} is ${available.toFixed(2)}s, shorter than required ${required.toFixed(2)}s (${String(piece.frames)} frames at ${String(fps)} fps)`,
+    );
+  }
+};
 
 const clipSeconds = ({ samples }: Clip): number => samples.length / SAMPLE_RATE;
 
@@ -131,13 +172,14 @@ const inputArgsOf = ({ image, isCard, video }: Piece, fps: number): string[] => 
   return ["-framerate", String(fps), "-i", image];
 };
 
-const renderPiece = (
+const renderPiece = async (
   piece: Piece,
   fps: number,
   cwd: string,
   signal: AbortSignal,
-): Promise<Buffer> =>
-  runFfmpeg(
+): Promise<Buffer> => {
+  await mustCoverFrames(piece, fps, signal);
+  return runFfmpeg(
     [
       ...inputArgsOf(piece, fps),
       ...["-vf", piece.filter, "-frames:v", String(piece.frames)],
@@ -145,6 +187,7 @@ const renderPiece = (
     ],
     { cwd, signal },
   );
+};
 
 /** One failed piece stops the others. Ends only when no piece is being made. */
 const renderPieces = async (
@@ -302,9 +345,10 @@ const finish = async (
   const theme = music ? ["-stream_loop", "-1", "-i", path.resolve(music)] : [];
   const sfxInputs = sfx.flatMap(({ file }) => ["-i", file]);
   const texts = ["subtitles.ass", "card.ass"].map((file) => `ass=filename=${file}:fontsdir=fonts`);
-  const filter = `[0:v]${texts.join(",")}[picture];${soundFilter(seconds, music !== undefined, sfx)}`;
+  // Reset concat PTS to 0 before CFR muxing so frame 0 is never duplicated (+1 frame shift).
+  const filter = `[0:v]setpts=PTS-STARTPTS,${texts.join(",")}[picture];${soundFilter(seconds, music !== undefined, sfx)}`;
   const streams = ["-map", "[picture]", "-map", "[sound]", "-t", String(seconds)];
-  const encoding = [...videoArgs(fps), ...FINAL_QUALITY, ...FINAL_AUDIO];
+  const encoding = ["-fps_mode", "cfr", ...videoArgs(fps), ...FINAL_QUALITY, ...FINAL_AUDIO];
   await runFfmpeg(
     [
       ...picture,
