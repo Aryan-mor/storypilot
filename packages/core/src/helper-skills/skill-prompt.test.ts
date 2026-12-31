@@ -46,7 +46,7 @@ it("tells the writer the enabled skills of the script categories before the rule
   expect(skills).toContain("Hook: the first 15 seconds");
   expect(skills).toContain("Wardrobe by story day");
   expect(skills).not.toContain("Cover: one face");
-  expect(skills).not.toContain("Google Flow and minors");
+  expect(skills).not.toContain("Google Flow: minors");
 
   for (const prompt of [
     writePrompt({ ...BRIEF, skills }, null),

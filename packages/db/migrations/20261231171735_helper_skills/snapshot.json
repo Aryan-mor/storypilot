@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "fb249d9f-c14f-455e-8725-307e439469f9",
-  "prevIds": ["be5c7d41-1faa-4e18-8870-6d23efd3c579"],
+  "id": "292a3a35-3e04-4554-89b8-310f289b3ebb",
+  "prevIds": ["6c8c5ebd-ca29-44cf-9d5d-fb7be9f278a3"],
   "ddl": [
     {
       "name": "character_voices",
@@ -141,10 +141,6 @@
       "entityType": "tables"
     },
     {
-      "name": "flow_refusals",
-      "entityType": "tables"
-    },
-    {
       "name": "picture_queue",
       "entityType": "tables"
     },
@@ -193,16 +189,6 @@
       "name": "voice",
       "type": "text",
       "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "characters",
-      "name": "age",
-      "type": "integer",
-      "notNull": false,
       "autoincrement": false,
       "default": null,
       "generated": null,
@@ -2189,26 +2175,6 @@
       "entityType": "columns"
     },
     {
-      "table": "flow_refusals",
-      "name": "episode_id",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "flow_refusals",
-      "name": "key",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
       "table": "picture_queue",
       "name": "episode_id",
       "type": "text",
@@ -3494,17 +3460,6 @@
       "entityType": "fks"
     },
     {
-      "table": "flow_refusals",
-      "name": "fk_flow_refusals_episode_id_episodes_id_fk",
-      "columns": ["episode_id"],
-      "tableTo": "episodes",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "nameExplicit": false,
-      "entityType": "fks"
-    },
-    {
       "table": "picture_queue",
       "name": "fk_picture_queue_episode_id_episodes_id_fk",
       "columns": ["episode_id"],
@@ -3666,13 +3621,6 @@
     {
       "table": "episode_pictures",
       "name": "episode_pictures_pk",
-      "columns": ["episode_id", "key"],
-      "nameExplicit": false,
-      "entityType": "pks"
-    },
-    {
-      "table": "flow_refusals",
-      "name": "flow_refusals_pk",
       "columns": ["episode_id", "key"],
       "nameExplicit": false,
       "entityType": "pks"
