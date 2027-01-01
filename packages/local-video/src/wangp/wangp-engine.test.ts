@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -10,8 +9,6 @@ import { createWangpEngine } from "./wangp-engine";
 
 const FRAMES = 49;
 const TIMES = { lookAgainMs: 1, waitMs: 5 };
-// The script writes real videos, and CI has no FFmpeg.
-const withFfmpeg = it.skipIf(spawnSync("ffmpeg", ["-version"]).status !== 0);
 
 /** Prints what WanGP prints, and takes what to do from its first argument. */
 const SCRIPT = `
@@ -136,62 +133,56 @@ const isRunning = (pid: number): boolean => {
 };
 
 describe("the WanGP engine", () => {
-  withFfmpeg(
-    "makes a video in its own folder, offline and with its own configuration",
-    async () => {
-      const { log, made, note, progress, work } = await start("ok");
-      const { file, frames } = await made;
-      expect(frames).toBe(FRAMES);
-      expect(path.dirname(file)).toBe(path.join(work, "output"));
+  it("makes a video in its own folder, offline and with its own configuration", async () => {
+    const { log, made, note, progress, work } = await start("ok");
+    const { file, frames } = await made;
+    expect(frames).toBe(FRAMES);
+    expect(path.dirname(file)).toBe(path.join(work, "output"));
 
-      const seen = await note();
-      expect(seen.folder).toBe(wangp);
-      expect(seen.offline).toBe("1");
-      expect(seen.args).toContain("--offline");
-      expect(seen.settings).toEqual(
-        Object.fromEntries<number | string>([
-          ["model_type", "ltx2_25_22B_distilled"],
-          ["prompt", "Medium shot of a woman at a window. She blinks once."],
-          ["image_prompt_type", "S"],
-          ["image_start", JOB.picture],
-          ["resolution", "704x1280"],
-          ["video_length", FRAMES],
-          ["seed", JOB.seed],
-        ]),
-      );
-      expect(seen.config).toHaveProperty("checkpoints_paths", ["ckpts"]);
-      expect(seen.config).toHaveProperty("video_container", "mp4");
-      const own = await readFile(path.join(wangp, "wgp_config.json"), "utf8");
-      expect(own).toContain("mkv");
+    const seen = await note();
+    expect(seen.folder).toBe(wangp);
+    expect(seen.offline).toBe("1");
+    expect(seen.args).toContain("--offline");
+    expect(seen.settings).toEqual(
+      Object.fromEntries<number | string>([
+        ["model_type", "ltx2_25_22B_distilled"],
+        ["prompt", "Medium shot of a woman at a window. She blinks once."],
+        ["image_prompt_type", "S"],
+        ["image_start", JOB.picture],
+        ["resolution", "704x1280"],
+        ["video_length", FRAMES],
+        ["seed", JOB.seed],
+      ]),
+    );
+    expect(seen.config).toHaveProperty("checkpoints_paths", ["ckpts"]);
+    expect(seen.config).toHaveProperty("video_container", "mp4");
+    const own = await readFile(path.join(wangp, "wgp_config.json"), "utf8");
+    expect(own).toContain("mkv");
 
-      expect(progress.map(({ step }) => step)).toEqual([
-        "loading",
-        "loading",
-        "loading",
-        "moving",
-        "refining",
-        "saving",
-        "saving",
-      ]);
-      const shares = progress.map((one) => (one.step === "waiting" ? 0 : one.share));
-      expect(shares).toEqual([...shares].sort((left, right) => left - right));
-      expect(await log()).toContain("Queue completed: 1/1 tasks");
-    },
-  );
+    expect(progress.map(({ step }) => step)).toEqual([
+      "loading",
+      "loading",
+      "loading",
+      "moving",
+      "refining",
+      "saving",
+      "saving",
+    ]);
+    const shares = progress.map((one) => (one.step === "waiting" ? 0 : one.share));
+    expect(shares).toEqual([...shares].sort((left, right) => left - right));
+    expect(await log()).toContain("Queue completed: 1/1 tasks");
+  });
 
-  withFfmpeg(
-    "lets a recording drive the lips, with the settings of the approved test",
-    async () => {
-      const { made, note } = await start("ok", { ...JOB, audio: "D:/voice/line.wav" });
-      await made;
-      const { settings } = await note();
-      expect(settings).toHaveProperty("audio_guide", "D:/voice/line.wav");
-      expect(settings).toHaveProperty("audio_prompt_type", "AS");
-      expect(settings).toHaveProperty("audio_scale", 1);
-    },
-  );
+  it("lets a recording drive the lips, with the settings of the approved test", async () => {
+    const { made, note } = await start("ok", { ...JOB, audio: "D:/voice/line.wav" });
+    await made;
+    const { settings } = await note();
+    expect(settings).toHaveProperty("audio_guide", "D:/voice/line.wav");
+    expect(settings).toHaveProperty("audio_prompt_type", "AS");
+    expect(settings).toHaveProperty("audio_scale", 1);
+  });
 
-  withFfmpeg("locks the end frame with SE when endPicture is set", async () => {
+  it("locks the end frame with SE when endPicture is set", async () => {
     const { made, note } = await start("ok", { ...JOB, endPicture: JOB.picture });
     await made;
     const { settings } = await note();
@@ -204,17 +195,13 @@ describe("the WanGP engine", () => {
     ["memory", "ran out of memory"],
     ["nothing", "ended without a video (exit code 0)"],
     ["damaged", "not a video"],
+    ["small", "352x640 instead of 704x1280"],
   ])("does not take the result of a job that went wrong: %s", async (mode, problem) => {
     const { made } = await start(mode);
     await expect(made).rejects.toThrow(problem);
   });
 
-  withFfmpeg("does not take a video of another size", async () => {
-    const { made } = await start("small");
-    await expect(made).rejects.toThrow("352x640 instead of 704x1280");
-  });
-
-  withFfmpeg("does not take a video of another length", async () => {
+  it("does not take a video of another length", async () => {
     const { made } = await start("ok", { ...JOB, frames: 97 });
     await expect(made).rejects.toThrow("49 frames instead of 97");
   });
