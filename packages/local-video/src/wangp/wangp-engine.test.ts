@@ -219,7 +219,10 @@ describe("the WanGP engine", () => {
   it("ends an engine that no longer says anything", async () => {
     const { made, note } = await start("hang", JOB, 1500);
     await expect(made).rejects.toThrow("said nothing for too long");
-    expect(isRunning(Number((await note()).child))).toBe(false);
+    const { child } = await note();
+    await vi.waitFor(() => {
+      expect(isRunning(Number(child))).toBe(false);
+    });
   }, 20_000);
 
   it("leaves nothing in the folder of WanGP", async () => {
