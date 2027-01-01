@@ -1,4 +1,5 @@
 import type { CommandOutput } from "@packages/core/commands";
+import { ScenePositions } from "./scene-positions";
 import { endingTitle } from "./script-form";
 
 type Script = NonNullable<CommandOutput<"scripts.get">["script"]>;
@@ -42,11 +43,15 @@ const ShotItem = ({ nameOf, number, shot }: ShotItemProps) => (
 );
 
 interface ScriptViewProps extends NameOf {
+  /** Those of the episode. */
+  characters: readonly { id: string; name: string }[];
+  isBusy: boolean;
+  onChanged: () => Promise<void>;
   script: Script;
 }
 
 /** The whole script to read before approving it. */
-export const ScriptView = ({ nameOf, script }: ScriptViewProps) => {
+export const ScriptView = ({ characters, isBusy, nameOf, onChanged, script }: ScriptViewProps) => {
   const { ending, hook, looks, options, places, question, scenes, teaser } = script;
   const firstNumbers = scenes.map(
     (_scene, index) =>
@@ -93,12 +98,21 @@ export const ScriptView = ({ nameOf, script }: ScriptViewProps) => {
           </ul>
         </section>
       ) : null}
-      {scenes.map(({ id, place, shots, time }, sceneIndex) => (
+      {scenes.map(({ id, place, positions, shots, time }, sceneIndex) => (
         <section className="space-y-1" key={id}>
           <h3 className="text-sm font-medium">
             Scene {sceneIndex + 1}: <bdi>{place}</bdi>
           </h3>
           <p className="text-sm text-muted-foreground">{time}</p>
+          <ScenePositions
+            characters={characters}
+            isBusy={isBusy}
+            nameOf={nameOf}
+            number={sceneIndex + 1}
+            onChanged={onChanged}
+            positions={positions}
+            sceneId={id}
+          />
           <ol className="divide-y">
             {shots.map((shot, shotIndex) => (
               <ShotItem

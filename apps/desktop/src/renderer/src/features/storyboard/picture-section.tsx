@@ -3,37 +3,20 @@ import type { StoryboardItem, StoryboardItemId } from "@packages/core/storyboard
 import { Button } from "@packages/ui/components/button";
 import type { QueueState } from "../../../../shared/storyboard";
 import { PictureGrid } from "./picture-grid";
+import { drawBlockerOf, isDrawable, isMissing, toApprove, type SeenPicture } from "./picture-state";
 import { PictureTile } from "./picture-tile";
-
-interface SeenPicture {
-  itemId: StoryboardItemId;
-  picture: string;
-}
-
-const isMissing = ({ isOutdated, picture }: StoryboardItem): boolean =>
-  picture === null || isOutdated;
-
-const isDrawable = (item: StoryboardItem): boolean => isMissing(item) && item.waitingFor === null;
-
-/** What waits for approval, once everything that can be drawn now is there. */
-const toApprove = (items: readonly StoryboardItem[]): SeenPicture[] =>
-  items.some(isDrawable)
-    ? []
-    : items.flatMap(({ approvedAt, id, picture, waitingFor }) =>
-        picture && !approvedAt && waitingFor === null ? [{ itemId: id, picture }] : [],
-      );
 
 interface Group {
   items: StoryboardItem[];
-  /** The place that the shots are drawn in. Places are not grouped. */
+  /** The place that the main pictures or shots are drawn in. Places are not grouped. */
   name: string | null;
 }
 
-/** Shots that follow each other in one place, so the numbers stay in order. */
+/** Pictures that follow each other in one place, so the numbers stay in order. */
 const toGroups = (items: readonly StoryboardItem[]): Group[] => {
   const groups: Group[] = [];
   for (const item of items) {
-    const name = item.kind === "shot" ? item.source : null;
+    const name = item.kind === "place" ? null : item.source;
     const last = groups.at(-1);
     if (last?.name === name) {
       last.items.push(item);
@@ -71,7 +54,8 @@ export const PictureSection = ({
 }: PictureSectionProps) => {
   const missing = items.filter(isMissing);
   const canDraw = missing.some(isDrawable);
-  const waiting = canDraw ? undefined : missing[0]?.waitingFor;
+  const [first] = missing;
+  const waiting = canDraw || !first ? null : drawBlockerOf(first);
   const unapproved = toApprove(items);
 
   return (

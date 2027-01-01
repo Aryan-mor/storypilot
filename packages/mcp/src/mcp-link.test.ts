@@ -173,6 +173,7 @@ describe("the tools", () => {
       ["scripts_splitShotBySpeaker", false, true],
       ["scripts_reviewCoverage", true, false],
       ["scripts_setSceneFlashback", false, false],
+      ["scripts_setScenePositions", false, false],
       ["scripts_setShotFlashback", false, false],
       ["scripts_setShotFraming", false, false],
       ["scripts_setShotSfx", false, false],

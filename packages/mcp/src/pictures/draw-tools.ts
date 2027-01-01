@@ -9,12 +9,12 @@ import { drawOutfit } from "@packages/core/worlds/outfit-pictures";
 import { characterIdSchema, lookIdSchema } from "@packages/db/characters/character-id";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { placeIdSchema } from "@packages/db/places/place-id";
-import { scriptPlaceIdSchema, shotIdSchema } from "@packages/db/scripts/script-id";
 import { ownKindIdSchema } from "@packages/db/worlds/world-id";
 import { defineTool } from "../define-tool";
 import { DISCARD, READ, SPEND, STOP } from "../hints";
 import { SPENDS } from "../notes";
 import { started } from "../tool-result";
+import { itemIdSchema } from "./item-id";
 
 const note = z
   .string()
@@ -64,10 +64,10 @@ export const DRAW_TOOLS = [
   }),
   defineTool({
     annotations: SPEND,
-    description: `Draw pictures of an episode, one after another. The script must be approved, and shots also need approved character sheets and an approved place picture. Without itemId, everything that is missing and ready is drawn, or only places or only shots with kind. With itemId (from storyboard_get), that one is drawn again. It stops at the first failure and never tries again by itself. Returns at once. Watch it with pictures_status. ${SPENDS}`,
+    description: `Draw pictures of an episode, one after another: places, the main pictures of scenes with two or more positions (kind scene) and shots. The script must be approved, and main pictures and shots also need approved character sheets and an approved place picture. A shot of a scene with a main picture also needs that one approved, unless it is a flashback cut-in or has no characters, so approve main pictures and then call again. Without itemId, everything that is missing and ready is drawn, or only places, main pictures or shots with kind. With itemId (from storyboard_get), that one is drawn, also again. It stops at the first failure and never tries again by itself. Returns at once. Watch it with pictures_status. ${SPENDS}`,
     input: z.object({
       episodeId: episodeIdSchema,
-      itemId: z.union([scriptPlaceIdSchema, shotIdSchema]).optional(),
+      itemId: itemIdSchema.optional(),
       kind: z.enum(ITEM_KINDS).optional(),
       note,
     }),

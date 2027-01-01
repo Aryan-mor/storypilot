@@ -273,7 +273,13 @@ export const ScriptCard = ({
                 value={script.ending}
               />
             </div>
-            <ScriptView nameOf={nameOf} script={script} />
+            <ScriptView
+              characters={characters}
+              isBusy={isBusy}
+              nameOf={nameOf}
+              onChanged={onChanged}
+              script={script}
+            />
             {script.ending === "question" ? (
               <VoteForm
                 episodeId={episodeId}

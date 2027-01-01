@@ -15,7 +15,7 @@ import {
   scriptPlaceIdSchema,
   shotIdSchema,
 } from "./script-id";
-import { FRAMINGS, ON_SCREEN_DECIDERS, SFX_KINDS } from "./style-enums";
+import { FRAMINGS, ON_SCREEN_DECIDERS, SFX_KINDS, SIDES } from "./style-enums";
 
 const scriptId = brandedText(scriptIdSchema);
 const scriptPlaceId = brandedText(scriptPlaceIdSchema);
@@ -116,6 +116,27 @@ export const scriptScenes = sqliteTable(
   (table) => [
     index("script_scenes_script_id_idx").on(table.scriptId),
     index("script_scenes_place_id_idx").on(table.placeId),
+  ],
+);
+
+/** Who is where in a scene, from the viewer's left to right. */
+export const scenePositions = sqliteTable(
+  "scene_positions",
+  {
+    characterId: characterId("character_id")
+      .notNull()
+      .references(() => characters.id),
+    position: integer("position").notNull(),
+    sceneId: sceneId("scene_id")
+      .notNull()
+      .references(() => scriptScenes.id, { onDelete: "cascade" }),
+    side: text("side", { enum: SIDES }).notNull(),
+    /** Seated or standing, on what, where and facing which way, in English. */
+    spot: text("spot").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.sceneId, table.characterId] }),
+    index("scene_positions_character_id_idx").on(table.characterId),
   ],
 );
 

@@ -4,7 +4,7 @@ import { listCast } from "@packages/db/characters/query";
 import type { Character, Look } from "@packages/db/characters/table";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
-import type { PersonContent, ScriptContent } from "@packages/db/scripts/query";
+import type { PersonContent, ScriptContent, ShotContent } from "@packages/db/scripts/query";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 
 export const NARRATOR = "narrator";
@@ -27,14 +27,18 @@ export const readCast = (db: Database, episodeId: EpisodeId): Cast => {
   );
 };
 
-/** Everyone who is seen or heard in a script. */
+const peopleOfShot = ({ characters, lines }: ShotContent): (CharacterId | null)[] => [
+  ...characters.map(({ id }) => id),
+  ...lines.map(({ speaker }) => speaker),
+];
+
+/** Everyone who is seen, placed in a scene or heard in a script. */
 export const peopleOf = ({ scenes }: ScriptContent): ReadonlySet<CharacterId> =>
   new Set(
     scenes
-      .flatMap(({ shots }) => shots)
-      .flatMap(({ characters, lines }) => [
-        ...characters.map(({ id }) => id),
-        ...lines.map(({ speaker }) => speaker),
+      .flatMap(({ positions = [], shots }) => [
+        ...positions.map(({ characterId }) => characterId),
+        ...shots.flatMap(peopleOfShot),
       ])
       .filter((id) => id !== null),
   );

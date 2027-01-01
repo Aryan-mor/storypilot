@@ -63,8 +63,10 @@ export const NewPictureNotice = ({
   isBusy,
   onChanged,
   storyboard,
-}: NewPictureNoticeProps) =>
-  listOffers(episodeId, storyboard).map(({ id, name, picture, shots, take, what }) => {
+}: NewPictureNoticeProps) => {
+  // A main picture is drawn from the same sheets and places as the shots of its scene.
+  const redrawn = storyboard.scenes.length > 0 ? "main pictures and shots" : "shots";
+  return listOffers(episodeId, storyboard).map(({ id, name, picture, shots, take, what }) => {
     const title = `New ${what} of ${name}`;
     const buttonText = what === "picture" ? "Use the new picture" : "Use the new sheet";
     return (
@@ -75,7 +77,7 @@ export const NewPictureNotice = ({
           </p>
           <FormDialogButton
             buttonText={buttonText}
-            description={`You cannot undo this. The shots ${shots} in this episode have to be drawn and approved again.`}
+            description={`You cannot undo this. The ${redrawn} ${shots} in this episode have to be drawn and approved again.`}
             isDisabled={isBusy}
             title={title}
             variant="outline"
@@ -102,3 +104,4 @@ export const NewPictureNotice = ({
       </Card>
     );
   });
+};

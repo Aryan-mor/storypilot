@@ -176,6 +176,45 @@ describe("drawing", () => {
     expect(app.drawings).toHaveLength(0);
   });
 
+  it("draws a shot of a scene with positions only after its main picture is approved", async () => {
+    const { characterId, episodeId } = story;
+    const { id: tomId } = await app.ok<{ id: string }>("characters_create", {
+      description: "A short man with grey hair",
+      episodeId,
+      kind: "man",
+      name: "Tom",
+    });
+    await approveSheet(app, { ...story, characterId: tomId });
+    await approvePictures(app, story);
+    const sceneId = (await scriptOf(app, story)).scenes[0]?.id;
+    await app.ok("scripts_setScenePositions", {
+      positions: [
+        { characterId, side: "left", spot: "standing behind the counter" },
+        { characterId: tomId, side: "right", spot: "seated at the window" },
+      ],
+      sceneId,
+    });
+    const mainFirst = "Approve the main picture of scene 1 first";
+    const [shot] = (await storyboardOf(app, story)).shots;
+    expect(shot).toMatchObject({ drawWaitingFor: mainFirst, waitingFor: null });
+    const drawShot = { episodeId, itemId: shot?.id };
+    expect(await app.refused("storyboard_draw", drawShot)).toBe(mainFirst);
+
+    await app.ok("storyboard_draw", { episodeId, kind: "scene" });
+    await app.deliver();
+    const [main] = (await storyboardOf(app, story)).scenes;
+    expect(main?.id).toBe(sceneId);
+    await app.ok("storyboard_approvePictures", {
+      episodeId,
+      pictures: [{ itemId: sceneId, picture: main?.picture }],
+    });
+
+    const [unlocked] = (await storyboardOf(app, story)).shots;
+    expect(unlocked).toMatchObject({ drawWaitingFor: null, picture: shot?.picture });
+    await app.ok("storyboard_draw", drawShot);
+    await app.deliver();
+  });
+
   it("stops the queue", async () => {
     const { episodeId } = story;
     await approveSheet(app, story);

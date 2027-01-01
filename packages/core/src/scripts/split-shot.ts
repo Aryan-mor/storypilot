@@ -122,10 +122,11 @@ export const splitShotByTurns = (
   };
   const original = moved(found.reusePictureOf);
   const scenes = script.scenes.map(
-    ({ flashbackCaption, isFlashback, place: where, shots: inScene, time }) => ({
+    ({ flashbackCaption, isFlashback, place: where, positions, shots: inScene, time }) => ({
       flashbackCaption,
       isFlashback,
       place: where,
+      positions,
       shots: inScene.flatMap((shot): ShotContent[] => {
         if (shot.id !== shotId) {
           return [{ ...contentOf(shot), reusePictureOf: moved(shot.reusePictureOf) }];

@@ -30,6 +30,7 @@ const entry = (id: number, scene: Partial<SavedScene> = {}, shot: Partial<SavedS
     flashbackCaption: "",
     id: sceneIdSchema.parse(uuid(id)),
     isFlashback: false,
+    positions: [],
     place: "Bakery",
     shots: [],
     time: "Dawn",

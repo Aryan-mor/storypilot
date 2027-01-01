@@ -84,7 +84,7 @@ export const adoptPlaces = (db: Database, episodeId: EpisodeId): void => {
     adopted.set(place.name, place.placeId ? mustFindPlace(db, place.placeId) : adopt(place));
   }
   for (const { drawing, picture } of listDrawable(db, episodeId)) {
-    if (picture && drawing?.kind === "shot") {
+    if (picture && drawing && drawing.kind !== "place") {
       keepReferences(db, episodeId, drawing);
     }
   }

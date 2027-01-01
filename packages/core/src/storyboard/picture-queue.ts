@@ -75,8 +75,11 @@ const CLOSED =
   "StoryPilot closed while a picture was being drawn. It may still have been made, so look in Flow or at your service before you continue.";
 const NOTHING = "Nothing can be drawn now. Approve what waits for you first.";
 
-const isMissing = ({ drawing, isOutdated, picture, waitingFor }: DrawableItem): boolean =>
-  drawing !== null && (picture === null || isOutdated) && waitingFor === null;
+const blockerOf = ({ drawWaitingFor, waitingFor }: DrawableItem): string | null =>
+  waitingFor ?? drawWaitingFor;
+
+const isMissing = (item: DrawableItem): boolean =>
+  item.drawing !== null && (item.picture === null || item.isOutdated) && blockerOf(item) === null;
 
 const ofKind = (
   items: readonly DrawableItem[],
@@ -172,7 +175,7 @@ export const createPictureQueue = ({
         return { ok: true };
       }
       const prompt = withNote(drawing.prompt, note);
-      if (drawing.kind === "shot" && drawing.hasChild) {
+      if (drawing.kind !== "place" && drawing.hasChild) {
         checkChildWords(prompt);
       }
       const started = pictures.start({
@@ -260,8 +263,9 @@ export const createPictureQueue = ({
       if (!item) {
         return { ok: false, problem: NOTHING };
       }
-      if (item.waitingFor) {
-        return { ok: false, problem: item.waitingFor };
+      const blocker = blockerOf(item);
+      if (blocker) {
+        return { ok: false, problem: blocker };
       }
       const only = itemId !== undefined;
       const started = await start(episodeId, item, {

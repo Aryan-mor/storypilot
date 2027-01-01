@@ -1,5 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
-import type { CharacterId, LookId } from "@packages/db/characters/character-id";
+import { randomUUID } from "node:crypto";
 import { listStoryLooks } from "@packages/db/characters/look-query";
 import { listCast } from "@packages/db/characters/query";
 import type { Database } from "@packages/db/database";
@@ -15,160 +14,78 @@ import {
   replaceUsedSheet,
 } from "@packages/db/episodes/query";
 import type { PictureName } from "@packages/db/pictures/picture-name";
-import type { PlaceId } from "@packages/db/places/place-id";
-import { listEpisodePlaces, type EpisodePlace } from "@packages/db/places/query";
+import { listEpisodePlaces } from "@packages/db/places/query";
 import {
-  findPersonLook,
   findScript,
-  type PersonContent,
-  type SavedLook,
   type SavedPlace,
   type SavedScene,
   type SavedShot,
   type Script,
 } from "@packages/db/scripts/query";
-import type { ScriptPlaceId, ShotId } from "@packages/db/scripts/script-id";
+import type { SceneId, ShotId } from "@packages/db/scripts/script-id";
 import {
   approveEpisodePicture,
   listEpisodePictures,
   saveEpisodePicture,
 } from "@packages/db/storyboard/query";
-import type { EpisodePicture } from "@packages/db/storyboard/table";
-import type { Subject } from "@packages/db/worlds/worlds";
 import type { PictureFile } from "@packages/pictures/picture-file";
 import { mustFindCharacter, mustFindLook } from "../characters/must-find-character";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { savePicture } from "../pictures/picture-files";
-import {
-  approvePlaceFirst,
-  approvePlacePicture,
-  keepPlaceDrawing,
-  readPlaceState,
-  type PlaceDrawing,
-} from "../places/place-pictures";
-import { REPLACED, toProblem } from "../problem";
+import { approvePlacePicture, keepPlaceDrawing, readPlaceState } from "../places/place-pictures";
+import { REPLACED } from "../problem";
 import { mustFindStory } from "../stories/must-find-story";
-import { checkChildWords } from "../worlds/child-safety";
 import { mustFindWorld } from "../worlds/must-find-world";
 import { subjectOf } from "../worlds/subject-of";
-import type { World } from "../worlds/world";
+import {
+  episodeDrawing,
+  factsOf,
+  ITEM_KINDS,
+  keyOf,
+  NOTHING_DRAWN,
+  personOf,
+  pictureBlocker,
+  savedState,
+  SCRIPT_FIRST,
+  sheetsOf,
+  unsafeWords,
+  type Context,
+  type DrawableItem,
+  type Drawing,
+  type EpisodeDrawing,
+  type StoryboardItem,
+  type StoryboardItemId,
+  type StoryboardItemKind,
+  type StoryboardPerson,
+  type StoryboardPlace,
+  type UsedSheet,
+} from "./drawable";
 import { shotPrompt } from "./prompts";
+import {
+  backgroundPeople,
+  hasMainPicture,
+  lockOf,
+  mainPeople,
+  readMainPicture,
+  type MainPicture,
+} from "./scene-pictures";
 
-export type StoryboardItemId = ScriptPlaceId | ShotId;
-export const ITEM_KINDS = ["place", "shot"] as const;
-export type StoryboardItemKind = (typeof ITEM_KINDS)[number];
-
-/** The picture of one place or shot of a script. That of a place is the newest of the library. */
-export interface StoryboardItem {
-  approvedAt: Date | null;
-  /** What the script says the picture shows. */
-  description: string;
-  id: StoryboardItemId;
-  /** The picture of a changed place shows an older picture of the place before. */
-  isOutdated: boolean;
-  /** The user approved what the episode uses, which can be an older picture of a place. */
-  isReady: boolean;
-  kind: StoryboardItemKind;
-  /** A newer approved picture of a place. The shots use it only when the user says so. */
-  newPicture: PictureName | null;
-  picture: PictureName | null;
-  /** The place a shot is drawn in, or the place that a changed place is drawn from. */
-  source: string | null;
-  title: string;
-  /** Why it cannot be drawn or approved yet. */
-  waitingFor: string | null;
-}
-
-/** Which sheet of a character: their own, or that of a look. */
-interface PersonSheet {
-  characterId: CharacterId;
-  /** Null for the character in their own clothes. */
-  lookId: LookId | null;
-}
-
-/** A character of the episode, with the sheet that its shots are drawn from. */
-export interface StoryboardPerson extends PersonSheet {
-  /** The user approved the sheet, so shots can be drawn from it. */
-  isReady: boolean;
-  name: string;
-  /** A newer approved sheet of the library. The episode uses it only when the user says so. */
-  newPicture: PictureName | null;
-  picture: PictureName | null;
-  /** The name, with that of the look if it is one. */
-  title: string;
-}
-
-/** A sheet among the references of a shot. */
-interface UsedSheet extends PersonSheet {
-  picture: PictureName;
-}
+export { ITEM_KINDS, keyOf, SCRIPT_FIRST, unsafeWords };
+export type {
+  DrawableItem,
+  StoryboardItem,
+  StoryboardItemId,
+  StoryboardItemKind,
+  StoryboardPerson,
+};
 
 export interface Storyboard {
   people: StoryboardPerson[];
   places: StoryboardItem[];
+  /** Only the scenes that have a main picture. */
+  scenes: StoryboardItem[];
   shots: StoryboardItem[];
 }
-
-/** What Flow gets for the picture of a shot. */
-interface ShotDrawing {
-  /** The same for as long as the picture would be drawn from the same words and references. */
-  key: string;
-  kind: "shot";
-  /** A child is in it, so what the user adds to the prompt is checked too. */
-  hasChild?: boolean;
-  /** The character sheets among the references. */
-  sheets: readonly UsedSheet[];
-  /** The place among the references. */
-  place: UsedPlace;
-  prompt: string;
-  references: readonly PictureName[];
-}
-
-/** What a shot is drawn in. */
-interface UsedPlace {
-  picture: PictureName;
-  placeId: PlaceId;
-}
-
-type Drawing = ShotDrawing | (PlaceDrawing & { kind: "place" });
-
-export interface DrawableItem extends StoryboardItem {
-  /** Missing while a reference picture is not there. */
-  drawing: Drawing | null;
-}
-
-export const SCRIPT_FIRST = "Approve the script first";
-
-const NOTHING_DRAWN = {
-  approvedAt: null,
-  drawing: null,
-  isOutdated: false,
-  newPicture: null,
-  picture: null,
-} as const;
-
-interface StoryboardPlace {
-  item: DrawableItem;
-  /** Empty while there is no picture to draw a shot in. */
-  used: UsedPlace | null;
-}
-
-interface Context {
-  db: Database;
-  isScriptApproved: boolean;
-  looks: readonly SavedLook[];
-  people: readonly StoryboardPerson[];
-  places: ReadonlyMap<PlaceId, EpisodePlace>;
-  saved: ReadonlyMap<string, EpisodePicture>;
-  subjects: ReadonlyMap<CharacterId, Subject>;
-  world: World;
-}
-
-// The words of the script and not the whole prompt, so better prompts keep the saved pictures.
-export const keyOf = (words: readonly string[], references: readonly PictureName[]): string =>
-  createHash("sha256")
-    .update(JSON.stringify([words, references]))
-    .digest("hex");
 
 const readPlace = ({ db, places }: Context, saved: SavedPlace): StoryboardPlace => {
   const { changedFrom, description, id, name, placeId } = saved;
@@ -193,6 +110,7 @@ const readPlace = ({ db, places }: Context, saved: SavedPlace): StoryboardPlace 
       ...text,
       approvedAt,
       drawing: drawing && { ...drawing, kind: "place" },
+      drawWaitingFor: null,
       isOutdated,
       isReady: usedPicture !== null || approvedAt !== null,
       newPicture: isNew ? picture : null,
@@ -211,81 +129,35 @@ const findStoryboardPlace = (places: readonly StoryboardPlace[], name: string): 
   return place;
 };
 
-/** Undefined for a new look, which enters the library when the user approves the script. */
-const personOf = (
-  { looks, people }: Context,
-  content: PersonContent,
-): StoryboardPerson | undefined => {
-  const lookId = content.look === null ? null : findPersonLook(looks, content).lookId;
-  if (content.look !== null && !lookId) {
-    return undefined;
-  }
-  const person = people.find(
-    (candidate) => candidate.characterId === content.id && candidate.lookId === lookId,
-  );
-  if (!person) {
-    throw new Error("The script uses a character that is not in this episode");
-  }
-  return person;
-};
-
-const shotBlocker = (
-  context: Context,
-  people: readonly StoryboardPerson[],
-  place: DrawableItem,
-): string | null => {
-  if (!context.isScriptApproved) {
-    return SCRIPT_FIRST;
-  }
-  const unready = people.find(({ isReady }) => !isReady);
-  if (unready) {
-    return `Approve the ${unready.lookId ? "outfit" : "identity"} sheet of ${unready.title} first`;
-  }
-  return place.isReady ? null : approvePlaceFirst(place.title);
-};
-
 interface ShotSource {
   croppable: boolean;
+  /** Missing for a shot that is not locked to a main picture. */
+  main: MainPicture | undefined;
   number: number;
   place: StoryboardPlace;
   shot: SavedShot;
   time: string;
 }
 
-const shotDrawing = (
-  words: readonly string[],
-  prompt: string,
-  sheets: ShotDrawing["sheets"],
-  place: UsedPlace,
-): ShotDrawing => {
-  const references = [...sheets.map(({ picture }) => picture), place.picture];
-  const key = keyOf(["shot", ...words], references);
-  return { key, kind: "shot", place, prompt, references, sheets };
-};
-
-/** Said instead of thrown, so that the other pictures of the episode can still be read. */
-export const unsafeWords = (prompt: string): string | null => {
-  try {
-    checkChildWords(prompt);
-    return null;
-  } catch (error) {
-    return toProblem(error).problem;
+/** Why a locked shot cannot be drawn. It does not touch the picture that the shot already has. */
+const lockBlocker = (main: MainPicture, hasChild: boolean, prompt: string): string | null => {
+  if (!main.item.isReady) {
+    return `Approve the main picture of scene ${String(main.number)} first`;
   }
+  return hasChild ? unsafeWords(prompt) : null;
 };
 
 const shotItem = (
   context: Context,
-  { croppable, number, place, shot, time }: ShotSource,
+  { croppable, main, number, place, shot, time }: ShotSource,
 ): DrawableItem => {
   const { item, used } = place;
   const people = shot.characters
     .map((person) => personOf(context, person))
     .filter((person) => person !== undefined);
-  const sheets = people.flatMap(({ characterId, lookId, picture }) =>
-    picture ? [{ characterId, lookId, picture }] : [],
-  );
-  const subjects = people.map(({ characterId }) => context.subjects.get(characterId) ?? "adult");
-  const prompt = shotPrompt({
+  const sheets = sheetsOf(people);
+  const subjects = people.map(({ characterId }) => factsOf(context, characterId).subject);
+  const words = {
     croppable,
     names: people.map(({ name }) => name),
     picture: shot.picture,
@@ -293,25 +165,49 @@ const shotItem = (
     subjects,
     time,
     world: context.world,
-  });
+  };
+  // The words without the lock decide approval, so that positions never take one away.
+  const plain = shotPrompt(words);
+  const shown = new Set(shot.characters.map(({ id }) => id));
+  const background = main ? backgroundPeople(main, shot.characters) : [];
+  const prompt = main
+    ? shotPrompt({
+        ...words,
+        lock: {
+          background: background.map(({ name }) => name),
+          positions: main.positions.map((position) => ({
+            ...position,
+            isShown: shown.has(position.characterId),
+          })),
+        },
+      })
+    : plain;
+  const hasChild = subjects.includes("child");
+  // The main picture shows everybody of the scene, so a child there is sent along.
+  const sendsChild = hasChild || (main?.hasChild ?? false);
   const drawing =
     used && sheets.length === shot.characters.length
-      ? shotDrawing([shot.picture, time], prompt, sheets, used)
+      ? episodeDrawing({
+          background: sheetsOf(background),
+          hasChild: sendsChild,
+          kind: "shot",
+          place: used,
+          prompt,
+          sent: main?.item.picture ?? undefined,
+          sheets,
+          words: [shot.picture, time],
+        })
       : null;
-  const row = drawing ? context.saved.get(drawing.key) : undefined;
-  const hasChild = subjects.includes("child");
   return {
     ...NOTHING_DRAWN,
-    approvedAt: row?.approvedAt ?? null,
+    ...savedState(context, drawing),
     description: shot.picture,
-    drawing: drawing && { ...drawing, hasChild },
+    drawWaitingFor: main ? lockBlocker(main, sendsChild, prompt) : null,
     id: shot.id,
-    isReady: row !== undefined && row.approvedAt !== null,
     kind: "shot",
-    picture: row?.picture ?? null,
     source: item.title,
     title: `Shot ${number}`,
-    waitingFor: shotBlocker(context, people, item) ?? (hasChild ? unsafeWords(prompt) : null),
+    waitingFor: pictureBlocker(context, people, item) ?? (hasChild ? unsafeWords(plain) : null),
   };
 };
 
@@ -336,7 +232,10 @@ const readPeople = (
   const { storyId } = mustFindEpisode(db, episodeId);
   const usedIdentities = listUsedIdentities(db, episodeId);
   const usedSheets = listUsedSheets(db, episodeId);
-  const shown = script?.scenes.flatMap(({ shots }) => shots.flatMap((shot) => shot.characters));
+  const shown = script?.scenes.flatMap((scene) => [
+    ...scene.shots.flatMap((shot) => shot.characters),
+    ...(hasMainPicture(scene) ? mainPeople(scene) : []),
+  ]);
 
   return listCast(db, episodeId).flatMap((character) => {
     const { id: characterId, name } = character;
@@ -378,16 +277,17 @@ const shotItems = (
   context: Context,
   scenes: readonly SavedScene[],
   places: readonly StoryboardPlace[],
+  mains: ReadonlyMap<SceneId, MainPicture>,
 ): DrawableItem[] => {
-  const entries = scenes.flatMap(({ place, shots, time }) =>
-    shots.map((shot) => ({ place, shot, time })),
+  const entries = scenes.flatMap(({ id, place, shots, time }) =>
+    shots.map((shot) => ({ place, sceneId: id, shot, time })),
   );
   const reusedIds = new Set(
     entries.flatMap(({ shot }) => (shot.reuseShotId ? [shot.reuseShotId] : [])),
   );
   const byId = new Map<ShotId, DrawableItem>();
   const items: DrawableItem[] = [];
-  for (const [index, { place, shot, time }] of entries.entries()) {
+  for (const [index, { place, sceneId, shot, time }] of entries.entries()) {
     const number = index + 1;
     const storyboardPlace = findStoryboardPlace(places, place);
     const source = shot.reuseShotId ? byId.get(shot.reuseShotId) : undefined;
@@ -395,6 +295,7 @@ const shotItems = (
       ? reusedShotItem(number, storyboardPlace.item.title, shot, source)
       : shotItem(context, {
           croppable: reusedIds.has(shot.id),
+          main: lockOf(mains.get(sceneId), shot),
           number,
           place: storyboardPlace,
           shot,
@@ -406,7 +307,21 @@ const shotItems = (
   return items;
 };
 
-/** The places first, then the shots, which is also the order to draw them in. */
+const readMainPictures = (
+  context: Context,
+  scenes: readonly SavedScene[],
+  places: readonly StoryboardPlace[],
+): ReadonlyMap<SceneId, MainPicture> =>
+  new Map(
+    [...scenes.entries()]
+      .filter(([, scene]) => hasMainPicture(scene))
+      .map(([index, scene]) => {
+        const place = findStoryboardPlace(places, scene.place);
+        return [scene.id, readMainPicture(context, { number: index + 1, place, scene })];
+      }),
+  );
+
+/** The places first, then the main pictures, then the shots, which is also the order to draw them in. */
 export const listDrawable = (db: Database, episodeId: EpisodeId): DrawableItem[] => {
   const script = findScript(db, episodeId);
   if (!script) {
@@ -415,17 +330,27 @@ export const listDrawable = (db: Database, episodeId: EpisodeId): DrawableItem[]
   const { storyId } = mustFindEpisode(db, episodeId);
   const world = mustFindWorld(db, mustFindStory(db, storyId).world);
   const context = {
+    cast: new Map(
+      listCast(db, episodeId).map(({ id, kind, name }) => [
+        id,
+        { name, subject: subjectOf(world, kind) },
+      ]),
+    ),
     db,
     isScriptApproved: script.approvedAt !== null,
     looks: script.looks,
     people: readPeople(db, episodeId, script),
     places: new Map(listEpisodePlaces(db, episodeId).map((place) => [place.id, place])),
     saved: new Map(listEpisodePictures(db, episodeId).map((row) => [row.key, row])),
-    subjects: new Map(listCast(db, episodeId).map(({ id, kind }) => [id, subjectOf(world, kind)])),
     world,
   };
   const places = script.places.map((place) => readPlace(context, place));
-  return [...places.map(({ item }) => item), ...shotItems(context, script.scenes, places)];
+  const mains = readMainPictures(context, script.scenes, places);
+  return [
+    ...places.map(({ item }) => item),
+    ...[...mains.values()].map(({ item }) => item),
+    ...shotItems(context, script.scenes, places, mains),
+  ];
 };
 
 export const readStoryboard = (db: Database, episodeId: EpisodeId): Storyboard => {
@@ -433,6 +358,7 @@ export const readStoryboard = (db: Database, episodeId: EpisodeId): Storyboard =
   return {
     people: readPeople(db, episodeId, findScript(db, episodeId)),
     places: items.filter(({ kind }) => kind === "place"),
+    scenes: items.filter(({ kind }) => kind === "scene"),
     shots: items.filter(({ kind }) => kind === "shot"),
   };
 };
@@ -452,7 +378,7 @@ export const mustFindItem = (
 export const keepReferences = (
   db: Database,
   episodeId: EpisodeId,
-  { place, sheets }: ShotDrawing,
+  { place, sheets }: EpisodeDrawing,
 ): void => {
   for (const { characterId, lookId, picture } of sheets) {
     if (lookId) {

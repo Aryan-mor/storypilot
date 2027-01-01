@@ -10,6 +10,10 @@ export type OnScreenDecider = (typeof ON_SCREEN_DECIDERS)[number];
 export const SFX_KINDS = ["none", "whoosh", "footsteps", "door", "shock"] as const;
 export type SfxKind = (typeof SFX_KINDS)[number];
 
+/** Where somebody is in a scene, as seen by the viewer. */
+export const SIDES = ["left", "center", "right"] as const;
+export type Side = (typeof SIDES)[number];
+
 /** Overall editing and camera energy of a story. */
 export const STORY_PACES = ["standard", "fast"] as const;
 export type StoryPace = (typeof STORY_PACES)[number];

@@ -8,6 +8,7 @@ import type { PlaceId } from "../places/place-id";
 import { listPlaces } from "../places/query";
 import { isQuestionEnding, type EpisodeEnding } from "./endings";
 import type { Motion } from "./motions";
+import { insertScenePositions, listScenePositions, type ScenePosition } from "./position-query";
 import {
   sceneIdSchema,
   scriptIdSchema,
@@ -22,6 +23,7 @@ import {
 } from "./script-id";
 import type { Framing, OnScreenDecider, SfxKind } from "./style-enums";
 import {
+  scenePositions,
   scriptLooks,
   scriptPlaces,
   scripts,
@@ -79,6 +81,8 @@ interface SceneContent<Shot> {
   isFlashback?: boolean | undefined;
   /** The name of one of the places. */
   place: string;
+  /** Who is where, from the viewer's left to right. */
+  positions?: readonly ScenePosition[] | undefined;
   shots: readonly Shot[];
   time: string;
 }
@@ -146,10 +150,14 @@ export type SavedShot = Omit<
   usesPicture: boolean;
 };
 
-export type SavedScene = Omit<SceneContent<SavedShot>, "flashbackCaption" | "isFlashback"> & {
+export type SavedScene = Omit<
+  SceneContent<SavedShot>,
+  "flashbackCaption" | "isFlashback" | "positions"
+> & {
   flashbackCaption: string;
   id: SceneId;
   isFlashback: boolean;
+  positions: readonly ScenePosition[];
 };
 
 export type SavedPlace = PlaceContent & {
@@ -232,7 +240,7 @@ export const saveScript = (db: Database, episodeId: EpisodeId, content: ScriptCo
     const createdShotIds: ShotId[] = [];
     for (const [
       scenePosition,
-      { flashbackCaption = "", isFlashback = false, place, shots, time },
+      { flashbackCaption = "", isFlashback = false, place, positions = [], shots, time },
     ] of content.scenes.entries()) {
       const sceneId = sceneIdSchema.parse(randomUUID());
       const placeId = placeIdOf(places, place);
@@ -247,6 +255,7 @@ export const saveScript = (db: Database, episodeId: EpisodeId, content: ScriptCo
           time,
         })
         .run();
+      insertScenePositions(tx, sceneId, positions);
       for (const [shotPosition, shot] of shots.entries()) {
         const shotId = shotIdSchema.parse(randomUUID());
         // The list has only the earlier shots, so no shot can reuse itself or a later one.
@@ -433,11 +442,16 @@ const listScenes = (
   );
   const shotsOf = (scene: SceneId) => shots.filter(({ sceneId }) => sceneId === scene);
   const order = scenes.flatMap(({ id }) => shotsOf(id).map((shot) => shot.id));
+  const positionsOf = listScenePositions(
+    db,
+    scenes.map(({ id }) => id),
+  );
   return scenes.map(({ flashbackCaption, id, isFlashback, placeId, time }) => ({
     flashbackCaption,
     id,
     isFlashback,
     place: names.get(placeId) ?? "",
+    positions: positionsOf(id),
     shots: shotsOf(id).map(({ sceneId: _sceneId, ...shot }) => ({
       ...shot,
       reusePictureOf: indexIn(order, shot.reuseShotId),
@@ -707,9 +721,10 @@ export const approveScript = (db: Database, episodeId: EpisodeId, id: ScriptId):
     .returning()
     .all().length > 0;
 
-/** Whether a script shows the character or lets it speak. */
+/** Whether a script shows the character, places it in a scene or lets it speak. */
 export const isInScript = (db: Database, id: CharacterId): boolean =>
   db.select().from(shotCharacters).where(eq(shotCharacters.characterId, id)).get() !== undefined ||
+  db.select().from(scenePositions).where(eq(scenePositions.characterId, id)).get() !== undefined ||
   db.select().from(shotLines).where(eq(shotLines.speakerId, id)).get() !== undefined;
 
 export const isPlaceInScript = (db: Database, id: PlaceId): boolean =>

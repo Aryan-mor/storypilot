@@ -3,7 +3,7 @@ import type { CharacterId } from "@packages/db/characters/character-id";
 import { EPISODE_ENDINGS } from "@packages/db/scripts/endings";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import type { PersonContent } from "@packages/db/scripts/query";
-import { FRAMINGS, SFX_KINDS } from "@packages/db/scripts/style-enums";
+import { FRAMINGS, SFX_KINDS, SIDES } from "@packages/db/scripts/style-enums";
 import {
   MAX_LINES,
   MAX_LOOKS,
@@ -45,6 +45,29 @@ export const createLooksSchema = <Character extends z.core.$ZodType<CharacterId>
     .describe(
       "Only the new looks: other clothes or another condition of a character. Face, hair and body stay the same.",
     );
+
+const isListedOnce = (positions: readonly object[]): boolean =>
+  new Set(positions.map((position) => "characterId" in position && position.characterId)).size ===
+  positions.length;
+
+/** Who is where in a scene. `character` reads who it is. */
+export const createPositionsSchema = <Character extends z.core.$ZodType<CharacterId>>(
+  character: Character,
+) =>
+  z
+    .array(
+      z.object({
+        characterId: character,
+        side: z.enum(SIDES).describe("The part of the frame, as the viewer sees it"),
+        spot: textSchema(
+          TEXT_LENGTHS.spot,
+          "Seated or standing, on what, where and facing which way, in English",
+        ),
+      }),
+    )
+    .max(MAX_PEOPLE)
+    .refine(isListedOnce, "The same character is listed twice")
+    .describe("Who is where in the scene, listed from the viewer's left to right");
 
 interface PeopleSchemas<
   Character extends z.core.$ZodType<CharacterId>,
@@ -151,6 +174,7 @@ export const createScriptSchema = <
       .optional()
       .describe("True when this scene is a flashback with warm desaturated memory grading"),
     place: textSchema(TEXT_LENGTHS.placeName, "The name of a place of the episode or of a new one"),
+    positions: createPositionsSchema(character).optional(),
     shots: z.array(shotSchema).min(1),
     time: textSchema(TEXT_LENGTHS.time, "Time of day, light and weather, in English"),
   });

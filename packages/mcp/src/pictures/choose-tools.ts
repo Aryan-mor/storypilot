@@ -9,12 +9,13 @@ import { characterIdSchema, lookIdSchema } from "@packages/db/characters/charact
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import { placeIdSchema } from "@packages/db/places/place-id";
-import { scriptPlaceIdSchema, shotIdSchema } from "@packages/db/scripts/script-id";
+import { scriptPlaceIdSchema } from "@packages/db/scripts/script-id";
 import { ownKindIdSchema } from "@packages/db/worlds/world-id";
 import { defineTool } from "../define-tool";
 import { CHANGE } from "../hints";
 import { done } from "../tool-result";
 import { chosenPictureFields, readChosenPicture } from "./chosen-picture";
+import { itemIdSchema } from "./item-id";
 
 const OWN_PICTURE =
   "Give file (a picture on this computer) or picture (one that StoryPilot saved before).";
@@ -83,11 +84,11 @@ export const CHOOSE_TOOLS = [
   }),
   defineTool({
     annotations: CHANGE,
-    description: `Use a picture of your choice for a place or shot of an episode, by its id from storyboard_get. It must be ready to draw (waitingFor is null). ${OWN_PICTURE} ${WAITS}`,
+    description: `Use a picture of your choice for a place, the main picture of a scene or a shot of an episode, by its id from storyboard_get. Its waitingFor must be null; a shot with only drawWaitingFor can take one. ${OWN_PICTURE} ${WAITS}`,
     input: z.object({
       ...chosenPictureFields,
       episodeId: episodeIdSchema,
-      itemId: z.union([scriptPlaceIdSchema, shotIdSchema]),
+      itemId: itemIdSchema,
     }),
     name: "storyboard_choosePicture",
     run: async (app, { episodeId, itemId, ...chosen }) => {
@@ -98,7 +99,7 @@ export const CHOOSE_TOOLS = [
   defineTool({
     annotations: CHANGE,
     description:
-      "Let an episode use the newer approved sheet of a character or look, shown as newPicture in the people of storyboard_get. Its shots with that character then have to be drawn again.",
+      "Let an episode use the newer approved sheet of a character or look, shown as newPicture in the people of storyboard_get. Its main pictures and shots with that character then have to be drawn again.",
     input: z.object({
       characterId: characterIdSchema,
       episodeId: episodeIdSchema,
@@ -113,7 +114,7 @@ export const CHOOSE_TOOLS = [
   defineTool({
     annotations: CHANGE,
     description:
-      "Let an episode use the newer approved picture of a place, shown as newPicture in storyboard_get. The shots in that place then have to be drawn again.",
+      "Let an episode use the newer approved picture of a place, shown as newPicture in storyboard_get. The main pictures and shots in that place then have to be drawn again.",
     input: z.object({
       episodeId: episodeIdSchema,
       itemId: scriptPlaceIdSchema.describe("The id of the place in storyboard_get"),

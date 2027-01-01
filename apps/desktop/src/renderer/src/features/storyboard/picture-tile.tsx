@@ -6,14 +6,27 @@ import { RemakeDialog } from "@/components/remake-dialog";
 import { TitledPicture } from "@/components/titled-picture";
 import type { StoryboardItem } from "@packages/core/storyboard/storyboard";
 import { Button } from "@packages/ui/components/button";
+import { drawBlockerOf } from "./picture-state";
 
 const QUESTIONS = {
   place: "The place as described, with no people and no text? Then you can approve it.",
+  scene: "Everybody in the right place, with the right face and clothes? Then you can approve it.",
   shot: "The right people, clothes and place, as described? Then you can approve it.",
 } as const satisfies Record<StoryboardItem["kind"], string>;
 
 const CHANGED_PLACE_QUESTION =
   "The same place after the change, with everything where it should be and no people? Then you can approve it.";
+
+const dialogNameOf = (kind: StoryboardItem["kind"], title: string): string => {
+  switch (kind) {
+    case "place":
+      return `picture of ${title}`;
+    case "scene":
+      return `main picture of ${title.toLowerCase()}`;
+    case "shot":
+      return title.toLowerCase();
+  }
+};
 
 interface PictureTileProps {
   /** What the user can do besides making the picture again. */
@@ -46,17 +59,22 @@ export const PictureTile = ({
 }: PictureTileProps) => {
   const { approvedAt, description, isOutdated, kind, picture, source, title, waitingFor } = item;
   const changedFrom = kind === "place" ? source : null;
-  const note =
-    waitingFor ??
-    (isOutdated ? `This was drawn from an older picture of "${source}". Make it again.` : "");
-  const emptyText = isDrawing ? "Drawing now." : (waitingFor ?? "Not made yet.");
+  const drawBlocker = drawBlockerOf(item);
+  const outdated = isOutdated
+    ? `This was drawn from an older picture of "${source}". Make it again.`
+    : "";
+  // An approved picture needs no drawing, so what only the drawing waits for is no news.
+  const note = waitingFor ?? (outdated || (approvedAt ? null : drawBlocker));
+  const emptyText = isDrawing ? "Drawing now." : (drawBlocker ?? "Not made yet.");
 
-  const dialogName = kind === "shot" ? title.toLowerCase() : `picture of ${title}`;
-  const isBlocked = isBusy || waitingFor !== null;
+  const dialogName = dialogNameOf(kind, title);
+  const isDrawBlocked = isBusy || drawBlocker !== null;
+  // A picture of the user's own does not wait for what only the drawing needs.
+  const isChooseBlocked = isBusy || waitingFor !== null;
   const chooseDialog = choosePictureDialog({ isBusy, name: dialogName, onChoose, shape: "tall" });
   const choose: MenuAction = {
     dialog: (control) => <FormDialog control={control} {...chooseDialog} />,
-    isDisabled: isBlocked,
+    isDisabled: isChooseBlocked,
     label: "Choose picture",
   };
 
@@ -64,7 +82,7 @@ export const PictureTile = ({
     dialog: (control) => (
       <RemakeDialog control={control} isBusy={isBusy} onSubmit={onRemake} title={dialogName} />
     ),
-    isDisabled: isBlocked,
+    isDisabled: isDrawBlocked,
     label: "Make again",
   };
 
@@ -110,13 +128,13 @@ export const PictureTile = ({
       ) : null}
       {picture ? null : (
         <div className="mt-auto flex flex-wrap gap-2">
-          <Button disabled={isBlocked} onClick={onDraw} size="sm" variant="outline">
+          <Button disabled={isDrawBlocked} onClick={onDraw} size="sm" variant="outline">
             Make picture
           </Button>
           <FormDialogButton
             {...chooseDialog}
             buttonText="Choose"
-            isDisabled={isBlocked}
+            isDisabled={isChooseBlocked}
             variant="ghost"
           />
         </div>

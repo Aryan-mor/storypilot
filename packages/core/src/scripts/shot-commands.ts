@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { characterIdSchema } from "@packages/db/characters/character-id";
 import { listCast } from "@packages/db/characters/query";
 import type { Database } from "@packages/db/database";
 import { episodeIdSchema, type EpisodeId } from "@packages/db/episodes/episode-id";
 import { MOTIONS } from "@packages/db/scripts/motions";
+import { findEpisodeOfScene, setScenePositions } from "@packages/db/scripts/position-query";
 import {
   findScript,
   setSceneFlashback,
@@ -25,6 +27,7 @@ import { keepScript } from "./keep-script";
 import { resolveLooks } from "./known-looks";
 import { scriptSchema } from "./script-commands";
 import { MAX_LINES, TEXT_LENGTHS } from "./script-limits";
+import { createPositionsSchema } from "./script-schema";
 import { splitShotByTurns } from "./split-shot";
 
 const shotFields = scriptSchema.in.shape.scenes.element.shape.shots.element.shape;
@@ -42,10 +45,11 @@ const withShot = (script: Script, shotId: ShotId, change: z.output<typeof change
   if (!script.scenes.some(({ shots }) => shots.some(({ id }) => id === shotId))) {
     throw new Error(SHOT_GONE);
   }
-  return script.scenes.map(({ flashbackCaption, isFlashback, place, shots, time }) => ({
+  return script.scenes.map(({ flashbackCaption, isFlashback, place, positions, shots, time }) => ({
     flashbackCaption,
     isFlashback,
     place,
+    positions,
     shots: shots.map(changed),
     time,
   }));
@@ -155,6 +159,29 @@ export const SHOT_COMMANDS = {
         throw new Error(SCENE_GONE);
       }
       return { caption: isFlashback ? caption : "", isFlashback, sceneId };
+    },
+  }),
+  "scripts.setScenePositions": defineCommand({
+    description:
+      "Say who is where in one scene of the saved script, so that people keep their places from shot to shot. Use it for a scene with two or more people: list everybody who is there, also those out of frame in a shot, from the viewer's left to right. A good spot says seated or standing, on what, where at the table or in the room, and which way they face. Two or more positions give the scene a main picture of everybody in place. It must be drawn (storyboard_draw with kind scene) and approved before the shots of the scene can be drawn. Shots that have their picture stay as they are until they are drawn again. It keeps the approval of the script, all ids and all saved pictures. The list replaces the old one, and an empty list removes it. Somebody who moves for good needs a new scene with its own positions, not another list for this one.",
+    effect: "write",
+    input: z.object({
+      positions: createPositionsSchema(
+        characterIdSchema.describe("The id of a character of this episode"),
+      ),
+      sceneId: sceneIdSchema,
+    }),
+    run: ({ db }, { positions, sceneId }) => {
+      const episodeId = findEpisodeOfScene(db, sceneId);
+      if (!episodeId) {
+        throw new Error(SCENE_GONE);
+      }
+      const cast = new Set(listCast(db, episodeId).map(({ id }) => id));
+      if (positions.some(({ characterId }) => !cast.has(characterId))) {
+        throw new Error("A position names a character that is not in this episode");
+      }
+      setScenePositions(db, sceneId, positions);
+      return { positions, sceneId };
     },
   }),
   "scripts.setShotFlashback": defineCommand({

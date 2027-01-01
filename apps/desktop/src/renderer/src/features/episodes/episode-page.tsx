@@ -132,7 +132,9 @@ export const EpisodePage = ({
     voiceParts: shownParts,
   });
   const [step, setStep] = useState(() => firstOpenStep(steps));
-  const activeStep = steps.some(({ id }) => id === step) ? step : "video";
+  // A step can go away while it is open, for example when an agent removes the positions.
+  const fallback = step === "scenes" ? "shots" : "video";
+  const activeStep = steps.some(({ id }) => id === step) ? step : fallback;
   const openScript = (): void => {
     setStep("script");
   };
@@ -236,6 +238,7 @@ export const EpisodePage = ({
                 video={shownVideo.video}
               />
             ),
+            scenes: <StoryboardPanel {...panel} kind="scene" />,
             script:
               isExtra && savedScript.script ? (
                 <VersionCard

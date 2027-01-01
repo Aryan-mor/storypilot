@@ -19,7 +19,7 @@ import type { Story } from "@packages/db/stories/table";
 import { keyOf, readCast } from "../scripts/cast";
 import { keepScript } from "../scripts/keep-script";
 import { approveEpisodeScript } from "../scripts/write-script";
-import { approvePictures, keepDrawing, listDrawable } from "../storyboard/storyboard";
+import { approvePictures, ITEM_KINDS, keepDrawing, listDrawable } from "../storyboard/storyboard";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../db/migrations");
 
@@ -94,8 +94,8 @@ export const createTestEpisode = (): TestEpisode => {
         saveIdentity(db, id, sheet);
         approveIdentity(db, id, sheet);
       }
-      // The places first, because the shots are drawn from them.
-      for (const kind of ["place", "shot"] as const) {
+      // In the order of the kinds, because the later ones are drawn from the earlier.
+      for (const kind of ITEM_KINDS) {
         for (const item of listDrawable(db, episode.id)) {
           if (item.kind === kind && item.drawing) {
             const drawn = picture();

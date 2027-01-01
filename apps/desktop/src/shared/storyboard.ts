@@ -6,12 +6,12 @@ import { ITEM_KINDS } from "@packages/core/storyboard/storyboard";
 import { characterIdSchema, lookIdSchema } from "@packages/db/characters/character-id";
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
-import { scriptPlaceIdSchema, shotIdSchema } from "@packages/db/scripts/script-id";
+import { sceneIdSchema, scriptPlaceIdSchema, shotIdSchema } from "@packages/db/scripts/script-id";
 import { chosenPictureSchema } from "./pictures";
 
 export type { QueueState } from "@packages/core/storyboard/picture-queue";
 
-const itemIdSchema = z.union([scriptPlaceIdSchema, shotIdSchema]);
+const itemIdSchema = z.union([scriptPlaceIdSchema, sceneIdSchema, shotIdSchema]);
 
 export const drawInputSchema = z.object({
   episodeId: episodeIdSchema,

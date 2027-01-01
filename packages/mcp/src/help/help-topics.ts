@@ -27,7 +27,8 @@ look: another outfit or condition of a character, with its own outfit sheet.
 place: a location in the library, with one picture. A place that something changed for good is a place of its own.
 world: a drawing style and its kinds of character. The worlds of the app are fixed, except for added kinds. A kind of the user's own world with subject adult has an outfit picture.
 script: the hook, scenes, shots and spoken lines of an episode, and how it ends: a question with options (a vote), to be continued, or the end of the story.
-pictures: one for each place and each shot of a script. Character and place sheets are pictures too.
+positions: who is where in a scene, from the viewer's left to right, each with a side (left, center, right) and a spot.
+pictures: one for each place and each shot of a script, and a main picture, with everybody in place, for each scene with two or more positions. Character and place sheets are pictures too.
 voice: the recordings of the spoken lines, in parts. The last part is the vote or end card. An episode can also be told in the other languages of its story.
 video: the pictures and recordings of an episode, made into one video.
 post: the video of an episode on one channel, at one time, through Postiz.`,
@@ -40,11 +41,13 @@ post: the video of an episode on one channel, at one time, through Postiz.`,
 4. scripts_save (you write it; read the topic script first) or scripts_write (the app's AI writes it). Read it with scripts_get, then scripts_approve. New places and looks of the script enter the library with this.
 5. Places without an approved picture: storyboard_draw with kind place (or places_drawPicture), then storyboard_approvePictures or places_approvePicture.
 6. New looks of the script need their sheets: looks_drawSheet, looks_approveSheet.
-7. storyboard_draw with kind shot, then storyboard_approvePictures. storyboard_get shows what waits.
-8. characters_chooseVoice for each speaking character, voice_record, voice_approve.
-9. video_make, and video_status until it is there.
-10. publish_writeText or publish_saveText. publish_getChannels, publish_chooseChannels.
-11. publish_schedule, publish_status, publish_get. publish_takeBack takes back a post that waits.
+7. Every scene with two or more people needs positions before its shots are drawn: give them in scripts_save, or set them with scripts_setScenePositions (scene ids from scripts_get). Then storyboard_draw with kind scene, look at each main picture with pictures_view, and storyboard_approvePictures with the scene id as itemId.
+8. storyboard_draw with kind shot, then storyboard_approvePictures. storyboard_get shows what waits.
+9. characters_chooseVoice for each speaking character, voice_record, voice_approve.
+10. video_make, and video_status until it is there.
+11. publish_writeText or publish_saveText. publish_getChannels, publish_chooseChannels.
+12. publish_schedule, publish_status, publish_get. publish_takeBack takes back a post that waits.
+Positions keep people in their places from shot to shot. List everybody who is there, also those out of frame in a shot and those who only sit in the background. A good spot says seated or standing, on what, where and facing which way, such as "seated in a gold chair behind the table, facing the camera". A shot that already has its picture keeps it until you draw it again (storyboard_draw with its id as itemId). Somebody who moves for good needs a new scene with its own positions. Scenes with the same place, time, sheets and word-for-word equal positions share one main picture and one approval, so reuse the same words.
 For each other language of the story: scripts_saveVersion or scripts_rewriteVersion (both with that language), scripts_approveVersion, choose voices with that language (characters_chooseVoice, voice_chooseNarrator), then voice_record, voice_approve, video_make and publish with language.`,
   },
   script: {
@@ -58,7 +61,8 @@ For each other language of the story: scripts_saveVersion or scripts_rewriteVers
 Needed first:
 - an outfit sheet: the approved identity sheet of its character.
 - the picture of a changed place: the approved picture of the place before.
-- drawing shots: an approved script, approved sheets of everyone in the shot, and an approved picture of its place.
+- drawing the main picture of a scene: an approved script, approved sheets of everyone in its positions, and an approved picture of its place.
+- drawing shots: an approved script, approved sheets of everyone in the shot, and an approved picture of its place. In a scene with a main picture also that picture approved, unless the shot is a flashback cut-in or has no characters.
 - recording: an approved script (for another language, its approved lines) and a voice for each speaker.
 - a video: the approved script, approved shot pictures and approved recordings.
 - a post: a video that is current.
@@ -69,7 +73,7 @@ Withdraws approval:
 - a new style of a world, or new words or a new outfit picture of a kind.
 - any change of a script (scripts_save, scripts_saveShot, scripts_importSequences, scripts_change, scripts_write, scripts_setEnding, scripts_setVote) withdraws the script, and the lines of the other languages must be read and approved again.
 - scripts_saveVersion withdraws the lines of that language.
-A shot keeps its picture and approval while its words and references stay the same. A recording stays while its words and voices stay the same. An episode keeps using the sheets and place pictures that its shots were drawn from, until storyboard_takeSheet or storyboard_takePlace.`,
+A shot keeps its picture and approval while its words, time, sheets and place picture stay the same. scripts_setScenePositions keeps the approval of the script. Changed positions need a new main picture and its approval, but a shot that has its picture stays approved and goes into takes and the video; only drawing it again waits. A recording stays while its words and voices stay the same. An episode keeps using the sheets and place pictures that its shots were drawn from, until storyboard_takeSheet or storyboard_takePlace.`,
   },
   jobs: {
     title: "How to start, watch and stop long jobs",
@@ -124,7 +128,7 @@ Rules for a movement:
 ${MOVEMENT_RULES}
 stories_setSpeech sets, for each language of the story, if the video model speaks by itself (model) or if the lips follow the approved recording (recording), and which language is heard. stories_getSpeech reads it.
 takes_status shows every shot's kind, movement, prompt, waitingFor reasons and saved takes. takes_make makes one short video (omit language for shared shots, omit seed for a fresh seed on retry). takes_view extracts start, middle and end frames to inspect before approving. takes_approve approves a take (only when the user asked), takes_delete removes one, and takes_stop stops the running job.
-scripts_importSequences imports a sequence-based script JSON (one sequence = one shot; with dialogue coverage one for each speaker turn), splitting sequences over 10 seconds into chained clips sharing the same start frame, checking fixed left/right character positions, and rejecting talking sequences that start on a kissing or closed-mouth pose.
+scripts_importSequences imports a sequence-based script JSON (one sequence = one shot; with dialogue coverage one for each speaker turn), splitting sequences over 10 seconds into chained clips sharing the same start frame, checking fixed left/right character positions, and rejecting talking sequences that start on a kissing or closed-mouth pose. It saves no positions (topic workflow).
 Where a new place or time opens, the finished video dips to black for 0.3 seconds. The length of the video, the voice and the subtitles do not move.`,
   },
   dialogueCoverage: {
@@ -143,8 +147,8 @@ Rebuild the shots of an existing episode with these rules (scripts_get first, an
 2. scripts_get, then scripts_reviewCoverage with the episodeId. Its shots say who speaks, how many speaker turns each has, and the issues two-speakers and no-establishing-shot.
 3. For each shot with two-speakers, scripts_splitShotBySpeaker with the episodeId and the shotId. Without pictures, each turn becomes a close-up crop of its speaker from the picture of the shot (no new picture to draw). With pictures, one new picture text for each turn in order (a close-up, or over the shoulder with the listener seen from behind), the turns are drawn again. Every call gives all shots new ids, so use newShotIds, or read scripts_get again, before the next split.
 4. Tune a crop with scripts_setShotFraming (framing, cropX, cropY, cropZoom). Tune a picture or a line with scripts_saveShot.
-5. To add a wide establishing shot, a reaction shot, or an entrance or exit on screen, write the whole script again with scripts_save (a silent shot has an empty lines list) or scripts_importSequences: a shot whose picture words are the same keeps its picture. scripts_change has the app's AI re-plan the script from your note instead (read the topic script first). Then scripts_reviewCoverage again.
-6. The user approves the script (scripts_approve, only when asked). Then storyboard_get shows what to draw, storyboard_draw with kind shot for the shots with new pictures, storyboard_approvePictures (only when asked), voice_status and voice_record (only for what needs a recording again), takes_writeMovements, and takes_status: no shot has a warning any more.
+5. To add a wide establishing shot, a reaction shot, or an entrance or exit on screen, write the whole script again with scripts_save (a silent shot has an empty lines list) or scripts_importSequences: a shot whose picture words are the same keeps its picture. scripts_save keeps only the positions that you give, and scripts_importSequences saves none: set them again with scripts_setScenePositions (topic workflow). scripts_change has the app's AI re-plan the script from your note instead (read the topic script first). Then scripts_reviewCoverage again.
+6. The user approves the script (scripts_approve, only when asked). Then storyboard_get shows what to draw, storyboard_draw with kind scene for the main pictures that are missing, storyboard_approvePictures (only when asked), then storyboard_draw with kind shot for the shots with new pictures, storyboard_approvePictures (only when asked), voice_status and voice_record (only for what needs a recording again), takes_writeMovements, and takes_status: no shot has a warning any more.
 7. takes_make for each shot (language for shots with a speaker), takes_view, takes_approve (only when asked), then video_make.
 A shot with two speakers is never made silent without a word: takes_status gives its warning, and scripts_splitShotBySpeaker is the fix.`,
   },

@@ -32,6 +32,7 @@ export const TEXT_LENGTHS = {
   flashbackCaption: 80,
   follow: 200,
   question: 150,
+  spot: 200,
   style: 100,
   teaser: 150,
   time: 200,

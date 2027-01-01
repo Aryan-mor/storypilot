@@ -44,6 +44,7 @@
     "./recordings/table": "./src/recordings/table.ts",
     "./scripts/endings": "./src/scripts/endings.ts",
     "./scripts/motions": "./src/scripts/motions.ts",
+    "./scripts/position-query": "./src/scripts/position-query.ts",
     "./scripts/query": "./src/scripts/query.ts",
     "./scripts/script-id": "./src/scripts/script-id.ts",
     "./scripts/version-query": "./src/scripts/version-query.ts",

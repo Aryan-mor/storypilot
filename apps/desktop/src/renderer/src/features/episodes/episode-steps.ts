@@ -10,6 +10,7 @@ export const STEP_IDS = [
   "characters",
   "script",
   "places",
+  "scenes",
   "shots",
   "voice",
   "takes",
@@ -77,6 +78,16 @@ export const episodeSteps = ({
       title: "Places",
       total: storyboard.places.length,
     },
+    ...(storyboard.scenes.length > 0
+      ? [
+          {
+            done: ready(storyboard.scenes),
+            id: "scenes" as const,
+            title: "Main pictures",
+            total: storyboard.scenes.length,
+          },
+        ]
+      : []),
     { done: ready(storyboard.shots), id: "shots", title: "Shots", total: storyboard.shots.length },
     {
       done: voiceParts.filter(isPartReady).length,

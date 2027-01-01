@@ -12,11 +12,19 @@ const PANELS = {
   place: {
     description:
       "Each place is drawn without people. A place that changed is drawn from the picture before it. You approve each picture.",
+    items: "places",
     title: "Places",
+  },
+  scene: {
+    description:
+      "Everybody in their place. The shots of the scene are drawn from it. You approve each picture.",
+    items: "scenes",
+    title: "Main pictures",
   },
   shot: {
     description:
-      "Each shot is drawn from the character sheets and the picture of its place. You approve each picture.",
+      "Each shot is drawn from the character sheets and the picture of its place, or the main picture of its scene. You approve each picture.",
+    items: "shots",
     title: "Shots",
   },
 } as const;
@@ -24,7 +32,7 @@ const PANELS = {
 interface StoryboardPanelProps {
   episodeId: string;
   isBusy: boolean;
-  kind: "place" | "shot";
+  kind: keyof typeof PANELS;
   onChanged: () => Promise<void>;
   onOpenScript: () => void;
   queue: QueueState;
@@ -41,8 +49,8 @@ export const StoryboardPanel = ({
   storyboard,
 }: StoryboardPanelProps) => {
   const [problem, setProblem] = useState("");
-  const { description, title } = PANELS[kind];
-  const items = kind === "place" ? storyboard.places : storyboard.shots;
+  const { description, items: list, title } = PANELS[kind];
+  const items = storyboard[list];
 
   const run = async (work: Promise<Problem | { ok: true }>): Promise<string> => {
     const nextProblem = problemOf(await work);

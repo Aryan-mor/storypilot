@@ -6,10 +6,10 @@ import { characterIdSchema, lookIdSchema } from "@packages/db/characters/charact
 import { episodeIdSchema } from "@packages/db/episodes/episode-id";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import { placeIdSchema } from "@packages/db/places/place-id";
-import { scriptPlaceIdSchema, shotIdSchema } from "@packages/db/scripts/script-id";
 import { defineTool } from "../define-tool";
 import { APPROVE } from "../hints";
 import { APPROVES } from "../notes";
+import { itemIdSchema } from "./item-id";
 
 const seen = pictureNameSchema.describe(
   "The name of the picture that you looked at. A picture that was replaced since is not approved",
@@ -45,12 +45,10 @@ export const PICTURE_APPROVE_TOOLS = [
   }),
   defineTool({
     annotations: APPROVE,
-    description: `Approve pictures of places and shots of an episode, by their id (as itemId) and picture from storyboard_get. All of them are approved, or none when one cannot be. ${APPROVES}`,
+    description: `Approve pictures of places, main pictures of scenes and shots of an episode, by their id (as itemId) and picture from storyboard_get. All of them are approved, or none when one cannot be. ${APPROVES}`,
     input: z.object({
       episodeId: episodeIdSchema,
-      pictures: z
-        .array(z.object({ itemId: z.union([scriptPlaceIdSchema, shotIdSchema]), picture: seen }))
-        .min(1),
+      pictures: z.array(z.object({ itemId: itemIdSchema, picture: seen })).min(1),
     }),
     name: "storyboard_approvePictures",
     run: ({ db }, { episodeId, pictures }) => {

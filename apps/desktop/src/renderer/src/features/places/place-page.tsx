@@ -120,7 +120,13 @@ export const PlacePage = ({ placeId, places, savedWork }: PlacePageProps) => {
               hasWords={false}
               isBusy={isBusy}
               isDrawing={false}
-              item={{ ...place, kind: "place", source: place.changedFrom, title: place.name }}
+              item={{
+                ...place,
+                drawWaitingFor: null,
+                kind: "place",
+                source: place.changedFrom,
+                title: place.name,
+              }}
               onApprove={(picture) => {
                 const input = { picture, placeId: place.id };
                 void finish(window.storypilot.places.approvePicture(input));

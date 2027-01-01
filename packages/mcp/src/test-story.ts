@@ -8,10 +8,12 @@ export interface Story {
 
 interface Sheet {
   approvedAt: string | null;
+  id: string;
   picture: string;
 }
 
 export interface Item {
+  drawWaitingFor: string | null;
   id: string;
   picture: string | null;
   waitingFor: string | null;
@@ -19,13 +21,14 @@ export interface Item {
 
 export interface Storyboard {
   places: Item[];
+  scenes: Item[];
   shots: Item[];
 }
 
 export interface Script {
   approvedAt: string | null;
   id: string;
-  scenes: { shots: { id: string; picture: string }[] }[];
+  scenes: { id: string; shots: { id: string; picture: string }[] }[];
 }
 
 interface VoicePart {
@@ -60,9 +63,13 @@ export const createStory = async ({ ok }: TestApp): Promise<Story> => {
   return { characterId, episodeId, projectId };
 };
 
-export const sheetOf = async ({ ok }: TestApp, { episodeId }: Story): Promise<Sheet> => {
-  const [character] = await ok<Sheet[]>("characters_list", { episodeId });
-  return character ?? { approvedAt: null, picture: "" };
+export const sheetOf = async (
+  { ok }: TestApp,
+  { characterId, episodeId }: Story,
+): Promise<Sheet> => {
+  const characters = await ok<Sheet[]>("characters_list", { episodeId });
+  const character = characters.find(({ id }) => id === characterId);
+  return character ?? { approvedAt: null, id: characterId, picture: "" };
 };
 
 export const approveSheet = async (app: TestApp, story: Story): Promise<string> => {

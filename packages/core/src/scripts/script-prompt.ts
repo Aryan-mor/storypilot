@@ -47,6 +47,10 @@ const EXAMPLE = {
   scenes: [
     {
       place: "bakery",
+      positions: [
+        { characterId: "c1", side: "left", spot: "..." },
+        { characterId: "c2", side: "right", spot: "..." },
+      ],
       shots: [
         {
           characters: ["c1"],
@@ -168,7 +172,7 @@ ${length}
 ${close}
 
 Rules for the pictures:
-- Every picture is drawn alone, by an image model that remembers nothing. It gets only the text of that picture, the reference pictures of its people and the picture of its place.
+- Every picture is drawn alone, by an image model that remembers nothing. It gets only the text of that picture, the reference pictures of its people and a picture of its place. In a scene with positions that picture shows everybody in place, and the positions are added to the text.
 - Places that are listed above exist already and have pictures. One that is "after a change" shows a place from that moment on: once it was seen, never go back to the place before it. When a scene fits one, use its key, such as "p1", as the place of the scene or in changedFrom. Leave it out of places, and do not add a similar place. What stands there stays as described.
 - places lists each new place once, and a changed place as a place of its own, at most ${MAX_PLACES} together. description shows it without people, and names its fixed landmarks and where they are. Vehicles and other important things that stand there from the start belong in it, each with its colour and kind, where it stands and which way it faces. Each scene uses the exact name of a new place or the key of an existing one.
 - When something happens that changes a place for good, such as a crash, a broken window or a mess, add a new place after it in the list, with "changedFrom": the exact name or key of the place it changed. Its description says what is there now: every vehicle or important thing with its colour and kind, where it stands, which way it faces, and the damage. Start a new scene where the change happens, and use the newest place from then on. Leave changedFrom out for every other place. An example may show a changed place, but add one only when something really changes.
@@ -177,8 +181,9 @@ Rules for the pictures:
 - time locks the time of day, the light and the weather of the scene.
 - picture describes one ${pictureWord} vertical 9:16 still: first the framing and where the camera stands, then who is where, seated or standing, facing which way, what they do and feel, and which landmark is behind them.
 - In picture, call the characters by their names. Do not describe their face or clothes, because reference pictures show them.
-- characters lists everyone in the picture once, at most ${MAX_PEOPLE}: the key of a person, such as "c1", when they wear what stands under Wears, the key of another look, such as "c1.2", or the exact name of a new look. A speaker can also be heard without being seen.
+- characters lists everyone in the picture once, at most ${MAX_PEOPLE}: the key of a person, such as "c1", when they wear what stands under Wears, the key of another look, such as "c1.2", or the exact name of a new look. A speaker can also be heard without being seen. When the frame of a scene with positions is wide enough to show the seat of somebody, list them too and say what they do: nobody disappears from their seat between two pictures.
 - Keep each person on the same side of the frame during a scene, and say whether they are inside or outside a car or a room.
+- Give every scene with two or more people positions: everybody who is there in the scene, also those out of frame in a shot or only sitting in the background, listed from the viewer's left to right, at most ${MAX_PEOPLE}. characterId is the key of the person, side is left, center or right, and spot says seated or standing, on what, where and facing which way. Consecutive scenes at the same place keep the same side and spot words unless the person moved. A person who moves, arrives or leaves for good starts a new scene with new positions.
 - The camera always looks at a place from the same side, never back from the far end. Things stay where the description of the place puts them.
 - No text, captions or watermarks in a picture.
 - motion is how the video moves over the still: ${MOTIONS.join(", ")}.
@@ -196,7 +201,7 @@ ${videoShotRules()}`
     : ""
 }
 
-Longest allowed texts, in characters: hook ${TEXT_LENGTHS.hook}, text ${TEXT_LENGTHS.lineText}, style ${TEXT_LENGTHS.style}, picture ${TEXT_LENGTHS.picture}, description ${WANTED_PLACE_DESCRIPTION_LENGTH}, name ${TEXT_LENGTHS.placeName}, time ${TEXT_LENGTHS.time}, question ${TEXT_LENGTHS.question}, option ${TEXT_LENGTHS.option}${ending === "to_be_continued" ? `, teaser ${TEXT_LENGTHS.teaser}` : ""}. A shot has at most ${MAX_LINES} lines.`;
+Longest allowed texts, in characters: hook ${TEXT_LENGTHS.hook}, text ${TEXT_LENGTHS.lineText}, style ${TEXT_LENGTHS.style}, picture ${TEXT_LENGTHS.picture}, description ${WANTED_PLACE_DESCRIPTION_LENGTH}, name ${TEXT_LENGTHS.placeName}, time ${TEXT_LENGTHS.time}, spot ${TEXT_LENGTHS.spot}, question ${TEXT_LENGTHS.question}, option ${TEXT_LENGTHS.option}${ending === "to_be_continued" ? `, teaser ${TEXT_LENGTHS.teaser}` : ""}. A shot has at most ${MAX_LINES} lines.`;
 
 const rules = (brief: StoryBrief): string =>
   ruleText({
@@ -406,6 +411,17 @@ const flashbackOf = ({
 }: Pick<ShotContent, "flashbackCaption" | "isFlashback">) =>
   isFlashback ? { flashbackCaption, isFlashback } : {};
 
+const positionsOf = (cast: Cast, { positions = [] }: ScriptContent["scenes"][number]) =>
+  positions.length === 0
+    ? {}
+    : {
+        positions: positions.map(({ characterId, side, spot }) => ({
+          characterId: keyOf(cast, characterId),
+          side,
+          spot,
+        })),
+      };
+
 const toAnswer = (
   { cast, ending, places: known }: StoryBrief,
   { hook, looks, options, places, question, scenes, teaser }: ScriptContent,
@@ -431,6 +447,7 @@ const toAnswer = (
     scenes: scenes.map((scene) => ({
       ...flashbackOf(scene),
       place: placeKeyOf(known, scene.place),
+      ...positionsOf(cast, scene),
       shots: scene.shots.map((shot) => ({
         ...flashbackOf(shot),
         ...styleOf(shot),
@@ -449,7 +466,7 @@ const toAnswer = (
   });
 
 const NEW_PARTS =
-  'A new place is written as {"changedFrom":"...","description":"...","name":"..."}, and a new look as {"characterId":"c1","name":"...","outfit":"..."}.';
+  'A new place is written as {"changedFrom":"...","description":"...","name":"..."}, and a new look as {"characterId":"c1","name":"...","outfit":"..."}. The positions of a scene are written as "positions":[{"characterId":"c1","side":"left","spot":"..."}].';
 
 /**
  * Asks for changes. It repeats the story and the rules, because the old chat can be gone. The episode
@@ -519,5 +536,5 @@ export const scriptGuide = (): string =>
     "The check about options is only for a question ending. The check about the teaser is only for a to_be_continued ending.",
     checks("question"),
     checks("to_be_continued"),
-    `Longest allowed texts, in characters: hook ${TEXT_LENGTHS.hook}, text ${TEXT_LENGTHS.lineText}, style ${TEXT_LENGTHS.style}, picture ${TEXT_LENGTHS.picture}, description ${WANTED_PLACE_DESCRIPTION_LENGTH}, name ${TEXT_LENGTHS.placeName}, time ${TEXT_LENGTHS.time}, question ${TEXT_LENGTHS.question}, option ${TEXT_LENGTHS.option}. A shot has at most ${MAX_LINES} lines.`,
+    `Longest allowed texts, in characters: hook ${TEXT_LENGTHS.hook}, text ${TEXT_LENGTHS.lineText}, style ${TEXT_LENGTHS.style}, picture ${TEXT_LENGTHS.picture}, description ${WANTED_PLACE_DESCRIPTION_LENGTH}, name ${TEXT_LENGTHS.placeName}, time ${TEXT_LENGTHS.time}, spot ${TEXT_LENGTHS.spot}, question ${TEXT_LENGTHS.question}, option ${TEXT_LENGTHS.option}. A shot has at most ${MAX_LINES} lines.`,
   ].join("\n\n");
