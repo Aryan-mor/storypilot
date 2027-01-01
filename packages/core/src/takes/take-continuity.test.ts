@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { characterIdSchema } from "@packages/db/characters/character-id";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import type { SavedShot } from "@packages/db/scripts/query";
 import { shotIdSchema } from "@packages/db/scripts/script-id";
@@ -45,7 +46,35 @@ const makeShot = (
   return { isPicture: shot.usesPicture, motion, picture, shot, title: id };
 };
 
+const lineOf = (speaker: string) => ({
+  speaker: characterIdSchema.parse(speaker),
+  style: "calm",
+  text: "Hi.",
+});
+
 describe("take continuity", () => {
+  it("never chains a clip of one speaker from the last frame of another speaker", () => {
+    const ida = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const tom = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const one = makeShot("00000000-0000-4000-8000-000000000001", PIC_A, "static", {
+      lines: [lineOf(ida)],
+    });
+    const two = makeShot("00000000-0000-4000-8000-000000000002", PIC_A, "static", {
+      lines: [lineOf(tom)],
+    });
+    const again = makeShot("00000000-0000-4000-8000-000000000003", PIC_A, "static", {
+      lines: [lineOf(tom)],
+    });
+    const silent = makeShot("00000000-0000-4000-8000-000000000004", PIC_A, "static");
+    const plan = planShotContinuity([one, two, again, silent]);
+    expect(plan.map(({ chainsFrom }) => chainsFrom?.shotId ?? null)).toEqual([
+      null,
+      null,
+      two.shot.id,
+      again.shot.id,
+    ]);
+  });
+
   it("chains consecutive split clips of the same picture without mixing S and SE", () => {
     const s1 = makeShot("00000000-0000-4000-8000-000000000001", PIC_A, "push_in");
     const s2 = makeShot("00000000-0000-4000-8000-000000000002", PIC_A, "static");

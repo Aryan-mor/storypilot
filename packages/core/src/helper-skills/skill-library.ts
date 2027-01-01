@@ -24,9 +24,13 @@ const readSwitches = (db: Database, storyId: StoryId | undefined): Switches => (
 
 type Parts = Omit<HelperSkill, "enabled" | "enabledForStory" | "enabledGlobally">;
 
-/** A skill is on unless the story or, without a say of the story, all stories turned it off. */
+/**
+ * A skill is on unless the story or, without a say of the story, all stories turned it off.
+ * A built-in skill that is an explicit option is off until somebody turns it on.
+ */
 const withSwitches = (parts: Parts, { global, story }: Switches): HelperSkill => {
-  const enabledGlobally = global.get(parts.slug) ?? true;
+  const enabledGlobally =
+    global.get(parts.slug) ?? findBuiltInSkill(parts.slug)?.isOnByDefault ?? true;
   const enabledForStory = story.get(parts.slug) ?? null;
   return {
     ...parts,
@@ -36,10 +40,22 @@ const withSwitches = (parts: Parts, { global, story }: Switches): HelperSkill =>
   };
 };
 
-const fromBuiltIn = ({ checks, version, ...rest }: BuiltInSkill): Parts => ({
-  ...rest,
+const fromBuiltIn = ({
+  body,
+  category,
   checks,
+  description,
+  name,
+  slug,
+  version,
+}: BuiltInSkill): Parts => ({
+  body,
+  category,
+  checks,
+  description,
+  name,
   scope: "global",
+  slug,
   source: "builtin",
   storyId: null,
   version,

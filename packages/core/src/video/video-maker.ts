@@ -3,9 +3,11 @@ import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
 import { cutRecording, type Clip } from "@packages/render/clip";
-import { SAMPLE_RATE } from "@packages/render/format";
+import { FPS } from "@packages/render/format";
+import { prepareClip } from "@packages/render/prepare-clip";
+import type { Reel, Shot } from "@packages/render/reel";
 import { renderReel } from "@packages/render/render-reel";
-import { buildTimeline, toSeconds } from "@packages/render/timeline";
+import { reelTimeline, toSeconds } from "@packages/render/timeline";
 import { extractAudioClip } from "@packages/render/video-audio";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import type { Problem } from "../problem";
@@ -52,12 +54,15 @@ interface VideoMakerOptions {
   db: Database;
   folders: {
     audio?: string | undefined;
+    /** Holds the clips of Flow scenes. */
+    clips?: string | undefined;
     fonts: string;
     pictures: string;
     recordings: string;
     videos: string;
   };
   onChange: (job: VideoJob) => void;
+  prepare?: typeof prepareClip;
   render?: typeof renderReel;
   /** Folder holding saved shot videos for video episodes. */
   takesFolder?: () => string | undefined;
@@ -71,6 +76,7 @@ export const createVideoMaker = ({
   db,
   folders,
   onChange,
+  prepare = prepareClip,
   render = renderReel,
   takesFolder,
 }: VideoMakerOptions): VideoMaker => {
@@ -89,7 +95,15 @@ export const createVideoMaker = ({
   };
 
   const collect = (episodeId: EpisodeId, language?: Language) =>
-    collectReel(db, episodeId, folders.pictures, language, folders.audio, takesFolder?.());
+    collectReel(
+      db,
+      episodeId,
+      folders.pictures,
+      language,
+      folders.audio,
+      takesFolder?.(),
+      folders.clips,
+    );
 
   const ofLanguage = (episodeId: EpisodeId, language?: Language) => {
     const source = sourceLanguage(db, episodeId);
@@ -98,14 +112,26 @@ export const createVideoMaker = ({
     return { isSource: wanted === source, language: wanted };
   };
 
+  /** The sound of every shot, and the reel with its clips trimmed to what is used of them. */
   const collectVoice = async (
     episodeId: EpisodeId,
-    { reel, sceneParts, vote }: ReadyReel,
+    { clips, coveredParts, reel, sceneParts, vote }: ReadyReel,
+    workDir: string,
     signal: AbortSignal,
   ) => {
     const spoken: Clip[] = [];
-    for (const part of sceneParts) {
-      spoken.push(...(await cutPart(episodeId, part, signal)));
+    for (const [index, part] of sceneParts.entries()) {
+      // What only a clip says is not cut, but its lines still count.
+      spoken.push(
+        ...(coveredParts.has(index)
+          ? part.lines.map((): Clip => ({
+              samples: new Float32Array(0),
+              spans: [],
+              style: "",
+              text: "",
+            }))
+          : await cutPart(episodeId, part, signal)),
+      );
     }
     const [card] = await cutPart(episodeId, vote, signal);
     if (!card) {
@@ -115,8 +141,25 @@ export const createVideoMaker = ({
     }
     // A part can begin or end inside a shot, so each shot takes as many clips as it has lines.
     const shots: Clip[][] = [];
-    for (const shot of reel.shots) {
+    const reelShots: Shot[] = [];
+    for (const [index, shot] of reel.shots.entries()) {
       const tts = spoken.splice(0, shot.lines.length);
+      const flow = clips.get(index);
+      if (flow) {
+        const output = path.join(workDir, `flow-${String(index + 1)}.mp4`);
+        const { frames, samples, spans } = await prepare({
+          endSeconds: flow.trimEndSeconds,
+          file: flow.file,
+          fps: reel.fps ?? FPS,
+          output,
+          signal,
+          startSeconds: flow.trimStartSeconds,
+        });
+        shots.push([{ samples, spans, style: "", text: shot.lines.join(" ") }]);
+        reelShots.push({ ...shot, clipFrames: frames, video: output });
+        continue;
+      }
+      reelShots.push(shot);
       if (shot.useVideoAudio && shot.video) {
         const text = shot.lines.join(" ");
         const style = tts[0]?.style ?? "";
@@ -125,23 +168,17 @@ export const createVideoMaker = ({
         shots.push(tts);
       }
     }
-    return { card, shots };
+    return { reel: { ...reel, shots: reelShots }, voice: { card, shots } };
   };
 
   const mustFitLength = (
     episodeId: EpisodeId,
     voice: { card: Clip; shots: readonly (readonly Clip[])[] },
-    reel: ReadyReel["reel"],
+    reel: Reel,
   ): void => {
     const episode = mustFindEpisode(db, episodeId);
     const { maxSeconds } = mustFindStory(db, episode.storyId);
-    const secondsOf = ({ samples }: Clip): number => samples.length / SAMPLE_RATE;
-    const timeline = buildTimeline(
-      voice.shots.map((clips) => clips.map(secondsOf)),
-      secondsOf(voice.card),
-      reel.cardLead,
-      { fps: reel.fps, lineGapMs: reel.lineGapMs, pace: reel.pace },
-    );
+    const timeline = reelTimeline(reel, voice);
     const seconds = toSeconds(timeline.totalFrames, reel.fps);
     if (seconds > maxSeconds) {
       throw new Error(
@@ -157,11 +194,11 @@ export const createVideoMaker = ({
   ): Promise<void> => {
     const workDir = await newWorkFolder(folders.videos);
     try {
-      const voice = await collectVoice(episodeId, ready, signal);
-      mustFitLength(episodeId, voice, ready.reel);
+      const { reel, voice } = await collectVoice(episodeId, ready, workDir, signal);
+      mustFitLength(episodeId, voice, reel);
       const output = path.join(workDir, "video.mp4");
       await render(
-        ready.reel,
+        reel,
         voice,
         { audioDir: folders.audio, fontsDir: folders.fonts, output, workDir },
         {

@@ -6,6 +6,7 @@ import { insertStory } from "@packages/db/stories/query";
 import type { StoryId } from "@packages/db/stories/story-id";
 import { runCommand } from "../../commands";
 import { sequenceScriptSchema, type SequenceScript } from "../../scripts/sequence-import";
+import { checkDialogueCoverage } from "./dialogue-coverage";
 import { checkFirstLine } from "./first-line-timing";
 import { runImportChecks } from "./run-import-checks";
 import { checkSilentStretches } from "./silent-stretch";
@@ -136,6 +137,39 @@ describe("first line timing", () => {
   it("warns when nobody speaks at all", () => {
     expect(checkFirstLine(timelineOf([sequence("S01", 8)]))).toEqual([
       like({ message: text("no spoken line") }),
+    ]);
+  });
+});
+
+describe("dialogue coverage", () => {
+  const talk = (speaker: string, start: number) => ({ end: start + 1, speaker, start });
+
+  it("warns when two characters speak in one sequence", () => {
+    const { sequences } = script([
+      sequence("S01", 6, [talk("Olivia", 0.5), talk("Damon", 2.5), talk("Olivia", 4)]),
+    ]);
+    expect(checkDialogueCoverage(sequences)).toEqual([
+      like({ check: "dialogue-coverage", message: text("Olivia and Damon"), sequenceId: "S01" }),
+    ]);
+  });
+
+  it("accepts one speaker in each sequence, and a narrator beside a speaker", () => {
+    const { sequences } = script([
+      sequence("S01", 4, [talk("Olivia", 0.5)]),
+      sequence("S02", 4, [talk("Damon", 0.5), talk("Narrator", 2)]),
+    ]);
+    expect(checkDialogueCoverage(sequences)).toEqual([]);
+  });
+
+  it("warns when a new place opens on a close shot, but not the cold open or a wide one", () => {
+    const { sequences } = script([
+      sequence("S01", 4, [], { cameraFraming: "Close-up of Olivia" }),
+      sequence("S02", 4, [], { cameraFraming: "Close-up of Damon" }),
+      sequence("S03", 4, [], { cameraFraming: "Close-up of the waiter", location: "Bar" }),
+      sequence("S04", 4, [], { cameraFraming: "Wide establishing shot", location: "Street" }),
+    ]);
+    expect(checkDialogueCoverage(sequences)).toEqual([
+      like({ message: text("Open it with a wide establishing shot"), sequenceId: "S03" }),
     ]);
   });
 });

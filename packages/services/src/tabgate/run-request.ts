@@ -31,7 +31,8 @@ export interface RequestHooks {
   signal: AbortSignal;
 }
 
-interface Tracked {
+/** A request that is followed under an id that this app chose. */
+export interface Tracked {
   connection: TabgateConnection;
   id: string;
   retryMs: number;
@@ -41,7 +42,7 @@ interface Tracked {
 const requestPath = (id: string): string => `/tabgate/v1/requests/${id}`;
 
 /** A question changes nothing, so it is asked again while tabgate does not answer. */
-const retrying = async <Result>(
+export const retrying = async <Result>(
   { retryMs, signal }: Tracked,
   ask: () => Promise<Result>,
 ): Promise<Result> => {
@@ -58,7 +59,7 @@ const retrying = async <Result>(
 };
 
 /** After tabgate accepted a request, only a restart makes it unknown. */
-const known = async <Result>(answer: Promise<Result>): Promise<Result> => {
+export const known = async <Result>(answer: Promise<Result>): Promise<Result> => {
   try {
     return await answer;
   } catch (error) {
@@ -66,7 +67,7 @@ const known = async <Result>(answer: Promise<Result>): Promise<Result> => {
   }
 };
 
-const readView = (tracked: Tracked, after?: number): Promise<RequestView> => {
+export const readView = (tracked: Tracked, after?: number): Promise<RequestView> => {
   const { connection, id, signal } = tracked;
   const query = after === undefined ? "" : `?after=${String(after)}&wait=${String(WAIT_SECONDS)}`;
   const path = `${requestPath(id)}${query}`;
@@ -75,7 +76,7 @@ const readView = (tracked: Tracked, after?: number): Promise<RequestView> => {
 };
 
 /** Undefined when tabgate does not know the id. */
-const findView = async (tracked: Tracked): Promise<RequestView | undefined> => {
+export const findView = async (tracked: Tracked): Promise<RequestView | undefined> => {
   try {
     return await readView(tracked);
   } catch (error) {
@@ -87,7 +88,7 @@ const findView = async (tracked: Tracked): Promise<RequestView | undefined> => {
 };
 
 /** Undefined when no answer came. What tabgate refuses is thrown. */
-const post = async (
+export const post = async (
   { connection, id }: Tracked,
   { body, headers, path }: RequestJob<z.ZodType>,
 ): Promise<RequestView | undefined> => {
@@ -147,7 +148,7 @@ const follow = async (
   }
 };
 
-const readResult = <Schema extends z.ZodType>(
+export const readResult = <Schema extends z.ZodType>(
   tracked: Tracked,
   schema: Schema,
 ): Promise<z.output<Schema>> => {
@@ -159,7 +160,7 @@ const readResult = <Schema extends z.ZodType>(
   );
 };
 
-const cancel = async ({ connection, id }: Tracked): Promise<void> => {
+export const cancel = async ({ connection, id }: Tracked): Promise<void> => {
   try {
     const path = `${requestPath(id)}/cancel`;
     await callTabgate(connection, { method: "POST", path, timeoutMs: CANCEL_TIMEOUT_MS });

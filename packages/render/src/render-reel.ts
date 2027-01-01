@@ -7,6 +7,7 @@ import { cardFilter, shotFilter, videoCardFilter, videoShotFilter } from "./came
 import { cardDocument } from "./card";
 import type { Clip } from "./clip";
 import { lineCues, type Cue, type CueMode } from "./cues";
+import { dipsOf, fadeInFilter, fadeOutFilter } from "./dip";
 import { runFfmpeg } from "./ffmpeg";
 import { mustHaveFonts } from "./fonts";
 import { FPS, SAMPLE_RATE } from "./format";
@@ -14,7 +15,7 @@ import { normalizeVoice, type LineLoudness } from "./loudness";
 import type { Reel, SfxKind } from "./reel";
 import { soundFilter, voiceTrack, type PlacedClip, type PlacedSfx } from "./sound";
 import { subtitlesDocument } from "./subtitles";
-import { buildTimeline, toSeconds, windowEnd, type ShotWindow, type Timeline } from "./timeline";
+import { reelTimeline, toSeconds, windowEnd, type ShotWindow, type Timeline } from "./timeline";
 
 export interface ReelVoice {
   /** The narration of the vote card. */
@@ -108,31 +109,52 @@ const mustCoverFrames = async (piece: Piece, fps: number, signal: AbortSignal): 
   }
 };
 
-const clipSeconds = ({ samples }: Clip): number => samples.length / SAMPLE_RATE;
-
 const placeClips = (clips: readonly Clip[], { lineStarts }: ShotWindow): PlacedClip[] =>
   clips.map((clip, index) => ({ clip, start: lineStarts[index] ?? 0 }));
 
 const shotCues = (clips: readonly Clip[], window: ShotWindow, mode: CueMode, fps: number): Cue[] =>
   clips.flatMap((clip, index) =>
-    lineCues(
-      clip,
-      window.lineStarts[index] ?? 0,
-      window.lineStarts[index + 1] ?? windowEnd(window, fps),
-      { mode },
-    ),
+    // A clip with its own sound can have no line at all.
+    clip.text === ""
+      ? []
+      : lineCues(
+          clip,
+          window.lineStarts[index] ?? 0,
+          window.lineStarts[index + 1] ?? windowEnd(window, fps),
+          { mode },
+        ),
   );
 
-const listPieces = ({ pace, shots }: Reel, timeline: Timeline): Piece[] => {
+/** The filter of a shot, with the dips to black where a place or a time changes. Frames stay the same. */
+const withDips = (filter: string, frames: number, fps: number, dips: PieceDips): string =>
+  [
+    filter,
+    ...(dips.fadeIn ? [fadeInFilter(frames, fps)] : []),
+    ...(dips.fadeOut ? [fadeOutFilter(frames, fps)] : []),
+  ].join(",");
+
+interface PieceDips {
+  fadeIn: boolean;
+  fadeOut: boolean;
+}
+
+const listPieces = ({ pace, shots }: Reel, timeline: Timeline, fps: number): Piece[] => {
+  const { fadesIn, fadesOut } = dipsOf(shots.map(({ dipBefore }) => dipBefore === true));
   const pieces = shots.map(({ crop, flashback, framing, image, motion, video }, index) => {
     const frames = timeline.shots[index]?.frames ?? 0;
     const file = `shot-${String(index + 1)}.mp4`;
     const resolvedVideo = video ? path.resolve(video) : undefined;
+    const dips = { fadeIn: fadesIn.has(index), fadeOut: fadesOut.has(index) };
     return {
       file,
-      filter: resolvedVideo
-        ? videoShotFilter(motion, frames, { flashback, pace })
-        : shotFilter(motion, frames, { crop, flashback, framing, pace }),
+      filter: withDips(
+        resolvedVideo
+          ? videoShotFilter(motion, frames, { flashback, pace })
+          : shotFilter(motion, frames, { crop, flashback, framing, pace }),
+        frames,
+        fps,
+        dips,
+      ),
       frames,
       image: path.resolve(image),
       ...(resolvedVideo ? { video: resolvedVideo } : {}),
@@ -384,13 +406,8 @@ export const renderReel = async (
     loudness: options.loudness,
     signal: options.signal,
   });
-  const timeline = buildTimeline(
-    spoken.shots.map((clips) => clips.map(clipSeconds)),
-    clipSeconds(spoken.card),
-    reel.cardLead,
-    { fps, lineGapMs: reel.lineGapMs, pace: reel.pace },
-  );
-  const pieces = listPieces(reel, timeline);
+  const timeline = reelTimeline(reel, spoken);
+  const pieces = listPieces(reel, timeline, fps);
   const sfx = collectSfx(reel, timeline, audioDir, fps);
   await Promise.all([
     writeTexts(reel, spoken, timeline, workDir, fps),

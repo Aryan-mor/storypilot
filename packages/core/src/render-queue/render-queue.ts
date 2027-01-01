@@ -299,15 +299,6 @@ export const createRenderQueue = ({
       if (shot.kind === "picture") {
         continue;
       }
-      if (shot.kind === "unclear") {
-        needsReview.push({
-          language: null,
-          reason: "Two visible speakers need a choice",
-          shotId: shot.shotId,
-          title: shot.title,
-        });
-        continue;
-      }
       const versions =
         shot.kind === "shared"
           ? shot.versions.filter((version) => version.language === null)

@@ -46,6 +46,8 @@ export interface ShotTakeState {
   title: string;
   usesPicture: boolean;
   versions: ShotVersionState[];
+  /** More than one person speaks in this shot: why a video cannot show them all, and what to do. */
+  warning: string | null;
 }
 
 const toEntry = (take: EpisodeTake): TakeEntry => ({
@@ -109,6 +111,7 @@ export const listTakes = (db: Database, episodeId: EpisodeId): ShotTakeState[] =
     title: shotPlan.title,
     usesPicture: shotPlan.shot.usesPicture,
     versions: shotPlan.versions.map((version) => toVersionState(version, byKey)),
+    warning: shotPlan.warning,
   }));
 };
 
@@ -154,7 +157,13 @@ export const deleteShotTake = async (
 };
 
 /** Shots whose approved video is still missing before the episode can be assembled in `language`. */
-export const missingTakes = (db: Database, episodeId: EpisodeId, language: Language): string[] => {
+export const missingTakes = (
+  db: Database,
+  episodeId: EpisodeId,
+  language: Language,
+  /** Shots that need no video of their own. */
+  covered: ReadonlySet<ShotId> = new Set(),
+): string[] => {
   const episode = mustFindEpisode(db, episodeId);
   if (episode.visuals !== "video") {
     return [];
@@ -164,10 +173,9 @@ export const missingTakes = (db: Database, episodeId: EpisodeId, language: Langu
     listSpeech(db, story.id, story.languages).find((entry) => entry.language === language)
       ?.spokenIn ?? language;
   const states = listTakes(db, episodeId);
-  const unclear = states.filter(({ kind }) => kind === "unclear").map(({ title }) => title);
   const unapproved = states
-    .filter(({ kind, versions }) => {
-      if (kind === "picture" || kind === "unclear") {
+    .filter(({ kind, shotId, versions }) => {
+      if (kind === "picture" || covered.has(shotId)) {
         return false;
       }
       const version =
@@ -178,7 +186,6 @@ export const missingTakes = (db: Database, episodeId: EpisodeId, language: Langu
     })
     .map(({ title }) => title);
   return [
-    ...(unclear.length > 0 ? [`Choose who speaks on camera in: ${unclear.join("; ")}`] : []),
     ...(unapproved.length > 0
       ? [`Approve the ${languageName(spokenIn)} shot videos of: ${unapproved.join("; ")}`]
       : []),

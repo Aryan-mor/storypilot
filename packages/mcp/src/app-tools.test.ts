@@ -20,6 +20,7 @@ import {
   TEXT,
   videoOf,
   voiceOf,
+  type Script,
   type Story,
 } from "./test-story";
 
@@ -473,6 +474,71 @@ describe("videos of the shots", () => {
     expect(afterDelete.shots[0]?.versions[0]?.takes).toEqual([]);
 
     await app.ok("takes_stop");
+  });
+
+  it("warns about two speakers in one shot, and cuts it on every speaker change", async () => {
+    const { characterId, episodeId } = story;
+    const { id: tomId } = await app.ok<{ id: string }>("characters_create", {
+      description: "A short man with grey hair",
+      episodeId,
+      kind: "man",
+      name: "Tom",
+    });
+    const line = (speaker: string, text: string) => ({ speaker, style: "calm", text });
+    await app.ok("scripts_save", {
+      episodeId,
+      idea: "A talk",
+      language: "en",
+      script: {
+        hook: "A talk",
+        options: ["Open it", "Burn it"],
+        places: [{ description: "A small bakery", name: "bakery" }],
+        question: "What now?",
+        scenes: [
+          {
+            place: "bakery",
+            shots: [
+              {
+                characters: [{ id: characterId }, { id: tomId }],
+                lines: [line(characterId, "Who sent this?"), line(tomId, "I did.")],
+                motion: "static",
+                picture: "Medium shot. Sara (left) and Tom (right) at the counter",
+              },
+            ],
+            time: "dawn",
+          },
+        ],
+      },
+    });
+    const statusOf = () =>
+      app.ok<{ shots: { kind: string; warning: string | null }[] }>("takes_status", { episodeId });
+    const [before] = (await statusOf()).shots;
+    expect(before).toMatchObject({ kind: "onCamera" });
+    expect(before?.warning).toContain("Tom also speaks in this shot");
+    expect(before?.warning).toContain("scripts_splitShotBySpeaker");
+
+    const review = await app.ok<{ issueCount: number; shots: { issues: { code: string }[] }[] }>(
+      "scripts_reviewCoverage",
+      { episodeId },
+    );
+    expect(review.issueCount).toBe(1);
+    expect(review.shots[0]?.issues).toEqual([expect.objectContaining({ code: "two-speakers" })]);
+
+    const [shot] = (await scriptOf(app, story)).scenes.flatMap(({ shots }) => shots);
+    const split = await app.ok<{ needsPictures: boolean; newShotIds: string[] }>(
+      "scripts_splitShotBySpeaker",
+      { episodeId, shotId: shot?.id },
+    );
+    expect(split).toMatchObject({
+      needsPictures: false,
+      newShotIds: [expect.any(String), expect.any(String)],
+    });
+    const after = (await statusOf()).shots;
+    expect(after.map(({ kind, warning }) => [kind, warning])).toEqual([
+      ["onCamera", null],
+      ["onCamera", null],
+    ]);
+    expect(await app.ok("scripts_reviewCoverage", { episodeId })).toMatchObject({ issueCount: 0 });
   });
 
   it("queues, reorders, configures, starts, stops and summarizes render queue runs", async () => {
@@ -944,7 +1010,7 @@ describe("help", () => {
       ...tools.map(({ description }) => description ?? ""),
     ].join(" ");
     const mentioned = written.match(
-      /\b(?:characters|covers|episodes|help|helperSkills|localVideo|looks|pictures|places|projects|publish|scripts|stories|storyboard|tabgate|takes|video|voice|worlds|writing)_[a-zA-Z]+/g,
+      /\b(?:characters|covers|episodes|help|helperSkills|localVideo|looks|pictures|places|projects|publish|scripts|stories|storyboard|tabgate|takes|video|voice|worlds|writing|scenes|flowVideo)_[a-zA-Z]+/g,
     );
     expect([...new Set(mentioned)].filter((name) => !names.has(name))).toEqual([]);
   });
@@ -959,6 +1025,46 @@ describe("help", () => {
       expect([name, annotations?.destructiveHint]).toEqual([name, true]);
       expect([name, description?.includes("only when the user") === true]).toEqual([name, true]);
     }
+  });
+});
+
+describe("Flow videos", () => {
+  interface Scenes {
+    queue: { state: string };
+    scenes: { id: string; number: number; status: string; videoFile: string | null }[];
+  }
+
+  it("sets scenes, asks for the allow flag, makes the clips and takes an own file", async () => {
+    await approveSheet(app, story);
+    await approveScript(app, story);
+    const { episodeId } = story;
+    const { script } = await app.ok<{ script: Script }>("scripts_get", { episodeId });
+    const frame = path.join(app.root, "frame.png");
+    await writeFile(frame, PNG.bytes);
+    const shotIds = script.scenes.flatMap(({ shots }) => shots.map(({ id }) => id));
+
+    await app.ok("scenes_set", {
+      episodeId,
+      scenes: [{ prompt: "She reads", shotIds, startFrame: { file: frame } }],
+    });
+    await app.refused("flowVideo_make", { episodeId });
+    await app.refused("flowVideo_make", { allowCredits: false, episodeId });
+    expect(app.flowOrders).toHaveLength(0);
+
+    await app.ok("flowVideo_make", { allowCredits: true, episodeId });
+    const made = await app.settle<Scenes>(
+      "flowVideo_status",
+      ({ queue }) => queue.state === "running",
+      { episodeId },
+    );
+
+    expect(made.scenes).toMatchObject([{ number: 1, status: "done" }]);
+    expect(app.flowOrders).toHaveLength(1);
+    const [scene] = (await app.ok<Scenes>("scenes_list", { episodeId })).scenes;
+    const own = path.join(app.root, "own.mp4");
+    await writeFile(own, "video");
+    await app.ok("scenes_attachVideo", { file: own, sceneId: scene?.id });
+    await app.ok("flowVideo_stop");
   });
 });
 

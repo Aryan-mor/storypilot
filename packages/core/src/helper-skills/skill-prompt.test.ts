@@ -41,6 +41,17 @@ const BRIEF: StoryBrief = {
   world: WORLDS.real,
 };
 
+it("gives the writer the whole of dialogue coverage and leaves the continuous option out", () => {
+  const skills = skillsPrompt(db, storyId, SCRIPT_PROMPT_CATEGORIES);
+  expect(skills).toContain("Cut on every speaker change");
+  expect(skills).toContain("Shot continuity");
+  expect(skills).toContain("180-degree rule");
+  expect(skills).not.toContain("Continuous sequence");
+  expect(skills).toContain("Writing: English first");
+  runCommand({ db }, "helperSkills.setEnabled", { enabled: true, slug: "continuous-sequence" });
+  expect(skillsPrompt(db, storyId, SCRIPT_PROMPT_CATEGORIES)).toContain("Continuous sequence");
+});
+
 it("tells the writer the enabled skills of the script categories before the rules", () => {
   const skills = skillsPrompt(db, storyId, SCRIPT_PROMPT_CATEGORIES);
   expect(skills).toContain("Hook: the first 15 seconds");

@@ -1,5 +1,6 @@
-import { FPS } from "./format";
-import type { StoryPace } from "./reel";
+import type { Clip } from "./clip";
+import { FPS, SAMPLE_RATE } from "./format";
+import type { Reel, StoryPace } from "./reel";
 
 /** A stretch of the video, in whole frames so that the voice never drifts from the picture. */
 export interface Window {
@@ -19,6 +20,8 @@ export interface Timeline {
 }
 
 export interface TimelineOptions {
+  /** For each shot that is a clip of a fixed length, its frames. */
+  clipFrames?: readonly (number | undefined)[] | undefined;
   /** Frame rate of the finished video. Defaults to 30. */
   fps?: number | undefined;
   /** Pause between spoken lines of a shot, in milliseconds. */
@@ -79,11 +82,29 @@ export const buildTimeline = (
     options.lineGapMs !== undefined ? Math.max(0, options.lineGapMs / 1000) : LINE_GAP;
   const windows: ShotWindow[] = [];
   let start = 0;
-  for (const lineSeconds of shots) {
-    const window = placeLines(start, lineSeconds, shotPace, lineGap, fps);
+  for (const [index, lineSeconds] of shots.entries()) {
+    const fixed = options.clipFrames?.[index];
+    const window =
+      fixed === undefined
+        ? placeLines(start, lineSeconds, shotPace, lineGap, fps)
+        : { frames: fixed, lineStarts: [toSeconds(start, fps)], start };
     windows.push(window);
     start += window.frames;
   }
   const card = placeLines(start, [cardSeconds], { ...CARD_PACE, lead: cardLead }, LINE_GAP, fps);
   return { card, shots: windows, totalFrames: start + card.frames };
 };
+
+const clipSeconds = ({ samples }: Clip): number => samples.length / SAMPLE_RATE;
+
+/** The timeline of a reel with the sound of each of its shots and of its card. */
+export const reelTimeline = (
+  { cardLead, fps, lineGapMs, pace, shots }: Reel,
+  voice: { card: Clip; shots: readonly (readonly Clip[])[] },
+): Timeline =>
+  buildTimeline(
+    voice.shots.map((clips) => clips.map(clipSeconds)),
+    clipSeconds(voice.card),
+    cardLead,
+    { clipFrames: shots.map(({ clipFrames }) => clipFrames), fps, lineGapMs, pace },
+  );

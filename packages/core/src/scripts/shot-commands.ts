@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { episodeIdSchema } from "@packages/db/episodes/episode-id";
+import { listCast } from "@packages/db/characters/query";
+import type { Database } from "@packages/db/database";
+import { episodeIdSchema, type EpisodeId } from "@packages/db/episodes/episode-id";
 import { MOTIONS } from "@packages/db/scripts/motions";
 import {
   findScript,
@@ -7,8 +9,10 @@ import {
   setShotFlashback,
   setShotFraming,
   setShotSfx,
+  setShotVideo,
   type SavedShot,
   type Script,
+  type ScriptContent,
 } from "@packages/db/scripts/query";
 import { sceneIdSchema, shotIdSchema, type ShotId } from "@packages/db/scripts/script-id";
 import { FRAMINGS, SFX_KINDS } from "@packages/db/scripts/style-enums";
@@ -16,10 +20,12 @@ import { defineCommand } from "../define-command";
 import { mustFindEpisode } from "../episodes/must-find-episode";
 import { SHOT_GONE } from "../problem";
 import { readCast } from "./cast";
+import { reviewCoverage } from "./coverage-review";
 import { keepScript } from "./keep-script";
 import { resolveLooks } from "./known-looks";
 import { scriptSchema } from "./script-commands";
-import { TEXT_LENGTHS } from "./script-limits";
+import { MAX_LINES, TEXT_LENGTHS } from "./script-limits";
+import { splitShotByTurns } from "./split-shot";
 
 const shotFields = scriptSchema.in.shape.scenes.element.shape.shots.element.shape;
 
@@ -45,6 +51,25 @@ const withShot = (script: Script, shotId: ShotId, change: z.output<typeof change
   }));
 };
 
+/** Saves the script again with other scenes. Like every change of a script, it needs approval again. */
+const rewriteScenes = <Edit extends { scenes: ScriptContent["scenes"] }>(
+  db: Database,
+  episodeId: EpisodeId,
+  edit: (script: Script) => Edit,
+) => {
+  const { idea, language } = mustFindEpisode(db, episodeId);
+  const script = findScript(db, episodeId);
+  if (!script || idea === null || language === null) {
+    throw new Error("This episode has no script yet");
+  }
+  const { ending, hook, looks, options, places, question, teaser } = script;
+  const next = { ending, hook, looks, options, places, question, teaser };
+  const edited = edit(script);
+  const resolved = resolveLooks(readCast(db, episodeId), { ...next, scenes: edited.scenes });
+  keepScript(db, episodeId, { ending, idea, language }, resolved);
+  return { edited, saved: { idea, language, script: findScript(db, episodeId) ?? null } };
+};
+
 export const SHOT_COMMANDS = {
   "scripts.saveShot": defineCommand({
     description:
@@ -53,22 +78,67 @@ export const SHOT_COMMANDS = {
     effect: "delete",
     input: z.object({ ...changeSchema.shape, episodeId: episodeIdSchema, shotId: shotIdSchema }),
     run: ({ db }, { episodeId, shotId, ...change }) => {
-      const { idea, language } = mustFindEpisode(db, episodeId);
-      const script = findScript(db, episodeId);
-      if (!script || idea === null || language === null) {
-        throw new Error("This episode has no script yet");
-      }
       if (Object.keys(change).length === 0) {
         throw new Error("Give what changes in the shot: picture, motion, characters or lines");
       }
-      const { ending, hook, looks, options, places, question, teaser } = script;
-      const next = { ending, hook, looks, options, places, question, teaser };
-      const resolved = resolveLooks(readCast(db, episodeId), {
-        ...next,
+      const { saved } = rewriteScenes(db, episodeId, (script) => ({
         scenes: withShot(script, shotId, change),
-      });
-      keepScript(db, episodeId, { ending, idea, language }, resolved);
-      return { idea, language, script: findScript(db, episodeId) ?? null };
+      }));
+      return saved;
+    },
+  }),
+  "scripts.splitShotBySpeaker": defineCommand({
+    description:
+      'Cut one shot of the saved script into a shot for each speaker turn (dialogue coverage): consecutive lines of the same speaker stay together, and every change of speaker, the narrator included, starts a new shot. Without pictures, each turn becomes a close-up crop of its speaker from the picture of the shot, which stays as it is, and the crop sits where the picture says "Name (left)" or by the order of the characters (set the crop of a turn with scripts_setShotFraming when it is off). With pictures, one new picture text for each turn in order (a close-up of the speaker, or over the shoulder of the listener, who is seen from behind), the turns are drawn again and need their approval. Like scripts_saveShot it withdraws the user\'s approval of the script and every part gets a new id, so read the ids again from newShotIds. The choice of who is seen speaking is cleared, so each turn follows its own lines. Use it for a shot that takes_status or scripts_reviewCoverage says has two speakers.',
+    // The old version is gone for good.
+    effect: "delete",
+    input: z.object({
+      episodeId: episodeIdSchema,
+      pictures: z
+        .array(z.string().trim().min(1).max(TEXT_LENGTHS.picture))
+        .min(2)
+        .max(MAX_LINES)
+        .optional()
+        .describe(
+          "A new picture text for each speaker turn, in order. Left out, the turns crop the old picture",
+        ),
+      shotId: shotIdSchema,
+    }),
+    run: ({ db }, { episodeId, pictures, shotId }) => {
+      const names = new Map(listCast(db, episodeId).map(({ id, name }) => [id, name]));
+      const { edited, saved } = rewriteScenes(db, episodeId, (script) =>
+        splitShotByTurns(script, shotId, names, pictures),
+      );
+      const shots = saved.script?.scenes.flatMap((scene) => scene.shots) ?? [];
+      const newShotIds = shots
+        .slice(edited.firstIndex, edited.firstIndex + edited.count)
+        .map(({ id }) => id);
+      // The choice of the old shot is not a choice of its turns: each turn follows its own lines.
+      for (const id of newShotIds) {
+        setShotVideo(db, id, { onScreen: null });
+      }
+      return {
+        ...saved,
+        needsPictures: edited.needsPictures,
+        newShotIds,
+        script: findScript(db, episodeId) ?? null,
+      };
+    },
+  }),
+  "scripts.reviewCoverage": defineCommand({
+    description:
+      "Check the saved script of an episode against dialogue coverage (helper skill dialogue-coverage): for each shot, who speaks, how many speaker turns it has, whether a new place or time opens on it (the finished video dips to black there), and its issues: two-speakers (two characters speak in one shot: cut it with scripts_splitShotBySpeaker) and no-establishing-shot (a new place or time that does not open on a wide shot). Read only. A script with no issues has one speaker turn in each talking shot. Reaction shots, entrances and exits are for you to check by reading the pictures.",
+    effect: "read",
+    input: z.object({ episodeId: episodeIdSchema }),
+    run: ({ db }, { episodeId }) => {
+      mustFindEpisode(db, episodeId);
+      const script = findScript(db, episodeId);
+      if (!script) {
+        throw new Error("This episode has no script yet");
+      }
+      const names = new Map(listCast(db, episodeId).map(({ id, name }) => [id, name]));
+      const shots = reviewCoverage(script, names);
+      return { issueCount: shots.reduce((sum, { issues }) => sum + issues.length, 0), shots };
     },
   }),
   "scripts.setSceneFlashback": defineCommand({

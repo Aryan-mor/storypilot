@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { BackLink } from "@/components/back-link";
+import { FlowScenesPanel } from "@/features/flow-video/flow-scenes-panel";
 import { PublishPanel } from "@/features/publish/publish-panel";
 import { ScriptCard } from "@/features/scripts/script-card";
 import { VersionCard } from "@/features/scripts/version-card";
@@ -259,12 +260,19 @@ export const EpisodePage = ({
               />
             ),
             video: (
-              <VideoPanel
-                episodeId={episode.id}
-                language={spoken}
-                onChanged={shared.onChanged}
-                saved={shownVideo}
-              />
+              <div className="space-y-8">
+                <FlowScenesPanel
+                  episodeId={episode.id}
+                  onChanged={shared.onChanged}
+                  shots={storyboard.shots}
+                />
+                <VideoPanel
+                  episodeId={episode.id}
+                  language={spoken}
+                  onChanged={shared.onChanged}
+                  saved={shownVideo}
+                />
+              </div>
             ),
             voice: (
               <VoicePanel

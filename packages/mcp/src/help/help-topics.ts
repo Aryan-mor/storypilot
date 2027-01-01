@@ -8,13 +8,13 @@ import { MOVEMENT_RULES } from "@packages/core/takes/write-movements";
 export const HELP_TOPICS = {
   helperSkills: {
     title: "Helper skills: production know-how to load before you write",
-    text: `Helper skills are named, reusable rules and guides of the way these videos are made: a hook, pacing, the ending question, covers, continuity, wardrobe, vehicles, shot prompts, Google Flow, and how to write and translate. The app's own writer, the checks of the import and you all use the same ones.
+    text: `Helper skills are named, reusable rules and guides of the way these videos are made: a hook, pacing, the ending question, covers, dialogue coverage, wardrobe, vehicles, shot prompts, Google Flow, and how to write and translate. The app's own writer, the checks of the import and you all use the same ones.
 Before you write a script, a cover or a shot prompt, load the enabled skills of the category that fits, and follow them:
 1. helperSkills_list with the storyId of the episode's story, enabledOnly true and a category: script, hook, cover, wardrobe, sequence, image-provider, voice or subtitles. For a whole script load script, hook, wardrobe, sequence and subtitles. For a cover, cover. For a translation, subtitles. When a picture service refuses something, image-provider.
 2. helperSkills_get with each slug to read its markdown body.
-Built-in skills ship with the app, are read only and have a version. The user can switch them off for all stories or for one story (helperSkills_setEnabled, with storyId for one story; enabled null makes a story follow all stories again). The user's own skills are made with helperSkills_create, changed with helperSkills_update and removed with helperSkills_delete, for all stories or for one (storyId). Make or change a skill only when the user asked.
+Built-in skills ship with the app, are read only and have a version. Dialogue coverage (topic dialogueCoverage) is on by default. Continuous sequence is an option that is off until the user turns it on (helperSkills_setEnabled). The user can switch them off for all stories or for one story (helperSkills_setEnabled, with storyId for one story; enabled null makes a story follow all stories again). The user's own skills are made with helperSkills_create, changed with helperSkills_update and removed with helperSkills_delete, for all stories or for one (storyId). Make or change a skill only when the user asked.
 The app puts the enabled skills of the right categories into the messages of its own writer (scripts_write, scripts_change, scripts_rewriteVersion), where they do not override its rules.
-Checks of the import: scripts_importSequences returns warnings from the built-in skills that are on for the story: a silent stretch over 4 seconds (pacing), a first spoken line after 3 seconds or no dialogue of a character in the first 15 seconds (hook), and clothes or state that contradict each other in one sequence (wardrobe). A warning never stops the import. Fix what it names and import again.
+Checks of the import: scripts_importSequences returns warnings from the built-in skills that are on for the story: a silent stretch over 4 seconds (pacing), a first spoken line after 3 seconds or no dialogue of a character in the first 15 seconds (hook), two characters speaking in one sequence or a new place that does not open on a wide shot (dialogue-coverage), and clothes or state that contradict each other in one sequence (wardrobe). A warning never stops the import. Fix what it names and import again.
 Cover plan: covers_get reads the plan of an episode with the template of the series (1080x1920, key content in the centred 1080x1080 safe zone), covers_save saves one image prompt, a headline of 3 to 6 words and the badge for each language of the story. The app does not draw the finished cover picture yet: use the plan to make it.`,
   },
   parts: {
@@ -78,6 +78,7 @@ A shot keeps its picture and approval while its words and references stay the sa
 - writing by the app's AI: scripts_write, scripts_change, scripts_rewriteVersion, takes_writeMovements, publish_writeText. Watch writing_status, stop writing_stop.
 - recording: voice_record. Watch voice_status, stop voice_stop.
 - video: video_make. Watch video_status, stop video_stop.
+- video clips of Flow (cost credits): flowVideo_make. Watch flowVideo_status, stop flowVideo_stop. Read the topic flowVideos.
 - shot videos (takes): takes_make. Watch takes_status, stop takes_stop. takes_view shows start, middle and end frames; takes_approve approves one; takes_delete removes one.
 - render queue (batch / night runs): renderQueue_add, renderQueue_remove, renderQueue_move, renderQueue_start, renderQueue_status, renderQueue_stop, renderQueue_setAfter, renderQueue_setOptions, renderQueue_summary. Only the render queue retries failed shots (up to its configured try limits) and pauses to cool the GPU. screensOffEnabled (off by default) covers screens with a black fullscreen window while running, closes on any key, Esc, or mouse move, reopens after idleMinutes (default 3), closes on end/stop, and never turns displays off or uses SC_MONITORPOWER.
 - scheduling: publish_schedule. Watch publish_status. publish_stop works only before the first post is sent.
@@ -116,13 +117,47 @@ tabgate_status gives its state, what uses it (isUsedFor) and nextStep, the thing
 Who is seen speaking decides how many videos a shot needs:
 - nobody (narration, a voice from outside, a person seen from behind): all languages share one video.
 - one person: one video for each spoken language, because the lips differ.
-- two or more: the video model cannot give each their own voice. Choose the one who is seen speaking with scripts_setShotSpeaker, split the shot, or keep its picture with scripts_setShotVisual.
+- two or more: a video moves the lips of one person only. Until somebody chooses, the one with the most lines is seen speaking and the others are heard while their lips stay still, and takes_status says so in the field warning of the shot. Cut the shot on every speaker change with scripts_splitShotBySpeaker (topic dialogueCoverage), choose the one who is seen speaking with scripts_setShotSpeaker (the warning stays), or keep its picture with scripts_setShotVisual.
+- over the shoulder: the listener is seen from behind with no face, so only one face talks. People who do not speak get a quiet listening movement, such as a blink or a small nod, with closed lips.
 scripts_setShotMovement sets the one small movement of a shot. takes_writeMovements has the app's AI write those that are missing. These choices keep the script approved. They stay with a shot while the words of its picture stay the same; a new picture text clears the movement.
 Rules for a movement:
 ${MOVEMENT_RULES}
 stories_setSpeech sets, for each language of the story, if the video model speaks by itself (model) or if the lips follow the approved recording (recording), and which language is heard. stories_getSpeech reads it.
 takes_status shows every shot's kind, movement, prompt, waitingFor reasons and saved takes. takes_make makes one short video (omit language for shared shots, omit seed for a fresh seed on retry). takes_view extracts start, middle and end frames to inspect before approving. takes_approve approves a take (only when the user asked), takes_delete removes one, and takes_stop stops the running job.
-scripts_importSequences imports a sequence-based script JSON (one sequence = one continuous shot), splitting sequences over 10 seconds into chained clips sharing the same start frame, checking fixed left/right character positions, and rejecting talking sequences that start on a kissing or closed-mouth pose.`,
+scripts_importSequences imports a sequence-based script JSON (one sequence = one shot; with dialogue coverage one for each speaker turn), splitting sequences over 10 seconds into chained clips sharing the same start frame, checking fixed left/right character positions, and rejecting talking sequences that start on a kissing or closed-mouth pose.
+Where a new place or time opens, the finished video dips to black for 0.3 seconds. The length of the video, the voice and the subtitles do not move.`,
+  },
+  dialogueCoverage: {
+    title: "Dialogue coverage: cut on every speaker change, and rebuild an episode with it",
+    text: `The editing of a professional drama reel. In dialogue, every change of speaker is a cut, and each shot shows only the person who talks, so that a video of the shot moves one pair of lips and the picture stays sharp. This is the default. The helper skill dialogue-coverage (category sequence) holds the rules, and the app's own writer and the checks of the import follow it. The older rule, one continuous shot for a whole scene, is the option continuous-sequence, off until the user turns it on.
+Rules:
+- One shot for each speaker turn. Consecutive lines of the same speaker may share a shot.
+- Frame the speaker as a close-up or medium close-up, or over the shoulder of the listener: the listener is seen from behind with no face, and only the speaker's face talks.
+- Short reaction shots (1 to 2 seconds, no line) of the listener where a line lands: a look, a blink, a small nod, lips closed.
+- A wide establishing shot opens each new place or time. The video dips to black there (0.3 seconds, no shift of voice, subtitles or length).
+- Every entrance, exit, sit and stand happens on screen, in a shot of its own.
+- Each character keeps the same side of the screen in a place (the 180-degree rule). A new shot continues the state of the shot before it: no pop-ins.
+A new episode: load the helper skills of category sequence (topic helperSkills), write with scripts_save or scripts_importSequences (one sequence for each speaker turn), read the warnings of the import, then scripts_reviewCoverage until issueCount is 0.
+Rebuild the shots of an existing episode with these rules (scripts_get first, and the user decides when to approve):
+1. helperSkills_list with the storyId, category sequence, enabledOnly true; helperSkills_get dialogue-coverage and shot-prompts-scene-master.
+2. scripts_get, then scripts_reviewCoverage with the episodeId. Its shots say who speaks, how many speaker turns each has, and the issues two-speakers and no-establishing-shot.
+3. For each shot with two-speakers, scripts_splitShotBySpeaker with the episodeId and the shotId. Without pictures, each turn becomes a close-up crop of its speaker from the picture of the shot (no new picture to draw). With pictures, one new picture text for each turn in order (a close-up, or over the shoulder with the listener seen from behind), the turns are drawn again. Every call gives all shots new ids, so use newShotIds, or read scripts_get again, before the next split.
+4. Tune a crop with scripts_setShotFraming (framing, cropX, cropY, cropZoom). Tune a picture or a line with scripts_saveShot.
+5. To add a wide establishing shot, a reaction shot, or an entrance or exit on screen, write the whole script again with scripts_save (a silent shot has an empty lines list) or scripts_importSequences: a shot whose picture words are the same keeps its picture. scripts_change has the app's AI re-plan the script from your note instead (read the topic script first). Then scripts_reviewCoverage again.
+6. The user approves the script (scripts_approve, only when asked). Then storyboard_get shows what to draw, storyboard_draw with kind shot for the shots with new pictures, storyboard_approvePictures (only when asked), voice_status and voice_record (only for what needs a recording again), takes_writeMovements, and takes_status: no shot has a warning any more.
+7. takes_make for each shot (language for shots with a speaker), takes_view, takes_approve (only when asked), then video_make.
+A shot with two speakers is never made silent without a word: takes_status gives its warning, and scripts_splitShotBySpeaker is the fix.`,
+  },
+  flowVideos: {
+    title: "Video clips made by Google Flow (costs credits), and using them in the video",
+    text: `A scene is one clip of about 8 seconds that Google Flow (Veo 3.1 Lite, 9:16) makes from a start frame, optionally an end frame, and a prompt. It covers shots of the script that follow each other. tabgate presses the buttons in Flow.
+1. The script is approved. scenes_set with the episodeId and every scene in order: prompt, shotIds, and optionally startFrame and endFrame (each {file} or {picture}). Without startFrame, the approved picture of the first shot is used. Write the prompt in English: what moves, the camera, who speaks which words and how, and the sound. Keep names of real or well-known people out of it, or Flow refuses.
+2. Only when the user asked for it: flowVideo_make with allowCredits true. Every clip costs credits. Watch flowVideo_status; flowVideo_stop stops.
+3. A failed scene carries the exact words of Flow in problem. Change its prompt or frames with scenes_set and make it again. When maybeSent is true, Flow may already have the video: the user can look in Flow, and scenes_attachVideo puts that file on the scene. scenes_attachVideo also takes any other mp4.
+4. Trim a clip with trimStartSeconds and trimEndSeconds in scenes_set.
+5. video_make uses the clips with their own sound, one after another with the subtitles of their lines, then the end card. The shots that a clip covers need no picture, recording or shot video; all other shots are made as before. The end card still needs its recording. A language that is heard in the words of another one uses the same clips with its own subtitles; a language with its own speech does not use them.
+A rewrite of the script gives the shots new ids: set shotIds again (scenes_list shows coverageProblem).
+Nothing is sent to Flow a second time by itself. A failure that is not about one scene, such as no credits, a timeout or a problem in the Flow page, stops the queue until flowVideo_make is called again. Otherwise the queue goes on after a restart of the app.`,
   },
   localVideo: {
     title: "Videos made from pictures on this computer",

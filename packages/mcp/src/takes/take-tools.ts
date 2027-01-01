@@ -23,7 +23,7 @@ export const TAKE_TOOLS = [
   defineTool({
     annotations: READ,
     description:
-      "Read the shot videos (takes) of an episode: job is the take currently being made (of any episode), and shots lists every shot with its kind (shared, onCamera, unclear or picture), movement, speaker, versions, prompts, waitingFor reasons, saved takes, and approvedTake.",
+      "Read the shot videos (takes) of an episode: job is the take currently being made (of any episode), and shots lists every shot with its kind (shared, onCamera or picture), movement, speaker, versions, prompts, waitingFor reasons, saved takes, and approvedTake. warning is set when more than one person speaks in a shot (a video moves the lips of one person, the one with the most lines until somebody chooses): cut it with scripts_splitShotBySpeaker (topic dialogueCoverage).",
     input: z.object({ episodeId: episodeIdSchema }),
     name: "takes_status",
     run: ({ db, takes }, { episodeId }) => ({

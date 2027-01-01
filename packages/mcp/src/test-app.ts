@@ -5,6 +5,8 @@ import path from "node:path";
 import { expect, vi } from "vitest";
 import type { ChatHooks, ChatTask } from "@packages/core/chat/chat-source";
 import { createChatWriter } from "@packages/core/chat/chat-writer";
+import { createFlowQueue } from "@packages/core/flow-video/flow-queue";
+import type { FlowOrder, FlowSource } from "@packages/core/flow-video/flow-source";
 import { createPictureMaker } from "@packages/core/pictures/picture-maker";
 import type { PictureHooks, PictureTask } from "@packages/core/pictures/picture-source";
 import { createPublisher } from "@packages/core/publish/publisher";
@@ -126,7 +128,13 @@ export const createTestApp = async () => {
   const video = createVideoMaker({
     cut,
     db,
-    folders: { fonts: root, pictures: folder, recordings, videos: path.join(root, "videos") },
+    folders: {
+      clips: path.join(root, "flow-videos"),
+      fonts: root,
+      pictures: folder,
+      recordings,
+      videos: path.join(root, "videos"),
+    },
     onChange: () => undefined,
     render,
   });
@@ -186,9 +194,31 @@ export const createTestApp = async () => {
     takes,
     video,
   });
+  // Flow is faked: nothing is sent and nothing costs credits.
+  const flowOrders: FlowOrder[] = [];
+  const flowSource: FlowSource = {
+    cancel: () => Promise.resolve(),
+    check: () => Promise.resolve("app-1"),
+    run: async (order, { onSent }) => {
+      flowOrders.push(order);
+      onSent();
+      const file = path.join(root, "flow.mp4");
+      await writeFile(file, "video");
+      return { file, state: "done" };
+    },
+  };
+  const flowVideos = createFlowQueue({
+    clips: path.join(root, "flow-videos"),
+    db,
+    onChange: () => undefined,
+    pictures: folder,
+    probe: () => Promise.resolve({ hasAudio: true, seconds: 8 }),
+    source: flowSource,
+  });
   const services: AppServices = {
     chat,
     clothes: { anime: ofEveryKind, real: ofEveryKind, webtoon: ofEveryKind },
+    flowVideos,
     folder,
     localVideo: { read: () => Promise.resolve(engine.state) },
     pictures,
@@ -282,6 +312,7 @@ export const createTestApp = async () => {
       speech.release();
       rendering.release();
       upload.release();
+      flowVideos.close();
       await client.close();
       await link.close();
       await fake.close();
@@ -294,6 +325,7 @@ export const createTestApp = async () => {
     drawings,
     engine,
     fake,
+    flowOrders,
     messages,
     ok,
     onChange,

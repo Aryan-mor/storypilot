@@ -1,4 +1,5 @@
 import type { AppTool } from "./define-tool";
+import { FLOW_VIDEO_TOOLS } from "./flow-video/flow-video-tools";
 import { HELP_TOOL } from "./help/help-tool";
 import { LOCAL_VIDEO_TOOLS } from "./local-video/local-video-tools";
 import { PICTURE_APPROVE_TOOLS } from "./pictures/approve-tools";
@@ -25,6 +26,7 @@ export const APP_TOOLS: readonly AppTool[] = [
   ...TAKE_TOOLS,
   ...RENDER_QUEUE_TOOLS,
   ...VIDEO_TOOLS,
+  ...FLOW_VIDEO_TOOLS,
   ...PUBLISH_TOOLS,
   ...TABGATE_TOOLS,
   ...LOCAL_VIDEO_TOOLS,

@@ -2,6 +2,7 @@ import type { SkillSlug } from "@packages/db/helper-skills/skill-slug";
 import type { BuiltInSkill } from "../skill-types";
 import { CONTINUOUS_SEQUENCE_SKILL } from "./continuous-sequence";
 import { COVER_SKILL } from "./cover";
+import { DIALOGUE_COVERAGE_SKILL } from "./dialogue-coverage";
 import { ENDING_QUESTION_SKILL } from "./ending-question";
 import { GOOGLE_FLOW_SKILL } from "./google-flow";
 import { HOOK_SKILL } from "./hook";
@@ -17,6 +18,7 @@ export const BUILT_IN_SKILLS: readonly BuiltInSkill[] = [
   PACING_SKILL,
   ENDING_QUESTION_SKILL,
   COVER_SKILL,
+  DIALOGUE_COVERAGE_SKILL,
   CONTINUOUS_SEQUENCE_SKILL,
   WARDROBE_SKILL,
   VEHICLES_SKILL,

@@ -46,9 +46,6 @@ const kindLabel = (kind: ShotTakeState["kind"]): string => {
     case "onCamera": {
       return "On camera";
     }
-    case "unclear": {
-      return "Choose speaker";
-    }
     case "picture": {
       return "Uses picture";
     }
@@ -321,12 +318,28 @@ const ShotTakeCard = ({
           )}
         </div>
       </div>
-      {shot.kind === "unclear" ? (
-        <p className="text-xs text-amber-700 dark:text-amber-400">
-          Two or more characters speak on camera. Pick one visible speaker above, choose Nobody, or
-          use the picture.
-        </p>
-      ) : null}
+      {shot.warning === null ? null : (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="min-w-0 flex-1 text-xs text-amber-700 dark:text-amber-400">
+            {shot.warning}
+          </p>
+          <Button
+            disabled={isBusy}
+            onClick={() => {
+              void onRun(
+                window.storypilot.run("scripts.splitShotBySpeaker", {
+                  episodeId,
+                  shotId: shot.shotId,
+                }),
+              );
+            }}
+            size="sm"
+            variant="outline"
+          >
+            Split by speaker
+          </Button>
+        </div>
+      )}
       {shownVersions.map((version) => (
         <VersionCard
           episodeId={episodeId}
@@ -370,7 +383,7 @@ export const TakesPanel = ({
 
   const shared = saved.shots.filter(({ kind }) => kind === "shared");
   const onCamera = saved.shots.filter(({ kind }) => kind === "onCamera");
-  const other = saved.shots.filter(({ kind }) => kind === "unclear" || kind === "picture");
+  const other = saved.shots.filter(({ kind }) => kind === "picture");
 
   const section = (title: string, description: string, list: ShotTakeState[]) =>
     list.length > 0 ? (

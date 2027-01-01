@@ -77,11 +77,31 @@ describe("takePrompt", () => {
     const two = prompt({ people: [IDA, TOM], speech: speech({ speaker: 1 }) });
     expect(two).toContain("of a woman with long dark hair, in a green wool coat, and a man with");
     expect(two).toContain("The man says in a quiet, tense voice");
-    expect(two).toContain("Nobody else speaks, all other lips stay closed.");
+    expect(two).toContain(
+      "The others listen, they blink, give small nods, and their lips stay closed.",
+    );
     expect(two).toContain("both faces stay exactly the same people");
     const alike = { ...TOM, description: "A man; red hair with grey" };
     expect(prompt({ people: [TOM, alike], speech: speech({ speaker: 1 }) })).toContain(
       "The man with red hair says",
+    );
+  });
+
+  it("shows only the face of the speaker over the shoulder of the listener", () => {
+    const over = shot({ picture: "Over-the-shoulder shot of Tom, with Ida in the foreground" });
+    const words = prompt({ people: [IDA, TOM], shot: over, speech: speech({ speaker: 1 }) });
+    expect(words).toContain(
+      "Over-the-shoulder shot of a man with short grey hair, in a white shirt who faces the camera, with the back of a woman with long dark hair, in a green wool coat in the foreground, seen from behind with no face visible.",
+    );
+    expect(words).toContain("Nobody turns around.");
+    expect(words).toContain("The listener stays turned away");
+    expect(words).toContain("the face of the speaker stays exactly the same person");
+    expect(words).not.toContain("both faces");
+  });
+
+  it("lets two people who do not speak listen instead of freezing", () => {
+    expect(prompt({ people: [IDA, TOM] })).toContain(
+      "They blink slowly, breathe quietly and nod very slightly. Nobody speaks, all lips stay closed.",
     );
   });
 

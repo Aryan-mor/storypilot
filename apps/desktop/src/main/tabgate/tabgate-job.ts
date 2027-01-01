@@ -1,4 +1,6 @@
 import { ServiceWarning } from "@packages/core/run-abortable";
+import type { PictureProject } from "@packages/core/stories/picture-project";
+import { flowProjectPathSchema } from "@packages/db/stories/google-paths";
 import { createTabgateClient } from "@packages/services/tabgate/tabgate-client";
 import { hasCode, TabgateError } from "@packages/services/tabgate/tabgate-error";
 import type { TabgateConnection } from "@packages/services/tabgate/tabgate-http";
@@ -42,6 +44,28 @@ export const proveTabgate = async ({
     throw error;
   }
   return { address, key };
+};
+
+/**
+ * Tells tabgate about the Flow project of a story. Gives what keeps the project that a job really
+ * opened.
+ */
+export const useFlowProject = async (
+  connection: TabgateConnection,
+  target: PictureProject,
+): Promise<(path: string) => void> => {
+  const onOpened = (path: string): void => {
+    const parsed = flowProjectPathSchema.safeParse(path);
+    if (parsed.success) {
+      target.onOpened(parsed.data);
+    }
+  };
+  const known = await createTabgateClient(connection).putProject(target.name, target.saved);
+  // tabgate can know a project that was never saved here.
+  if (target.saved === null && known !== null) {
+    onOpened(known);
+  }
+  return onOpened;
 };
 
 /** A failure of a job, as the picture maker and the chat writer read it. */

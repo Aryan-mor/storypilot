@@ -59,9 +59,9 @@ const slugs = (skills: unknown): string[] =>
   Array.isArray(skills) ? skills.map((skill: { slug: string }) => skill.slug) : [];
 
 describe("built-in skills", () => {
-  it("ships the ten skills of the brief, each with a unique slug and a body", () => {
-    expect(BUILT_IN_SKILLS).toHaveLength(10);
-    expect(new Set(BUILT_IN_SKILLS.map(({ slug }) => slug)).size).toBe(10);
+  it("ships the eleven skills of the brief, each with a unique slug and a body", () => {
+    expect(BUILT_IN_SKILLS).toHaveLength(11);
+    expect(new Set(BUILT_IN_SKILLS.map(({ slug }) => slug)).size).toBe(11);
     for (const { body, description, name } of BUILT_IN_SKILLS) {
       expect([body, description, name].every((text) => text.trim() !== "")).toBe(true);
     }
@@ -69,11 +69,25 @@ describe("built-in skills", () => {
 
   it("lists them first, read only, switched on", () => {
     const skills = run("helperSkills.list", {});
-    expect(skills).toHaveLength(10);
+    expect(skills).toHaveLength(11);
     expect(skills).toContainEqual(
       like({ enabled: true, slug: "hook-first-15-seconds", source: "builtin" }),
     );
     expect(skills).not.toContainEqual(like({ body: text("") }));
+  });
+
+  it("keeps dialogue coverage on and the continuous sequence an option that is off", () => {
+    const skills = run("helperSkills.list", {});
+    expect(skills).toContainEqual(
+      like({ enabled: true, slug: "dialogue-coverage", source: "builtin" }),
+    );
+    expect(skills).toContainEqual(
+      like({ enabled: false, enabledGlobally: false, slug: "continuous-sequence" }),
+    );
+    run("helperSkills.setEnabled", { enabled: true, slug: "continuous-sequence" });
+    expect(run("helperSkills.list", {})).toContainEqual(
+      like({ enabled: true, slug: "continuous-sequence" }),
+    );
   });
 
   it("reads a built-in skill in full", () => {

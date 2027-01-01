@@ -10,6 +10,8 @@ export interface BuiltInSkill {
   /** The checks of the import that follow this skill. They run only while the skill is on. */
   checks: readonly ImportCheckId[];
   description: string;
+  /** False for a skill that is an explicit option: a story or the user turns it on. */
+  isOnByDefault: boolean;
   name: string;
   slug: SkillSlug;
   version: number;

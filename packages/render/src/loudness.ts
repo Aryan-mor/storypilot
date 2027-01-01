@@ -128,7 +128,8 @@ export const normalizeClip = async (
   clip: Clip,
   { loudness = {}, signal }: LoudnessTools = {},
 ): Promise<Clip> => {
-  if (isSilent(clip.samples)) {
+  // Sound without words, such as a clip of street noise, keeps its level.
+  if (clip.text === "" || isSilent(clip.samples)) {
     return clip;
   }
   const measured = await measureLoudness(clip.samples, signal);

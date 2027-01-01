@@ -14,6 +14,8 @@ import type { Clip } from "@packages/render/clip";
 import { SAMPLE_RATE } from "@packages/render/format";
 import { LINE_LOUDNESS_LUFS, LINE_TRUE_PEAK_DB, QUIET_OFFSET_LU } from "@packages/render/loudness";
 import type { renderReel } from "@packages/render/render-reel";
+import { createFlowQueue } from "../flow-video/flow-queue";
+import { saveFlowScenes } from "../flow-video/scenes";
 import { readCast } from "../scripts/cast";
 import { keepScript } from "../scripts/keep-script";
 import { resolveLooks } from "../scripts/known-looks";
@@ -92,7 +94,7 @@ const draw = (kind: "place" | "shot"): void => {
   }
 };
 
-const record = async (): Promise<void> => {
+const record = async (isEndCardOnly = false): Promise<void> => {
   const recorder = createVoiceRecorder({
     cut,
     db,
@@ -108,7 +110,7 @@ const record = async (): Promise<void> => {
   const heard = listVoiceParts(db, episodeId).flatMap(({ key, recording }) =>
     recording ? [{ key, recordingId: recording.id }] : [],
   );
-  approveRecordings(db, episodeId, heard);
+  approveRecordings(db, episodeId, isEndCardOnly ? heard.slice(-1) : heard);
 };
 
 const prepare = async (): Promise<void> => {
@@ -337,4 +339,115 @@ it("refuses a video that is longer than the story maximum", async () => {
   });
   expect(render).not.toHaveBeenCalled();
   expect((await maker.read(episodeId)).video).toBeNull();
+});
+
+const addFlowScene = async (covered = 1): Promise<VideoMaker> => {
+  const clips = path.join(folder, "flow");
+  const pictures = path.join(folder, "pictures");
+  const shots = findScript(db, episodeId)?.scenes.flatMap((scene) => scene.shots) ?? [];
+  const frame = { bytes: new Uint8Array([1]), mediaType: "image/png" as const };
+  await saveFlowScenes(db, pictures, episodeId, [
+    {
+      prompt: "The door opens",
+      shotIds: shots.slice(0, covered).map(({ id }) => id),
+      startFrame: frame,
+    },
+  ]);
+  const queue = createFlowQueue({
+    clips,
+    db,
+    onChange: () => undefined,
+    pictures,
+    probe: () => Promise.resolve({ hasAudio: true, seconds: 8 }),
+    source: {
+      cancel: () => Promise.resolve(),
+      check: () => Promise.resolve("app"),
+      run: () => Promise.reject(new Error("no Flow here")),
+    },
+  });
+  await writeFile(path.join(folder, "own.mp4"), "video");
+  await queue.attach(
+    queue.read(episodeId).scenes[0]?.id ?? ("" as never),
+    path.join(folder, "own.mp4"),
+  );
+  return createVideoMaker({
+    cut,
+    db,
+    folders: {
+      clips,
+      fonts: folder,
+      pictures,
+      recordings: path.join(folder, "recordings"),
+      videos,
+    },
+    onChange: () => undefined,
+    prepare: () =>
+      Promise.resolve({
+        frames: 192,
+        samples: new Float32Array(8 * SAMPLE_RATE),
+        spans: [{ end: SAMPLE_RATE, start: 0 }],
+      }),
+    render,
+  });
+};
+
+it("uses the clip of a Flow scene with its own sound in place of its shots", async () => {
+  await prepare();
+  const withClips = await addFlowScene();
+
+  withClips.make(episodeId);
+  await vi.waitFor(() => {
+    expect(render).toHaveBeenCalled();
+  });
+
+  const [reel, voice] = render.mock.calls[0] ?? [];
+  expect(reel?.fps).toBe(24);
+  expect(reel?.shots.map(({ clipFrames, lines }) => [clipFrames, lines])).toEqual([
+    [192, ["One"]],
+    [undefined, ["Two", "Three"]],
+  ]);
+  expect(reel?.shots[0]?.video).toContain("flow-1.mp4");
+  expect(voice?.shots.map((clips) => clips.map(({ text }) => text))).toEqual([
+    ["One"],
+    ["Two", "Three"],
+  ]);
+  expect(voice?.shots[0]?.[0]?.samples).toHaveLength(8 * SAMPLE_RATE);
+});
+
+it("needs no picture and no recording for the shots that clips cover", async () => {
+  writeScript();
+  await record(true);
+  const withClips = await addFlowScene(2);
+  expect((await withClips.read(episodeId)).missing).toEqual([]);
+
+  withClips.make(episodeId);
+  await vi.waitFor(() => {
+    expect(render).toHaveBeenCalled();
+  });
+
+  const [reel, voice] = render.mock.calls[0] ?? [];
+  expect(reel?.shots.map(({ lines }) => lines)).toEqual([["One", "Two", "Three"]]);
+  expect(voice?.shots).toHaveLength(1);
+});
+
+it("sees a video as outdated when the words inside a clip change", async () => {
+  writeScript();
+  await record(true);
+  await addFlowScene(2);
+  const keyNow = (): string | undefined =>
+    collectReel(
+      db,
+      episodeId,
+      path.join(folder, "pictures"),
+      undefined,
+      undefined,
+      undefined,
+      path.join(folder, "flow"),
+    ).ready?.key;
+  const before = keyNow();
+
+  db.$client.prepare("update shot_lines set text = 'Uno' where text = 'One'").run();
+
+  expect(before).toBeDefined();
+  expect(keyNow()).not.toBe(before);
 });

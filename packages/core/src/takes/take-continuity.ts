@@ -1,3 +1,4 @@
+import type { CharacterId } from "@packages/db/characters/character-id";
 import type { PictureName } from "@packages/db/pictures/picture-name";
 import type { SavedShot } from "@packages/db/scripts/query";
 import type { ShotId } from "@packages/db/scripts/script-id";
@@ -114,7 +115,20 @@ const sameCrop = (a: SavedShot, b: SavedShot): boolean =>
   a.cropY === b.cropY &&
   a.cropZoom === b.cropZoom;
 
-/** True when two shots share the exact same source image and framing/crop. */
+const speakersOf = ({ lines }: SavedShot): ReadonlySet<CharacterId | null> =>
+  new Set(lines.map(({ speaker }) => speaker));
+
+/** A shot that cuts to another speaker is a new shot, not the next clip of the same one. */
+const isOtherSpeaker = (a: SavedShot, b: SavedShot): boolean => {
+  const [first, second] = [speakersOf(a), speakersOf(b)];
+  return (
+    first.size > 0 &&
+    second.size > 0 &&
+    (first.size !== second.size || [...first].some((speaker) => !second.has(speaker)))
+  );
+};
+
+/** True when two shots share the exact same source image and framing/crop, and the same speakers. */
 export const sameShotFrame = (
   a: Pick<ContinuityShot, "isPicture" | "picture" | "shot">,
   b: Pick<ContinuityShot, "isPicture" | "picture" | "shot">,
@@ -123,7 +137,8 @@ export const sameShotFrame = (
   !b.isPicture &&
   a.picture !== null &&
   a.picture === b.picture &&
-  sameCrop(a.shot, b.shot);
+  sameCrop(a.shot, b.shot) &&
+  !isOtherSpeaker(a.shot, b.shot);
 
 /**
  * Assigns each shot a WanGP image mode (`S` or `SE`) and optional chaining source.

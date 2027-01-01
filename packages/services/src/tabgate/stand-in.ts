@@ -27,6 +27,12 @@ export interface StandInJob {
   steps?: readonly string[];
 }
 
+export interface StandInVideo {
+  error?: { code: string; message: string };
+  path?: string;
+  status: "done" | "failed" | "sent";
+}
+
 /** A POST whose answer gets lost, after tabgate kept the request or before. */
 export type LostPost = "kept" | "lost";
 
@@ -37,6 +43,8 @@ export interface StandIn {
   chrome: "connected" | "offline" | "unpaired";
   /** The person removed the app in tabgate, so its key counts no more. */
   isRemoved: boolean;
+  /** What hello says it can do. */
+  capabilities: string[];
   /** The person answers the open connection request. */
   answerConnect: (isAllowed: boolean) => void;
   calls: StandInCall[];
@@ -48,6 +56,8 @@ export interface StandIn {
   restart: () => void;
   /** The key with which it proves itself. */
   serverKey: string;
+  /** What it wrote down about videos, by request id. This outlives a restart. */
+  videos: Map<string, StandInVideo>;
   warnings: { id: string; message: string; site: "flow" | "gemini" }[];
 }
 
@@ -59,6 +69,7 @@ interface Kept {
 
 type Handler = (call: StandInCall, response: ServerResponse) => void;
 
+const VIDEOS = "/tabgate/v1/videos/";
 const REQUEST_PATH = /^\/tabgate\/v1\/requests\/([\w-]+)(?:\/(\w+))?$/;
 const PROJECTS = "/tabgate/v1/projects/";
 const CONNECT_SECONDS = 120;
@@ -128,7 +139,7 @@ const createOpenRoutes = (read: () => StandIn) => {
       (_call, response) => {
         send(response, 200, {
           apiVersion: read().apiVersion,
-          capabilities: ["connect"],
+          capabilities: read().capabilities,
           chrome: read().chrome,
           name: "tabgate",
           object: "tabgate.hello",
@@ -251,6 +262,15 @@ export const startStandIn = async (): Promise<StandIn> => {
       send(response, 200, status());
     } else if (method === "DELETE" && path === "/tabgate/v1/connection") {
       send(response, 200, { deleted: true, object: "tabgate.connection" });
+    } else if (path.startsWith(VIDEOS)) {
+      const id = path.slice(VIDEOS.length);
+      const kept = standIn.videos.get(id);
+      if (kept) {
+        const { error = null, path: file = null, status } = kept;
+        send(response, 200, { error, id, object: "tabgate.video", path: file, status });
+      } else {
+        sendError(response, 404, "not_found");
+      }
     } else if (method === "PUT" && path.startsWith(PROJECTS)) {
       const flowProject = readInput(call).flowProject ?? null;
       const name = path.slice(PROJECTS.length);
@@ -282,6 +302,7 @@ export const startStandIn = async (): Promise<StandIn> => {
     answerConnect: open.answerConnect,
     apiVersion: 1,
     calls,
+    capabilities: ["connect"],
     chrome: "connected",
     close: async () => {
       server.closeAllConnections();
@@ -292,6 +313,7 @@ export const startStandIn = async (): Promise<StandIn> => {
     lostPosts,
     restart: requests.restart,
     serverKey: STAND_IN_KEY,
+    videos: new Map(),
     warnings: [],
   };
   return standIn;

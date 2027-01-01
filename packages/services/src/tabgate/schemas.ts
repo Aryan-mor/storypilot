@@ -79,6 +79,20 @@ export const pictureResultSchema = z.object({
   data: z.tuple([z.object({ b64Json: z.base64() })]),
 });
 
+export const videoResultSchema = z.object({
+  data: z.tuple([z.object({ mediaType: z.literal("video/mp4"), path: z.string().min(1) })]),
+});
+
+/** What tabgate kept of a video, also after a restart. */
+export const keptVideoSchema = z.object({
+  error: errorSchema.shape.error.nullable(),
+  id: z.string(),
+  object: z.literal("tabgate.video"),
+  path: z.string().nullable(),
+  /** "sent" means that the order left, and tabgate does not know what came of it. */
+  status: z.enum(["done", "failed", "sent"]),
+});
+
 export const answerResultSchema = z.object({
   choices: z.tuple([z.object({ message: z.object({ content: z.string() }) })]),
 });

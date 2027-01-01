@@ -1,6 +1,7 @@
 import type { ClothesFiles } from "@packages/core/characters/sheets";
 import type { ChatWriter } from "@packages/core/chat/chat-writer";
 import type { CoreContext } from "@packages/core/define-command";
+import type { FlowQueue } from "@packages/core/flow-video/flow-queue";
 import type { PictureMaker } from "@packages/core/pictures/picture-maker";
 import type { PostizAccess } from "@packages/core/publish/publish-views";
 import type { Publisher } from "@packages/core/publish/publisher";
@@ -19,6 +20,8 @@ import type { TabgateReport } from "./tabgate/tabgate-tools";
 export interface AppServices {
   chat: ChatWriter;
   clothes: ClothesFiles;
+  /** The scenes of episodes and the queue of their Flow videos. */
+  flowVideos: FlowQueue;
   /** Where the pictures are saved. */
   folder: string;
   /** Only read: choosing the engine is the user's. */

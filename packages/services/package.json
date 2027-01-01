@@ -19,6 +19,7 @@
     "./settings": "./src/settings.ts",
     "./tabgate/address": "./src/tabgate/address.ts",
     "./tabgate/make-picture": "./src/tabgate/make-picture.ts",
+    "./tabgate/make-video": "./src/tabgate/make-video.ts",
     "./tabgate/schemas": "./src/tabgate/schemas.ts",
     "./tabgate/stand-in": "./src/tabgate/stand-in.ts",
     "./tabgate/tabgate-client": "./src/tabgate/tabgate-client.ts",

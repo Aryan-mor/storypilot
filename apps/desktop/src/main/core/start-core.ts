@@ -4,6 +4,7 @@ import path from "node:path";
 import { createChatWriter } from "@packages/core/chat/chat-writer";
 import { runCommand } from "@packages/core/commands";
 import type { CoreContext } from "@packages/core/define-command";
+import { createFlowQueue } from "@packages/core/flow-video/flow-queue";
 import { createPictureMaker } from "@packages/core/pictures/picture-maker";
 import { createPublisher } from "@packages/core/publish/publisher";
 import { createRenderQueue } from "@packages/core/render-queue/render-queue";
@@ -28,6 +29,7 @@ import { registerCharacterHandlers } from "../characters/character-handlers";
 import { CLOTHES_FILES } from "../characters/clothes-files";
 import { registerChatHandlers, showChatState } from "../chat/chat-handlers";
 import { createEncryptedStore } from "../encrypted-store";
+import { registerFlowVideoHandlers, showFlowVideos } from "../flow-video/flow-video-handlers";
 import { registerLocalVideoHandlers } from "../local-video/local-video-handlers";
 import { localVideoStore } from "../local-video/local-video-store";
 import { createDesktopPowerControl } from "../local-video/power-control";
@@ -48,6 +50,7 @@ import { registerStoryboardHandlers, showQueueState } from "../storyboard/storyb
 import { cacheTabgateStore } from "../tabgate/cached-store";
 import { cancelOnQuit } from "../tabgate/cancel-on-quit";
 import { createTabgateChatSource } from "../tabgate/tabgate-chat-source";
+import { createTabgateFlowSource } from "../tabgate/tabgate-flow-source";
 import {
   isTabgateRegistered,
   registerTabgateHandlers,
@@ -110,9 +113,10 @@ export const startCore = async (): Promise<void> => {
     store: localVideoStore,
   });
   const videos = path.join(app.getPath("userData"), "videos");
+  const clips = path.join(app.getPath("userData"), "flow-videos");
   const video = createVideoMaker({
     db,
-    folders: { audio: AUDIO, fonts: FONTS, pictures: folder, recordings, videos },
+    folders: { audio: AUDIO, clips, fonts: FONTS, pictures: folder, recordings, videos },
     onChange: showVideoState,
     takesFolder: () => localVideo.current()?.takesFolder,
   });
@@ -156,6 +160,14 @@ export const startCore = async (): Promise<void> => {
     // The Node inside Electron, so that the user needs none.
     runtime: { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, file: process.execPath },
   });
+  const flowVideos = createFlowQueue({
+    clips,
+    db,
+    onChange: showFlowVideos,
+    pictures: folder,
+    source: createTabgateFlowSource(tabgateTools),
+  });
+  registerFlowVideoHandlers(flowVideos);
   const pictures = createPictureMaker({
     folder,
     onChange: showPictureState,
@@ -198,6 +210,7 @@ export const startCore = async (): Promise<void> => {
     services: {
       chat,
       clothes: CLOTHES_FILES,
+      flowVideos,
       folder,
       localVideo,
       pictures,
@@ -256,9 +269,14 @@ export const startCore = async (): Promise<void> => {
     },
   });
 
+  // Videos that were asked for before the app was closed are taken up again.
+  flowVideos.resume();
+
   app.on("will-quit", () => {
     // First, so closing the connection is not taken for a failed picture.
     queue.close();
+    // Before the database closes. It cancels nothing in tabgate.
+    flowVideos.close();
     recorder.stop();
     renderQueue.stop();
     takes.stop();

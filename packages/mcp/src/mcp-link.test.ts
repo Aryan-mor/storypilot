@@ -170,6 +170,8 @@ describe("the tools", () => {
       ["worlds_update", false, false],
       ["worlds_updateKind", false, false],
       ["scripts_saveShot", false, true],
+      ["scripts_splitShotBySpeaker", false, true],
+      ["scripts_reviewCoverage", true, false],
       ["scripts_setSceneFlashback", false, false],
       ["scripts_setShotFlashback", false, false],
       ["scripts_setShotFraming", false, false],

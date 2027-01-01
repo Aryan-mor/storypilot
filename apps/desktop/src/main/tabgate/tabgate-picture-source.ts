@@ -1,11 +1,15 @@
 import type { PictureSource, PictureTask } from "@packages/core/pictures/picture-source";
 import { runAbortable, unlessAborted } from "@packages/core/run-abortable";
-import { flowProjectPathSchema } from "@packages/db/stories/google-paths";
 import type { PictureFile } from "@packages/pictures/picture-file";
 import type { PictureStep } from "@packages/pictures/picture-options";
 import { makeTabgatePicture } from "@packages/services/tabgate/make-picture";
-import { createTabgateClient } from "@packages/services/tabgate/tabgate-client";
-import { jobError, NOT_CONNECTED, proveTabgate, type TabgateSourceTools } from "./tabgate-job";
+import {
+  jobError,
+  NOT_CONNECTED,
+  proveTabgate,
+  useFlowProject,
+  type TabgateSourceTools,
+} from "./tabgate-job";
 import type { TabgateSettings } from "./tabgate-store";
 
 interface Drawing {
@@ -19,20 +23,8 @@ const draw = async (
   { accounts, retryMs }: TabgateSourceTools,
   { onStep, settings, signal, task: { references, request, target } }: Drawing,
 ): Promise<PictureFile> => {
-  const onFlowProject = (path: string): void => {
-    const parsed = flowProjectPathSchema.safeParse(path);
-    if (parsed.success) {
-      target?.onOpened(parsed.data);
-    }
-  };
   const connection = await proveTabgate(settings);
-  if (target) {
-    const known = await createTabgateClient(connection).putProject(target.name, target.saved);
-    // tabgate can know a project that was never saved here.
-    if (target.saved === null && known !== null) {
-      onFlowProject(known);
-    }
-  }
+  const onFlowProject = target ? await useFlowProject(connection, target) : undefined;
   return makeTabgatePicture(
     connection,
     {

@@ -1,4 +1,5 @@
 import type { CharacterId } from "@packages/db/characters/character-id";
+import { listCast } from "@packages/db/characters/query";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import { languageName, type Language } from "@packages/db/episodes/languages";
@@ -32,6 +33,7 @@ import { mustFindWorld } from "../worlds/must-find-world";
 import type { World } from "../worlds/world";
 import { listSeenPeople } from "./seen-people";
 import { shotKind, visibleSpeakers, type ShotKind } from "./shot-kind";
+import { shotWarning } from "./shot-warning";
 import {
   checkTalkingPicture,
   planShotContinuity,
@@ -89,6 +91,8 @@ export interface ShotPlan {
   title: string;
   /** Empty when no video is wanted, or while it is not clear who is seen speaking. */
   versions: readonly TakeVersion[];
+  /** Set when more than one person speaks in the shot, with the advice to split it. */
+  warning: string | null;
 }
 
 /** One language that is heard in the episode. */
@@ -172,8 +176,14 @@ const promptOf = (
   { continuity, shot, time }: ShotContext,
   speech?: Omit<Speech, "speaker"> & { speaker: CharacterId },
 ): { prompt: string; waitingFor: string | null } => {
-  const people = listSeenPeople(db, episodeId, script, shot);
-  const speaker = shot.characters.findIndex(({ id }) => id === speech?.speaker);
+  const seen = listSeenPeople(db, episodeId, script, shot);
+  const seenSpeaker = shot.characters.findIndex(({ id }) => id === speech?.speaker);
+  // A close-up crop of a picture of several people shows the speaker only.
+  const isCrop = shot.framing === "closeup" || shot.framing === "insert";
+  const alone =
+    speech && isCrop ? [seen[seenSpeaker]].filter((person) => person !== undefined) : [];
+  const people = alone.length > 0 ? alone : seen;
+  const speaker = alone.length > 0 ? 0 : seenSpeaker;
   // Keep camera wording aligned with the locked end frame when the group uses SE.
   const effectiveShot = continuity.mode === "SE" ? { ...shot, motion: "static" as const } : shot;
   const prompt = takePrompt({
@@ -323,9 +333,6 @@ const listVersions = (
   const waits = `Approve the picture of ${title} first`;
   const isDrawn = isReady && picture !== null;
   switch (kind.kind) {
-    case "unclear": {
-      return [];
-    }
     case "shared": {
       return [
         isDrawn
@@ -407,6 +414,7 @@ export const planTakes = (db: Database, episodeId: EpisodeId): ShotPlan[] => {
       };
     }),
   );
+  const names = new Map(listCast(db, episodeId).map(({ id, name }) => [id, name]));
   const plans: ShotPlan[] = [];
   for (const [index, { shot, time }] of flatShots.entries()) {
     const item = items[index];
@@ -426,6 +434,7 @@ export const planTakes = (db: Database, episodeId: EpisodeId): ShotPlan[] => {
       versions: shot.usesPicture
         ? []
         : listVersions(context, kind, item, { continuity, index, shot, time }, previousPlan),
+      warning: shot.usesPicture ? null : shotWarning(shot, names),
     });
   }
   return plans;

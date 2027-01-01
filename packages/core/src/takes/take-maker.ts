@@ -191,9 +191,6 @@ export const createTakeMaker = ({
     if (shotPlan.kind === "picture") {
       throw new Error("This shot is set to use its picture");
     }
-    if (shotPlan.kind === "unclear") {
-      throw new Error("Choose who speaks on camera in this shot first");
-    }
     const wantedLanguage = language ?? null;
     const version = shotPlan.versions.find((candidate) => candidate.language === wantedLanguage);
     if (!version) {

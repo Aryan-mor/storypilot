@@ -43,9 +43,6 @@ const ready = (items: readonly { isReady: boolean }[]): number =>
 const takeProgress = (takes: readonly ShotTakeState[], spokenIn: Language) => {
   const needed = takes.filter(({ kind }) => kind !== "picture");
   const done = needed.filter(({ kind, versions }) => {
-    if (kind === "unclear") {
-      return false;
-    }
     const version =
       kind === "shared"
         ? versions.find((candidate) => candidate.language === null)

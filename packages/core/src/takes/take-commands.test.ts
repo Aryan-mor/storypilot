@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 describe("the kind of a shot", () => {
-  it("follows who is seen speaking in the script", () => {
+  it("follows who is seen speaking in the script, and the one with most lines of two", () => {
     const { ida, save, shots, tom } = test;
     save(
       testShot("Ida speaks", [ida], ida, null),
@@ -37,13 +37,15 @@ describe("the kind of a shot", () => {
       testShot("Tom is heard, Ida is seen", [ida], tom),
       testShot("Both speak", [ida, tom], tom, ida),
       testShot("One of two speaks", [ida, tom], tom, tom),
+      testShot("One of two speaks more", [ida, tom], tom, ida, ida),
     );
     expect(shots().map(shotKind)).toEqual([
       { kind: "onCamera", speaker: ida.id },
       { kind: "shared" },
       { kind: "shared" },
-      { kind: "unclear" },
       { kind: "onCamera", speaker: tom.id },
+      { kind: "onCamera", speaker: tom.id },
+      { kind: "onCamera", speaker: ida.id },
     ]);
   });
 
@@ -57,7 +59,7 @@ describe("the kind of a shot", () => {
     ok("scripts.setShotSpeaker", { shotId, speaker: "nobody" });
     expect(kind()).toEqual({ kind: "shared" });
     ok("scripts.setShotSpeaker", { shotId, speaker: "script" });
-    expect(kind()).toEqual({ kind: "unclear" });
+    expect(kind()).toEqual({ kind: "onCamera", speaker: tom.id });
   });
 
   it("does not take a speaker that is not seen speaking there", () => {

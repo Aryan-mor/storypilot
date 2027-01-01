@@ -1,6 +1,7 @@
 import type { ChatState } from "./chat";
 import type { CHAT_STATE_CHANNEL } from "./chat-channels";
 import type { DATA_CHANGED_CHANNEL } from "./commands";
+import type { FLOW_VIDEOS_STATE_CHANNEL } from "./flow-video-channels";
 import type { PICTURE_STATE_CHANNEL } from "./picture-channels";
 import type { PictureState } from "./pictures";
 import type { PublishJob } from "./publish";
@@ -20,6 +21,7 @@ import type { RECORDER_STATE_CHANNEL } from "./voice-channels";
 export interface Broadcasts {
   [CHAT_STATE_CHANNEL]: ChatState;
   [DATA_CHANGED_CHANNEL]: undefined;
+  [FLOW_VIDEOS_STATE_CHANNEL]: undefined;
   [PICTURE_STATE_CHANNEL]: PictureState;
   [PUBLISH_STATE_CHANNEL]: PublishJob;
   [QUEUE_STATE_CHANNEL]: QueueState;

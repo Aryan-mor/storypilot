@@ -16,6 +16,8 @@
     "./fonts": "./src/fonts.ts",
     "./format": "./src/format.ts",
     "./loudness": "./src/loudness.ts",
+    "./prepare-clip": "./src/prepare-clip.ts",
+    "./probe": "./src/probe.ts",
     "./reel": "./src/reel.ts",
     "./render-reel": "./src/render-reel.ts",
     "./sound": "./src/sound.ts",

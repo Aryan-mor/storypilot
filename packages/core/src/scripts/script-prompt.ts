@@ -136,15 +136,18 @@ const fastPaceRules = (): string => `Rules for fast-paced dramatic episodes (gol
 - Reserve motion "punch_in" for sharp shock or reveal beats, and optionally set sfx (${SFX_KINDS.join(", ")}) on key beats.`;
 
 const videoShotRules = (): string => `Rules for video episodes:
-- One sequence equals one continuous shot. Each clip made from its approved picture is at most 10 seconds long.
-- When a sequence exceeds 10 seconds, split it into chained clips that share the same picture and chain each next clip from the previous clip's exact last frame.
-- Keep each character's left, center, or right screen position fixed within a continuous scene or sequence.
-- Keep every shot short (about 2 to 6 seconds) with 1 or 2 short lines, never long speeches.
-- Keep a talking shot as one clip whenever it fits within 10 seconds instead of splitting it across clips of the same picture.
+- Dialogue coverage means a cut on every speaker change: one shot for each speaker turn. Consecutive lines of the same speaker may share a shot. Each clip made from its approved picture is at most 10 seconds long.
+- At most one visible speaker per talking shot: a talking shot holds only that speaker's lines, never two characters speaking on camera in the same shot. Frame the speaker as a close-up or medium close-up of the face, or over the shoulder of the listener: the listener is seen from behind with no face, and only the speaker's face is seen talking.
+- Add a short reaction shot of the listener (1 to 2 seconds, lips closed) where a line lands, such as a look, a blink or a small nod. A reaction shot and a wide establishing shot have an empty lines list: this is the one case where a shot has no line.
+- Open each new place or new time with a wide establishing shot that shows where everybody stands. The finished video dips to black there.
+- Every entrance, exit, sitting down and standing up happens on screen, in a shot of its own. Nobody appears or leaves between two shots.
+- Each shot continues the state that the shot before left: positions, clothes, things in hands, doors, damage and light. Nothing pops in or out between shots.
+- Keep each character's left, center, or right screen position fixed within a place and a story day (the 180-degree rule). In an over-the-shoulder shot the speaker keeps their side.
+- Keep every shot short (about 2 to 6 seconds) with 1 or 2 short lines, never long speeches. When a shot exceeds 10 seconds, split it into chained clips that share the same picture and chain each next clip from the previous clip's exact last frame.
 - Never start or end a talking shot on a kissing or closed-mouth picture; use a separated, speaking-ready picture or make it a silent shot.
-- At most one visible speaker per talking shot: a talking shot holds only that speaker's lines, never two characters speaking on camera in the same shot. Split back-and-forth dialogue into shot and reverse-shot.
 - Give the narrator separate shots, or play narration over silent place or reaction shots where nobody speaks on camera.
-- Describe one simple, still moment that works with a tiny movement (no walking across the room, turning around, entering or leaving).`;
+- Describe one simple, still moment that works with a tiny movement. Walking across the room, turning around, entering or leaving is a shot of its own.
+- One continuous shot for a whole scene with several speakers is an explicit option of the user (the helper skill Continuous sequence), never the default.`;
 
 const ruleText = ({
   close,

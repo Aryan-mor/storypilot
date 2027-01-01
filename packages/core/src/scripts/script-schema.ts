@@ -89,9 +89,10 @@ export const createScriptSchema = <
       .describe("Who is in the picture"),
     lines: z
       .array(lineSchema)
-      .min(1)
       .max(MAX_LINES)
-      .describe("What is heard while the picture is shown"),
+      .describe(
+        "What is heard while the picture is shown. Empty only for a silent shot of a video episode, such as a reaction or an establishing shot",
+      ),
     cropX: z
       .number()
       .min(0)

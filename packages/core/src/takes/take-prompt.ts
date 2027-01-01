@@ -60,6 +60,10 @@ const framingOf = ({ framing, picture }: TakeWords["shot"]): string => {
 
 const isFromBehind = ({ picture }: TakeWords["shot"]): boolean => /\bfrom behind\b/i.test(picture);
 
+/** The listener is seen from behind in the foreground, and only the speaker shows a face. */
+const isOverShoulder = ({ picture }: TakeWords["shot"]): boolean =>
+  /\bover[- ]the[- ]shoulder\b|\bOTS\b/i.test(picture);
+
 const viewOf = (shot: TakeWords["shot"]): string => {
   if (isFromBehind(shot)) {
     return ", seen from behind";
@@ -71,6 +75,18 @@ const sceneOf = (shot: TakeWords["shot"], people: readonly PersonWords[]): strin
   const who =
     people.length === 0 ? "without people" : `of ${people.map(({ look }) => look).join(", and ")}`;
   return sentence(`${framingOf(shot)} ${who}${viewOf(shot)}`);
+};
+
+const overShoulderOf = (people: readonly PersonWords[], speaker: number): string => {
+  const [listener, ...others] = people.filter((_person, index) => index !== speaker);
+  const speaking = people[speaker];
+  if (!speaking || !listener) {
+    return "";
+  }
+  const listeners = [listener, ...others].map(({ look }) => look).join(", and ");
+  return sentence(
+    `Over-the-shoulder shot of ${speaking.look} who faces the camera, with the back of ${listeners} in the foreground, seen from behind with no face visible`,
+  );
 };
 
 const CAMERA_LOCKED = "Locked-off camera.";
@@ -86,7 +102,7 @@ const quietMovement = (people: readonly PersonWords[]): string => {
     return "Only light and air move a little.";
   }
   if (second) {
-    return "They blink slowly and breathe quietly.";
+    return "They blink slowly, breathe quietly and nod very slightly.";
   }
   return person.pronoun === "they"
     ? "They blink slowly and take one quiet breath."
@@ -98,7 +114,7 @@ const stayLines = (shot: TakeWords["shot"], people: readonly PersonWords[]): str
     return [];
   }
   return [
-    ...(isFromBehind(shot) ? ["Nobody turns around."] : []),
+    ...(isFromBehind(shot) || isOverShoulder(shot) ? ["Nobody turns around."] : []),
     ...(SHOWS_WHOLE_PEOPLE.test(framingOf(shot)) ? ["Everybody stays where they are."] : []),
   ];
 };
@@ -141,7 +157,23 @@ const toneOf = (lines: Speech["lines"]): string => {
   return `${/^[aeiou]/.test(words) ? "an" : "a"} ${words}`;
 };
 
-const speechLines = (people: readonly PersonWords[], speech: Speech): string[] => {
+/** Everybody who does not speak listens, so that they do not stand as still as statues. */
+const listeningLines = (shot: TakeWords["shot"], isAlone: boolean): string[] => {
+  if (isAlone) {
+    return [];
+  }
+  return isOverShoulder(shot)
+    ? ["The listener stays turned away, still, with only a small nod, and does not speak."]
+    : [
+        "Nobody else speaks. The others listen, they blink, give small nods, and their lips stay closed.",
+      ];
+};
+
+const speechLines = (
+  shot: TakeWords["shot"],
+  people: readonly PersonWords[],
+  speech: Speech,
+): string[] => {
   const speaker = people[speech.speaker];
   if (!speaker) {
     throw new Error("The one who is seen speaking is not in the picture");
@@ -169,7 +201,7 @@ const speechLines = (people: readonly PersonWords[], speech: Speech): string[] =
   return [
     ...spoken,
     ...(speech.hasOtherVoices ? [`${lips} lips stay closed while the audio is silent.`] : []),
-    ...(isAlone ? [] : ["Nobody else speaks, all other lips stay closed."]),
+    ...listeningLines(shot, isAlone),
   ];
 };
 
@@ -188,6 +220,9 @@ const sameFaces = (shot: TakeWords["shot"], people: readonly PersonWords[]): str
   const [person, second] = people;
   if (!person) {
     return "everything stays exactly as it is";
+  }
+  if (second && isOverShoulder(shot)) {
+    return "the face of the speaker stays exactly the same person";
   }
   const hasFaces = !isFromBehind(shot) && people.every(({ noun }) => noun !== "animal");
   if (!hasFaces) {
@@ -210,11 +245,13 @@ export const takePrompt = ({ people, shot, speech, time, world }: TakeWords): st
   const seen = people.map((person) => describePerson(person, !hasChild));
   const movement = sentence(shot.movement);
   const acting = speech
-    ? [movement, ...stayLines(shot, seen), ...speechLines(seen, speech)]
+    ? [movement, ...stayLines(shot, seen), ...speechLines(shot, seen, speech)]
     : [movement || quietMovement(seen), ...stayLines(shot, seen), ...stillLips(seen)];
   return oneLine(
     [
-      sceneOf(shot, seen),
+      speech && seen.length > 1 && isOverShoulder(shot)
+        ? overShoulderOf(seen, speech.speaker)
+        : sceneOf(shot, seen),
       cameraOf(shot),
       ...acting,
       sentence(`${lightOf(time)}, ${world.pictureWord}, ${sameFaces(shot, seen)}`),

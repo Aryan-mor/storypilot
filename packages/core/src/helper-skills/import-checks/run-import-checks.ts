@@ -3,6 +3,7 @@ import type { StoryId } from "@packages/db/stories/story-id";
 import { isCtaSequence, type SequenceScript } from "../../scripts/sequence-import";
 import { enabledSkills } from "../skill-library";
 import type { ImportCheckId } from "./check-ids";
+import { checkDialogueCoverage } from "./dialogue-coverage";
 import { checkFirstLine } from "./first-line-timing";
 import type { ImportWarning } from "./import-warning";
 import { checkSilentStretches } from "./silent-stretch";
@@ -28,6 +29,7 @@ export const runImportChecks = (
   return [
     ...(on.has("first-line-timing") ? checkFirstLine(timeline) : []),
     ...(on.has("silent-stretch") ? checkSilentStretches(timeline) : []),
+    ...(on.has("dialogue-coverage") ? checkDialogueCoverage(body) : []),
     ...(on.has("wardrobe-conflict") ? checkWardrobeConflicts(script, body) : []),
   ];
 };

@@ -22,6 +22,13 @@ export interface Crop {
 
 /** One picture, on screen while its lines are spoken. */
 export interface Shot {
+  /** The place or the time changes here: the picture dips to black between this shot and the one before. */
+  dipBefore?: boolean | undefined;
+  /**
+   * The shot is a clip with its own sound that lasts exactly this many frames. It gets no pause
+   * before or after, and its one sound clip starts with it.
+   */
+  clipFrames?: number | undefined;
   crop?: Crop | undefined;
   flashback?: boolean | undefined;
   flashbackCaption?: string | undefined;

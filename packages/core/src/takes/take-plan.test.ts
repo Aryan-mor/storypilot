@@ -138,7 +138,7 @@ describe("planTakes", () => {
     expect(english?.plan?.prompt).toContain("lips stay closed while the audio is silent");
   });
 
-  it("leaves unclear two-speaker shots and picture shots without versions", () => {
+  it("makes two-speaker shots on camera for the main speaker, and picture shots have no versions", () => {
     env.save(
       testShot("Medium shot of Ida and Tom", [env.ida, env.tom], env.ida, env.tom),
       testShot("Wide shot of bakery", [env.ida], env.ida),
@@ -153,12 +153,50 @@ describe("planTakes", () => {
       }),
     ).toMatchObject({ ok: true });
 
-    const [unclear, picture] = planTakes(env.db, env.episode.id);
-    expect(unclear?.kind).toBe("unclear");
-    expect(unclear?.versions).toEqual([]);
-    expect(unclear?.speakers).toEqual([env.ida.id, env.tom.id]);
+    const [two, picture] = planTakes(env.db, env.episode.id);
+    expect(two?.kind).toBe("onCamera");
+    expect(two?.speaker).toBe(env.ida.id);
+    expect(two?.versions.length).toBeGreaterThan(0);
+    expect(two?.speakers).toEqual([env.ida.id, env.tom.id]);
     expect(picture?.kind).toBe("picture");
     expect(picture?.versions).toEqual([]);
+  });
+
+  it("describes only the speaker in the close-up crop of a picture of two people", () => {
+    env.save(testShot("Medium shot of Ida and Tom", [env.ida, env.tom], env.ida));
+    env.approveScript();
+    env.draw();
+    runCommand({ db: env.db }, "scripts.setShotFraming", {
+      framing: "closeup",
+      shotId: env.shots()[0]?.id,
+    });
+    recordAll("en");
+    const prompt = planTakes(env.db, env.episode.id)[0]?.versions[0]?.plan?.prompt ?? "";
+    expect(prompt).toMatch(/^Close-up of a woman/);
+    expect(prompt).not.toContain(" and a man");
+  });
+
+  it("warns, and says how to split, when two people speak in a shot", () => {
+    env.save(
+      testShot("Medium shot of Ida and Tom", [env.ida, env.tom], env.ida, env.tom),
+      testShot("Close-up of Ida", [env.ida], env.ida),
+    );
+    env.approveScript();
+    env.draw();
+    const [two, one] = planTakes(env.db, env.episode.id);
+    expect(two?.warning).toContain("Tom also speaks in this shot");
+    expect(two?.warning).toContain("Ida is seen speaking");
+    expect(two?.warning).toContain("scripts_splitShotBySpeaker");
+    expect(one?.warning).toBeNull();
+
+    runCommand({ db: env.db }, "scripts.setShotSpeaker", {
+      shotId: two?.shot.id,
+      speaker: env.tom.id,
+    });
+    const [chosen] = planTakes(env.db, env.episode.id);
+    expect(chosen?.speaker).toBe(env.tom.id);
+    expect(chosen?.warning).toContain("Ida also speaks in this shot");
+    expect(chosen?.warning).toContain("Tom is seen speaking");
   });
 
   it("reports missing picture and missing recording before making a take", () => {

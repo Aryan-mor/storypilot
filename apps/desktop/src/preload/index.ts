@@ -12,6 +12,16 @@ import {
 import { CHAT_STATE_CHANNEL, READ_CHAT_CHANNEL, STOP_CHAT_CHANNEL } from "../shared/chat-channels";
 import { DATA_CHANGED_CHANNEL, RUN_COMMAND_CHANNEL } from "../shared/commands";
 import {
+  ATTACH_FLOW_VIDEO_CHANNEL,
+  CHOOSE_FLOW_FRAME_CHANNEL,
+  FLOW_VIDEOS_STATE_CHANNEL,
+  MAKE_FLOW_VIDEOS_CHANNEL,
+  READ_FLOW_VIDEOS_CHANNEL,
+  SAVE_FLOW_SCENES_CHANNEL,
+  SHOW_FLOW_VIDEO_CHANNEL,
+  STOP_FLOW_VIDEOS_CHANNEL,
+} from "../shared/flow-video-channels";
+import {
   CHOOSE_ENGINE_FOLDER_CHANNEL,
   COPY_ENGINE_LOG_CHANNEL,
   FORGET_ENGINE_FOLDER_CHANNEL,
@@ -154,6 +164,16 @@ const api: WindowApi = {
     onState: (onChange) => listen(CHAT_STATE_CHANNEL, onChange),
     read: () => ipcRenderer.invoke(READ_CHAT_CHANNEL),
     stop: () => ipcRenderer.invoke(STOP_CHAT_CHANNEL),
+  },
+  flowVideos: {
+    attach: (input) => ipcRenderer.invoke(ATTACH_FLOW_VIDEO_CHANNEL, input),
+    chooseFrame: (input) => ipcRenderer.invoke(CHOOSE_FLOW_FRAME_CHANNEL, input),
+    make: (input) => ipcRenderer.invoke(MAKE_FLOW_VIDEOS_CHANNEL, input),
+    onChange: (onChange) => listen(FLOW_VIDEOS_STATE_CHANNEL, onChange),
+    read: (input) => ipcRenderer.invoke(READ_FLOW_VIDEOS_CHANNEL, input),
+    save: (input) => ipcRenderer.invoke(SAVE_FLOW_SCENES_CHANNEL, input),
+    show: (input) => ipcRenderer.invoke(SHOW_FLOW_VIDEO_CHANNEL, input),
+    stop: () => ipcRenderer.invoke(STOP_FLOW_VIDEOS_CHANNEL),
   },
   localVideo: {
     chooseFolder: () => ipcRenderer.invoke(CHOOSE_ENGINE_FOLDER_CHANNEL),
