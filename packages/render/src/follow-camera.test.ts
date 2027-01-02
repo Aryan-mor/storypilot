@@ -21,16 +21,24 @@ describe("cameraPath", () => {
   });
 
   it("glides from the whole picture to a speaker and on to the next one", () => {
-    const stops = pathOf([left, right], [5, 45]) ?? [];
+    const stops = pathOf([left, right], [5, 150], 300) ?? [];
 
-    expect(stops.map(({ frame }) => frame)).toEqual([0, 40, 89]);
+    expect(stops.map(({ frame }) => frame)).toEqual([0, 78, 145, 223, 299]);
     expect(stops[0]?.view).toEqual({ left: 0, size: 1, top: 0 });
     // On the left face, then on the right one, closer than the whole picture.
     expect(stops[1]?.view.left).toBe(0);
-    expect(stops[2]?.view.left).toBeCloseTo(1 - 1 / 1.6 / 1.05, 1);
+    expect(stops[4]?.view.left).toBeCloseTo(1 - 1 / 1.6 / 1.05, 1);
     expect(stops.every(({ view }) => view.size <= 1 && view.left + view.size <= 1.000001)).toBe(
       true,
     );
+  });
+
+  it("goes only part of the way in a short shot, and never faster", () => {
+    const stops = pathOf([left], [0], 40) ?? [];
+
+    expect(stops.map(({ frame }) => frame)).toEqual([0, 39]);
+    // Half the time of a whole glide, so half of the way.
+    expect(stops[1]?.view.size).toBeCloseTo(1 - (1 - 1 / 1.6 / 1.05) / 2);
   });
 
   it("takes its time in a long shot and then keeps coming closer", () => {
@@ -76,7 +84,7 @@ describe("a camera that follows the speaker", () => {
     const stops = cameraPath({
       faces: [face],
       fps: 30,
-      frames: 30,
+      frames: 120,
       lineStarts: [0],
     });
 
@@ -84,9 +92,9 @@ describe("a camera that follows the speaker", () => {
       "-i",
       picture,
       "-vf",
-      `${shotFilter("static", 30, { path: stops })},format=gray`,
+      `${shotFilter("static", 120, { path: stops })},trim=start_frame=119,format=gray`,
       "-frames:v",
-      "30",
+      "1",
       "-f",
       "rawvideo",
       "-",

@@ -70,6 +70,12 @@ const targetOf = (face: Face | null): Target => {
   return { arrival: viewOf(x, y, zoom, FACE_Y), rest: viewOf(x, y, zoom * DRIFT, FACE_Y) };
 };
 
+const between = (from: Frame, to: Frame, share: number): Frame => ({
+  left: from.left + (to.left - from.left) * share,
+  size: from.size + (to.size - from.size) * share,
+  top: from.top + (to.top - from.top) * share,
+});
+
 interface Turn {
   face: Face | null;
   from: number;
@@ -116,12 +122,14 @@ export const cameraPath = (options: CameraPathOptions): null | Stop[] => {
     if (leaves && from > leaves.frame) {
       add(from, leaves.view);
     }
-    const now = stops.at(-1)?.frame ?? 0;
-    // A short stay is one glide. A long one arrives first and then keeps coming a little closer.
-    if (until - now >= move + leastDrift && arrival !== stops.at(-1)?.view) {
+    const { frame: now, view } = stops.at(-1) ?? { frame: 0, view: WIDE };
+    if (until - now >= move + leastDrift && arrival !== view) {
       add(now + move, arrival);
+      add(until, rest);
+    } else {
+      // Too little time for a whole glide: the camera goes part of the way, never faster.
+      add(until, between(view, rest, clamp((until - now) / move, 0, 1)));
     }
-    add(until, rest);
   }
   return stops;
 };
