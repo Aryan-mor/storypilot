@@ -8,42 +8,42 @@ import { cameraPath } from "./follow-camera";
 import { HEIGHT, WIDTH } from "./format";
 import type { Face } from "./reel";
 
-const FRAMES = 90;
 const left: Face = { height: 0.1, width: 0.18, x: 0.1, y: 0.3 };
 const right: Face = { height: 0.1, width: 0.18, x: 0.7, y: 0.3 };
 
-const path90 = (faces: readonly (Face | null)[], lineStarts: readonly number[]) =>
-  cameraPath({ faces, fps: 30, frames: FRAMES, lineStarts, pace: "standard" });
+const pathOf = (faces: readonly (Face | null)[], lineStarts: readonly number[], frames = 90) =>
+  cameraPath({ faces, fps: 30, frames, lineStarts });
 
 describe("cameraPath", () => {
   it("is not there when no speaker is to be seen", () => {
-    expect(path90([null, null], [5, 40])).toBeNull();
-    expect(path90([], [])).toBeNull();
+    expect(pathOf([null, null], [5, 40])).toBeNull();
+    expect(pathOf([], [])).toBeNull();
   });
 
-  it("starts on the whole picture, flies to a speaker and on to the next one", () => {
-    const stops = path90([left, right], [5, 45]) ?? [];
+  it("glides from the whole picture to a speaker and on to the next one", () => {
+    const stops = pathOf([left, right], [5, 45]) ?? [];
 
-    expect(stops.map(({ frame }) => frame)).toEqual([0, 21, 40, 61, 89]);
+    expect(stops.map(({ frame }) => frame)).toEqual([0, 40, 89]);
     expect(stops[0]?.view).toEqual({ left: 0, size: 1, top: 0 });
     // On the left face, then on the right one, closer than the whole picture.
     expect(stops[1]?.view.left).toBe(0);
-    expect(stops[3]?.view.left).toBeCloseTo(1 - 1 / 1.8);
+    expect(stops[2]?.view.left).toBeCloseTo(1 - 1 / 1.6 / 1.05, 1);
     expect(stops.every(({ view }) => view.size <= 1 && view.left + view.size <= 1.000001)).toBe(
       true,
     );
   });
 
-  it("stays on a speaker who goes on and never zooms more than the picture can take", () => {
+  it("takes its time in a long shot and then keeps coming closer", () => {
     const small: Face = { height: 0.02, width: 0.04, x: 0.5, y: 0.5 };
-    const stops = path90([small, small], [5, 45]) ?? [];
+    const stops = pathOf([small, small], [5, 150], 300) ?? [];
 
-    expect(stops).toHaveLength(3);
-    expect(stops[1]?.view.size).toBeCloseTo(1 / 1.8);
+    expect(stops.map(({ frame }) => frame)).toEqual([0, 78, 299]);
+    expect(stops[1]?.view.size).toBeCloseTo(1 / 1.6);
+    expect(stops[2]?.view.size).toBeCloseTo(1 / 1.6 / 1.05);
   });
 
   it("goes back to the whole picture for a line of somebody who is not seen", () => {
-    const stops = path90([left, null], [5, 45]) ?? [];
+    const stops = pathOf([left, null], [5, 150], 300) ?? [];
 
     expect(stops.at(-2)?.view).toEqual({ left: 0, size: 1, top: 0 });
   });
@@ -78,7 +78,6 @@ describe("a camera that follows the speaker", () => {
       fps: 30,
       frames: 30,
       lineStarts: [0],
-      pace: "fast",
     });
 
     const frames = await runFfmpeg([

@@ -140,18 +140,14 @@ interface PieceDips {
 }
 
 /** For each shot, the way of the camera when it follows who speaks there. */
-const listPaths = (
-  { pace = "standard", shots }: Reel,
-  timeline: Timeline,
-  fps: number,
-): (null | Stop[])[] =>
+const listPaths = ({ shots }: Reel, timeline: Timeline, fps: number): (null | Stop[])[] =>
   shots.map(({ faces }, index) => {
     const window = timeline.shots[index];
     if (!faces || !window) {
       return null;
     }
     const lineStarts = window.lineStarts.map((seconds) => Math.round(seconds * fps) - window.start);
-    return cameraPath({ faces, fps, frames: window.frames, lineStarts, pace });
+    return cameraPath({ faces, fps, frames: window.frames, lineStarts });
   });
 
 const listPieces = (reel: Reel, timeline: Timeline, fps: number): Piece[] => {

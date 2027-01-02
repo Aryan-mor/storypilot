@@ -1,4 +1,4 @@
-import type { Face, StoryPace } from "./reel";
+import type { Face } from "./reel";
 
 /** What the camera sees: a square part of the picture, as fractions of it. */
 export interface Frame {
@@ -7,9 +7,8 @@ export interface Frame {
   top: number;
 }
 
-/** Where the camera is at a frame of the shot, and how it got there from the stop before. */
+/** Where the camera is at a frame of the shot. It eases there from the stop before. */
 export interface Stop {
-  ease: boolean;
   frame: number;
   view: Frame;
 }
@@ -22,7 +21,6 @@ interface CameraPathOptions {
   frames: number;
   /** The frame of the shot at which each line starts. */
   lineStarts: readonly number[];
-  pace: StoryPace;
 }
 
 /** How high a face is on screen when the camera has arrived, as a part of the screen. */
@@ -31,10 +29,13 @@ const FACE_HEIGHT = 0.2;
 const FACE_Y = 0.36;
 const MIN_ZOOM = 1.12;
 /** A picture is not much larger than the video, so more zoom than this looks soft. */
-const MAX_ZOOM = 1.8;
+const MAX_ZOOM = 1.6;
 /** The camera never stands still: it comes this much closer while it stays. */
 const DRIFT = 1.05;
-const MOVE_SECONDS: Record<StoryPace, number> = { fast: 0.45, standard: 0.7 };
+/** A slow glide, whatever the pace of the story: a quick camera tires the eyes. */
+const MOVE_SECONDS = 2.6;
+/** A stay shorter than this after the glide is not worth a move of its own. */
+const LEAST_DRIFT_SECONDS = 1;
 /** The camera sets off this long before the line, so that it is on its way when the voice starts. */
 const LEAD_SECONDS = 0.15;
 
@@ -95,32 +96,32 @@ const turnsOf = ({ faces, fps, lineStarts }: CameraPathOptions): Turn[] => {
  * on to the next one. Null when no face of a speaker is to be seen, so the shot moves as it would.
  */
 export const cameraPath = (options: CameraPathOptions): null | Stop[] => {
-  const { faces, fps, frames, pace } = options;
+  const { faces, fps, frames } = options;
   if (faces.every((face) => face === null)) {
     return null;
   }
-  const move = Math.round(MOVE_SECONDS[pace] * fps);
+  const move = Math.round(MOVE_SECONDS * fps);
+  const leastDrift = Math.round(LEAST_DRIFT_SECONDS * fps);
   const last = Math.max(frames - 1, 1);
   const turns = turnsOf(options);
-  const stops: Stop[] = [{ ease: false, frame: 0, view: WIDE }];
-  const add = (frame: number, view: Frame, ease: boolean): void => {
+  const stops: Stop[] = [{ frame: 0, view: WIDE }];
+  const add = (frame: number, view: Frame): void => {
     const after = (stops.at(-1)?.frame ?? 0) + 1;
-    stops.push({ ease, frame: Math.max(frame, after), view });
+    stops.push({ frame: Math.max(frame, after), view });
   };
   for (const [index, { face, from }] of turns.entries()) {
     const until = Math.min(turns[index + 1]?.from ?? last, last);
     const { arrival, rest } = targetOf(face);
     const leaves = stops.at(-1);
     if (leaves && from > leaves.frame) {
-      add(from, leaves.view, false);
+      add(from, leaves.view);
     }
     const now = stops.at(-1)?.frame ?? 0;
-    // The first line of a shot can be about the whole picture, which the camera shows already.
-    const arrives = arrival === stops.at(-1)?.view ? now : Math.min(now + move, until);
-    if (arrives > now) {
-      add(arrives, arrival, true);
+    // A short stay is one glide. A long one arrives first and then keeps coming a little closer.
+    if (until - now >= move + leastDrift && arrival !== stops.at(-1)?.view) {
+      add(now + move, arrival);
     }
-    add(until, rest, false);
+    add(until, rest);
   }
   return stops;
 };
@@ -137,8 +138,8 @@ const along = (stops: readonly Stop[], part: (typeof PARTS)[number], frame: stri
     }
     const span = String(stop.frame - before.frame);
     const done = `clip((${frame}-${String(before.frame)})/${span},0,1)`;
-    const eased = stop.ease ? `(1-cos(PI*${done}))/2` : done;
-    return [`+(${change.toFixed(5)})*${eased}`];
+    // Starts and ends without a jolt.
+    return [`+(${change.toFixed(5)})*(1-cos(PI*${done}))/2`];
   });
   return `(${(stops[0]?.view[part] ?? 0).toFixed(5)}${terms.join("")})`;
 };
