@@ -55,9 +55,15 @@ setup. It works while StoryPilot is open. The copied text contains a key, so kee
 | `packages/pictures` | Picture types and limits that every service shares                          |
 | `examples/plugins`  | A small plugin to copy from                                                 |
 | `packages/render`   | Vertical video with subtitles and a vote card, made with ffmpeg             |
+| `packages/faces`    | Finds faces on this computer and tells the characters apart                 |
 | `docs`              | Design and coding rules                                                     |
 
 See [Episode length](docs/episode-length.md) for the per-story minimum and maximum and their MCP tools.
+
+With **Follow the speaker** on (a switch on the story's page), the camera of a video made from
+pictures flies to the face of whoever is speaking. Faces are found on this computer and told apart by
+the characters' sheets. It does not work on every drawing or on a face seen from the side; such a
+shot moves as usual.
 
 ## Checks
 
@@ -73,6 +79,8 @@ pnpm format:check
 
 - Components in `packages/ui` come from [shadcn-admin](https://github.com/satnaing/shadcn-admin)
   (MIT, [license](packages/ui/LICENSE-shadcn-admin)), with changes.
+- Faces are found with [face-api](https://github.com/vladmandic/face-api) (MIT) and its models, on
+  [TensorFlow.js](https://github.com/tensorflow/tfjs) (Apache-2.0).
 - The subtitle font is [Vazirmatn](https://github.com/rastikerdar/vazirmatn)
   (SIL Open Font License, [license](packages/render/assets/fonts/OFL-Vazirmatn.txt)).
 - The setup and coding rules come from

@@ -16,6 +16,7 @@ import { createVoiceRecorder } from "@packages/core/voice/recorder";
 import { outfitCopier } from "@packages/core/worlds/outfit-pictures";
 import { closeDatabase, openDatabase } from "@packages/db/database";
 import { listPosts } from "@packages/db/posts/query";
+import { createFaceFinder } from "@packages/faces/find-faces";
 import { createEngineLink } from "@packages/local-video/engine-link";
 import { readCard } from "@packages/local-video/graphics-card";
 import { createWangpEngine } from "@packages/local-video/wangp/wangp-engine";
@@ -63,7 +64,9 @@ import { createTabgateStore } from "../tabgate/tabgate-store";
 import { tabgateWorks } from "../tabgate/tabgate-works";
 import { createWarningWatch } from "../tabgate/warning-watch";
 import { registerTakesHandlers, showTakeState } from "../takes/takes-handlers";
+import { startFaceWorker } from "../video/start-face-worker";
 import { registerVideoHandlers, showVideoState } from "../video/video-handlers";
+import { createWorkerDetector } from "../video/worker-detector";
 import {
   createChosenSpeaker,
   registerVoiceHandlers,
@@ -74,6 +77,10 @@ import { registerOutfitHandlers } from "../worlds/outfit-handlers";
 const MIGRATIONS = path.join(import.meta.dirname, "migrations");
 const FONTS = path.join(import.meta.dirname, "fonts");
 const AUDIO = path.join(import.meta.dirname, "audio");
+const FACE_FILES = {
+  modelDir: path.join(import.meta.dirname, "face-models"),
+  wasmDir: path.join(import.meta.dirname, "face-wasm"),
+};
 
 /** Opens the database, the connection with tabgate and the door for agents. All close when the app quits. */
 export const startCore = async (): Promise<void> => {
@@ -116,6 +123,7 @@ export const startCore = async (): Promise<void> => {
   const clips = path.join(app.getPath("userData"), "flow-videos");
   const video = createVideoMaker({
     db,
+    findFaces: createFaceFinder(createWorkerDetector(() => startFaceWorker(FACE_FILES))),
     folders: { audio: AUDIO, clips, fonts: FONTS, pictures: folder, recordings, videos },
     onChange: showVideoState,
     takesFolder: () => localVideo.current()?.takesFolder,

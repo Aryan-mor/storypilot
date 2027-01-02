@@ -2,6 +2,7 @@ import path from "node:path";
 import type { Database } from "@packages/db/database";
 import type { EpisodeId } from "@packages/db/episodes/episode-id";
 import type { Language } from "@packages/db/episodes/languages";
+import type { FindFaces } from "@packages/faces/face";
 import { cutRecording, type Clip } from "@packages/render/clip";
 import { FPS } from "@packages/render/format";
 import { prepareClip } from "@packages/render/prepare-clip";
@@ -17,6 +18,7 @@ import { mustFindStory } from "../stories/must-find-story";
 import { mustEpisodeLanguage } from "../stories/story-languages";
 import type { CutRecording } from "../voice/check-recording";
 import { createPartCutter } from "../voice/cut-part";
+import { aimCamera } from "./aim-camera";
 import { collectReel, type ReadyReel } from "./collect-reel";
 import {
   findVideo,
@@ -52,6 +54,8 @@ export interface VideoMaker {
 interface VideoMakerOptions {
   cut?: CutRecording;
   db: Database;
+  /** Finds who is speaking, for a story whose camera follows them. */
+  findFaces?: FindFaces | undefined;
   folders: {
     audio?: string | undefined;
     /** Holds the clips of Flow scenes. */
@@ -74,6 +78,7 @@ const BUSY = "StoryPilot is already making a video. Wait, or stop it.";
 export const createVideoMaker = ({
   cut = cutRecording,
   db,
+  findFaces,
   folders,
   onChange,
   prepare = prepareClip,
@@ -194,8 +199,13 @@ export const createVideoMaker = ({
   ): Promise<void> => {
     const workDir = await newWorkFolder(folders.videos);
     try {
-      const { reel, voice } = await collectVoice(episodeId, ready, workDir, signal);
-      mustFitLength(episodeId, voice, reel);
+      const collected = await collectVoice(episodeId, ready, workDir, signal);
+      const { voice } = collected;
+      mustFitLength(episodeId, voice, collected.reel);
+      const reel =
+        findFaces && ready.spokenShots
+          ? await aimCamera(collected.reel, ready.spokenShots, findFaces, signal)
+          : collected.reel;
       const output = path.join(workDir, "video.mp4");
       await render(
         reel,

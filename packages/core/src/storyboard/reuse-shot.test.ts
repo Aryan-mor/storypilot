@@ -39,6 +39,7 @@ describe("reused shots and style commands", () => {
     expect(styleBefore).toEqual({
       ok: true,
       value: {
+        followSpeaker: false,
         id: story.id,
         lineGapMs: 150,
         musicTrack: "tense",

@@ -9,6 +9,7 @@ import type { Clip } from "./clip";
 import { lineCues, type Cue, type CueMode } from "./cues";
 import { dipsOf, fadeInFilter, fadeOutFilter } from "./dip";
 import { runFfmpeg } from "./ffmpeg";
+import { cameraPath, type Stop } from "./follow-camera";
 import { mustHaveFonts } from "./fonts";
 import { FPS, SAMPLE_RATE } from "./format";
 import { normalizeVoice, type LineLoudness } from "./loudness";
@@ -138,7 +139,24 @@ interface PieceDips {
   fadeOut: boolean;
 }
 
-const listPieces = ({ pace, shots }: Reel, timeline: Timeline, fps: number): Piece[] => {
+/** For each shot, the way of the camera when it follows who speaks there. */
+const listPaths = (
+  { pace = "standard", shots }: Reel,
+  timeline: Timeline,
+  fps: number,
+): (null | Stop[])[] =>
+  shots.map(({ faces }, index) => {
+    const window = timeline.shots[index];
+    if (!faces || !window) {
+      return null;
+    }
+    const lineStarts = window.lineStarts.map((seconds) => Math.round(seconds * fps) - window.start);
+    return cameraPath({ faces, fps, frames: window.frames, lineStarts, pace });
+  });
+
+const listPieces = (reel: Reel, timeline: Timeline, fps: number): Piece[] => {
+  const { pace, shots } = reel;
+  const paths = listPaths(reel, timeline, fps);
   const { fadesIn, fadesOut } = dipsOf(shots.map(({ dipBefore }) => dipBefore === true));
   const pieces = shots.map(({ crop, flashback, framing, image, motion, video }, index) => {
     const frames = timeline.shots[index]?.frames ?? 0;
@@ -150,7 +168,7 @@ const listPieces = ({ pace, shots }: Reel, timeline: Timeline, fps: number): Pie
       filter: withDips(
         resolvedVideo
           ? videoShotFilter(motion, frames, { flashback, pace })
-          : shotFilter(motion, frames, { crop, flashback, framing, pace }),
+          : shotFilter(motion, frames, { crop, flashback, framing, pace, path: paths[index] }),
         frames,
         fps,
         dips,
@@ -173,6 +191,7 @@ const listPieces = ({ pace, shots }: Reel, timeline: Timeline, fps: number): Pie
         flashback: last.flashback,
         framing: last.framing,
         pace,
+        path: paths.at(-1),
       });
   return [
     ...pieces,

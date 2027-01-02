@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FormDialogButton } from "@/components/form-dialog-button";
 import { ProblemText } from "@/components/problem-text";
 import { EpisodeList } from "@/features/episodes/episode-list";
+import { FollowSpeakerForm } from "@/features/stories/follow-speaker-form";
 import { StoryLengthForm } from "@/features/stories/story-length-form";
 import { StorySpeechForm } from "@/features/takes/story-speech-form";
 import { useWorldName } from "@/features/worlds/use-worlds";
@@ -159,6 +160,11 @@ export const StoryPage = ({ episodes, followTexts, speech, story }: StoryPagePro
           story={story}
         />
         <StorySpeechForm onChanged={reload} speech={speech} storyId={story.id} />
+        <FollowSpeakerForm
+          followSpeaker={story.followSpeaker}
+          onChanged={reload}
+          storyId={story.id}
+        />
         <FollowTextsForm
           followTexts={followTexts}
           key={`${followTexts.en}-${followTexts.fa}`}

@@ -36,6 +36,8 @@ export const stories = sqliteTable(
   "stories",
   {
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** The camera of a video flies to whoever is speaking. */
+    followSpeaker: integer("follow_speaker", { mode: "boolean" }).notNull().default(false),
     /** Where Flow keeps the pictures of this story. Set the first time a picture is drawn. */
     flowProjectPath: flowProjectPath("flow_project_path"),
     /** Where Gemini keeps the conversation of this story. Set the first time it writes a script. */

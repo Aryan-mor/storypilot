@@ -9,11 +9,12 @@ import { deleteEpisode, insertEpisode } from "@packages/db/episodes/query";
 import { pictureNameSchema } from "@packages/db/pictures/picture-name";
 import { insertProject } from "@packages/db/projects/query";
 import { findScript } from "@packages/db/scripts/query";
-import { insertStory } from "@packages/db/stories/query";
+import { insertStory, setStoryStyle } from "@packages/db/stories/query";
 import type { Clip } from "@packages/render/clip";
 import { SAMPLE_RATE } from "@packages/render/format";
 import { LINE_LOUDNESS_LUFS, LINE_TRUE_PEAK_DB, QUIET_OFFSET_LU } from "@packages/render/loudness";
 import type { renderReel } from "@packages/render/render-reel";
+import { mustFindEpisode } from "../episodes/must-find-episode";
 import { createFlowQueue } from "../flow-video/flow-queue";
 import { saveFlowScenes } from "../flow-video/scenes";
 import { readCast } from "../scripts/cast";
@@ -412,6 +413,24 @@ it("uses the clip of a Flow scene with its own sound in place of its shots", asy
     ["Two", "Three"],
   ]);
   expect(voice?.shots[0]?.[0]?.samples).toHaveLength(8 * SAMPLE_RATE);
+});
+
+it("makes the video from the pictures when the camera follows the speaker", async () => {
+  await prepare();
+  const withClips = await addFlowScene();
+  const { storyId } = mustFindEpisode(db, episodeId);
+  setStoryStyle(db, storyId, { followSpeaker: true });
+
+  withClips.make(episodeId);
+  await vi.waitFor(() => {
+    expect(render).toHaveBeenCalled();
+  });
+
+  const [reel] = render.mock.calls[0] ?? [];
+  expect(reel?.shots.map(({ lines, video }) => [video, lines])).toEqual([
+    [undefined, ["One"]],
+    [undefined, ["Two", "Three"]],
+  ]);
 });
 
 it("needs no picture and no recording for the shots that clips cover", async () => {

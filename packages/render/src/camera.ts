@@ -1,3 +1,4 @@
+import { pathView, type Stop } from "./follow-camera";
 import { HEIGHT, WIDTH } from "./format";
 import type { Crop, Framing, Motion, StoryPace } from "./reel";
 
@@ -29,6 +30,8 @@ export interface ShotFilterOptions {
   flashback?: boolean | undefined;
   framing?: Framing | undefined;
   pace?: StoryPace | undefined;
+  /** The way of a camera that follows the speaker. It takes the place of the motion and the framing. */
+  path?: null | readonly Stop[] | undefined;
 }
 
 interface View {
@@ -108,24 +111,36 @@ const moveFilter = ({ x, y, zoom }: View): string => {
   return `perspective=${top}:${low}:interpolation=cubic:eval=frame`;
 };
 
+/** Where the camera is at each frame. Null when it stands still. */
+const movingView = (
+  motion: Motion,
+  progress: string,
+  frame: string,
+  { framing = "wide", pace = "standard", path }: ShotFilterOptions,
+): null | View => {
+  if (path) {
+    return pathView(path, frame);
+  }
+  return motion === "static" ? null : viewAt(motion, progress, pace, framing);
+};
+
 const cameraFilter = (
   motion: Motion,
   progress: string,
+  frame: string,
   options: ShotFilterOptions = {},
   extraLook?: string,
 ): string => {
-  const pace = options.pace ?? "standard";
-  const scale = motion === "static" ? 1 : SUPERSAMPLE;
+  const { path } = options;
+  // The path is over the whole picture, so that a face is where it was found.
+  const preCrop = path ? [] : cropFilters(options.framing, options.crop);
+  const view = movingView(motion, progress, frame, options);
+  const scale = view ? SUPERSAMPLE : 1;
   const size = `${String(WIDTH * scale)}:${String(HEIGHT * scale)}`;
-  const preCrop = cropFilters(options.framing, options.crop);
-  const sharpen = preCrop.length > 0 ? [CROP_UNSHARP] : [];
-  const move =
-    motion === "static"
-      ? []
-      : [
-          moveFilter(viewAt(motion, progress, pace, options.framing ?? "wide")),
-          `scale=${String(WIDTH)}:${String(HEIGHT)}:flags=bicubic`,
-        ];
+  const sharpen = path || preCrop.length > 0 ? [CROP_UNSHARP] : [];
+  const move = view
+    ? [moveFilter(view), `scale=${String(WIDTH)}:${String(HEIGHT)}:flags=bicubic`]
+    : [];
   const looks = [...(options.flashback ? [FLASHBACK_LOOK] : []), ...(extraLook ? [extraLook] : [])];
   return [
     ...preCrop,
@@ -151,11 +166,11 @@ export const shotFilter = (
   options: ShotFilterOptions = {},
 ): string =>
   // `perspective` counts its frames from 1.
-  cameraFilter(motion, `((on-1)/${String(Math.max(frames - 1, 1))})`, options);
+  cameraFilter(motion, `((on-1)/${String(Math.max(frames - 1, 1))})`, "(on-1)", options);
 
 /** Holds the end of the last shot, blurred and darker, behind the vote card. */
 export const cardFilter = (motion: Motion, options: ShotFilterOptions = {}): string =>
-  cameraFilter(motion, "1", options, CARD_LOOK);
+  cameraFilter(motion, "1", String(options.path?.at(-1)?.frame ?? 0), options, CARD_LOOK);
 
 /** Scales a pre-cropped video shot to fill 1080x1920. Only `punch_in` moves on top of the model. */
 export const videoShotFilter = (

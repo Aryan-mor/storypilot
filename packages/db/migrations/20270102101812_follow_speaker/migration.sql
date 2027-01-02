@@ -1,0 +1,1 @@
+ALTER TABLE `stories` ADD `follow_speaker` integer DEFAULT false NOT NULL;

@@ -1,0 +1,111 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { shotFilter } from "./camera";
+import { runFfmpeg } from "./ffmpeg";
+import { cameraPath } from "./follow-camera";
+import { HEIGHT, WIDTH } from "./format";
+import type { Face } from "./reel";
+
+const FRAMES = 90;
+const left: Face = { height: 0.1, width: 0.18, x: 0.1, y: 0.3 };
+const right: Face = { height: 0.1, width: 0.18, x: 0.7, y: 0.3 };
+
+const path90 = (faces: readonly (Face | null)[], lineStarts: readonly number[]) =>
+  cameraPath({ faces, fps: 30, frames: FRAMES, lineStarts, pace: "standard" });
+
+describe("cameraPath", () => {
+  it("is not there when no speaker is to be seen", () => {
+    expect(path90([null, null], [5, 40])).toBeNull();
+    expect(path90([], [])).toBeNull();
+  });
+
+  it("starts on the whole picture, flies to a speaker and on to the next one", () => {
+    const stops = path90([left, right], [5, 45]) ?? [];
+
+    expect(stops.map(({ frame }) => frame)).toEqual([0, 21, 40, 61, 89]);
+    expect(stops[0]?.view).toEqual({ left: 0, size: 1, top: 0 });
+    // On the left face, then on the right one, closer than the whole picture.
+    expect(stops[1]?.view.left).toBe(0);
+    expect(stops[3]?.view.left).toBeCloseTo(1 - 1 / 1.8);
+    expect(stops.every(({ view }) => view.size <= 1 && view.left + view.size <= 1.000001)).toBe(
+      true,
+    );
+  });
+
+  it("stays on a speaker who goes on and never zooms more than the picture can take", () => {
+    const small: Face = { height: 0.02, width: 0.04, x: 0.5, y: 0.5 };
+    const stops = path90([small, small], [5, 45]) ?? [];
+
+    expect(stops).toHaveLength(3);
+    expect(stops[1]?.view.size).toBeCloseTo(1 / 1.8);
+  });
+
+  it("goes back to the whole picture for a line of somebody who is not seen", () => {
+    const stops = path90([left, null], [5, 45]) ?? [];
+
+    expect(stops.at(-2)?.view).toEqual({ left: 0, size: 1, top: 0 });
+  });
+});
+
+describe("a camera that follows the speaker", () => {
+  let folder: string;
+
+  beforeAll(async () => {
+    folder = await mkdtemp(path.join(tmpdir(), "follow-"));
+  });
+
+  afterAll(async () => {
+    await rm(folder, { force: true, recursive: true });
+  });
+
+  it("puts the face of the speaker in the middle of the screen, above the subtitles", async () => {
+    const face: Face = { height: 0.15, width: 0.2, x: 0.4, y: 0.3 };
+    const picture = path.join(folder, "picture.png");
+    const box = `drawbox=x=${String(face.x * WIDTH)}:y=${String(face.y * HEIGHT)}:w=${String(face.width * WIDTH)}:h=${String(face.height * HEIGHT)}:color=white:t=fill`;
+    await runFfmpeg([
+      "-f",
+      "lavfi",
+      "-i",
+      `color=c=black:s=${String(WIDTH)}x${String(HEIGHT)},${box}`,
+      "-frames:v",
+      "1",
+      picture,
+    ]);
+    const stops = cameraPath({
+      faces: [face],
+      fps: 30,
+      frames: 30,
+      lineStarts: [0],
+      pace: "fast",
+    });
+
+    const frames = await runFfmpeg([
+      "-i",
+      picture,
+      "-vf",
+      `${shotFilter("static", 30, { path: stops })},format=gray`,
+      "-frames:v",
+      "30",
+      "-f",
+      "rawvideo",
+      "-",
+    ]);
+    const pixels = frames.subarray(-WIDTH * HEIGHT);
+
+    const white: { x: number; y: number }[] = [];
+    for (let at = 0; at < pixels.length; at += 1) {
+      if ((pixels[at] ?? 0) > 128) {
+        white.push({ x: at % WIDTH, y: Math.floor(at / WIDTH) });
+      }
+    }
+    const mean = (values: number[]) =>
+      values.reduce((sum, value) => sum + value, 0) / values.length;
+    const heights = white.map(({ y }) => y);
+    expect(mean(white.map(({ x }) => x)) / WIDTH).toBeCloseTo(0.5, 1);
+    expect(mean(heights) / HEIGHT).toBeCloseTo(0.36, 1);
+    // 0.15 of the picture grows to about 0.2 of the screen, and the drift adds a little.
+    expect((Math.max(...heights) - Math.min(...heights)) / HEIGHT).toBeCloseTo(0.21, 1);
+  }, 120_000);
+});

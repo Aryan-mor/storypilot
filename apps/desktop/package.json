@@ -17,6 +17,7 @@
   "devDependencies": {
     "@packages/core": "workspace:*",
     "@packages/db": "workspace:*",
+    "@packages/faces": "workspace:*",
     "@packages/local-video": "workspace:*",
     "@packages/mcp": "workspace:*",
     "@packages/render": "workspace:*",

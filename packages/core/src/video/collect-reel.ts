@@ -22,7 +22,9 @@ import { takeFilePath } from "../takes/take-files";
 import { listTakes, missingTakes, type ShotTakeState } from "../takes/takes";
 import { isPartReady } from "../voice/part-ready";
 import { listVoiceParts, type VoicePart } from "../voice/voice-parts";
+import type { SpokenShot } from "./aim-camera";
 import { flashbackOf, isDipBefore } from "./shot-breaks";
+import { FOLLOW_VERSION, spokenShots, spokenWords } from "./spoken-shots";
 import { endingCard } from "./vote-card";
 
 /** Everything a video is made from. */
@@ -37,6 +39,8 @@ export interface ReadyReel {
   reel: Reel;
   /** The parts of the scenes, in order. */
   sceneParts: readonly VoicePart[];
+  /** For a story whose camera follows the speaker, by the place of the shot in the reel. */
+  spokenShots?: readonly SpokenShot[] | undefined;
   vote: VoicePart;
 }
 
@@ -125,6 +129,8 @@ interface Sources {
   coveredParts: ReadonlySet<number>;
   follow: string;
   isVideoEpisode: boolean;
+  /** Missing when the camera does not follow the speaker. */
+  spoken?: readonly SpokenShot[] | undefined;
   items: readonly DrawableItem[];
   language: Language;
   parts: readonly VoicePart[];
@@ -176,6 +182,7 @@ const toReel = ({
   parts,
   picturesFolder,
   script,
+  spoken,
   spokenIn,
   story,
   takeStates,
@@ -236,6 +243,8 @@ const toReel = ({
         ...(clip ? [clipWords(clip, shotEntries.slice(index, index + clip.shotCount))] : []),
       ].join("|");
     }),
+    // Only when the camera follows, so that the videos that were made before stay current.
+    ...(spoken ? [FOLLOW_VERSION, ...spokenWords(spoken)] : []),
   ];
   const words = isQuestionEnding(ending)
     ? [
@@ -312,6 +321,7 @@ const toReel = ({
       subtitleStyle,
     },
     sceneParts,
+    spokenShots: spoken,
     vote,
   };
 };
@@ -353,9 +363,11 @@ export const collectReel = (
       ?.spokenIn ?? wanted;
   const shots = script.scenes.flatMap((scene) => scene.shots);
   const shotIds = shots.map(({ id }) => id);
+  const isFollowing = story.followSpeaker && !isVideoEpisode;
   // A clip speaks the language of the script, so it serves only what is heard in that language.
+  // The camera follows the speaker in pictures only.
   const { clips, problems } =
-    clipsFolder && spokenIn === sourceLanguage(db, episodeId)
+    clipsFolder && !isFollowing && spokenIn === sourceLanguage(db, episodeId)
       ? listReelClips(db, episodeId, shotIds, clipsFolder)
       : { clips: [], problems: [] };
   const covered = coveredShots(clips);
@@ -397,6 +409,7 @@ export const collectReel = (
       parts,
       picturesFolder,
       script,
+      spoken: isFollowing ? spokenShots(db, episodeId, script, picturesFolder) : undefined,
       spokenIn,
       story,
       takeStates: isVideoEpisode ? listTakes(db, episodeId) : [],

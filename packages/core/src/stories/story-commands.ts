@@ -198,20 +198,21 @@ export const STORY_COMMANDS = {
   }),
   "stories.getStyle": defineCommand({
     description:
-      "Read the editing and render style of a story: pace (standard or fast), lineGapMs (pause between spoken lines in ms), musicTrack (none, tense, orchestra), and subtitleStyle (outline or band).",
+      "Read the editing and render style of a story: pace (standard or fast), lineGapMs (pause between spoken lines in ms), musicTrack (none, tense, orchestra), subtitleStyle (outline or band), and followSpeaker (the camera of a video flies to whoever is speaking).",
     effect: "read",
     input: z.object({ id: storyIdSchema }),
     run: ({ db }, { id }) => {
-      const { lineGapMs, musicTrack, pace, subtitleStyle } = mustFindStory(db, id);
-      return { id, lineGapMs, musicTrack, pace, subtitleStyle };
+      const { followSpeaker, lineGapMs, musicTrack, pace, subtitleStyle } = mustFindStory(db, id);
+      return { followSpeaker, id, lineGapMs, musicTrack, pace, subtitleStyle };
     },
   }),
   "stories.setStyle": defineCommand({
     description:
-      "Set the editing and render style of a story: pace (standard or fast), lineGapMs (0 to 1000 ms pause between lines), musicTrack (none, tense, orchestra), or subtitleStyle (outline or band). Give one or more fields; others stay as they are.",
+      "Set the editing and render style of a story: pace (standard or fast), lineGapMs (0 to 1000 ms pause between lines), musicTrack (none, tense, orchestra), subtitleStyle (outline or band), or followSpeaker. With followSpeaker, the camera of a video flies to the face of whoever is speaking, found on this computer, and the video is made from the pictures: Flow clips are left out. Give one or more fields; others stay as they are.",
     effect: "write",
     input: z
       .object({
+        followSpeaker: z.boolean().optional(),
         id: storyIdSchema,
         lineGapMs: z.number().int().min(0).max(1000).optional(),
         musicTrack: z.enum(MUSIC_TRACKS).optional(),
@@ -219,16 +220,17 @@ export const STORY_COMMANDS = {
         subtitleStyle: z.enum(SUBTITLE_STYLES).optional(),
       })
       .refine(
-        ({ lineGapMs, musicTrack, pace, subtitleStyle }) =>
+        ({ followSpeaker, lineGapMs, musicTrack, pace, subtitleStyle }) =>
+          followSpeaker !== undefined ||
           lineGapMs !== undefined ||
           musicTrack !== undefined ||
           pace !== undefined ||
           subtitleStyle !== undefined,
-        "Give at least one style field: pace, lineGapMs, musicTrack, or subtitleStyle",
+        "Give at least one style field: pace, lineGapMs, musicTrack, subtitleStyle, or followSpeaker",
       ),
-    run: ({ db }, { id, lineGapMs, musicTrack, pace, subtitleStyle }) => {
+    run: ({ db }, { id, ...style }) => {
       mustFindStory(db, id);
-      const saved = setStoryStyle(db, id, { lineGapMs, musicTrack, pace, subtitleStyle });
+      const saved = setStoryStyle(db, id, style);
       if (!saved) {
         throw new Error(STORY_GONE);
       }

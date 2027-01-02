@@ -224,7 +224,7 @@ const personWith = (
 });
 
 /** Every character in the sheets that the script shows, or in their own while it shows none. */
-const readPeople = (
+export const readPeople = (
   db: Database,
   episodeId: EpisodeId,
   script: Script | undefined,

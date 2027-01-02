@@ -47,6 +47,7 @@ export const insertStory = (
   const story = {
     createdAt: new Date(),
     flowProjectPath: null,
+    followSpeaker: false,
     geminiChatPath: null,
     id: storyIdSchema.parse(randomUUID()),
     lineGapMs: DEFAULT_LINE_GAP_MS,
@@ -85,6 +86,7 @@ export const setStoryLength = (
 ): Story | undefined => db.update(stories).set(length).where(eq(stories.id, id)).returning().get();
 
 export interface StoryStyleUpdate {
+  followSpeaker?: boolean | undefined;
   lineGapMs?: number | undefined;
   musicTrack?: MusicTrack | undefined;
   pace?: StoryPace | undefined;
@@ -97,7 +99,12 @@ export const setStoryStyle = (
   id: StoryId,
   style: StoryStyleUpdate,
 ): Story | undefined => {
-  const patch: Partial<Pick<Story, "lineGapMs" | "musicTrack" | "pace" | "subtitleStyle">> = {};
+  const patch: Partial<
+    Pick<Story, "followSpeaker" | "lineGapMs" | "musicTrack" | "pace" | "subtitleStyle">
+  > = {};
+  if (style.followSpeaker !== undefined) {
+    patch.followSpeaker = style.followSpeaker;
+  }
   if (style.lineGapMs !== undefined) {
     patch.lineGapMs = style.lineGapMs;
   }

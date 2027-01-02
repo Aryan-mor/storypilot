@@ -20,6 +20,14 @@ export interface Crop {
   zoom?: number | undefined;
 }
 
+/** Where a face is in the picture as it fills the screen. Each number is 0 to 1. */
+export interface Face {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+}
+
 /** One picture, on screen while its lines are spoken. */
 export interface Shot {
   /** The place or the time changes here: the picture dips to black between this shot and the one before. */
@@ -30,6 +38,11 @@ export interface Shot {
    */
   clipFrames?: number | undefined;
   crop?: Crop | undefined;
+  /**
+   * The face of whoever says each line, null where none is to be seen. The camera flies to them
+   * instead of moving as `motion` says.
+   */
+  faces?: readonly (Face | null)[] | undefined;
   flashback?: boolean | undefined;
   flashbackCaption?: string | undefined;
   framing?: Framing | undefined;
